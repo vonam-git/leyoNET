@@ -37,6 +37,20 @@ Die Vorlagen enthalten den Platzhalter `[PLZ Ort]` (als `<span class="platzhalte
 
 Ändert sich der Text von Impressum oder Datenschutz, immer zuerst die Vorlage anpassen, dann die Dateien neu erzeugen.
 
+## Google Search Console (Seiten nicht indexiert)
+
+Was die Gründe bedeuten und was zu tun ist:
+
+| Grund | Bedeutung | Tun |
+|---|---|---|
+| Seite mit Weiterleitung | `http://` und `www.` leiten auf `https://leyonet.ch/` um | nichts, so gewollt |
+| Alternative Seite mit richtigem kanonischen Tag | z.B. `/index.html`, `/wiki/index.html`, Suche `?q=…` zeigen auf die kanonische Adresse | nichts, so gewollt |
+| Duplikat – vom Nutzer nicht als kanonisch festgelegt | gleiche Seite unter mehreren Adressen ohne kanonischen Link; betraf die App (`app.leyonet.ch/`, `/admin`, `/?schaufenster`, `/?klasse=…`) | seit 30.11.2026 kanonischer Link `/` in der App, Admin-Konsole mit `X-Robots-Tag: noindex`, `robots.txt` sperrt `/api/`; danach «Validierung starten» |
+| Nicht gefunden (404) | Adressen, die es nicht (mehr) gibt; die Sitemaps enthalten nur gültige Seiten (geprüft) | Beispiel-URLs ansehen: alte Adresse → Umleitung in `.htaccess` ergänzen, sonst ignorieren |
+| Gecrawlt – zurzeit nicht indexiert | Google hat die Seite gesehen, nimmt sie (noch) nicht auf; typisch für neue oder sehr ähnliche Seiten | nichts erzwingen; Seiten mit eigenem Inhalt und Verweisen stärken, nach einigen Wochen erneut ansehen |
+
+Die Fehlerseite `404.html` trägt `noindex` (früher kanonisch auf sich selbst, also indexierbar).
+
 ## Plesk
 
 Einrichtung, Umgebungsvariablen und Updates in [plesk.md](plesk.md) (Branch `develop`, Anwendungsstamm `<repo>/server`, Startdatei `start.cjs`, Dokumentstamm `<repo>/server/public`). Git-Pull, Neustart und das Hochladen von `website/httpdocs` macht Mark. Zugangsdaten für Plesk, FTP oder den Admin der Webversion gehören nicht in Dateien, die Claude liest.

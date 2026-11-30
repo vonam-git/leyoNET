@@ -209,6 +209,16 @@ test('stabile Version: kein noindex, robots.txt erlaubt alles, Kanal «stable»'
   assert.match((await call('GET', '/robots.txt')).data, /Allow: \//);
 });
 
+test('Suchmaschinen: App mit kanonischem Link im Kopf, Admin-Konsole und API nicht indexieren', async () => {
+  const page = (await call('GET', '/?schaufenster')).data;
+  const head = page.slice(0, page.indexOf('<body'));
+  assert.match(head, /<link rel="canonical" href="\/" \/>\s*<\/head>/);
+  assert.equal(page.split('rel="canonical"').length, 2);
+  const admin = await call('GET', '/admin');
+  assert.equal(admin.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.match((await call('GET', '/robots.txt')).data, /Disallow: \/api\//);
+});
+
 test('lehnt Formular-Posts ohne JSON ab', async () => {
   const res = await fetch(base + '/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'text=x' });
   assert.equal(res.status, 415);

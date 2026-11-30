@@ -944,7 +944,10 @@ function appBundle() {
   html = html
     // frame-ancestors wirkt nur als HTTP-Header; im Meta-Tag würde der Browser warnen.
     .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, `<meta http-equiv="Content-Security-Policy" content="${CSP.replace("; frame-ancestors 'none'", '')}" />`)
-    .replace('<head>', `<head>\n    <meta name="ns-server" content="1" />${CHANNEL === 'beta' ? '\n    <meta name="robots" content="noindex, nofollow" />' : ''}`);
+    .replace('<head>', `<head>\n    <meta name="ns-server" content="1" />${CHANNEL === 'beta' ? '\n    <meta name="robots" content="noindex, nofollow" />' : ''}`)
+    // Suchmaschinen: /, /index.html, /?schaufenster, /?klasse=… usw. sind dieselbe Seite (sonst
+    // «Duplikat ohne kanonische Seite» in der Search Console). Relativ, damit es für jeden Host gilt.
+    .replace('</head>', '    <link rel="canonical" href="/" />\n  </head>');
   return { html, assets };
 }
 
@@ -2466,7 +2469,9 @@ function createServer() {
       if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/admin' || url.pathname === '/admin/') {
         // Aufrufe der Web-App zählen (nur die Zahl pro Tag, siehe sitestats.cjs).
         if (req.method === 'GET' && !url.pathname.startsWith('/admin') && siteStats) siteStats.countApp(req);
-        return send(res, 200, req.method === 'HEAD' ? '' : html(), { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP });
+        // Admin-Konsole nicht in Suchmaschinen (sie ist nur für Lehrpersonen und sieht aus wie die App).
+        const robots = url.pathname.startsWith('/admin') ? { 'X-Robots-Tag': 'noindex, nofollow' } : {};
+        return send(res, 200, req.method === 'HEAD' ? '' : html(), { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, ...robots });
       }
       const asset = url.pathname.startsWith('/assets/') ? bundle().assets.get(url.pathname) : undefined;
       if (asset) return send(res, 200, req.method === 'HEAD' ? '' : asset.body, { 'Content-Type': asset.type });
@@ -2475,7 +2480,7 @@ function createServer() {
       }
       // Testumgebung: Suchmaschinen sollen nichts aufnehmen; die stabile Version darf gefunden werden.
       if (url.pathname === '/robots.txt') {
-        return send(res, 200, CHANNEL === 'beta' ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n', { 'Content-Type': 'text/plain; charset=utf-8' });
+        return send(res, 200, CHANNEL === 'beta' ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\nDisallow: /api/\n', { 'Content-Type': 'text/plain; charset=utf-8' });
       }
       if (url.pathname === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
       // Meldestelle für Sicherheitslücken (RFC 9116); läuft immer ein Jahr ab heute.
