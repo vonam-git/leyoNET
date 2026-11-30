@@ -176,6 +176,19 @@ test('Erweiterte Einstellungen: Reiter, Wechsel zum nächsten Gerät, Speichern 
   await dialog.getByLabel('Nächster Router').fill('192.168.2.10');
   await dialog.getByRole('button', { name: 'Route hinzufügen' }).click();
   await expect(dialog.locator('table.routes')).toContainText('10.9.0.0/16');
+  // Standardroute dazu: Sie steht unten, auch wenn sie später kommt (sortiert nach Präfixlänge).
+  await dialog.getByRole('button', { name: 'Standardroute 0.0.0.0/0 vorbereiten' }).click();
+  await dialog.getByLabel('Nächster Router').fill('192.168.2.10');
+  await dialog.getByRole('button', { name: 'Route hinzufügen' }).click();
+  const rows = dialog.locator('table.routes tbody tr:not(.add):not(.reason) td:nth-child(2)');
+  await expect(rows.last()).toContainText('0.0.0.0/0');
+  // Route bearbeiten: in die Eingabezeile laden, ändern, übernehmen.
+  await dialog.locator('table.routes tr', { hasText: '10.9.0.0/16' }).getByRole('button', { name: 'Route bearbeiten' }).click();
+  await expect(dialog.getByLabel('Zielnetz')).toHaveValue('10.9.0.0');
+  await dialog.getByLabel('Zielnetz').fill('10.8.0.0');
+  await dialog.getByRole('button', { name: 'Änderung übernehmen' }).click();
+  await expect(dialog.locator('table.routes')).toContainText('10.8.0.0/16');
+  await expect(dialog.locator('table.routes')).not.toContainText('10.9.0.0/16');
   // Zum nächsten Gerät; der Reiter bleibt, solange es ihn gibt.
   await dialog.getByRole('button', { name: 'Nächstes Gerät' }).click();
   await expect(page.getByRole('dialog', { name: 'Switch 1' })).toBeVisible();

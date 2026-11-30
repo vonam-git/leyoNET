@@ -14,6 +14,8 @@ Router# show ip route
 
 The second line is the **default route**: everything for which there is no more specific route, usually towards the internet. The next hop must lie in a directly connected network.
 
+**The order does not matter.** If several routes match a destination, the most specific one wins, i.e. the one with the longest prefix (longest match, RFC 1812). For 192.168.2.7 the /24 route applies even if the /0 default route was entered first. Only with equal prefix length does the administrative distance decide. So the default route does not have to be “at the end”; leyoNET still shows the table sorted by prefix like `show ip route`, with the default route at the bottom.
+
 ## Example with two routers
 
 ```text

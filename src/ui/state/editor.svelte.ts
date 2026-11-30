@@ -39,6 +39,7 @@ import {
   removeCable,
   removeDevice,
   removeStaticRoute,
+  replaceStaticRoute,
   renameDevice,
   replugCable,
   setCableLoss,
@@ -680,6 +681,10 @@ class Editor {
 
   addStaticRoute(id: string, route: StaticRoute): TopologyError | null {
     return this.#applyForm(addStaticRoute(this.topology, id, route));
+  }
+
+  replaceStaticRoute(id: string, index: number, route: StaticRoute): TopologyError | null {
+    return this.#applyForm(replaceStaticRoute(this.topology, id, index, route));
   }
 
   removeStaticRoute(id: string, index: number) {
