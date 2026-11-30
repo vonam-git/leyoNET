@@ -39,19 +39,28 @@
   let busy = $state(false);
   let created = $state<{ code: string; notes: number } | null>(null);
 
-  const valid = $derived(
-    label.trim().length > 0 &&
-      seats >= 1 &&
-      seats <= 60 &&
-      minutes >= 1 &&
-      minutes <= 600 &&
-      /^[A-Za-z0-9]{6,12}$/.test(code.trim()) &&
-      attempts >= 1 &&
-      attempts <= 20 &&
-      lockMinutes >= 0 &&
-      lockMinutes <= 240 &&
-      (template === 'build' || (count >= 1 && count <= 8 && kinds.length > 0)),
+  /** Was noch fehlt (erster Grund), damit der Knopf nicht ohne Erklärung gesperrt ist. */
+  const inRange = (v: number | null, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+  const problem = $derived(
+    !label.trim()
+      ? 'label'
+      : !inRange(seats, 1, 60)
+        ? 'seats'
+        : !inRange(minutes, 1, 600)
+          ? 'minutes'
+          : !/^[A-Za-z0-9]{6,12}$/.test(code.trim())
+            ? 'code'
+            : !inRange(attempts, 1, 20)
+              ? 'attempts'
+              : !inRange(lockMinutes, 0, 240)
+                ? 'lockMinutes'
+                : template === 'faults' && !inRange(count, 1, 8)
+                  ? 'count'
+                  : template === 'faults' && kinds.length === 0
+                    ? 'kinds'
+                    : null,
   );
+  const valid = $derived(problem === null);
 
   function pick(t2: Template) {
     template = t2;
@@ -141,12 +150,18 @@
   </fieldset>
 
   <div class="row">
-    <button type="submit" class="primary" disabled={!valid || busy}><Icon name="plus" size={16} />{busy ? t('admin.build.busy') : t('admin.build.create')}</button>
+    <button type="submit" class="primary" disabled={!valid || busy} title={problem ? t(`admin.build.missing.${problem}`) : undefined}><Icon name="plus" size={16} />{busy ? t('admin.build.busy') : t('admin.build.create')}</button>
+    {#if problem && !busy}<span class="missing" role="status">{t(`admin.build.missing.${problem}`)}</span>{/if}
     {#if created}<span class="pill ok">{t('admin.build.done', { code: created.code })}</span>{/if}
   </div>
 </form>
 
 <style>
+  .missing {
+    color: var(--a-warn);
+    font-size: 0.88rem;
+    font-weight: 550;
+  }
   .builder {
     display: grid;
     gap: 14px;
