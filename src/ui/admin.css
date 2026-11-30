@@ -13,6 +13,11 @@
   --a-warn-soft: color-mix(in srgb, #d98a14 16%, var(--surface));
   --a-alert: #c62828;
   --a-alert-soft: color-mix(in srgb, #c62828 10%, var(--surface));
+  /* Auswertung: gelb = teilweise, orange = bitte von Hand prüfen. */
+  --a-part: #8a6d00;
+  --a-part-soft: color-mix(in srgb, #e3b500 20%, var(--surface));
+  --a-check: #c2410c;
+  --a-check-soft: color-mix(in srgb, #f97316 16%, var(--surface));
   --a-idle: #8a96a6;
   --a-line: color-mix(in srgb, var(--border) 70%, transparent);
   --a-radius: 12px;
@@ -27,6 +32,8 @@
     --a-ok: #4ade80;
     --a-warn: #fbbf24;
     --a-alert: #f87171;
+    --a-part: #facc15;
+    --a-check: #fb923c;
     --a-idle: #64748b;
   }
 }
@@ -34,6 +41,8 @@
   --a-ok: #4ade80;
   --a-warn: #fbbf24;
   --a-alert: #f87171;
+  --a-part: #facc15;
+  --a-check: #fb923c;
   --a-idle: #64748b;
 }
 

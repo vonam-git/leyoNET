@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const example = (name: string) => `docs/beispiele/${name}.json`;
 const task = (name: string) => `docs/aufgaben/${name}.json`;
@@ -117,6 +118,29 @@ test('Abgaben mehrerer Lernender auswerten', async ({ page }) => {
   await dialog.locator('input[type=file]').setInputFiles([task('zwei-subnetze-loesung'), task('zwei-subnetze')]);
   await expect(dialog.getByRole('row', { name: /zwei-subnetze-loesung\.json/ })).toContainText('8/8');
   await expect(dialog.getByRole('row', { name: /^zwei-subnetze\.json/ })).toContainText('0/8');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Als CSV speichern' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^auswertung-.+\.csv$/);
+});
+
+test('Auswertung: unsichere Stellen orange, Vorschlag übernehmen, dann Export ohne Warnung', async ({ page }) => {
+  const data = JSON.parse(readFileSync(task('zwei-subnetze-loesung'), 'utf8'));
+  data.topology.devices.find((d: { name: string }) => d.name === 'PC 1').name = 'pc-1';
+  await page.getByRole('button', { name: 'Abgaben auswerten …' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Abgaben auswerten' });
+  await dialog.locator('input[type=file]').setInputFiles([{ name: 'tippfehler.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) }]);
+  const row = dialog.getByRole('row', { name: /tippfehler\.json/ });
+  await expect(row.locator('.pill.check')).toContainText('zu prüfen');
+  await expect(row.locator('td.check').first()).toHaveText('?');
+  await dialog.getByRole('button', { name: 'Nächste offene Stelle →' }).first().click();
+  await expect(dialog.locator('.checkbox')).toContainText('pc-1 → PC 1');
+  // Alle offenen Stellen: Vorschlag (richtiger Name) übernehmen.
+  for (let i = 0; i < 10 && (await row.locator('td.check').count()) > 0; i++) {
+    await dialog.getByRole('button', { name: /^Vorschlag übernehmen|^Bestätigen/ }).first().click();
+    if ((await row.locator('td.check').count()) > 0) await dialog.getByRole('button', { name: 'Nächste offene Stelle →' }).first().click();
+  }
+  await expect(row.locator('td.check')).toHaveCount(0);
+  await expect(dialog.locator('.figures')).toContainText('geprüft');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Als CSV speichern' }).click();
   expect((await download).suggestedFilename()).toMatch(/^auswertung-.+\.csv$/);

@@ -140,7 +140,7 @@ Ideen für die neuen Funktionen:
 
 ## Abgaben auswerten
 
-**Werkzeuge → Aufgabe prüfen …** prüft die abgegebenen Dateien einer ganzen Klasse gegen die Aufgabe und exportiert die Punkte als CSV. Alle Dateien bleiben auf dem Gerät der Lehrperson.
+**Werkzeuge → Aufgabe prüfen …** prüft die abgegebenen Dateien einer ganzen Klasse gegen die Aufgabe und exportiert die Punkte als CSV. Wo die Automatik unsicher ist (Gerät ähnlich benannt, Freitext weicht ab, Dokumentation anders geschrieben, Bewertung von Hand), ist die Zelle **orange**: bestätigen, Vorschlag übernehmen oder eigene Punkte eintragen ([pruefungen.md](pruefungen.md), «Auswerten»). Alle Dateien bleiben auf dem Gerät der Lehrperson.
 
 ## Webversion mit Klassen
 

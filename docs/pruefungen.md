@@ -148,9 +148,15 @@ Die Lernenden müssen dir also nichts schicken; der Platz-Code ist zugleich ihre
 Werkzeuge → Aufgabe prüfen … (Abgaben auswerten):
 
 1. **Prüfungsschlüssel laden**, dann alle Abgaben auf einmal wählen. Jede Abgabe wird mit ihrer Variante ausgewertet; Dateien einer anderen Prüfung werden gemeldet.
-2. In der Tabelle eine Zelle anklicken: **eigene Punkte** und **Bemerkung** je Ziel; auf den Dateinamen klicken für eine **Bemerkung zur ganzen Abgabe**. «Korrektur speichern/laden» sichert das in einer Datei bei dir.
-3. **Als CSV speichern** (Punkte, Note, Bemerkung) und **Berichte (HTML)**: je Abgabe eine Druckseite mit allen Zielen, Punkten, Gründen und Bemerkungen für die Prüfungseinsicht.
-4. **Auffällig ähnliche Abgaben** werden markiert: Geräte genau an denselben Stellen kommen bei selbst gebauten Netzen praktisch nie vor. Bei Fehlersuche-Prüfungen (vorgegebenes Netz) entfällt der Vergleich. Der Hinweis ist ein Anlass zum Nachschauen, kein Beweis.
+2. **Farben:** grün = voll erfüllt, gelb = teilweise, rot = nicht erfüllt, grau = aus der Datei nicht prüfbar, **orange (gestrichelt, «?») = bitte von Hand prüfen**. Orange wird ein Ziel, wenn die Automatik unsicher ist (Ablauf wie bei deep-check):
+   - **Gerät anders benannt:** Ein verlangtes Gerät fehlt, aber eines heisst fast gleich (Gross/klein, Leerzeichen, Bindestrich, ein bis zwei Tippfehler, z.B. «pc-1» statt «PC 1»). leyoNET prüft das Ziel nochmals mit dem richtigen Namen und schlägt die Punkte vor: **«Vorschlag übernehmen»**.
+   - **Freitext-Antwort weicht ab** (vielleicht gleichwertig formuliert) oder im Schlüssel steht keine Lösung. Auswahlfragen sind eindeutig und werden nicht orange.
+   - **Dokumentation teilweise erkannt:** Werte fehlen in der Notiz, sind aber vielleicht anders geschrieben; die Notiz steht dabei.
+   - **Von Hand** (Baustein `manual`): Punkte eintragen.
+   Ein Klick auf die Zelle zeigt den Grund. **«Bestätigen»** übernimmt die automatischen Punkte, sonst eigene Punkte eintragen; danach ist das Ziel geprüft (✔). «wieder offen» macht es wieder orange. Oben stehen die Zahl der offenen Stellen und **«Nächste offene Stelle →»**, bei jeder Abgabe «n zu prüfen». Sind noch Stellen offen, fragt leyoNET vor CSV und Berichten nach. Bestätigungen stehen als eigene Punkte in der Korrekturdatei.
+3. In der Tabelle eine Zelle anklicken: **eigene Punkte** und **Bemerkung** je Ziel; auf den Dateinamen klicken für eine **Bemerkung zur ganzen Abgabe**. «Korrektur speichern/laden» sichert das in einer Datei bei dir.
+4. **Als CSV speichern** (Punkte, Note, Bemerkung) und **Berichte (HTML)**: je Abgabe eine Druckseite mit allen Zielen, Punkten, Gründen und Bemerkungen für die Prüfungseinsicht.
+5. **Auffällig ähnliche Abgaben** werden markiert: Geräte genau an denselben Stellen kommen bei selbst gebauten Netzen praktisch nie vor. Bei Fehlersuche-Prüfungen (vorgegebenes Netz) entfällt der Vergleich. Der Hinweis ist ein Anlass zum Nachschauen, kein Beweis.
 
 ## Was leyoNET nicht verhindern kann
 
