@@ -54,12 +54,14 @@ import {
   setWlan,
   setSipServer,
   setVoip,
+  setInterfaceCount,
   type Result,
   type Topology,
   type VerbundSite,
   verbundAddresses,
 } from '../core';
 import { CATALOG } from './catalog';
+import { CASE_1, CASE_2, firstOf, lastOf, routerOf, type CaseStudy } from './catalogM129Cases';
 import { LAB_ANSWERS, solveLab2, solveLab4, solveLab5, solveOspf, solveRip, solveRouting1Saved, solveRouting2, solveRouting3, solveSub1, solveSub2, solveSub3 } from './catalogM129';
 import { ADVANCED_ANSWERS, solveDatacenter, solveGuest, solveLoopback, solveVrf } from './catalogAdvanced';
 import { M145_ANSWERS, solveFaults, solveLag, solveMgmt, solveUe02, solveUe03, solveUe04, solveUe06, solveUe07, solveUe07b, solveUe08, solveUe09, solveUe10, solveUe11 } from './catalogM145';
@@ -79,6 +81,72 @@ const byName = (t: Topology, name: string) => t.devices.find((d) => d.name === n
 export const ANSWERS: Record<string, Record<string, string>> = { ...LAB_ANSWERS, ...M145_ANSWERS, ...ADVANCED_ANSWERS, ...SECURITY_ANSWERS, 'm129-routing-a3': { 'ziel-5': '0.0.0.0/0', 'ziel-6': '192.168.2.2' } };
 
 /** Musterlösungen: Jede Aufgabe muss lösbar sein. */
+/**
+ * Fallbeispiele M129: vier Router anlegen und verkabeln, Adressen nach VLSM, Notebooks first/last,
+ * Routing statisch (Sternform) oder mit OSPF (Kette, Standardroute vom Edge verteilt).
+ */
+function solveCase(c: CaseStudy): (t: Topology) => Topology {
+  return (t) => {
+    const id = (n: string) => byName(t, n);
+    const prefixMask = (p: number) => ['255.255.255.252', '255.255.255.248', '255.255.255.240', '255.255.255.224', '255.255.255.192', '255.255.255.128', '255.255.255.0', '255.255.254.0', '255.255.252.0'][30 - p]!;
+    const site = (n: string) => c.sites.find((s) => s.name === n)!;
+    const ports = new Map<string, number>();
+    const nextPort = (router: string) => {
+      const p = ports.get(router) ?? 0;
+      ports.set(router, p + 1);
+      return p;
+    };
+    c.sites.forEach((s, i) => {
+      t = unwrap(addDevice(t, 'router', routerOf(s.name), { x: -800 + i * 580, y: -60 })).topology;
+      const count = 1 + c.transits.filter((tr) => tr.a === s.name || tr.b === s.name).length + (s.name === c.edge ? 1 : 0);
+      if (count > 2) t = unwrap(setInterfaceCount(t, id(routerOf(s.name)), count));
+    });
+    const cable = (router: string, other: string, ip: string, prefix: number) => {
+      const p = nextPort(router);
+      t = unwrap(connect(t, id(router), id(other), 'tp', { a: p })).topology;
+      t = unwrap(setInterfaceAddress(t, id(router), p, ip, String(prefix)));
+    };
+    for (const s of c.sites) {
+      cable(routerOf(s.name), `Switch ${s.name}`, s.gateway, s.prefix);
+      t = unwrap(configureHost(t, id(firstOf(s.name)), { ip: s.first, mask: String(s.prefix), gateway: s.gateway }));
+      t = unwrap(configureHost(t, id(lastOf(s.name)), { ip: s.last, mask: String(s.prefix), gateway: s.gateway }));
+    }
+    for (const tr of c.transits) {
+      const pa = nextPort(routerOf(tr.a));
+      const pb = nextPort(routerOf(tr.b));
+      t = unwrap(connect(t, id(routerOf(tr.a)), id(routerOf(tr.b)), 'tp', { a: pa, b: pb })).topology;
+      t = unwrap(setInterfaceAddress(t, id(routerOf(tr.a)), pa, tr.ipA, '30'));
+      t = unwrap(setInterfaceAddress(t, id(routerOf(tr.b)), pb, tr.ipB, '30'));
+    }
+    const provider = c.wan.replace(/\d+$/, (n) => String(Number(n) - 1));
+    cable(routerOf(c.edge), 'Provider', c.wan, 30);
+    const edge = id(routerOf(c.edge));
+    t = unwrap(addStaticRoute(t, edge, { network: '0.0.0.0', mask: '0.0.0.0', gateway: provider }));
+    // Private Adressen gelangen nicht ins Internet: NAT am WAN des Edge-Routers.
+    t = unwrap(setInterfaceNat(t, edge, ports.get(routerOf(c.edge))! - 1, true));
+    if (c.ospf) {
+      for (const s of c.sites) {
+        const nets = [
+          { network: s.net, mask: prefixMask(s.prefix), area: 0 },
+          ...c.transits.filter((tr) => tr.a === s.name || tr.b === s.name).map((tr) => ({ network: tr.net, mask: '255.255.255.252', area: 0 })),
+        ];
+        t = unwrap(setOspf(t, id(routerOf(s.name)), { networks: nets, ...(s.name === c.edge ? { defaultOriginate: true } : {}) }));
+      }
+    } else {
+      // Sternform: Aussenstandorte schicken alles zum Edge, der Edge kennt jedes Standortnetz.
+      for (const tr of c.transits) {
+        const branch = tr.a === c.edge ? tr.b : tr.a;
+        const branchIp = tr.a === c.edge ? tr.ipB : tr.ipA;
+        const edgeIp = tr.a === c.edge ? tr.ipA : tr.ipB;
+        const b = site(branch);
+        t = unwrap(addStaticRoute(t, id(routerOf(branch)), { network: '0.0.0.0', mask: '0.0.0.0', gateway: edgeIp }));
+        t = unwrap(addStaticRoute(t, edge, { network: b.net, mask: prefixMask(b.prefix), gateway: branchIp }));
+      }
+    }
+    return t;
+  };
+}
+
 export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   ...SECURITY_SOLUTIONS,
   'm117-ue03-a1': solveUe03a1,
@@ -95,6 +163,8 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'm129-sub-a2': solveSub2,
   'm129-sub-a3': solveSub3,
   'm129-routing-a1': solveRouting1Saved,
+  'm129-case-a1': solveCase(CASE_1),
+  'm129-case-a2': solveCase(CASE_2),
   'm129-dyn-a1': solveRip,
   'm129-dyn-a2': solveOspf,
   'm129-routing-a2': solveRouting2,

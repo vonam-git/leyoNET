@@ -97,6 +97,10 @@ Der Reiter **«M129»** im Aufgaben-Katalog enthält vier Gruppen mit ausfüllba
 | ★★★★ | Protokollanalyse – Auftrag 3: ARP, DNS und HTTP | M129_Protokollanalyse |
 | ★★★ | Protokollanalyse – Auftrag 4: Netzscan | M129_Netzscan |
 | ★★★★ | Protokollanalyse – Auftrag 5: Die Firewall von aussen prüfen | M129_Netzscan |
+| ★★★★ | Fallbeispiel 1 (Subnetting und Routing): Alpenblick AG | M129_Fallbeispiel_1 |
+| ★★★★★ | Fallbeispiel 2 (Subnetting und Routing): Bodensee AG | M129_Fallbeispiel_2 |
+
+**Fallbeispiele (Subnetting und Routing):** Eine Firma mit vier Standorten bekommt einen Adressblock (Alpenblick AG: 10.10.0.0/24, Sternform, statisch; Bodensee AG: 172.20.0.0/22, Kette, OSPF). Die Lernenden teilen ihn nach VLSM auf (grösstes Netz zuerst, dann die Transitnetze /30), tragen je Standort zwei Notebooks ein (`Standort_first` = Gateway + 1, `Standort_last` = letzte Hostadresse) und bauen die vier Router selbst; Internet und Webserver sind vorgebaut, NAT am Edge-Router gehört dazu. Das Arbeitsblatt hat zwei Teile: Planen (Subnetting) und Aufbauen (Routing).
 
 Neu sind **Fragen direkt in leyoNET** (Baustein «Antwort»): z.B. der EtherType von ARP oder die TTL nach der Firewall. «Prüfen» bewertet sie zusammen mit den Netzzielen. Die Arbeitsblätter zum Routing zeigen die Theorie und Beispielbefehle mit anderen Adressen; die Befehle für das eigene Netz erarbeiten die Lernenden selbst (Musterlösung im Blatt `_mL`). Zum Schluss speichern sie auf jedem Router mit `copy running-config startup-config`, das prüft die Übung mit. Nummern und Titel der Übungen lassen sich später an die Unterlagen der Schule anpassen (`src/ui/catalogM129.ts`, Texte in `src/i18n`, Arbeitsblätter in `scripts/arbeitsblaetter/inhaltM129.mjs`).
 
