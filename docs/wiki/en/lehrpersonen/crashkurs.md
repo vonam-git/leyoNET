@@ -18,7 +18,7 @@ There are no accounts and no tracking. leyoNET runs in three ways, the same ever
 
 ## The plan for the first 30 minutes
 
-1. **5 minutes – watch:** open the [showcase](https://app.leyonet.ch/?schaufenster). Three data centres run live; clicking a device shows its settings on the right, the packet list at the bottom (arrow at the lower edge) shows the packets.
+1. **5 minutes – watch:** open the [showcase](https://app.leyonet.ch/?schaufenster). Three data centres and an office run live (phone calls, web pages, e-mail, WLAN); clicking a device shows its settings on the right, the packet list at the bottom (arrow at the lower edge) shows the packets.
 2. **10 minutes – build yourself:** [[erstes-netz]]: two PCs, a switch, a ping.
 3. **5 minutes – understand packets:** [[simulation-verstehen]]: packet list, OSI view, single step.
 4. **5 minutes – choose a profile:** [[profile]]: what should your learners see?

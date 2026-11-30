@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResizeGrip from './ResizeGrip.svelte';
   import { configSaved, getDevice } from '../../core';
   import { t } from '../../i18n';
   import { cliWindow, closeCli } from '../state/cli.svelte';
@@ -51,7 +52,8 @@
         <CliTerminal deviceId={device.id} onclose={closeCli} />
       {/key}
     </div>
-  </div>
+    <ResizeGrip target={() => el} setX={(x) => ((cliWindow.y ??= el?.offsetTop ?? 0), (cliWindow.x = x))} />
+</div>
 {/if}
 
 <style>

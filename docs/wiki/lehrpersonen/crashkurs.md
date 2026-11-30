@@ -22,7 +22,7 @@ Es gibt keine Konten und kein Tracking. leyoNET läuft auf drei Arten, überall 
 
 ## Der Plan für die ersten 30 Minuten
 
-1. **5 Minuten – ansehen:** Das [Schaufenster](https://app.leyonet.ch/?schaufenster) öffnen. Drei Rechenzentren laufen live; ein Klick auf ein Gerät zeigt rechts seine Einstellungen, die Paketliste unten (Pfeil am unteren Rand) die Pakete.
+1. **5 Minuten – ansehen:** Das [Schaufenster](https://app.leyonet.ch/?schaufenster) öffnen. Drei Rechenzentren und ein Büro laufen live (Telefonate, Webseiten, E-Mail, WLAN); ein Klick auf ein Gerät zeigt rechts seine Einstellungen, die Paketliste unten (Pfeil am unteren Rand) die Pakete.
 2. **10 Minuten – selbst bauen:** [[erstes-netz]]: zwei PCs, ein Switch, ein Ping.
 3. **5 Minuten – Pakete verstehen:** [[simulation-verstehen]]: Paketliste, OSI-Ansicht, Einzelschritt.
 4. **5 Minuten – Profil wählen:** [[profile]]: Was sollen Ihre Lernenden sehen?

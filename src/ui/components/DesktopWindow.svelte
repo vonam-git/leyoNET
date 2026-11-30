@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResizeGrip from './ResizeGrip.svelte';
   import { canInstall, getDevice, isAttacker } from '../../core';
   import { t } from '../../i18n';
   import { closeDesktop, desktops, minimizeDesktop, type DesktopWindow } from '../state/desktop.svelte';
@@ -20,6 +21,19 @@
   /** Simulierter Desktop eines Endgeräts mit seinen Anwendungen (ein Fenster). */
   let { win, index }: { win: DesktopWindow; index: number } = $props();
   const device = $derived(getDevice(editor.topology, win.deviceId));
+
+  /**
+   * Fenster anfassen: aktiv setzen und, solange es noch am rechten Rand verankert ist, an seiner Stelle
+   * festmachen (links/oben). Sonst wächst es beim Ziehen an der Ecke nach links statt mit der Maus,
+   * also scheinbar nur nach unten. Die Grösse gilt bis zum Schliessen; neu geöffnet ist es wieder normal gross.
+   */
+  function pin() {
+    desktops.active = win.deviceId;
+    if (win.x === undefined && el) {
+      win.x = el.offsetLeft;
+      win.y = el.offsetTop;
+    }
+  }
   const active = $derived(desktops.active === win.deviceId);
   // IP-Telefon: Telefon, Befehlszeile, Netzwerk; Kamera: nur Befehlszeile und Netzwerk.
   const special = $derived(device?.type === 'ipphone' ? ['phone', 'terminal', 'network'] : device?.type === 'camera' ? ['terminal', 'network'] : null);
@@ -94,7 +108,7 @@
     aria-labelledby="desktop-title-{win.deviceId}"
     tabindex="-1"
     {onkeydown}
-    onpointerdown={() => (desktops.active = win.deviceId)}
+    onpointerdown={pin}
     onfocusin={() => (desktops.active = win.deviceId)}
   >
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -141,7 +155,8 @@
         <Terminal {device} />
       {/if}
     </div>
-  </div>
+    <ResizeGrip target={() => el} setX={(x) => ((win.y ??= el.offsetTop), (win.x = x))} />
+</div>
 {/if}
 
 <style>

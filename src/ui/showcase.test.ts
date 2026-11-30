@@ -5,7 +5,7 @@ import { buildShowcase } from './showcase.build';
 
 const FILE = 'docs/beispiele/rz-verbund.json';
 
-describe('Schaufenster Rechenzentren-Verbund', () => {
+describe('Schaufenster Firmenverbund', () => {
   const topology = buildShowcase();
   const json = serializeProject(topology) + '\n';
 
@@ -56,6 +56,36 @@ describe('Schaufenster Rechenzentren-Verbund', () => {
       expect(ports.filter((p) => p.state === 'discarding').length, access).toBe(1);
       expect(sim.getDeviceState(id(access)).stp!.mode, access).toBe('rstp');
     }
+  });
+});
+
+describe('Schaufenster: Büro Luzern', () => {
+  const topology = buildShowcase();
+  const id = (name: string) => topology.devices.find((d) => d.name === name)!.id;
+
+  it('DHCP in drei VLANs, WLAN, Anruf über die Telefonanlage in Zürich, Mail über Bern, Firewall lässt die Rechenzentren herein', () => {
+    const sim = new Simulation(topology);
+    sim.runUntil(12_000);
+    const codes = (name: string) => sim.getDeviceState(id(name)).console.map((l) => l.code);
+    const bound = (name: string) => String(sim.getDeviceState(id(name)).console.find((l) => l.code === 'dhcp.bound')?.params?.ip ?? '');
+    expect(bound('PC Anna')).toMatch(/^10\.4\.40\./);
+    expect(bound('Telefon 401')).toMatch(/^10\.4\.50\./);
+    expect(bound('Notebook Sitzung')).toMatch(/^10\.4\.60\./);
+    expect(codes('Notebook Sitzung')).toContain('wlan.connected');
+    expect(codes('Telefon 401')).toContain('voip.registered');
+    sim.runCommand(id('Telefon 401'), 'call 402 6');
+    sim.runUntil(sim.now + 12_000);
+    expect(codes('Telefon 401')).toContain('voip.connected');
+    // Von Zürich durch den Tunnel ins Büro: von der Firewall erlaubt.
+    sim.runCommand(id('Web ZH 1'), `ping ${bound('PC Anna')}`);
+    sim.runUntil(sim.now + 8000);
+    expect(codes('Web ZH 1').filter((c) => c === 'ping.reply').length).toBeGreaterThan(0);
+    sim.sendMail(id('PC Anna'), { to: ['ben@rz.example'], subject: 'Test Luzern', body: 'Hallo Ben' });
+    sim.runUntil(sim.now + 8000);
+    sim.fetchMail(id('PC Ben'));
+    sim.runUntil(sim.now + 8000);
+    expect(JSON.stringify(sim.getDeviceState(id('PC Ben')).mail ?? {})).toContain('Test Luzern');
+    expect(sim.stormingDevices()).toEqual([]);
   });
 });
 

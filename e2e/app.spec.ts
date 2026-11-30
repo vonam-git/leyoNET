@@ -242,3 +242,39 @@ test('Rack-Ansicht: Hostname als Etikett, Patchkabel zwischen den Einschüben, K
   await rack.locator('[data-port="0"]').first().hover(); // Spine 1, Port 1 → Leaf 1
   await expect(rack.locator('path.cable.hot')).toHaveCount(1);
 });
+
+test('Fenster: am Griff unten links breiter und höher ziehen, neu geöffnet wieder normal gross', async ({ page }) => {
+  await openProject(page, example('zwei-subnetze'));
+  await page.keyboard.press('m');
+  await page.getByRole('button', { name: 'PC 1, Rechner' }).click();
+  await page.getByRole('button', { name: 'Desktop öffnen' }).click();
+  const win = page.locator('.desktop');
+  const before = (await win.boundingBox())!;
+  const grip = win.getByRole('button', { name: /Fenstergrösse ändern/ });
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + 8, g.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(g.x + 8 - 90, g.y + 8 + 100, { steps: 8 });
+  await page.mouse.up();
+  const after = (await win.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width + 70);
+  expect(after.height).toBeGreaterThan(before.height + 80);
+  // Rechte Kante bleibt, das Fenster wächst nach links.
+  expect(Math.abs(after.x + after.width - (before.x + before.width))).toBeLessThan(3);
+  await page.getByRole('button', { name: 'Desktop schliessen' }).click();
+  await page.getByRole('button', { name: 'Desktop öffnen' }).click();
+  const again = (await win.boundingBox())!;
+  expect(Math.round(again.width)).toBe(Math.round(before.width));
+  expect(Math.round(again.height)).toBe(Math.round(before.height));
+  // Gerätefenster «Erweitert …» hat denselben Griff.
+  await page.getByRole('button', { name: 'Desktop schliessen' }).click();
+  await page.keyboard.press('e');
+  const dev = page.locator('.device-window');
+  const d0 = (await dev.boundingBox())!;
+  const dg = (await dev.getByRole('button', { name: /Fenstergrösse ändern/ }).boundingBox())!;
+  await page.mouse.move(dg.x + 8, dg.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(dg.x + 8 - 100, dg.y + 8 + 40, { steps: 6 });
+  await page.mouse.up();
+  expect((await dev.boundingBox())!.width).toBeGreaterThan(d0.width + 80);
+});
