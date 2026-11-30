@@ -422,6 +422,8 @@ test('Prüfung nur im Safe Exam Browser: Schlüssel, Kennung, gilt bis zum Ende'
   // Prüfung beendet: Schlüssel gelöscht, SEB lässt sich nicht wieder abschalten.
   const ended = (await call('POST', `/api/admin/exams/${exam.id}/end`, {}, token)).data;
   assert.equal(ended.seb.key, null);
+  // Sofort beendet, auch in derselben Millisekunde (früher wackelte der Test auf schnellen Rechnern).
+  assert.equal(ended.state, 'ended');
   assert.doesNotMatch(fs.readFileSync(path.join(dataDir, 'exams', `${exam.id}.json`), 'utf8'), new RegExp(renewed.seb.key));
   assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb`, { on: false }, token)).data.error, 'examEnded');
   assert.equal((await foreign('POST', '/api/exams/join', { seatCode, sebKey: renewed.seb.key }, seb)).data.error, 'sebRequired');
