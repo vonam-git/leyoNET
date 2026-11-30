@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResizeGrip from './ResizeGrip.svelte';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { taskView } from '../state/taskView.svelte';
@@ -52,7 +53,8 @@
     <div class="content">
       <TaskBody {tasks} large />
     </div>
-  </div>
+    <ResizeGrip target={() => box} setX={(x) => (taskView.x = x)} />
+</div>
 {/if}
 
 <style>

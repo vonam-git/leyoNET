@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResizeGrip from './ResizeGrip.svelte';
   import { DEVICE_SPECS, canLog, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
@@ -355,6 +356,7 @@
     </div>
     <footer class="muted">{t('deviceDialog.footer')}</footer>
   {/if}
+  <ResizeGrip target={() => dialog} setX={(x) => (win.x = x)} minWidth={420} minHeight={280} />
 </div>
 
 <style>
