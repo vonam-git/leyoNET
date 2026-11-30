@@ -7,7 +7,7 @@
   import { showcase } from './state/showcase.svelte';
   import { verbund } from './state/verbund.svelte';
   import { setupClassLive } from './classLive.svelte';
-  import { takeInvite } from './invite';
+  import { takeExamLink, takeInvite } from './invite';
   import AttackBanner from './components/AttackBanner.svelte';
   import IdentifyFlash from './components/IdentifyFlash.svelte';
   import { parseProject, serializeProject } from '../core';
@@ -170,6 +170,8 @@
       if (seb) session.sebKey = seb;
       // Einladungslink der Lehrperson («?klasse=…»): Dialog «Klasse beitreten» mit eingetragenem Code.
       const invite = seb ? null : takeInvite();
+      // Link zur Prüfung («?pruefung», z.B. aus Teams): gleich «Prüfung beitreten» öffnen.
+      const examLinkUsed = takeExamLink();
       const config = await session.loadConfig();
       if (config) ui.setPolicy(normalizePolicy(config.policy));
       const remote = await session.restore();
@@ -179,7 +181,7 @@
         ensureProjectFeatures();
       }
       restored = true;
-      if (seb && !examMode.active) dialogs.show('examJoin');
+      if ((seb || examLinkUsed) && !examMode.active) dialogs.show('examJoin');
       else if (invite && !examMode.active && session.classCode !== invite) {
         dialogs.sessionClassCode = invite;
         dialogs.show('session');

@@ -6,7 +6,9 @@
   import { downloadText } from '../persist/files';
   import { dialogs } from '../state/dialogs.svelte';
   import { reviewInbox } from '../state/reviewInbox';
-  import { examSheetsHtml, seatCardsHtml, type SheetSeat } from '../seatCards';
+  import { seatCardsHtml, type SheetSeat } from '../seatCards';
+  import { examMessage, examSheetsPdf } from '../examSheetsPdf';
+  import { examLink } from '../invite';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
 
@@ -251,16 +253,67 @@
     return call<{ code: string | null; seats: SheetSeat[] }>('GET', `exams/${open!.id}/sheet`);
   }
 
+  // --- Prüfungsblätter als PDF, Eigenständigkeitserklärung, Text für die Klasse ---------------
+  const DECLARATION_KEY = 'netzwerk-simulator.examDeclaration';
+  function storedDeclaration(): string | null {
+    try {
+      return localStorage.getItem(DECLARATION_KEY);
+    } catch {
+      return null;
+    }
+  }
+  let withDeclaration = $state(true);
+  /** Eigener Text der Lehrperson; null = Standardtext (bleibt nur in diesem Browser). */
+  let ownDeclaration = $state<string | null>(storedDeclaration());
+  const declaration = $derived(ownDeclaration ?? t('examSheets.pdf.declaration'));
+  function setDeclaration(text: string | null) {
+    ownDeclaration = text && text.trim() !== t('examSheets.pdf.declaration') ? text.slice(0, 2000) : null;
+    try {
+      if (ownDeclaration === null) localStorage.removeItem(DECLARATION_KEY);
+      else localStorage.setItem(DECLARATION_KEY, ownDeclaration);
+    } catch {
+      // Ohne Speicher gilt der Text bis zum Neuladen.
+    }
+  }
+  const link = $derived(examLink(location.origin));
+  const message = $derived(open ? examMessage({ label: open.label, minutes: open.minutes, link, seb: !!open.seb }) : '');
+
   async function printSheets() {
     if (!open) return;
     try {
       const data = await sheet();
-      const html = examSheetsHtml({ title: open.title, label: open.label, minutes: open.minutes, url: location.origin + location.pathname, seats: data.seats });
-      downloadText(`pruefungsblaetter-${slug(open.label)}.html`, html, 'text/html');
+      const pdf = examSheetsPdf({ title: open.title, label: open.label, minutes: open.minutes, link, seb: !!open.seb, seats: data.seats, declaration: withDeclaration ? declaration : '' });
+      downloadText(`pruefungsblaetter-${slug(open.label)}.pdf`, pdf, 'application/pdf');
     } catch {
       notify('error', t('admin.exams.sheetError'));
     }
   }
+
+  function showSheets() {
+    const panel = document.getElementById('exam-sheets');
+    panel?.setAttribute('open', '');
+    panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(message);
+      notify('ok', t('admin.exams.copied'));
+    } catch {
+      // Ohne Zugriff auf die Zwischenablage: Text markieren, damit Strg+C reicht.
+      (document.getElementById('exam-message') as HTMLTextAreaElement | null)?.select();
+    }
+  }
+
+  /** Farbe je Platz (wie die Lernendenliste von deep-check). */
+  function seatTone(s: Seat): 'submitted' | 'online' | 'offline' | 'waiting' | 'absent' | 'locked' {
+    if (s.unlockLocked) return 'locked';
+    if (s.submitted || s.state === 'closed') return 'submitted';
+    if (!s.joined) return 'absent';
+    if (s.state === 'waiting') return 'waiting';
+    return s.online ? 'online' : 'offline';
+  }
+  const tones = $derived(seatList.reduce<Record<string, number>>((acc, s) => ((acc[seatTone(s)] = (acc[seatTone(s)] ?? 0) + 1), acc), {}));
 
   async function showUnlock() {
     if (!open) return;
@@ -352,10 +405,10 @@
   <div class="row toolbar">
     {#if open.state === 'ready'}
       <button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmStart', { n: seatList.length, min: open!.minutes }))}><Icon name="play" size={16} />{t('admin.exams.start')}</button>
-      <button onclick={printSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
+      <button onclick={showSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
       <button onclick={printCards}><Icon name="tag" size={16} />{t('admin.exams.print')}</button>
     {:else if open.state === 'running'}
-      <button onclick={printSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
+      <button onclick={showSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
     {/if}
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>
     <button onclick={evaluate} disabled={open.state === 'ready'}><Icon name="checks" size={16} />{t('admin.exams.evaluate')}</button>
@@ -377,13 +430,18 @@
     <button type="submit" disabled={open.state === 'ended' || (policy.attempts === open.unlock?.attempts && policy.lockMinutes === open.unlock?.lockMinutes)}>{t('admin.unlock.save')}</button>
     <p class="muted small">{t('admin.unlock.hint')}</p>
   </form>
-  <table>
+  <ul class="legend" aria-label={t('admin.exams.state')}>
+    {#each ['online', 'offline', 'waiting', 'submitted', 'absent', 'locked'] as tone (tone)}
+      {#if tones[tone]}<li><span class="swatch {tone}"></span>{tones[tone]} {t(`admin.exams.legend.${tone}`)}</li>{/if}
+    {/each}
+  </ul>
+  <table class="seats">
     <thead>
       <tr><th>{t('exam.seatWord')}</th><th>{t('admin.exams.code')}</th><th>{t('admin.exams.state')}</th><th>{t('admin.exams.saved')}</th><th>{t('admin.exams.until')}</th><th>{t('admin.exams.extra')}</th><th>{t('admin.exams.live')}</th></tr>
     </thead>
     <tbody>
       {#each seatList as s (s.id)}
-        <tr>
+        <tr class="tone-{seatTone(s)}">
           <td><strong>{s.id}</strong></td>
           <td><code>{s.code}</code></td>
           <td>
@@ -414,6 +472,28 @@
       {/each}
     </tbody>
   </table>
+  {#if open.state !== 'ended'}
+    <details class="panel" id="exam-sheets" open={open.state === 'ready'}>
+      <summary>{t('admin.exams.sheetsTitle')}</summary>
+      <p class="muted small">{t('admin.exams.sheetsHint')}</p>
+      <label class="check"><input type="checkbox" bind:checked={withDeclaration} /> {t('admin.exams.declaration')}</label>
+      {#if withDeclaration}
+        <label class="block">{t('admin.exams.declarationText')}
+          <textarea rows="4" value={declaration} maxlength="2000" onchange={(e) => setDeclaration(e.currentTarget.value)}></textarea>
+        </label>
+      {/if}
+      <div class="row">
+        <button class="primary" onclick={printSheets}><Icon name="printer" size={16} />{t('admin.exams.sheetsPdf')}</button>
+        {#if withDeclaration && ownDeclaration !== null}<button class="quiet" onclick={() => setDeclaration(null)}>{t('admin.exams.declarationReset')}</button>{/if}
+      </div>
+    </details>
+    <details class="panel">
+      <summary>{t('admin.exams.messageTitle')}</summary>
+      <p class="muted small">{t('admin.exams.messageHint')}</p>
+      <textarea id="exam-message" class="message" rows="9" readonly value={message} onfocus={(e) => e.currentTarget.select()}></textarea>
+      <div class="row"><button onclick={copyMessage}><Icon name="copy" size={16} />{t('admin.exams.copy')}</button></div>
+    </details>
+  {/if}
 </section>
 {/if}
 
@@ -563,6 +643,104 @@
   }
   .short input {
     width: 6em;
+  }
+  /* Platzliste in Farben: grün verbunden, rot arbeitet ohne Verbindung, blau abgegeben,
+     hellgrün wartet, grau nicht beigetreten, orange gesperrt. */
+  .seats code {
+    white-space: nowrap;
+  }
+  .seats tr > td:first-child {
+    border-left: 4px solid transparent;
+  }
+  .seats tr.tone-online td {
+    background: var(--a-ok-soft);
+  }
+  .seats tr.tone-online td:first-child {
+    border-left-color: var(--a-ok);
+  }
+  .seats tr.tone-offline td {
+    background: var(--a-alert-soft);
+  }
+  .seats tr.tone-offline td:first-child {
+    border-left-color: var(--a-alert);
+  }
+  .seats tr.tone-submitted td {
+    background: var(--a-done-soft);
+  }
+  .seats tr.tone-submitted td:first-child {
+    border-left-color: var(--a-done);
+  }
+  .seats tr.tone-waiting td:first-child {
+    border-left-color: var(--a-ok);
+  }
+  .seats tr.tone-absent td {
+    color: var(--muted);
+  }
+  .seats tr.tone-locked td {
+    background: var(--a-check-soft);
+  }
+  .seats tr.tone-locked td:first-child {
+    border-left-color: var(--a-check);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 12px 0 6px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+  .swatch.online {
+    background: var(--a-ok);
+  }
+  .swatch.offline {
+    background: var(--a-alert);
+  }
+  .swatch.submitted {
+    background: var(--a-done);
+  }
+  .swatch.waiting {
+    background: var(--a-ok-soft);
+    border-color: var(--a-ok);
+  }
+  .swatch.locked {
+    background: var(--a-check);
+  }
+  .panel {
+    margin: 10px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--a-radius-s);
+  }
+  .panel summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .panel .block {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0;
+    font-size: 0.85rem;
+  }
+  .panel textarea {
+    width: 100%;
+  }
+  .message {
+    margin-top: 6px;
+    font-size: 0.85rem;
   }
   .extra {
     color: #b45309;
