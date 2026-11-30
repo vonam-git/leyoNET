@@ -1,31 +1,90 @@
 import { describe, expect, it } from 'vitest';
-import { examSheetsHtml } from './seatCards';
+import { setLocale } from '../i18n';
+import { examMessage, examSheetsPdf } from './examSheetsPdf';
+import { examLink, takeExamLink } from './invite';
+import { PdfDoc, textWidth, winAnsi } from './pdf';
 
-describe('Prüfungsblätter zum Drucken', () => {
-  const html = examSheetsHtml({
-    title: 'M117 LB3',
-    label: 'INF22a',
-    minutes: 80,
-    url: 'https://app.leyonet.example/',
-    seats: [
-      { id: '01', code: 'ABCD-EFGH', extra: 0, sheet: { title: 'Firma Muster', description: '**Auftrag:** Baue das Netz.\n\n- Router `R1` mit 10.0.0.1/24\n- <script>alert(1)</script>', goals: [{ text: 'PC erreicht R1.', points: 3 }], raster: [{ label: 'Zürich', points: 10 }] } },
-      { id: '02', code: 'JKLM-NPQR', extra: 15, sheet: null },
-    ],
+setLocale('de');
+const latin1 = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+/** Text, wie er im Inhaltsstrom steht (WinAnsi, Klammern und Bytes über 126 maskiert). */
+const inPdf = (text: string) =>
+  winAnsi(text)
+    .map((b) => (b === 0x28 || b === 0x29 || b === 0x5c ? `\\${String.fromCharCode(b)}` : b < 32 || b > 126 ? `\\${b.toString(8).padStart(3, '0')}` : String.fromCharCode(b)))
+    .join('');
+
+/** Prüft Aufbau und Querverweistabelle: Jeder Eintrag zeigt genau auf «n 0 obj». */
+function checkStructure(pdf: string) {
+  expect(pdf.startsWith('%PDF-1.4\n')).toBe(true);
+  expect(pdf.endsWith('%%EOF\n')).toBe(true);
+  const xref = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(pdf)![1]);
+  expect(pdf.slice(xref, xref + 4)).toBe('xref');
+  const entries = pdf.slice(xref).match(/^\d{10} 00000 n $/gm)!;
+  entries.forEach((e, i) => expect(pdf.slice(Number(e.slice(0, 10))).startsWith(`${i + 1} 0 obj`)).toBe(true));
+  for (const m of pdf.matchAll(/<< \/Length (\d+) >>\nstream\n/g)) expect(pdf.slice(m.index! + m[0].length + Number(m[1]!), m.index! + m[0].length + Number(m[1]!) + 10)).toBe('\nendstream');
+}
+
+describe('PDF-Erzeuger', () => {
+  it('WinAnsi: Umlaute, Guillemets, Gedankenstrich, unbekannte Zeichen als ?', () => {
+    expect(winAnsi('äöü «x» – €')).toEqual([0xe4, 0xf6, 0xfc, 0x20, 0xab, 0x78, 0xbb, 0x20, 0x96, 0x20, 0x80]);
+    expect(winAnsi('→ 🙂')).toEqual([0x2d, 0x3e, 0x20, 0x3f]);
+    expect(textWidth(winAnsi('Ä'), 'regular', 10)).toBe(textWidth(winAnsi('A'), 'regular', 10));
   });
 
-  it('je Platz eine Seite mit Platz-Code, Zeit und Auftrag', () => {
-    expect(html.match(/<section class="page">/g)).toHaveLength(2);
-    expect(html).toContain('ABCD-EFGH');
-    expect(html).toContain('JKLM-NPQR');
-    expect(html).toContain('95 min');
-    expect(html).toContain('<strong>Auftrag:</strong>');
-    expect(html).toContain('<code>R1</code>');
-    expect(html).toContain('<li>');
+  it('gültiger Aufbau, Klammern maskiert, langer Text bricht auf neue Seiten um', () => {
+    const doc = new PdfDoc('Test (1)');
+    doc.text('Klammer ( und ) und \\ sowie Grösse');
+    for (let i = 0; i < 120; i++) doc.text(`Zeile ${i} mit etwas Text, der auch umbrechen darf, wenn er länger wird als eine Zeile auf A4.`);
+    const pdf = latin1(doc.bytes());
+    checkStructure(pdf);
+    expect(pdf).toContain(inPdf('Klammer ( und ) und \\ sowie Grösse'));
+    expect(Number(/\/Count (\d+)/.exec(pdf)![1])).toBeGreaterThan(2);
+  });
+});
+
+describe('Prüfungsblätter als PDF', () => {
+  const seats = [
+    { id: '01', code: 'ABCD-EFGH', extra: 0, sheet: { title: 'Firma Muster', description: '**Auftrag:** Baue das Netz.\n\n- Router `R1` mit 10.0.0.1/24\n- <script>alert(1)</script>', goals: [{ text: 'PC erreicht R1.', points: 3 }], raster: [{ label: 'Zürich', points: 10 }] } },
+    { id: '02', code: 'JKLM-NPQR', extra: 15, sheet: null },
+  ];
+  const base = { title: 'M117 LB3', label: 'INF22a', minutes: 80, link: 'https://app.leyonet.example/?pruefung', seats };
+
+  it('je Platz eine Seite mit Platz-Code, Link, Zeit, Auftrag und Eigenständigkeitserklärung', () => {
+    const pdf = latin1(examSheetsPdf({ ...base, seb: false, declaration: 'Ich habe selbstständig gearbeitet.' }));
+    checkStructure(pdf);
+    expect(/\/Count (\d+)/.exec(pdf)![1]).toBe('2');
+    for (const s of ['ABCD-EFGH', 'JKLM-NPQR', '95 min', 'Auftrag:', 'R1', '10.0.0.1/24', 'https://app.leyonet.example/?pruefung', 'Ich habe selbstst\\344ndig gearbeitet.', 'Ort, Datum', 'Unterschrift', 'Eigenst\\344ndigkeitserkl\\344rung', 'Z\\374rich'])
+      expect(pdf, s).toContain(s);
+    // Text aus der Prüfungsdatei ist nur Text im PDF; QR-Code als gefüllte Rechtecke.
+    expect(pdf).toContain('<script>alert');
+    expect(pdf).toMatch(/0 g [\d. ]+ re .* f\n/);
   });
 
-  it('gibt Text aus der Prüfungsdatei nie als HTML aus', () => {
-    expect(html).not.toContain('<script>alert');
-    expect(html).toContain('&lt;script&gt;');
-    expect(html).toContain("default-src 'none'");
+  it('ohne Erklärung keine Unterschrift; mit Safe Exam Browser kein Link und kein QR-Code', () => {
+    const pdf = latin1(examSheetsPdf({ ...base, seb: true, declaration: '' }));
+    checkStructure(pdf);
+    expect(pdf).not.toContain('Unterschrift');
+    expect(pdf).not.toContain('?pruefung');
+    expect(pdf).toContain('Safe Exam Browser');
+  });
+});
+
+describe('Text für die Klasse', () => {
+  it('Link öffnet «Prüfung beitreten», ohne Platz-Code; kurze Begründung', () => {
+    const link = examLink('https://app.leyonet.example/');
+    expect(link).toBe('https://app.leyonet.example/?pruefung');
+    const text = examMessage({ label: 'INF22a LB3', minutes: 80, link, seb: false });
+    expect(text).toContain('Prüfung «INF22a LB3»');
+    expect(text).toContain(link);
+    expect(text).toContain('Warum so:');
+    expect(examMessage({ label: 'X', minutes: 10, link, seb: true })).not.toContain(link);
+  });
+
+  it('«?pruefung» wird gelesen und aus der Adresszeile entfernt', () => {
+    const replace = (url: string) => history.replaceState(null, '', url);
+    if (typeof window === 'undefined' || typeof history === 'undefined') return;
+    replace('/?pruefung&x=1');
+    expect(takeExamLink()).toBe(true);
+    expect(location.search).toBe('?x=1');
+    expect(takeExamLink()).toBe(false);
   });
 });

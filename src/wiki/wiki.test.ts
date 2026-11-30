@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { setLocale } from '../i18n';
-import { buildWiki } from './build';
+import { buildWiki, layerOf } from './build';
 import { render } from './markdown';
 
 setLocale('de');
@@ -79,6 +79,19 @@ describe('Wiki', () => {
   it('Geräte-Seiten zeigen das Symbol aus leyoNET, Modul-Seiten ihre Reihe', () => {
     for (const p of build.pages.filter((x) => x.area === 'geraete')) expect(build.files.get(`${p.lang === 'de' ? '' : 'en/'}${p.slug}.html`), p.slug).toContain('class="page-icon"><svg class="dev-icon role-');
     for (const m of ['m117', 'm129', 'm145']) expect(build.files.get(`${m}.html`)).toContain('<th>Arbeitsblatt</th>');
+  });
+
+  it('Protokolle stehen nach OSI-Schicht sortiert, jede Schicht mit Zwischentitel', () => {
+    for (const lang of ['de', 'en'] as const) {
+      const protos = build.pages.filter((p) => p.area === 'protokolle' && p.lang === lang);
+      const layers = protos.map((p) => layerOf(p));
+      expect(layers.every((l) => l !== undefined), lang).toBe(true);
+      expect(layers, lang).toEqual([...layers].sort((a, b) => a! - b!));
+      const start = build.files.get(`${lang === 'de' ? '' : 'en/'}index.html`)!;
+      for (const l of new Set(layers)) expect(start, `${lang} Schicht ${l}`).toContain(`<h3 class="area-layer lx-o${l}">`);
+    }
+    expect(layerOf({ schicht: 'zwischen 2 und 3' })).toBe(2);
+    expect(layerOf({ schicht: '7 (Anwendung, über UDP 53)' })).toBe(7);
   });
 
   it('Markdown maskiert HTML und lehnt fremde Adressen ab', () => {

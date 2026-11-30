@@ -5,7 +5,7 @@ import { parseProject } from '../io/project';
 import { serializeProject } from '../io/project';
 import { buildExam, parseExamKey, serializeExamKey } from './exam';
 import { readTasks } from './tasks';
-import { correctedScore, parseBundle, parseNameList, serializeBundle, parseCorrections, reviewCsv, reviewSubmission, serializeCorrections, similarPairs } from './review';
+import { checkedCount, correctedScore, openChecks, reviewCheck, similarDevice, parseBundle, parseNameList, serializeBundle, parseCorrections, reviewCsv, reviewSubmission, serializeCorrections, similarPairs } from './review';
 
 const file = (name: string) => readFileSync(join(__dirname, '../../../docs/aufgaben', name), 'utf8');
 const start = file('zwei-subnetze.json');
@@ -72,6 +72,47 @@ describe('Abgaben auswerten', () => {
     // Korrekturdatei hin und zurück.
     const corrections = { 'anna.json': { points: { lp: 2 }, notes: { lp: 'sauber' }, comment: 'Gut gemacht' } };
     expect(parseCorrections(serializeCorrections('P-R', corrections))).toEqual(corrections);
+  });
+});
+
+describe('Bitte prüfen (unsichere Automatik)', () => {
+  it('Gerät mit Tippfehler im Namen: orange, mit Vorschlag der Punkte bei richtigem Namen', () => {
+    const data = JSON.parse(solution);
+    data.topology.devices.find((d: { name: string }) => d.name === 'PC 1').name = 'pc-1';
+    const r = reviewSubmission('dana.json', JSON.stringify(data), tasks);
+    if (!r.ok) throw new Error('Abgabe');
+    const cable = r.marks.find((m) => m.id === 'kabel-pc1')!;
+    expect(cable).toMatchObject({ passed: false, check: { code: 'nameSimilar', params: { names: 'pc-1 → PC 1' }, suggested: 1 } });
+    // Ziele, die PC 1 nicht betreffen, bleiben sicher.
+    expect(r.marks.find((m) => m.id === 'kabel-pc2')).not.toHaveProperty('check');
+    const open = openChecks(r);
+    expect(open).toContain('kabel-pc1');
+    // Bestätigen bzw. eigene Punkte: geprüft, nicht mehr offen.
+    const c = { points: Object.fromEntries(open.map((id) => [id, 1])) };
+    expect(openChecks(r, c)).toEqual([]);
+    expect(checkedCount(r, c)).toBe(open.length);
+  });
+
+  it('ähnliche Namen: nur eindeutige Treffer, kurze Namen nur mit Schreibweise', () => {
+    const p = parseProject(solution);
+    if (!p.ok) throw new Error('Testdaten');
+    expect(similarDevice(p.topology, 'pc1')?.name).toBe('PC 1');
+    expect(similarDevice(p.topology, 'Ruter 1')?.name).toBe('Router 1');
+    expect(similarDevice(p.topology, 'PC 3')).toBeUndefined();
+    expect(similarDevice(p.topology, 'PC 1')).toBeUndefined();
+  });
+
+  it('Antworten: Freitext-Abweichung prüfen, Auswahl und leere Antwort sind sicher, «manual» immer', () => {
+    const p = parseProject(solution);
+    if (!p.ok) throw new Error('Testdaten');
+    const text = { id: 'f', text: 'Wozu dient ARP?', check: { type: 'answer' as const, accept: ['Adressauflösung'] } };
+    const choice = { id: 'c', text: 'Welche Schicht?', check: { type: 'answer' as const, kind: 'choice' as const, options: ['2', '3'], accept: ['3'] } };
+    const wrong = { id: 'f', passed: false, reason: { code: 'answerWrong' } };
+    expect(reviewCheck(p.topology, text, wrong, { f: 'MAC zur IP finden' })).toMatchObject({ code: 'answerDiffers', params: { answer: 'MAC zur IP finden' } });
+    expect(reviewCheck(p.topology, text, { id: 'f', passed: false }, {})).toBeUndefined();
+    expect(reviewCheck(p.topology, choice, { ...wrong, id: 'c' }, { c: '2' })).toBeUndefined();
+    expect(reviewCheck(p.topology, { ...text, check: { type: 'answer' as const } }, wrong, { f: 'x' })).toMatchObject({ code: 'answerUnchecked' });
+    expect(reviewCheck(p.topology, { id: 'm', text: 'Darstellung', check: { type: 'manual' as const } }, { id: 'm', passed: false, manual: true }, {})).toEqual({ code: 'manual' });
   });
 });
 

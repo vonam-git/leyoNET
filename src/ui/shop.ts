@@ -85,8 +85,7 @@ const serverPreset =
       next = step(next, (t) => addDnsRecord(t, id, { name: 'www.firma.example', type: 'A', value: services.includes('web') ? ip : '192.168.1.80', ttl: 300 }));
     }
     if (services.includes('web')) {
-      const name = next.devices.find((d) => d.id === id)?.name ?? '';
-      next = step(next, (t) => setWebServerEnabled(t, id, true, [{ path: '/index.html', content: t_defaultPage(name) }]));
+      next = step(next, (t) => setWebServerEnabled(t, id, true, [{ path: '/index.html', content: t_defaultPage() }]));
     }
     if (services.includes('mail')) {
       next = step(next, (t) => setMailServerEnabled(t, id, true, 'firma.example'));
@@ -103,7 +102,8 @@ const poePreset =
 const poeSwitch = (id: string, type: 'switch' | 'l3switch', ports: number, standard: PoeStandard, budget: number): DeviceItem =>
   device(id, 'switches', type, { options: { ports }, poe: { standard, budget }, prepare: poePreset(standard, budget), features: ['net.poe'] });
 
-const t_defaultPage = (name: string) => t('web.defaultPage', { name });
+/** Startseite mit Server Side Includes: zeigt bei jedem Abruf Name und Adresse des Servers und die Adresse des Clients. */
+const t_defaultPage = () => t('web.defaultPage');
 
 const device = (id: string, category: ShopCategory, type: DeviceType, extra: Partial<DeviceItem> = {}): DeviceItem => ({
   id,

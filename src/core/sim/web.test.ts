@@ -220,3 +220,13 @@ group('DNS', () => {
     expect(codes).toContain('dnscache.entry');
   });
 });
+
+group('Startseite mit Server Side Includes', () => {
+  it('zeigt Name und Adresse des Webservers und die Adresse des Clients', () => {
+    const { net, client } = network('<p><!--#echo var="SERVER_NAME" --> <!--#echo var="SERVER_ADDR" --> <!--#echo var="REMOTE_ADDR" --></p>');
+    const sim = new Simulation(net.topology);
+    sim.browse(client, 'http://webserver1/');
+    sim.runUntilIdle();
+    expect(browser(sim, client)).toMatchObject({ status: 'done', response: { status: 200, body: '<p>Web 192.168.0.3 192.168.0.10</p>' } });
+  });
+});

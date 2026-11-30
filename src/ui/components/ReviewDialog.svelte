@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
+    checkedCount,
     correctedScore,
+    openChecks,
     goalPoints,
     parseBundle,
     parseNameList,
@@ -69,6 +71,8 @@
     return {
       total: reviews.length,
       failed: reviews.length - ok.length,
+      open: ok.reduce((n, r) => n + openChecks(r, corrections[r.name]).length, 0),
+      checked: ok.reduce((n, r) => n + checkedCount(r, corrections[r.name]), 0),
       average: grades.length ? grades.reduce((a, b) => a + b, 0) / grades.length : null,
       pass: grades.filter((g) => g >= 4).length,
       below: grades.filter((g) => g < 4).length,
@@ -166,8 +170,23 @@
     };
   }
 
-  function saveCsv() {
+  /** Zur nächsten Stelle, die noch von Hand geprüft werden muss (orange), ab der gewählten Zelle. */
+  function nextOpen() {
     if (!columns) return;
+    const list = reviews.flatMap((r) => (r.ok ? columns.goals.filter((g) => openChecks(r, corrections[r.name]).includes(g.id)).map((g) => ({ file: r.name, goal: g.id })) : []));
+    if (!list.length) return;
+    const at = selected ? list.findIndex((x) => x.file === selected!.file && x.goal === selected!.goal) : -1;
+    const next = list[(at + 1) % list.length]!;
+    selected = next;
+    showGoal(next.goal);
+    queueMicrotask(() => dialog.querySelector<HTMLElement>('td.sel button')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }));
+  }
+
+  /** Vor dem Export warnen, wenn noch unsichere Stellen offen sind (wie «Freigeben» bei deep-check). */
+  const exportOk = () => !summary?.open || confirm(t('review.openWarning', { n: summary.open }));
+
+  function saveCsv() {
+    if (!columns || !exportOk()) return;
     const out = labelled();
     const csv = reviewCsv(
       columns,
@@ -180,6 +199,7 @@
   }
 
   function saveReports() {
+    if (!exportOk()) return;
     const out = labelled();
     downloadText(`berichte-${slug()}.html`, reviewReportHtml(out.reviews, out.corrections, title), 'text/html');
   }
@@ -212,6 +232,11 @@
     else delete c.notes[goal];
   }
   const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+  const autoPoints = (review: Ok, goalId: string) => goalPoints(review, goalId) ?? 0;
+  /** Bestätigen oder Vorschlag übernehmen: Punkte eintragen, damit gilt das Ziel als geprüft. */
+  function settle(file: string, goal: string, points: number | null) {
+    setPoints(file, goal, points === null ? '' : String(points));
+  }
 </script>
 
 <dialog bind:this={dialog} class="admin-look" aria-labelledby="review-title" onclose={onclose}>
@@ -256,6 +281,13 @@
           <div class="fig"><span class="fignum ok">{summary.pass}</span><span class="lbl">{t('review.sumPass')}</span></div>
           <div class="fig"><span class="fignum bad">{summary.below}</span><span class="lbl">{t('review.sumBelow')}</span></div>
         {/if}
+        {#if summary.open || summary.checked}
+          <div class="fig">
+            <span class="fignum" class:check={summary.open > 0} class:ok={summary.open === 0}>{summary.open}</span>
+            <span class="lbl">{summary.open ? t('review.toCheck') : t('review.allChecked', { n: summary.checked })}</span>
+          </div>
+          {#if summary.open}<div class="fig next"><button onclick={nextOpen}>{t('review.nextOpen')}</button></div>{/if}
+        {/if}
         {#if summary.failed}<div class="fig"><span class="fignum bad">{summary.failed}</span><span class="lbl">{t('review.sumError')}</span></div>{/if}
       </section>
     {/if}
@@ -284,6 +316,7 @@
                 <button class="link" onclick={() => (selected = { file: review.name, goal: null })} disabled={!review.ok} title={t('review.commentHint')}>{review.name}</button>
                 {#if person(review.name)}<span class="person">{person(review.name)}</span>{/if}
                 {#if c?.comment}<span class="pill" title={c.comment}>{t('review.hasComment')}</span>{/if}
+                {#if review.ok && openChecks(review, c).length}<span class="pill check">{t('review.toCheckRow', { n: openChecks(review, c).length })}</span>{/if}
                 {#if similarTo(review.name).length}<span class="pill warn" title={t('review.similarTo', { list: similarTo(review.name).join(', ') })}>{t('review.similarShort')}</span>{/if}
                 {#if review.ok && review.ownTasks && review.tasks.title !== columns.title}
                   <span class="muted">({t('review.ownTasks')})</span>
@@ -304,17 +337,17 @@
                     class="goal"
                     class:passed={p !== null && g && p >= pointsOf(g)}
                     class:partial={p !== null && g && p > 0 && p < pointsOf(g)}
-                    class:failed={p === 0 && !(m && !m.skipped && m.manual && !own)}
-                    class:manual={m && !m.skipped && m.manual && !own}
+                    class:failed={p === 0 && !(m && !m.skipped && m.check && !own)}
+                    class:check={m && !m.skipped && m.check && !own}
                     class:sel={selected?.file === review.name && selected.goal === goal.id}
                     class:col={activeColumn === goal.id}
                   >
                     <button
                       class="cell"
                       onclick={() => ((selected = { file: review.name, goal: goal.id }), showGoal(goal.id))}
-                      title={m?.skipped ? t('review.skipped') : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
+                      title={m?.skipped ? t('review.skipped') : m && !m.skipped && m.check && !own ? `${t('review.checkHint')}: ${t(`review.check.${m.check.code}`, m.check.params)}` : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
                     >
-                      {#if !m}{''}{:else if m.skipped}–{:else if m.manual && !own}✎{:else if withPoints && g}{fmt(p ?? 0)}{:else}{m.passed ? '✓' : '✗'}{/if}{own || c?.notes?.[goal.id] ? '*' : ''}
+                      {#if !m}{''}{:else if m.skipped}–{:else if m.check && !own}{m.manual ? '✎' : '?'}{:else if withPoints && g}{fmt(p ?? 0)}{:else if g && p !== null}{p >= pointsOf(g) ? '✓' : p > 0 ? '◐' : '✗'}{:else}{m.passed ? '✓' : '✗'}{/if}{own && m && !m.skipped && m.check ? '✔' : own || c?.notes?.[goal.id] ? '*' : ''}
                     </button>
                   </td>
                 {/each}
@@ -327,6 +360,15 @@
       </table>
     </div>
 
+    <ul class="colors" aria-label={t('review.colors')}>
+      <li><span class="swatch passed"></span>{t('review.color.full')}</li>
+      <li><span class="swatch partial"></span>{t('review.color.partial')}</li>
+      <li><span class="swatch failed"></span>{t('review.color.none')}</li>
+      <li><span class="swatch check"></span>{t('review.color.check')}</li>
+      <li><span class="swatch"></span>{t('review.color.skipped')}</li>
+      <li>✔ {t('review.color.checked')} · * {t('review.color.own')}</li>
+    </ul>
+
     {#if selected && selectedReview}
       <div class="editor" aria-label={t('review.correct')}>
         <strong>{selectedReview.name}</strong>
@@ -334,6 +376,27 @@
           {@const goalId = selected.goal}
           <span>– {selectedGoal.text} ({t('tasks.points', { n: pointsOf(selectedGoal) })})</span>
           {#if selectedMark && !selectedMark.skipped && !selectedMark.passed && selectedMark.reason}<p class="muted">{t(`tasks.reason.${selectedMark.reason.code}`, selectedMark.reason.params)}</p>{/if}
+          {#if selectedMark && !selectedMark.skipped && selectedMark.check}
+            {@const chk = selectedMark.check}
+            {@const own = corrections[selectedReview.name]?.points?.[goalId]}
+            {@const auto = autoPoints(selectedReview, goalId)}
+            <div class="checkbox" class:done={own !== undefined}>
+              {#if own === undefined}
+                <strong>{t('review.checkHint')}</strong>
+                <span>{t(`review.check.${chk.code}`, chk.params)}</span>
+                <div class="check-actions">
+                  {#if chk.code !== 'manual'}<button onclick={() => settle(selectedReview.name, goalId, auto)}>{t('review.confirm', { n: fmt(auto) })}</button>{/if}
+                  {#if chk.suggested !== undefined && chk.suggested !== auto}<button class="primary" onclick={() => settle(selectedReview.name, goalId, chk.suggested!)}>{t('review.suggest', { n: fmt(chk.suggested) })}</button>{/if}
+                  {#if chk.code === 'manual'}<span class="muted">{t('review.enterPoints')}</span>{/if}
+                  <button class="quiet" onclick={nextOpen}>{t('review.nextOpen')}</button>
+                </div>
+              {:else}
+                <span class="checked">{own === auto ? t('review.checked') : t('review.checkedOther', { own: fmt(own), auto: fmt(auto) })}</span>
+                <button class="quiet" onclick={() => settle(selectedReview.name, goalId, null)} title={t('review.reopenHint')}>{t('review.reopen')}</button>
+                {#if summary?.open}<button class="quiet" onclick={nextOpen}>{t('review.nextOpen')}</button>{/if}
+              {/if}
+            </div>
+          {/if}
           <div class="fields">
             <label>{t('review.ownPoints')}<input value={corrections[selectedReview.name]?.points?.[goalId] ?? ''} placeholder={fmt(goalPoints(selectedReview, goalId) ?? 0)} inputmode="decimal" onchange={(e) => setPoints(selectedReview.name, goalId, e.currentTarget.value)} /></label>
             <label class="grow">{t('review.note')}<input value={corrections[selectedReview.name]?.notes?.[goalId] ?? ''} onchange={(e) => setNote(selectedReview.name, goalId, e.currentTarget.value)} /></label>
@@ -560,16 +623,96 @@
     color: var(--a-ok);
   }
   .partial .cell {
-    background: var(--a-warn-soft);
-    color: var(--a-warn);
+    background: var(--a-part-soft);
+    color: var(--a-part);
   }
   .failed .cell {
     background: var(--a-alert-soft);
     color: var(--a-alert);
   }
-  .manual .cell {
-    background: transparent;
-    border: 1px dashed var(--border);
+  /* Bitte prüfen: orange, gestrichelt, bis die Lehrperson bestätigt oder Punkte einträgt. */
+  .check .cell {
+    background: var(--a-check-soft);
+    color: var(--a-check);
+    outline: 1.5px dashed var(--a-check);
+    outline-offset: -1.5px;
+  }
+  .fignum.check {
+    color: var(--a-check);
+  }
+  .fig.next {
+    justify-content: center;
+  }
+  tbody th .pill.check {
+    background: var(--a-check-soft);
+    color: var(--a-check);
+  }
+  .checkbox {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0;
+    padding: 10px 12px;
+    border-radius: var(--a-radius-s);
+    border-left: 4px solid var(--a-check);
+    background: var(--a-check-soft);
+  }
+  .checkbox strong {
+    color: var(--a-check);
+  }
+  .checkbox.done {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-left-color: var(--a-ok);
+    background: var(--a-ok-soft);
+  }
+  .checked {
+    color: var(--a-ok);
+    font-weight: 600;
+  }
+  .check-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .colors li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--surface-2);
+  }
+  .swatch.passed {
+    background: var(--a-ok-soft);
+    box-shadow: inset 0 0 0 1px var(--a-ok);
+  }
+  .swatch.partial {
+    background: var(--a-part-soft);
+    box-shadow: inset 0 0 0 1px var(--a-part);
+  }
+  .swatch.failed {
+    background: var(--a-alert-soft);
+    box-shadow: inset 0 0 0 1px var(--a-alert);
+  }
+  .swatch.check {
+    background: var(--a-check-soft);
+    outline: 1.5px dashed var(--a-check);
+    outline-offset: -1.5px;
   }
   .sel .cell {
     outline: 2px solid var(--focus);

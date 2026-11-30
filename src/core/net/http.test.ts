@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imagePaths, buildRequest, buildResponse, formatUrl, parseRequest, parseResponse, parseUrl, resolveLink, serve } from './http';
+import { applySsi, imagePaths, buildRequest, buildResponse, formatUrl, parseRequest, parseResponse, parseUrl, resolveLink, serve } from './http';
 import { isValidName, normalizeName } from './dns';
 
 describe('URLs', () => {
@@ -38,6 +38,16 @@ describe('HTTP-Nachrichten', () => {
     expect(serve(files, { method: 'GET', path: '/', headers: {} })).toEqual({ status: 200, body: 'start', type: 'text/html; charset=utf-8' });
     expect(serve(files, { method: 'GET', path: '/x', headers: {} }).status).toBe(404);
     expect(serve(files, { method: 'POST', path: '/', headers: {} }).status).toBe(405);
+  });
+
+  it('Server Side Includes: Name und Adresse des Servers, Adresse des Clients, maskiert', () => {
+    const ctx = { serverName: 'Web<1>', serverAddr: '192.168.1.80', remoteAddr: '192.168.1.20' };
+    const page = '<h1><!--#echo var="SERVER_NAME" --></h1><p><!--#echo var="SERVER_ADDR" --> / <!--#echo  var = "REMOTE_ADDR"--> <!--#echo var="DOCUMENT_ROOT" --></p>';
+    expect(applySsi(page, ctx)).toBe('<h1>Web&lt;1&gt;</h1><p>192.168.1.80 / 192.168.1.20 (none)</p>');
+    const files = [{ path: '/index.html', content: page }, { path: '/a.txt', content: '<!--#echo var="SERVER_NAME" -->' }];
+    expect(serve(files, { method: 'GET', path: '/', headers: {} }, ctx).body).toContain('192.168.1.20');
+    expect(serve(files, { method: 'GET', path: '/', headers: {} }).body).toBe(page);
+    expect(serve(files, { method: 'GET', path: '/a.txt', headers: {} }, ctx).body).toBe('<!--#echo var="SERVER_NAME" -->');
   });
 
   it('Bilder: Bytes aus der data:-URL, Content-Length in Bytes, zurück als data:-URL', () => {

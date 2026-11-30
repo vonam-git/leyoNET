@@ -36,6 +36,7 @@ Alle diese Lizenzen sind mit der AGPL-3.0, unter der leyoNET steht, verträglich
 | Einführungsvideos (`website/httpdocs/video/schulung-*.mp4`) | eigene Aufnahmen aus leyoNET; computererzeugte Stimme mit Piper (GPL-3.0, nur Werkzeug, nicht ausgeliefert) und dem Stimmmodell «de_DE-thorsten-medium»: Aufnahmen von Thorsten Müller (CC0), Grundmodell «rdh» (CC0); Schrift im Textband: Liberation (SIL OFL 1.1), nur als Bild |
 | Texte, Hilfe, Übungen, Beispiele | eigene Texte; die Übungen zu den Modulen 117 und 129 und ihre Arbeitsblätter beruhen auf Unterrichtsunterlagen, die Mark aus seinem Unterricht zur Verfügung gestellt hat (für leyoNET neu formuliert, Adressen ersetzt) |
 | Server (`server/`) | eigene Implementierung, nur Node.js-Bordmittel |
+| PDF-Erzeuger (`src/ui/pdf.ts`) | eigene Implementierung in TypeScript nach dem Prinzip des PDF-Erzeugers von deep-check (ebenfalls von Mark); nutzt die PDF-Standardschriften (Helvetica, Courier) ohne Einbettung, Zeichenbreiten aus den frei verfügbaren Schriftmetriken (AFM) von Adobe |
 
 ## Vorbilder und Namen anderer
 

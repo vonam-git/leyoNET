@@ -798,6 +798,23 @@ test('Load Balancer: Dienst mit Verfahren und drei Servern', async ({ page }) =>
   await page.keyboard.press('e');
   const lb = page.getByRole('dialog', { name: 'Load Balancer' });
   await lb.getByRole('tab', { name: 'Dienste' }).click();
+  await lb.getByRole('tab', { name: /^Load Balancer/ }).click();
   await expect(lb.getByRole('combobox', { name: /Verfahren/ })).toHaveValue('roundRobin');
   await expect(lb.locator('td.mono')).toHaveCount(3);
+});
+
+test('Dienste als Reiter: Einschalten lässt den Reiter stehen, die Wahl wird gespeichert', async ({ page }) => {
+  await openProject(page, example('loadbalancer'));
+  await page.getByRole('button', { name: 'Alles zeigen' }).click();
+  await page.getByRole('button', { name: 'Load Balancer, Server' }).click();
+  await page.keyboard.press('e');
+  const lb = page.getByRole('dialog', { name: 'Load Balancer' });
+  await lb.getByRole('tab', { name: 'Dienste' }).click();
+  const dns = lb.getByRole('tab', { name: /^DNS-Server/ });
+  await dns.click();
+  await expect(dns).toHaveAttribute('aria-selected', 'true');
+  await lb.getByRole('checkbox', { name: 'DNS-Server-Dienst auf diesem Rechner' }).check();
+  await expect(dns).toHaveAttribute('aria-selected', 'true');
+  await expect(dns).toContainText('(aktiv)');
+  expect(await page.evaluate(() => localStorage.getItem('netzwerk-simulator.serviceTab'))).toBe('dns');
 });

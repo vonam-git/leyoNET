@@ -175,7 +175,7 @@ export class HttpServer {
           const files = this.host.ctx.device()?.webServer?.files;
           if (!request || answered || !files) return;
           answered = true;
-          const { status, body, type } = serve(files, request);
+          const { status, body, type } = serve(files, request, { serverName: this.host.ctx.device()?.name ?? '', serverAddr: conn.local.ip, remoteAddr: conn.remote.ip });
           this.host.ctx.print('http.request', { method: request.method, path: request.path, status, client: conn.remote.ip });
           conn.write(buildResponse(status, body, type));
           conn.close();

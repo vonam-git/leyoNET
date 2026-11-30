@@ -6,10 +6,26 @@
 import { parseProject, type ParseError } from '../io/project';
 import type { Topology } from '../model/types';
 import { keyVariantFor, type ExamKey } from './exam';
-import { earnedPoints, evaluateGoal, pointsOf, scoreOf, swissGrade, type GoalResult, type TaskSet } from './tasks';
+import { earnedPoints, evaluateGoal, pointsOf, scoreOf, swissGrade, type Goal, type GoalResult, type TaskSet } from './tasks';
+
+/**
+ * «Bitte prüfen»: Die Automatik ist bei diesem Ziel unsicher (wie bei deep-check). Die Lehrperson
+ * bestätigt die automatischen Punkte oder trägt eigene ein; erst dann gilt das Ziel als geprüft.
+ * - manual: Ziel bewertet ohnehin die Lehrperson
+ * - answerDiffers: Freitext-Antwort weicht ab, ist aber vielleicht gleichwertig formuliert
+ * - answerUnchecked: im Schlüssel steht keine Lösung
+ * - noteFormat: Dokumentation teilweise erkannt, Werte evtl. anders geschrieben
+ * - nameSimilar: Gerät heisst ähnlich (Tippfehler?); `suggested` = Punkte mit dem richtigen Namen
+ */
+export interface ReviewCheck {
+  code: 'manual' | 'answerDiffers' | 'answerUnchecked' | 'noteFormat' | 'nameSimilar';
+  params?: Record<string, string | number>;
+  /** Vorschlag für die Punkte, falls die Abweichung gilt (nameSimilar). */
+  suggested?: number;
+}
 
 /** Ergebnis je Ziel; "skipped": aus einer Datei nicht prüfbar (z.B. selbst ausgelöste Pakete). */
-export type ReviewMark = (GoalResult & { skipped?: false }) | { id: string; passed: false; skipped: true };
+export type ReviewMark = (GoalResult & { skipped?: false; check?: ReviewCheck }) | { id: string; passed: false; skipped: true };
 
 export type SubmissionReview =
   | {
@@ -64,9 +80,12 @@ export function reviewSubmission(name: string, text: string, tasks: TaskSet | nu
   if (!taskSet) return { ok: false, name, error: { code: 'noTasks' } };
   // Antworten auf Fragen stehen in der Abgabe, die Lösungen im Schlüssel.
   const answers = parsed.tasks?.answers ?? {};
-  const marks: ReviewMark[] = taskSet.goals.map((goal) =>
-    goal.check.type === 'packetSeen' ? { id: goal.id, passed: false, skipped: true } : evaluateGoal(parsed.topology, goal, [], answers),
-  );
+  const marks: ReviewMark[] = taskSet.goals.map((goal) => {
+    if (goal.check.type === 'packetSeen') return { id: goal.id, passed: false, skipped: true };
+    const result = evaluateGoal(parsed.topology, goal, [], answers);
+    const check = reviewCheck(parsed.topology, goal, result, answers);
+    return check ? { ...result, check } : result;
+  });
   const assessable = marks.filter((m) => !m.skipped);
   const score = scoreOf(taskSet, marks);
   return {
@@ -84,6 +103,81 @@ export function reviewSubmission(name: string, text: string, tasks: TaskSet | nu
     ...(prebuilt ? { prebuilt: true } : {}),
     topology: parsed.topology,
   };
+}
+
+const squash = (name: string) => name.toLowerCase().replace(/[\s_\-.]+/g, '');
+
+/** Bearbeitungsabstand (Levenshtein) für kurze Namen. */
+function distance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]!;
+}
+
+/** Gerät mit ähnlichem Namen (gleich bis auf Gross/klein, Leerzeichen, Bindestriche oder höchstens 2 Tippfehler). */
+export function similarDevice(topology: Topology, wanted: string): Topology['devices'][number] | undefined {
+  const w = squash(wanted);
+  if (!w) return undefined;
+  const names = new Set(topology.devices.map((d) => d.name.trim().toLowerCase()));
+  if (names.has(wanted.trim().toLowerCase())) return undefined;
+  const candidates = topology.devices.filter((d) => {
+    const n = squash(d.name);
+    return n === w || (w.length >= 4 && distance(n, w) <= (w.length >= 8 ? 2 : 1));
+  });
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+/** Ist die Automatik bei diesem Ziel unsicher? Dann «bitte prüfen» (siehe ReviewCheck). */
+export function reviewCheck(topology: Topology, goal: Goal, result: GoalResult, answers: Record<string, string>): ReviewCheck | undefined {
+  if (result.manual) return { code: 'manual' };
+  if (result.passed) return undefined;
+  const check = goal.check;
+  if (check.type === 'answer') {
+    const given = (answers[goal.id] ?? '').trim();
+    if (!given) return undefined;
+    if (!check.accept?.length) return { code: 'answerUnchecked', params: { answer: given.slice(0, 200) } };
+    // Auswahl ist eindeutig; Freitext kann gleichwertig, aber anders formuliert sein.
+    if (check.kind === 'choice') return undefined;
+    return { code: 'answerDiffers', params: { answer: given.slice(0, 200), accept: check.accept.join(' | ').slice(0, 200) } };
+  }
+  if (check.type === 'areaNote' && result.reason?.code === 'noteIncomplete') {
+    const wanted = check.title.trim().toLowerCase();
+    const note = (topology.areas ?? []).find((a) => a.kind !== 'rack' && a.title.toLowerCase().includes(wanted) && a.note?.trim())?.note?.trim();
+    if (note) return { code: 'noteFormat', params: { note: note.replace(/\s+/g, ' ').slice(0, 200), missing: String(result.reason.params?.missing ?? '') } };
+    return undefined;
+  }
+  if (result.reason?.code === 'deviceMissing') {
+    // Gerät falsch benannt? Mit dem richtigen Namen nochmals prüfen (höchstens 3 Namen je Ziel).
+    let renamed = topology;
+    let last: GoalResult = result;
+    const pairs: string[] = [];
+    for (let i = 0; i < 3 && last.reason?.code === 'deviceMissing'; i++) {
+      const wanted = String(last.reason.params?.name ?? '');
+      const found = similarDevice(renamed, wanted);
+      if (!found) break;
+      pairs.push(`${found.name} → ${wanted}`);
+      renamed = { ...renamed, devices: renamed.devices.map((d) => (d.id === found.id ? { ...d, name: wanted } : d)) };
+      last = evaluateGoal(renamed, goal, [], answers);
+    }
+    if (!pairs.length) return undefined;
+    return { code: 'nameSimilar', params: { names: pairs.join(', ') }, suggested: earnedPoints(goal, last) };
+  }
+  return undefined;
+}
+
+/** Ziele einer Abgabe, die noch von Hand geprüft werden müssen (unsicher und ohne eigene Punkte). */
+export function openChecks(review: Extract<SubmissionReview, { ok: true }>, correction?: Correction): string[] {
+  return review.marks.filter((m) => !m.skipped && m.check && correction?.points?.[m.id] === undefined).map((m) => m.id);
+}
+
+/** Wie viele unsichere Ziele schon geprüft sind (eigene Punkte eingetragen oder bestätigt). */
+export function checkedCount(review: Extract<SubmissionReview, { ok: true }>, correction?: Correction): number {
+  return review.marks.filter((m) => !m.skipped && m.check && correction?.points?.[m.id] !== undefined).length;
 }
 
 /** Punkte einer Abgabe mit Nachkorrektur. */

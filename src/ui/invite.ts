@@ -26,3 +26,28 @@ export function takeInvite(): string | null {
 export function inviteLink(origin: string, code: string): string {
   return `${origin.replace(/\/+$/, '')}/?${INVITE_PARAM}=${encodeURIComponent(code)}`;
 }
+
+/**
+ * Link zur Prüfung für die ganze Klasse (z.B. in Teams): «https://app.leyonet.ch/?pruefung» öffnet
+ * «Prüfung beitreten». Der Platz-Code steht nie im Link, nur auf dem persönlichen Prüfungsblatt.
+ */
+export const EXAM_PARAM = 'pruefung';
+
+/** «?pruefung» lesen und aus der Adresszeile entfernen. */
+export function takeExamLink(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(EXAM_PARAM)) return false;
+    url.searchParams.delete(EXAM_PARAM);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Link, der «Prüfung beitreten» öffnet. */
+export function examLink(origin: string): string {
+  return `${origin.replace(/\/+$/, '')}/?${EXAM_PARAM}`;
+}
