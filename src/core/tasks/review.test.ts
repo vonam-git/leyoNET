@@ -5,7 +5,7 @@ import { parseProject } from '../io/project';
 import { serializeProject } from '../io/project';
 import { buildExam, parseExamKey, serializeExamKey } from './exam';
 import { readTasks } from './tasks';
-import { checkedCount, correctedScore, openChecks, reviewCheck, similarDevice, parseBundle, parseNameList, serializeBundle, parseCorrections, reviewCsv, reviewSubmission, serializeCorrections, similarPairs } from './review';
+import { backupFilename, correctionsBySeat, checkedCount, correctedScore, openChecks, reviewCheck, similarDevice, parseBundle, parseNameList, serializeBundle, parseCorrections, reviewCsv, reviewSubmission, serializeCorrections, similarPairs } from './review';
 
 const file = (name: string) => readFileSync(join(__dirname, '../../../docs/aufgaben', name), 'utf8');
 const start = file('zwei-subnetze.json');
@@ -126,6 +126,32 @@ describe('Abgaben einer Server-Prüfung', () => {
     expect(b.files.map((f) => f.name)).toEqual(['Platz 01', 'Platz 02']);
     expect(reviewSubmission(b.files[0]!.name, b.files[0]!.text, tasks)).toMatchObject({ ok: true, passed: 8 });
     expect(parseBundle('{"meta":{"format":"anders"}}', 'Platz')).toBeNull();
+  });
+
+  it('Sicherung: Angaben zur Prüfung und Korrektur je Platz hin und zurück, unabhängig von der Sprache', () => {
+    const key = JSON.stringify({ meta: { format: 'netzwerk-simulator-pruefungsschluessel' }, key: { id: 'x' } });
+    const first = parseBundle(serializeBundle({ title: 'T', label: 'INF22a LB3', key, submissions: [{ seat: '01', updated: 1, project: JSON.parse(solution) }, { seat: '02', updated: 2, project: JSON.parse(start) }], exam: { minutes: 80, started: 5, seats: [{ id: '01', submitted: 9, extra: 15 }] } }), 'Platz')!;
+    expect(first.label).toBe('INF22a LB3');
+    expect(first.exam).toMatchObject({ minutes: 80, started: 5, seats: [{ id: '01', submitted: 9, extra: 15 }] });
+    expect(first.corrections).toEqual({});
+    // Korrektur in der Auswertung (Dateiname «Platz 02») → je Platz gesichert → auf Englisch («Seat 02») gelesen.
+    const corrections = correctionsBySeat({ 'Platz 02': { points: { a: 1 }, comment: 'gut' }, 'Platz 01': {} }, first.files);
+    expect(corrections).toEqual({ '02': { points: { a: 1 }, comment: 'gut' } });
+    const again = parseBundle(serializeBundle({ ...first.raw, corrections }), 'Seat')!;
+    expect(again.corrections).toEqual({ 'Seat 02': { points: { a: 1 }, comment: 'gut' } });
+    expect(again.files.map((f) => f.name)).toEqual(['Seat 01', 'Seat 02']);
+    // Ungültige Plätze und Werte fallen weg.
+    const bad = parseBundle(JSON.stringify({ meta: { format: 'netzwerk-simulator-abgaben' }, submissions: [{ seat: '../x', project: {} }], corrections: { '../x': { points: { a: -1 } } }, exam: { minutes: 'x', seats: [{ id: '<b>' }] } }), 'P')!;
+    expect(bad.files).toEqual([]);
+    expect(bad.corrections).toEqual({});
+    expect(bad.exam).toEqual({ seats: [] });
+  });
+
+  it('Dateiname «Prüfungsname_Datum»', () => {
+    const d = new Date(2026, 10, 30);
+    expect(backupFilename('INF22a LB3 Übung', d)).toBe('INF22a-LB3-Uebung_2026-11-30.json');
+    expect(backupFilename('', d, '_Auswertung', 'csv')).toBe('Pruefung_2026-11-30_Auswertung.csv');
+    expect(backupFilename('../../etc', d)).toBe('etc_2026-11-30.json');
   });
 
   it('Namensliste: verschiedene Schreibweisen', () => {

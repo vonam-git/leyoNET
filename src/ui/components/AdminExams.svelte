@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { parseBundle, serializeBundle } from '../../core';
+  import { backupFilename, parseBundle, serializeBundle } from '../../core';
   import { locale, t } from '../../i18n';
   import { pickFile } from '../actions';
   import { downloadText } from '../persist/files';
@@ -97,8 +97,19 @@
   const time = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString(locale() === 'en' ? 'en-GB' : 'de-CH', { hour: '2-digit', minute: '2-digit' }) : '–');
   const seatList = $derived(open && Array.isArray(open.seats) ? open.seats : []);
 
+  /**
+   * «Neue Prüfung» auf- und zuklappen: eigener Zustand, damit das Nachladen der Liste (alle 10 s)
+   * das Formular nicht wieder schliesst. Ohne Prüfungen beim ersten Laden offen.
+   */
+  let createOpen = $state(false);
+  let firstLoad = true;
+
   async function load() {
     exams = await call<Exam[]>('GET', 'exams');
+    if (firstLoad) {
+      firstLoad = false;
+      if (exams.length === 0) createOpen = true;
+    }
     if (open) open = await call<Exam>('GET', `exams/${open.id}`);
   }
 
@@ -127,6 +138,7 @@
       const data = JSON.parse(file.text) as Record<string, unknown> & { tasks?: { title?: string; exam?: { variants?: unknown[]; minutes?: number } } };
       const exam = data.tasks?.exam;
       if (!exam) throw new Error();
+      createOpen = true;
       learner = { name: file.name, data, variants: exam.variants?.length ?? 1, minutes: exam.minutes ?? null, title: data.tasks?.title ?? file.name };
       if (exam.minutes) minutes = exam.minutes;
       if (!label) label = learner.title.slice(0, 60);
@@ -163,6 +175,7 @@
       key = null;
       label = '';
       open = exam;
+      createOpen = false;
       await load();
       notify('ok', t('admin.exams.created', { label: exam.label }));
     } catch (error) {
@@ -219,8 +232,15 @@
     }
   }
 
+  /** Sicherung der Prüfung: Schlüssel, alle Abgaben und Angaben je Platz (Dauer, Start, Abgabezeit). */
   const bundleText = (data: Submissions) =>
-    serializeBundle({ title: data.title, label: data.label, key: data.key ? JSON.stringify(data.key) : null, submissions: data.submissions.map(({ seat, updated, project }) => ({ seat, updated, project })) });
+    serializeBundle({
+      title: data.title,
+      label: data.label,
+      key: data.key ? JSON.stringify(data.key) : null,
+      submissions: data.submissions.map(({ seat, updated, project }) => ({ seat, updated, project })),
+      exam: { minutes: open?.minutes, started: open?.started ?? null, saved: Date.now(), seats: seatList.map((x) => ({ id: x.id, submitted: x.submitted ?? null, extra: x.extra })) },
+    });
 
   /** Abgaben samt Schlüssel an die Auswertung übergeben: sofortige automatische Korrektur. */
   async function evaluate() {
@@ -228,16 +248,29 @@
     if (!data) return;
     if (data.submissions.length === 0) return notify('error', t('admin.exams.noSubmissions'));
     const parsed = parseBundle(bundleText(data), t('exam.seatWord'))!;
-    reviewInbox.value = { title: data.title, key: parsed.key, files: parsed.files };
+    reviewInbox.value = { title: data.title, key: parsed.key, files: parsed.files, bundle: parsed };
     if (!parsed.key) notify('error', t('admin.exams.noKey'));
     dialogs.show('review');
   }
 
+  /** Prüfung mit allen Abgaben sichern: «Prüfungsname_Datum.json». */
   async function download() {
+    // Platzangaben (Abgabezeiten) frisch laden, nicht den Stand der letzten Nachführung.
+    if (open) open = await call<Exam>('GET', `exams/${open.id}`).catch(() => open);
     const data = await submissions();
     if (!data) return;
-    const slug = data.label.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'pruefung';
-    downloadText(`abgaben-${slug}.json`, bundleText(data));
+    downloadText(backupFilename(data.label, new Date()), bundleText(data));
+  }
+
+  /** Sicherung einlesen: öffnet die Auswertung mit allen Abgaben, Schlüssel und Korrektur. */
+  async function importBackup() {
+    const file = await pickFile('.json,application/json');
+    if (!file) return;
+    const parsed = parseBundle(file.text, t('exam.seatWord'));
+    if (!parsed) return notify('error', t('admin.exams.backupInvalid'));
+    if (parsed.files.length === 0) return notify('error', t('admin.exams.noSubmissions'));
+    reviewInbox.value = { title: parsed.title, key: parsed.key, files: parsed.files, bundle: parsed };
+    dialogs.show('review');
   }
 
   function printCards() {
@@ -340,14 +373,17 @@
   };
 </script>
 
-<details class="create-box" open={exams.length === 0 || !!learner}>
+<div class="row top-actions">
+  <button onclick={importBackup} title={t('admin.exams.importHint')}><Icon name="upload" size={16} />{t('admin.exams.import')}</button>
+</div>
+<details class="create-box" bind:open={createOpen}>
 <summary><Icon name="plus" size={16} />{t('admin.exams.createTitle')}</summary>
 <div class="modes" role="tablist">
   <button type="button" role="tab" aria-selected={createMode === 'build'} class:on={createMode === 'build'} onclick={() => (createMode = 'build')}>{t('admin.build.tabBuild')}</button>
   <button type="button" role="tab" aria-selected={createMode === 'upload'} class:on={createMode === 'upload'} onclick={() => (createMode = 'upload')}>{t('admin.build.tabUpload')}</button>
 </div>
 {#if createMode === 'build'}
-  <AdminExamBuilder {call} {notify} oncreated={async (exam) => ((open = exam as Exam), await load())} />
+  <AdminExamBuilder {call} {notify} oncreated={async (exam) => ((open = exam as Exam), (createOpen = false), await load())} />
 {:else}
 <form class="create" onsubmit={create}>
   <div class="row">
@@ -421,7 +457,7 @@
     {/if}
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>
     <button onclick={evaluate} disabled={open.state === 'ready'}><Icon name="checks" size={16} />{t('admin.exams.evaluate')}</button>
-    <button onclick={download} disabled={open.state === 'ready'}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
+    <button onclick={download} disabled={open.state === 'ready'} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t('admin.exams.confirmEnd'))}>{t('admin.exams.end')}</button>{/if}
   </div>
   {#if unlock && unlock.exam === open.id}
@@ -507,6 +543,10 @@
 {/if}
 
 <style>
+  .top-actions {
+    justify-content: flex-end;
+    margin: 0 0 8px;
+  }
   .name {
     display: inline-flex;
     align-items: center;

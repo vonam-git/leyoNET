@@ -1,5 +1,9 @@
 <script lang="ts">
   import {
+    backupFilename,
+    correctionsBySeat,
+    serializeBundle,
+    type ParsedBundle,
     checkedCount,
     correctedScore,
     openChecks,
@@ -41,6 +45,15 @@
   let texts = $state.raw<{ name: string; text: string | null }[]>([]);
   let key = $state.raw<ExamKey | null>(null);
   let corrections = $state<Corrections>({});
+  /** Geladene Sammeldatei bzw. Sicherung einer Prüfung: lässt sich samt Korrektur wieder sichern. */
+  let bundle = $state.raw<ParsedBundle | null>(null);
+  function useBundle(b: ParsedBundle) {
+    bundle = b;
+    if (Object.keys(b.corrections).length) {
+      corrections = { ...b.corrections };
+      editor.notify(t('review.backupCorrections', { n: Object.keys(b.corrections).length }));
+    }
+  }
   let selected = $state<{ file: string; goal: string | null } | null>(null);
   /** Spalte (Ziel), deren Text unten in der Legende hervorgehoben ist. */
   let column = $state<string | null>(null);
@@ -90,6 +103,7 @@
     reviewInbox.value = null;
     if (inbox) {
       if (inbox.key) useKey(inbox.key);
+      if (inbox.bundle) useBundle(inbox.bundle);
       texts = inbox.files;
       void evaluate();
     }
@@ -132,9 +146,12 @@
     const read = await Promise.all(files.map((f) => f.text().catch(() => null)));
     // Sammeldatei einer Server-Prüfung: je Platz eine Abgabe, Schlüssel dabei.
     const bundles = read.map((text) => (text ? parseBundle(text, t('exam.seatWord')) : null));
+    bundle = null;
     if (bundles.some(Boolean)) {
       const keyText = bundles.find((b) => b?.key)?.key;
       if (keyText) useKey(keyText);
+      const only = bundles.filter(Boolean);
+      if (only.length === 1 && files.length === 1) useBundle(only[0]!);
     }
     texts = files.flatMap((f, i) => bundles[i]?.files ?? [{ name: f.name, text: read[i] ?? null }]);
     void evaluate();
@@ -154,10 +171,19 @@
     corrections = parsed;
   }
 
-  const slug = () => title.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'auswertung';
+  /** Dateinamen wie «Prüfungsname_Datum…» (Bezeichnung der Prüfung, sonst Titel). */
+  const fileName = (suffix: string, ext = 'json') => backupFilename(bundle?.label || title || t('review.title'), new Date(), suffix, ext);
+
+  /** Prüfung mit allen Abgaben und der Nachkorrektur sichern: «Prüfungsname_Datum.json». */
+  function saveBackup() {
+    if (!bundle) return;
+    const plain = $state.snapshot(corrections) as Corrections;
+    const text = serializeBundle({ ...bundle.raw, exam: { ...(bundle.raw.exam ?? {}), saved: Date.now() }, corrections: correctionsBySeat(plain, bundle.files) });
+    downloadText(fileName(''), text);
+  }
 
   function saveCorrections() {
-    downloadText(`korrektur-${slug()}.json`, serializeCorrections(key?.id, $state.snapshot(corrections) as Corrections));
+    downloadText(fileName('_Korrektur'), serializeCorrections(key?.id, $state.snapshot(corrections) as Corrections));
   }
 
   /** Für CSV und Berichte: Namen aus der Namensliste anfügen (nur in der Datei bei der Lehrperson). */
@@ -195,13 +221,13 @@
       out.corrections,
     );
     // BOM, damit Excel Umlaute richtig liest.
-    downloadText(`auswertung-${slug()}.csv`, '\ufeff' + csv, 'text/csv');
+    downloadText(fileName('_Auswertung', 'csv'), '\ufeff' + csv, 'text/csv');
   }
 
   function saveReports() {
     if (!exportOk()) return;
     const out = labelled();
-    downloadText(`berichte-${slug()}.html`, reviewReportHtml(out.reviews, out.corrections, title), 'text/html');
+    downloadText(fileName('_Berichte', 'html'), reviewReportHtml(out.reviews, out.corrections, title), 'text/html');
   }
 
   function close() {
@@ -416,6 +442,7 @@
 
   </div>
   <footer class="actions">
+    {#if bundle}<button onclick={saveBackup} title={t('review.saveBackupHint')}><Icon name="download" size={16} />{t('review.saveBackup')}</button>{/if}
     <button onclick={saveCorrections} disabled={reviews.length === 0}>{t('review.saveCorrections')}</button>
     <span class="spacer"></span>
     <button onclick={saveReports} disabled={!columns || reviews.length === 0 || running > 0}><Icon name="book" size={16} />{t('review.reports')}</button>
