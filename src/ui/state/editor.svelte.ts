@@ -100,6 +100,7 @@ import {
   configureHost6,
   addStaticRoute6,
   removeStaticRoute6,
+  replaceStaticRoute6,
   setDsLite,
   setAftr,
   type IpMode,
@@ -1108,6 +1109,10 @@ class Editor {
 
   addStaticRoute6(id: string, route: StaticRoute6): TopologyError | null {
     return this.#applyForm(addStaticRoute6(this.topology, id, route));
+  }
+
+  replaceStaticRoute6(id: string, index: number, route: StaticRoute6): TopologyError | null {
+    return this.#applyForm(replaceStaticRoute6(this.topology, id, index, route));
   }
 
   removeStaticRoute6(id: string, index: number) {

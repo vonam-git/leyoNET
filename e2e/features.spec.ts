@@ -831,3 +831,26 @@ test('Dienste als Reiter: Einschalten lässt den Reiter stehen, die Wahl wird ge
   await expect(dns).toContainText('(aktiv)');
   expect(await page.evaluate(() => localStorage.getItem('netzwerk-simulator.serviceTab'))).toBe('dns');
 });
+
+test('IPv6-Routen: sortiert nach Präfix (::/0 unten) und bearbeitbar', async ({ page }) => {
+  await openProject(page, example('ipv6-slaac'));
+  await page.getByRole('button', { name: /^Router,/ }).click();
+  await page.keyboard.press('e');
+  const dialog = page.getByRole('dialog', { name: 'Router' });
+  await dialog.getByRole('tab', { name: 'Routing' }).click();
+  const table = dialog.locator('h3', { hasText: 'IPv6-Routen' }).locator('xpath=following-sibling::form[1]');
+  const add = async (net: string, via: string) => {
+    await table.getByLabel('Ziel').fill(net);
+    await table.getByLabel('Gateway').fill(via);
+    await table.getByRole('button', { name: 'Route hinzufügen' }).click();
+  };
+  await add('::/0', '2001:db8:a::fe');
+  await add('2001:db8:c::/64', '2001:db8:a::2');
+  const dest = table.locator('tbody tr:not(.add) td:nth-child(2)');
+  await expect(dest.last()).toHaveText('::/0');
+  await table.locator('tr', { hasText: '2001:db8:c::/64' }).getByRole('button', { name: 'Route bearbeiten' }).click();
+  await table.getByLabel('Ziel').fill('2001:db8:d::/64');
+  await table.getByRole('button', { name: 'Änderung übernehmen' }).click();
+  await expect(table).toContainText('2001:db8:d::/64');
+  await expect(table).not.toContainText('2001:db8:c::/64');
+});

@@ -2433,6 +2433,17 @@ export function addStaticRoute6(t: Topology, id: string, route: StaticRoute6): R
   return ok(updateDevice(t, id, (d) => ({ ...d, routes6: [...(d.routes6 ?? []), checked.value] })));
 }
 
+/** Statische IPv6-Route an ihrer Stelle ersetzen (Bearbeiten). Geprüft wie eine neue Route, ohne die alte. */
+export function replaceStaticRoute6(t: Topology, id: string, index: number, route: StaticRoute6): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!device.routes6?.[index]) return fail('unknownRoute');
+  const checked = checkStaticRoute6({ ...device, routes6: device.routes6.filter((_, i) => i !== index) }, route);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, routes6: (d.routes6 ?? []).map((r, i) => (i === index ? checked.value : r)) })));
+}
+
 export function removeStaticRoute6(t: Topology, id: string, index: number): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
