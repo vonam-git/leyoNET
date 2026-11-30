@@ -96,7 +96,7 @@ const TEXTS: Record<Lang, Record<string, string>> = { de: de as Record<string, s
 const UI = {
   htmlLang: { de: 'de-CH', en: 'en' },
   skip: { de: 'Zum Inhalt', en: 'Skip to content' },
-  home: { de: 'leyoNET Startseite', en: 'leyoNET home' },
+  home: { de: 'leyoNET Netzwerksimulator – Startseite', en: 'leyoNET network simulator – home' },
   mainNav: { de: 'Hauptnavigation', en: 'Main navigation' },
   dcTitle: { de: 'Neu: leyoNET DC, ein Rechenzentrum in 3D bauen', en: 'New: leyoNET DC, build a data centre in 3D' },
   dcMore: { de: 'Rechenzentrum in 3D bauen', en: 'Build a data centre in 3D' },
@@ -159,7 +159,7 @@ const UI = {
   hex: { de: 'Bytes (hex)', en: 'Bytes (hex)' },
   exampleCaption: { de: 'Echter Rahmen aus der Demo <a href="{href}">«{title}»</a> (Nr. {nr}, {n} Byte), so zeigt ihn auch die Paketliste in leyoNET.', en: 'Real frame from the demo <a href="{href}">“{title}”</a> (no. {nr}, {n} bytes), exactly as the packet list in leyoNET shows it.' },
   values: { de: 'Werte: ', en: 'Values: ' },
-  startTitle: { de: 'leyoNET Wiki – Netzwerktechnik mit Beispielen', en: 'leyoNET wiki – networking with examples' },
+  startTitle: { de: 'leyoNET Wiki – Netzwerktechnik im Netzwerksimulator', en: 'leyoNET wiki – networking in the network simulator' },
   startDesc: { de: 'Crashkurs für Lehrpersonen, Grundlagen nach Norm und Theorie zu jedem Netzwerkgerät und Protokoll, mit Beispielen zum Ansehen im Netzwerksimulator leyoNET.', en: 'Crash course for teachers, basics according to the standards and theory for every network device and protocol, with examples to watch in the leyoNET network simulator.' },
   startLead: { de: 'Netzwerktechnik zum Nachschlagen – mit Beispielen, die man im Netzwerksimulator leyoNET sofort ansehen und ausprobieren kann. Für Lernende vom ersten Lehrjahr bis zur Fachhochschule, mit Reihen für die ICT-Module 117, 129 und 145 und einem Crashkurs für Lehrpersonen.', en: 'Networking for reference – with examples you can watch and try right away in the leyoNET network simulator. For learners from the first year of vocational training to university, with series for the Swiss ICT modules 117, 129 and 145 and a crash course for teachers.' },
   startCrash: { de: 'Crashkurs für Lehrpersonen', en: 'Crash course for teachers' },

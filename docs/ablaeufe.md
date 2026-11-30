@@ -51,6 +51,8 @@ Was die Gründe bedeuten und was zu tun ist:
 
 Die Fehlerseite `404.html` trägt `noindex` (früher kanonisch auf sich selbst, also indexierbar).
 
+**Suchbegriff «Netzwerksimulator»:** Titel, Beschreibung, Hauptüberschrift (`<h1>` mit Oberzeile «Netzwerksimulator für den Unterricht»), strukturierte Daten (`alternateName`, `keywords` mit beiden Schreibweisen) und der Link vom Wiki zur Startseite («leyoNET Netzwerksimulator – Startseite») nennen das Wort. Nicht mit Wiederholungen füllen (Google wertet das ab). Was am meisten hilft: Links von anderen Seiten mit dem Wort, z.B. von Schul-Websites, Modulunterlagen, Lehrmittel-Sammlungen oder dem GitHub-Repository. In der Search Console unter «Leistung» → «Suchanfragen» beobachten, wie sich «netzwerksimulator» und «netzwerk-simulator» entwickeln.
+
 ## Plesk
 
 Einrichtung, Umgebungsvariablen und Updates in [plesk.md](plesk.md) (Branch `develop`, Anwendungsstamm `<repo>/server`, Startdatei `start.cjs`, Dokumentstamm `<repo>/server/public`). Git-Pull, Neustart und das Hochladen von `website/httpdocs` macht Mark. Zugangsdaten für Plesk, FTP oder den Admin der Webversion gehören nicht in Dateien, die Claude liest.

@@ -18,7 +18,7 @@ Auf [leyonet.ch/schulung.html](https://leyonet.ch/schulung.html) führen drei Vi
 
 ## Demo-Netze zum Vorführen
 
-**Schaufenster:** [app.leyonet.ch/?schaufenster](https://app.leyonet.ch/?schaufenster) zeigt den Rechenzentren-Verbund (drei Rechenzentren, Racks mit VLAN-Farben, Modems, IPsec) schreibgeschützt in einer Schleife, z.B. für den Beamer am Infotag. Mit `?schaufenster=<Demo>` läuft jede andere Demo so, die Namen stehen im Wiki unter [Crashkurs → Alle Demo-Netze](https://leyonet.ch/wiki/crashkurs.html#alle-demo-netze).
+**Schaufenster:** [app.leyonet.ch/?schaufenster](https://app.leyonet.ch/?schaufenster) zeigt den Firmenverbund (drei Rechenzentren mit Racks und VLAN-Farben, ein Büro mit Firewall, IP-Telefonen, PoE, WLAN und DHCP, dazu DNS, Telefonanlage, Load Balancer, Mail und Syslog, alles über IPsec verbunden) schreibgeschützt in einer Schleife, z.B. für den Beamer am Infotag. Mit `?schaufenster=<Demo>` läuft jede andere Demo so, die Namen stehen im Wiki unter [Crashkurs → Alle Demo-Netze](https://leyonet.ch/wiki/crashkurs.html#alle-demo-netze).
 
 **Crashkurs und Theorie:** Das [Wiki](https://leyonet.ch/wiki/) erklärt den Einstieg in 30 Minuten und hat zu jedem Gerät und Protokoll eine Theorieseite mit Beispiel und Norm, passend für die Lernenden.
 
@@ -42,7 +42,7 @@ Auf [leyonet.ch/schulung.html](https://leyonet.ch/schulung.html) führen drei Vi
 | Zugang | NAT, Internet-Box (CPE), serielle Leitung mit PPP, WLAN-Mesh | NAT-Tabelle, DOCSIS-Aufbau, LCP/IPCP, Mesh |
 | Sicherheit | Firewall mit DMZ; Firewall-Gerät und ACL | Webseite erlaubt, Ping blockiert, Trefferzähler je Regel; Zonen WAN/LAN/DMZ, ACL am Switch-Port verwirft Gast-Pings |
 | Sicherheit | VPN zwischen zwei Standorten | IKEv2-Aushandlung, ESP-Pakete im Internet, Tunnelstatus |
-| Routing | Rechenzentren-Verbund | drei Bauarten (dreistufig, Core/Distribution, Collapsed Core), Racks mit VLAN-Farben, Glasfaser/Kabel/VDSL, IPsec-Vollnetz, DNS über alle Standorte, RSTP, Load Balancer in Zürich |
+| Routing | Firmenverbund: Rechenzentren und Büro (Schaufenster) | drei Bauarten (dreistufig, Core/Distribution, Collapsed Core), Racks mit VLAN-Farben, Glasfaser/Kabel/VDSL/Mobilfunk, IPsec-Vollnetz, DNS, RSTP, LACP, Load Balancer; Büro Luzern mit Firewall-Zonen, PoE, IP-Telefonen an der Telefonanlage in Zürich (QoS), Kamera, WLAN, DHCP; Mail in Bern, Syslog im Monitoring |
 | Routing | Klassen-Verbund | Standorte an der Zentrale, Ping durch NAT, Webseite per Portweiterleitung |
 
 **Schritt für Schritt** (bei ARP/Ping, Gateway, DHCP, DNS/HTTP, SNAT, DNAT, Internet-Box, DS-Lite, Firewall, Firewall-Gerät mit ACL, VPN, VXLAN, Port-Channel und Rechenzentrum): Ein Avatar als Lehrperson erklärt den Testfall in kleinen Schritten. Er hebt Geräte hervor, öffnet die passenden Einstellungen, startet Aktionen und hält die Simulation an, damit die Klasse im Einzelschritt mitgeht. Jede Person kann den Avatar selbst einstellen (Frisur, Bart, Brille, Hautton, Shirt, Headset); gespeichert wird nur das Aussehen, im eigenen Browser.
