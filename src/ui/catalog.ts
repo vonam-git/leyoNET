@@ -46,6 +46,7 @@ import { M145 } from './catalogM145';
 import { ADVANCED } from './catalogAdvanced';
 import { SECURITY } from './catalogSecurity';
 import { REDUNDANCY } from './catalogRedundancy';
+import { OFFICE } from './catalogOffice';
 import { VERBUND_HUB_IP, VERBUND_HUB_NAME } from './verbundTemplate';
 import { VERBUND_FAULT_ENTRIES } from './catalogVerbundFaults';
 
@@ -1182,6 +1183,7 @@ const ENTRIES: CatalogEntry[] = [
   ...ADVANCED,
   ...SECURITY,
   ...REDUNDANCY,
+  ...OFFICE,
   ...M117,
   ...M129,
   ...M145,

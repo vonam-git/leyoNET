@@ -55,6 +55,8 @@ Tipp: Vorführen, dann mit **Leertaste** anhalten und mit **N** im Einzelschritt
 
 Die vollständige, immer aktuelle Liste aller Übungen mit Sternen, Modulreihe und passender Theorieseite steht im Wiki unter [Übungen und Arbeitsblätter](https://leyonet.ch/wiki/uebungen-einsetzen.html#alle-uebungen); sie wird bei jedem Release aus dem Katalog erzeugt.
 
+**Abschlussübung «Büro einrichten»** (★★★★★, Profil 4): ein ganzes kleines Firmennetz wie das Büro Luzern im [Schaufenster](https://app.leyonet.ch/?schaufenster). Verkabelt ist schon alles; die Lernenden richten Firewall (NAT, Routen, Gast-Zone), Layer-3-Switch mit VLANs und DHCP, PoE-Switch, Telefone an der Telefonanlage und ein Gast-WLAN ein, das nicht ins Büro darf. Zehn Ziele, Arbeitsblatt mit Musterlösung. Gut als Abschluss nach den Übungen zu VLAN, DHCP, Firewall, PoE und Telefonie.
+
 ## Modul 117: Übungen, Arbeitsblätter und Prüfung
 
 Im Aufgaben-Katalog gibt es den Reiter **«M117»** (Reiter oben im Katalog) mit den Übungen aus Block 6 «IP und Router» und Block 7 «Netzwerkdienste»:

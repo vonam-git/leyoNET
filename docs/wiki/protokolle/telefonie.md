@@ -5,7 +5,7 @@ reihenfolge: 27.5
 schicht: 7 (Anwendung, über UDP)
 hilfe: [voip]
 demos: [voipQos, sipProvider]
-uebungen: [voip-qos]
+uebungen: [voip-qos, buero-einrichten]
 normen: [RFC 3261, RFC 3581, RFC 8866, RFC 3550, RFC 3551, ITU-T G.711, ITU-T G.114, ITU-T E.164]
 protokolle: [SIP, SDP, RTP]
 verwandt: [qos, ip-telefon, udp, poe]

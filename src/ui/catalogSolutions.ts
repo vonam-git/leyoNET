@@ -52,6 +52,8 @@ import {
   setSvi,
   setWifiClient,
   setWlan,
+  setSipServer,
+  setVoip,
   type Result,
   type Topology,
   type VerbundSite,
@@ -332,6 +334,59 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setPortTrunk(t, sw, 2, true));
     t = unwrap(setSubinterface(t, r, 0, 10, '192.168.10.1', '24'));
     return unwrap(setSubinterface(t, r, 0, 20, '192.168.20.1', '24'));
+  },
+  'buero-einrichten': (t) => {
+    const id = (n: string) => byName(t, n);
+    const end = (dev: string, other: string) => {
+      const c = t.cables.find((x) => (x.a.device === id(dev) && x.b.device === id(other)) || (x.b.device === id(dev) && x.a.device === id(other)))!;
+      return c.a.device === id(dev) ? c.a.iface : c.b.iface;
+    };
+    const fw = id('Firewall');
+    const core = id('Core');
+    const sw = id('PoE-Switch');
+    // Firewall: WAN mit NAT und Standardroute, LAN zum Core, Gast-WLAN an der DMZ mit DHCP.
+    t = unwrap(setInterfaceAddress(t, fw, end('Firewall', 'Provider'), '203.0.113.2', '30'));
+    t = unwrap(setInterfaceNat(t, fw, end('Firewall', 'Provider'), true));
+    t = unwrap(setInterfaceAddress(t, fw, end('Firewall', 'Core'), '10.10.255.1', '30'));
+    t = unwrap(setInterfaceAddress(t, fw, end('Firewall', 'Access Point'), '10.10.30.1', '24'));
+    t = unwrap(addStaticRoute(t, fw, { network: '0.0.0.0', mask: '0.0.0.0', gateway: '203.0.113.1' }));
+    t = unwrap(addStaticRoute(t, fw, { network: '10.10.0.0', mask: '255.255.0.0', gateway: '10.10.255.2' }));
+    t = unwrap(setDhcpPool(t, fw, 'GAST', { name: 'GAST', network: '10.10.30.0', mask: '255.255.255.0', gateway: '10.10.30.1', dns: '10.10.30.1' }));
+    // Gäste: ins Internet ja, ins Büro nein (Regel vor der Erlaubnis für die DMZ).
+    t = unwrap(
+      setFirewall(t, fw, {
+        rules: [
+          { action: 'deny', protocol: 'any', src: '10.10.30.0/24', dst: '10.10.0.0/16' },
+          { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: end('Firewall', 'Core') },
+          { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: end('Firewall', 'Access Point') },
+        ],
+        defaultAction: 'deny',
+      }),
+    );
+    // Core: Transit im VLAN 900, SVIs für Büro und Telefone, DHCP, Standardroute zur Firewall.
+    t = unwrap(setPortVlan(t, core, end('Core', 'Firewall'), 900));
+    t = unwrap(setPortTrunk(t, core, end('Core', 'PoE-Switch'), true));
+    t = unwrap(setSvi(t, core, 900, '10.10.255.2', '30'));
+    t = unwrap(setSvi(t, core, 10, '10.10.10.1', '24'));
+    t = unwrap(setSvi(t, core, 20, '10.10.20.1', '24'));
+    t = unwrap(addStaticRoute(t, core, { network: '0.0.0.0', mask: '0.0.0.0', gateway: '10.10.255.1' }));
+    t = unwrap(setDhcpPool(t, core, 'BUERO', { name: 'BUERO', network: '10.10.10.0', mask: '255.255.255.0', gateway: '10.10.10.1', dns: '10.10.10.1' }));
+    t = unwrap(setDhcpPool(t, core, 'VOICE', { name: 'VOICE', network: '10.10.20.0', mask: '255.255.255.0', gateway: '10.10.20.1', dns: '10.10.20.1' }));
+    // PoE-Switch: Trunk zum Core, Ports je VLAN, PoE für die Telefone.
+    t = unwrap(setPortTrunk(t, sw, end('PoE-Switch', 'Core'), true));
+    for (const n of ['PC 1', 'PC 2']) t = unwrap(setPortVlan(t, sw, end('PoE-Switch', n), 10));
+    for (const n of ['Telefon 101', 'Telefon 102', 'Telefonanlage']) t = unwrap(setPortVlan(t, sw, end('PoE-Switch', n), 20));
+    t = unwrap(setPoe(t, sw, { standard: 'af', budget: 60 }));
+    // Endgeräte per DHCP, Telefone an der Telefonanlage.
+    for (const n of ['PC 1', 'PC 2', 'Telefon 101', 'Telefon 102']) t = unwrap(configureHost(t, id(n), { ip: '', mask: '', dhcp: true }));
+    t = unwrap(setSipServer(t, id('Telefonanlage'), true));
+    t = unwrap(setVoip(t, id('Telefon 101'), { number: '101', server: '10.10.20.10' }));
+    t = unwrap(setVoip(t, id('Telefon 102'), { number: '102', server: '10.10.20.10' }));
+    // Gast-WLAN.
+    t = unwrap(setWlan(t, id('Access Point'), { ssid: 'Gast', password: 'Willkommen-2026', band: '5', channel: 36 }));
+    t = unwrap(setWifiClient(t, id('Gast-Notebook'), { ssid: 'Gast', password: 'Willkommen-2026' }));
+    t = unwrap(connect(t, id('Gast-Notebook'), id('Access Point'), 'wireless')).topology;
+    return unwrap(configureHost(t, id('Gast-Notebook'), { ip: '', mask: '', dhcp: true }));
   },
   'l3-campus': (t) => {
     const core = byName(t, 'Core');
