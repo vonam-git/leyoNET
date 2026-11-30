@@ -400,6 +400,7 @@
       {/if}
       <label class="short">{t('admin.exams.minutesRequired')}<input type="number" min="1" max="600" step="1" bind:value={minutes} required /></label>
       <button type="submit" class="primary" disabled={busy || !label.trim()}>{t('admin.exams.create')}</button>
+      {#if !label.trim()}<span class="warn" role="status">{t('admin.build.missing.label')}</span>{/if}
     </div>
     <label class="check"><input type="checkbox" bind:checked={seb} /> {t('seb.create')}</label>
     {#if !key}<p class="warn">{t('admin.exams.withoutKey')}</p>{/if}
