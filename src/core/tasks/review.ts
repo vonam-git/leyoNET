@@ -285,8 +285,20 @@ export function parseCorrections(text: string): Corrections | null {
   }
 }
 
-/** Abgaben einer Server-Prüfung als eine Datei (Webversion → Download für die Lehrperson). */
+/**
+ * Abgaben einer Server-Prüfung als eine Datei (Webversion → Download für die Lehrperson). Dient auch
+ * als Sicherung: Angaben zur Prüfung (Dauer, Start, Abgabezeiten je Platz) und die Nachkorrektur
+ * (je Platz) können mitgespeichert und wieder eingelesen werden. Version 1 bleibt lesbar.
+ */
 export const BUNDLE_FORMAT = 'netzwerk-simulator-abgaben';
+
+export interface BundleExam {
+  minutes?: number;
+  started?: number | null;
+  /** Zeitpunkt der Sicherung (ms). */
+  saved?: number;
+  seats?: { id: string; submitted?: number | null; extra?: number }[];
+}
 
 export interface SubmissionBundle {
   title: string;
@@ -294,25 +306,93 @@ export interface SubmissionBundle {
   /** Prüfungsschlüssel als Text (Datei der Lehrperson), falls hinterlegt. */
   key: string | null;
   submissions: { seat: string; updated: number; project: unknown }[];
+  exam?: BundleExam;
+  /** Nachkorrektur je Platz (nicht je Dateiname, damit die Sprache keine Rolle spielt). */
+  corrections?: Corrections;
 }
 
 export function serializeBundle(bundle: SubmissionBundle): string {
-  const { key, ...rest } = bundle;
-  return JSON.stringify({ meta: { format: BUNDLE_FORMAT, version: 1 }, ...rest, key: key ? JSON.parse(key) : null }, null, 1) + '\n';
+  const { key, corrections, ...rest } = bundle;
+  const hasCorrections = corrections && Object.keys(corrections).length > 0;
+  return JSON.stringify({ meta: { format: BUNDLE_FORMAT, version: 1 }, ...rest, key: key ? JSON.parse(key) : null, ...(hasCorrections ? { corrections } : {}) }, null, 1) + '\n';
 }
 
-/** Liest eine Abgabe-Sammlung; liefert je Platz eine «Datei» (Name = Präfix + Platz). */
-export function parseBundle(text: string, prefix: string): { title: string; key: string | null; files: { name: string; text: string }[] } | null {
+export interface ParsedBundle {
+  title: string;
+  label: string;
+  key: string | null;
+  /** Je Platz eine «Datei» (Name = Präfix + Platz). */
+  files: { name: string; text: string; seat: string }[];
+  exam: BundleExam | null;
+  /** Nachkorrektur, bereits auf die Dateinamen (Präfix + Platz) umgeschrieben. */
+  corrections: Corrections;
+  /** Die gelesenen Daten ohne Korrektur, um sie mit neuer Korrektur wieder zu speichern. */
+  raw: Omit<SubmissionBundle, 'corrections'>;
+}
+
+/** Liest eine Abgabe-Sammlung bzw. Sicherung einer Prüfung. */
+export function parseBundle(text: string, prefix: string): ParsedBundle | null {
   try {
-    const data = JSON.parse(text) as { meta?: { format?: string }; title?: unknown; key?: unknown; submissions?: unknown };
+    const data = JSON.parse(text) as { meta?: { format?: string }; title?: unknown; label?: unknown; key?: unknown; submissions?: unknown; exam?: unknown; corrections?: unknown };
     if (data.meta?.format !== BUNDLE_FORMAT || !Array.isArray(data.submissions)) return null;
-    const files = (data.submissions as { seat?: unknown; project?: unknown }[])
-      .filter((s) => typeof s.seat === 'string' && s.project && typeof s.project === 'object')
-      .map((s) => ({ name: `${prefix} ${s.seat as string}`, text: JSON.stringify(s.project) }));
-    return { title: typeof data.title === 'string' ? data.title : '', key: data.key && typeof data.key === 'object' ? JSON.stringify(data.key) : null, files };
+    const submissions = (data.submissions as { seat?: unknown; updated?: unknown; project?: unknown }[])
+      .filter((s) => typeof s.seat === 'string' && /^[A-Za-z0-9-]{1,12}$/.test(s.seat) && s.project && typeof s.project === 'object')
+      .map((s) => ({ seat: s.seat as string, updated: typeof s.updated === 'number' ? s.updated : 0, project: s.project }));
+    const name = (seat: string) => (prefix ? `${prefix} ${seat}` : seat);
+    const files = submissions.map((s) => ({ name: name(s.seat), text: JSON.stringify(s.project), seat: s.seat }));
+    const title = typeof data.title === 'string' ? data.title.slice(0, 200) : '';
+    const label = typeof data.label === 'string' ? data.label.slice(0, 60) : '';
+    const key = data.key && typeof data.key === 'object' ? JSON.stringify(data.key) : null;
+    // Korrektur mit derselben Prüfung wie die Korrekturdatei; Plätze → Dateinamen.
+    const parsed = data.corrections && typeof data.corrections === 'object' ? parseCorrections(JSON.stringify({ meta: { format: CORRECTIONS_FORMAT }, corrections: data.corrections })) : null;
+    const corrections: Corrections = {};
+    for (const [seat, c] of Object.entries(parsed ?? {})) if (submissions.some((s) => s.seat === seat)) corrections[name(seat)] = c;
+    const e = data.exam && typeof data.exam === 'object' ? (data.exam as Record<string, unknown>) : null;
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+    const exam: BundleExam | null = e
+      ? {
+          ...(num(e.minutes) !== undefined ? { minutes: num(e.minutes)! } : {}),
+          ...(num(e.started) !== undefined ? { started: num(e.started)! } : {}),
+          ...(num(e.saved) !== undefined ? { saved: num(e.saved)! } : {}),
+          ...(Array.isArray(e.seats)
+            ? {
+                seats: (e.seats as Record<string, unknown>[])
+                  .filter((x) => x && typeof x.id === 'string' && /^[A-Za-z0-9-]{1,12}$/.test(x.id))
+                  .slice(0, 200)
+                  .map((x) => ({ id: x.id as string, submitted: num(x.submitted) ?? null, extra: num(x.extra) ?? 0 })),
+              }
+            : {}),
+        }
+      : null;
+    return { title, label, key, files, exam, corrections, raw: { title, ...(label ? { label } : {}), key, submissions, ...(exam ? { exam } : {}) } };
   } catch {
     return null;
   }
+}
+
+/** Korrektur je Dateiname (Präfix + Platz) → je Platz, für die Sicherung. */
+export function correctionsBySeat(corrections: Corrections, files: readonly { name: string; seat: string }[]): Corrections {
+  const out: Corrections = {};
+  for (const f of files) {
+    const c = corrections[f.name];
+    if (c && (c.comment || Object.keys(c.points ?? {}).length || Object.keys(c.notes ?? {}).length)) out[f.seat] = c;
+  }
+  return out;
+}
+
+/** Dateiname einer Sicherung: «Prüfungsname_JJJJ-MM-TT.json» (nur ASCII, Umlaute ausgeschrieben). */
+export function backupFilename(label: string, date: Date, suffix = '', ext = 'json'): string {
+  const umlauts: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+  const safe =
+    label
+      .replace(/[äöüÄÖÜß]/g, (c) => umlauts[c]!)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'Pruefung';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${safe}_${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}${suffix}.${ext}`;
 }
 
 /**

@@ -120,7 +120,7 @@ test('Abgaben mehrerer Lernender auswerten', async ({ page }) => {
   await expect(dialog.getByRole('row', { name: /^zwei-subnetze\.json/ })).toContainText('0/8');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Als CSV speichern' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^auswertung-.+\.csv$/);
+  expect((await download).suggestedFilename()).toMatch(/_\d{4}-\d{2}-\d{2}_Auswertung\.csv$/);
 });
 
 test('Auswertung: unsichere Stellen orange, Vorschlag übernehmen, dann Export ohne Warnung', async ({ page }) => {
@@ -143,7 +143,7 @@ test('Auswertung: unsichere Stellen orange, Vorschlag übernehmen, dann Export o
   await expect(dialog.locator('.figures')).toContainText('geprüft');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Als CSV speichern' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^auswertung-.+\.csv$/);
+  expect((await download).suggestedFilename()).toMatch(/_\d{4}-\d{2}-\d{2}_Auswertung\.csv$/);
 });
 
 test('Aufgabe im Formular erstellen, auch mit neuen Prüfbausteinen', async ({ page }) => {
