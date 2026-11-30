@@ -582,7 +582,7 @@ test('Modul 129: Reiter, Übung mit Frage starten', async ({ page }) => {
   const catalog = page.getByRole('dialog');
   await catalog.getByRole('tab', { name: /M129/ }).click();
   await expect(catalog.getByRole('tab', { name: /M129/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(catalog.locator('li')).toHaveCount(13);
+  await expect(catalog.locator('li')).toHaveCount(15);
   await expect(catalog).toContainText('Modul 129 (Subnetting, statisches und dynamisches Routing, Protokollanalyse)');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await catalog.locator('li').filter({ hasText: 'Auftrag 1: ICMP und TTL' }).getByRole('button', { name: 'Starten' }).click();

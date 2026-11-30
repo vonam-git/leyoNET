@@ -86,6 +86,29 @@ In Plesk unter *Git → Repository-Einstellungen* steht eine **Webhook-URL**. Di
 
 Ohne Webhook in Plesk einfach auf **Pull Updates** klicken (und, falls keine Bereitstellungsaktion eingetragen ist, auf **App neu starten**).
 
+### Statt Webhook: geplante Aufgabe in Plesk
+
+Soll Plesk selbst regelmässig nachsehen (z.B. alle 10 Minuten), übernimmt eine **geplante Aufgabe** Pull, Bereitstellen und Neustart. Sie ruft dieselbe Webhook-URL auf, die sonst GitHub aufruft; Plesk holt dann `develop`, stellt bereit (Modus «Automatisch») und führt die Bereitstellungsaktion aus (`touch server/tmp/restart.txt` startet die Node-App neu).
+
+Voraussetzungen (einmalig, siehe oben): Bereitstellungsmodus **Automatisch**, Branch **develop**, Bereitstellungsaktion `mkdir -p server/tmp && touch server/tmp/restart.txt`.
+
+*Websites & Domains → Geplante Aufgaben → Aufgabe hinzufügen*, Aufgabentyp **Befehl ausführen**, Häufigkeit **Cron-Stil** `*/10 * * * *`, Befehl (Webhook-URL aus *Git → Repository-Einstellungen* einsetzen, Adresse der Subdomain anpassen):
+
+```sh
+WEBHOOK='https://<server>:8443/modules/git/public/web-hook.php?uuid=<…>'
+curl -fsS -X POST -H 'Content-Type: application/json' -d '{}' "$WEBHOOK" >/dev/null \
+  && sleep 30 \
+  && curl -fsS https://<subdomain>/healthz
+```
+
+- Gibt es nichts Neues, holt Plesk nichts, und die App läuft ungestört weiter.
+- Die Ausgabe (`ok` von `/healthz`) schickt Plesk je nach Einstellung der Aufgabe per E-Mail; *Benachrichtigung nur bei Fehlern* wählen.
+- Die Webhook-URL enthält eine geheime Kennung: nur in Plesk eintragen, nie ins Repository.
+- Läuft die Aufgabe in einer eingeschränkten Shell ohne `curl`, stattdessen den Aufgabentyp **URL abrufen** mit der Webhook-URL wählen. Holt Plesk so nichts (manche Versionen nehmen am Webhook nur POST an), bleibt der Weg über den Webhook auf GitHub (oben).
+- Mit Root-Zugang geht es auch ohne Webhook, als Aufgabe des Server-Administrators: `plesk ext git --fetch -domain <subdomain> -name leyoNET.git` und danach `plesk ext git --deploy -domain <subdomain> -name leyoNET.git` (Name des Repositorys wie unter *Git* angezeigt).
+
+Nur neu starten, ohne Pull (z.B. nach einer geänderten Umgebungsvariable): *Node.js → App neu starten*, oder als Befehl `touch <Anwendungsstamm>/tmp/restart.txt` (den vollständigen Pfad des Anwendungsstamms zeigt die Seite *Node.js*).
+
 ## Fehlersuche
 
 - **Quelldateien sind öffentlich abrufbar oder `/` zeigt nicht den Simulator:** Unter *Git* prüfen, dass der **Serverpfad** `/httpdocs` ist. Steht dort `/httpdocs/server/public`, wird das Repository in den öffentlichen Ordner kopiert. Korrigieren, die Dateien unter `httpdocs/server/public` ausser `README.txt` löschen, *Pull Updates*, *App neu starten*.

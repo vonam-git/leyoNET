@@ -994,3 +994,125 @@ export const M129_SHEETS = [
     ],
   },
 ];
+
+// --- Fallbeispiele (Subnetting und Routing) ----------------------------------------------
+// Daten wie in src/ui/catalogM129Cases.ts (CASE_1, CASE_2).
+const CASES = [
+  {
+    n: 1, id: 'm129-case-a1', firm: 'Alpenblick AG', block: '10.10.0.0/24', edge: 'Zürich', wan: '203.0.113.2', provider: '203.0.113.1', stars: 4, chain: false,
+    sites: [
+      { name: 'Zürich', pcs: 120, net: '10.10.0.0/25', mask: '255.255.255.128', gw: '10.10.0.1', first: '10.10.0.2', last: '10.10.0.126', bc: '10.10.0.127' },
+      { name: 'Bern', pcs: 60, net: '10.10.0.128/26', mask: '255.255.255.192', gw: '10.10.0.129', first: '10.10.0.130', last: '10.10.0.190', bc: '10.10.0.191' },
+      { name: 'Basel', pcs: 25, net: '10.10.0.192/27', mask: '255.255.255.224', gw: '10.10.0.193', first: '10.10.0.194', last: '10.10.0.222', bc: '10.10.0.223' },
+      { name: 'Luzern', pcs: 10, net: '10.10.0.224/28', mask: '255.255.255.240', gw: '10.10.0.225', first: '10.10.0.226', last: '10.10.0.238', bc: '10.10.0.239' },
+    ],
+    transits: [
+      { a: 'Zürich', b: 'Bern', net: '10.10.0.240/30', ipA: '10.10.0.241', ipB: '10.10.0.242' },
+      { a: 'Zürich', b: 'Basel', net: '10.10.0.244/30', ipA: '10.10.0.245', ipB: '10.10.0.246' },
+      { a: 'Zürich', b: 'Luzern', net: '10.10.0.248/30', ipA: '10.10.0.249', ipB: '10.10.0.250' },
+    ],
+    routes: [
+      ['R-Zürich', '0.0.0.0/0 über 203.0.113.1; 10.10.0.128/26 über 10.10.0.242; 10.10.0.192/27 über 10.10.0.246; 10.10.0.224/28 über 10.10.0.250; NAT am WAN'],
+      ['R-Bern', '0.0.0.0/0 über 10.10.0.241'],
+      ['R-Basel', '0.0.0.0/0 über 10.10.0.245'],
+      ['R-Luzern', '0.0.0.0/0 über 10.10.0.249'],
+    ],
+    goals: 16,
+  },
+  {
+    n: 2, id: 'm129-case-a2', firm: 'Bodensee AG', block: '172.20.0.0/22', edge: 'Hauptsitz', wan: '203.0.113.6', provider: '203.0.113.5', stars: 5, chain: true,
+    sites: [
+      { name: 'Hauptsitz', pcs: 500, net: '172.20.0.0/23', mask: '255.255.254.0', gw: '172.20.0.1', first: '172.20.0.2', last: '172.20.1.254', bc: '172.20.1.255' },
+      { name: 'Produktion', pcs: 200, net: '172.20.2.0/24', mask: '255.255.255.0', gw: '172.20.2.1', first: '172.20.2.2', last: '172.20.2.254', bc: '172.20.2.255' },
+      { name: 'Lager', pcs: 100, net: '172.20.3.0/25', mask: '255.255.255.128', gw: '172.20.3.1', first: '172.20.3.2', last: '172.20.3.126', bc: '172.20.3.127' },
+      { name: 'Verkauf', pcs: 50, net: '172.20.3.128/26', mask: '255.255.255.192', gw: '172.20.3.129', first: '172.20.3.130', last: '172.20.3.190', bc: '172.20.3.191' },
+    ],
+    transits: [
+      { a: 'Hauptsitz', b: 'Produktion', net: '172.20.3.192/30', ipA: '172.20.3.193', ipB: '172.20.3.194' },
+      { a: 'Produktion', b: 'Lager', net: '172.20.3.196/30', ipA: '172.20.3.197', ipB: '172.20.3.198' },
+      { a: 'Lager', b: 'Verkauf', net: '172.20.3.200/30', ipA: '172.20.3.201', ipB: '172.20.3.202' },
+    ],
+    routes: [
+      ['R-Hauptsitz', '0.0.0.0/0 über 203.0.113.5; 172.20.2.0/24, 172.20.3.0/25, 172.20.3.128/26, 172.20.3.196/30, 172.20.3.200/30 über 172.20.3.194; NAT am WAN'],
+      ['R-Produktion', '0.0.0.0/0 über 172.20.3.193; 172.20.3.0/25, 172.20.3.128/26, 172.20.3.200/30 über 172.20.3.198'],
+      ['R-Lager', '0.0.0.0/0 über 172.20.3.197; 172.20.3.128/26 über 172.20.3.202'],
+      ['R-Verkauf', '0.0.0.0/0 über 172.20.3.201'],
+    ],
+    goals: 16,
+  },
+];
+
+const caseSheet = (c) => ({
+  ...M129,
+  file: `M129_Fallbeispiel_${c.n}`,
+  block: 'Fallbeispiele',
+  title: `Fallbeispiel ${c.n} (Subnetting und Routing): ${c.firm}`,
+  subtitle: `Block ${c.block}, VLSM, vier Router, statisches Routing · Richtzeit 2 × 90 Minuten`,
+  entries: [c.id],
+  projects: [`M129_Fallbeispiel_${c.n}`],
+  intro: [
+    { p: `Die **${c.firm}** hat vier Standorte und bekommt vom Provider den Adressblock **${c.block}**. In leyoNET stehen je Standort ein Switch und zwei Notebooks; Internet und Webserver (198.51.100.10) sind vorbereitet. **Die vier Router baust du selbst.**` },
+    { table: [['Standort', 'Anzahl PCs', 'Router', 'Notebooks'], ...c.sites.map((s) => [s.name, String(s.pcs), `R-${s.name}`, `${s.name}_first, ${s.name}_last`])], widths: [1.4, 1, 1.4, 2.6] },
+    { h: 'Regeln' },
+    {
+      list: [
+        'Netze nach **VLSM** vergeben: das grösste zuerst, lückenlos ab dem Anfang des Blocks.',
+        `Danach die **Transitnetze** (/30) in dieser Reihenfolge: ${c.transits.map((t) => `R-${t.a} - R-${t.b}`).join(', ')}. Der zuerst genannte Router bekommt die kleinere Adresse.`,
+        '**Gateway** = kleinste Hostadresse des Netzes (eth0 des Routers).',
+        '**Standort_first** = kleinste freie Hostadresse (Gateway + 1), **Standort_last** = letzte Hostadresse (Broadcast - 1).',
+        `Internet: R-${c.edge} mit ${c.wan}/30, Provider ${c.provider}. Private Adressen brauchen **NAT** am WAN von R-${c.edge}.`,
+        c.chain ? `Routing **statisch**, die Router stehen in einer Kette ab R-${c.edge}. Jedes Netz muss jedes andere erreichen.` : `Routing **statisch**, R-${c.edge} steht in der Mitte (Sternform). Jedes Netz muss jedes andere erreichen.`,
+      ],
+    },
+    { tip: 'Reihenfolge beim Rechnen: Hosts je Standort -> nötige Hostbits -> Präfix -> Netzadresse, Gateway, first, last, Broadcast. Der IP-Rechner in leyoNET (Werkzeuge) hilft beim Kontrollieren.' },
+  ],
+  sections: [
+    {
+      id: 'teil1',
+      heading: 'Teil 1 – Planen: den Adressblock aufteilen',
+      blocks: [
+        ...c.sites.flatMap((s, i) => [
+          { h: `${s.name} (${s.pcs} PCs)` },
+          {
+            fields: [
+              ...subnetFields(`s${i}_`, { net: s.net, mask: s.mask, first: s.gw, last: s.last, bc: s.bc, router: s.gw }),
+              { label: `${s.name}_first`, name: `s${i}_nbf`, answer: s.first },
+              { label: `${s.name}_last`, name: `s${i}_nbl`, answer: s.last },
+            ],
+          },
+        ]),
+        { h: 'Transitnetze' },
+        {
+          fields: c.transits.flatMap((t, i) => [
+            { label: `R-${t.a} - R-${t.b}: Netz`, name: `t${i}_net`, answer: t.net },
+            { label: `R-${t.a} / R-${t.b}`, name: `t${i}_ips`, answer: `${t.ipA} / ${t.ipB}` },
+          ]),
+        },
+        { question: { name: 'rest', lines: 2, text: `Wie viele Adressen des Blocks ${c.block} bleiben frei? Wo beginnt der freie Bereich?`, answer: c.n === 1 ? '4 Adressen: 10.10.0.252/30 (bis 10.10.0.255).' : '52 Adressen: ab 172.20.3.204 bis 172.20.3.255.' } },
+      ],
+    },
+    {
+      id: 'teil2',
+      heading: 'Teil 2 – Aufbauen: vier Router und Routing',
+      stars: c.stars,
+      catalog: `Fallbeispiel ${c.n} (Subnetting und Routing): ${c.firm}`,
+      blocks: [
+        { p: `Ziehe vier Router auf die Fläche, benenne sie (R-Standort), verkabele sie mit den Switches, untereinander${c.n === 1 ? ' sternförmig' : ' in einer Kette'} und R-${c.edge} mit dem Provider. Trage die Adressen aus Teil 1 ein, auch bei den Notebooks (mit Gateway). Zu wenige Anschlüsse? Router -> Erweitert -> Anschlüsse.` },
+        { h: 'Statische Routen planen: Welche Netze kennt der Router nicht direkt, und über wen erreicht er sie?' },
+        { fields: c.routes.map(([r, a], i) => ({ label: r, name: `route${i}`, answer: a, wide: true })) },
+        { question: { name: 'rueckweg', lines: 3, text: c.chain ? 'Warum braucht R-Verkauf nur eine Route, R-Hauptsitz aber sechs?' : 'Warum genügt den Aussenstandorten eine einzige Route?', answer: c.chain ? 'R-Verkauf liegt am Ende der Kette: Alles Fremde geht zum Nachbarn (Standardroute). R-Hauptsitz liegt am Anfang: Für das Internet hat er die Standardroute, jedes Netz weiter hinten in der Kette braucht eine eigene Route (oder eine Sammelroute 172.20.2.0/23). Jedes Paket braucht ausserdem einen Rückweg.' : 'Alles, was nicht im eigenen Netz liegt, geht zu R-' + c.edge + ' (Standardroute). Erst R-' + c.edge + ' muss die einzelnen Standortnetze kennen.' } },
+        { h: 'Abnahme' },
+        {
+          fields: [
+            { label: `${c.sites[3].name}_last: ping ${c.sites[0].first}`, name: 'ab1', answer: 'Antwort' },
+            { label: `${c.sites[1].name}_first: ping 198.51.100.10`, name: 'ab2', answer: 'Antwort' },
+            { label: `${c.sites[3].name}_last: http://198.51.100.10/`, name: 'ab3', answer: 'Seite «Internet»' },
+          ],
+        },
+        { check: c.goals },
+      ],
+    },
+  ],
+});
+
+export const M129_CASE_SHEETS = CASES.map(caseSheet);

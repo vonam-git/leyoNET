@@ -5,7 +5,7 @@ reihenfolge: 50
 schicht: 3 und 4
 hilfe: [firewall]
 demos: [firewall, firewallZones]
-uebungen: [firewall-dmz]
+uebungen: [firewall-dmz, buero-einrichten]
 protokolle: [Firewall (Paketfilter)]
 verwandt: [firewall, acl, nat]
 ---

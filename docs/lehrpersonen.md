@@ -55,6 +55,8 @@ Tipp: Vorführen, dann mit **Leertaste** anhalten und mit **N** im Einzelschritt
 
 Die vollständige, immer aktuelle Liste aller Übungen mit Sternen, Modulreihe und passender Theorieseite steht im Wiki unter [Übungen und Arbeitsblätter](https://leyonet.ch/wiki/uebungen-einsetzen.html#alle-uebungen); sie wird bei jedem Release aus dem Katalog erzeugt.
 
+**Abschlussübung «Büro einrichten»** (★★★★★, Profil 4): ein ganzes kleines Firmennetz wie das Büro Luzern im [Schaufenster](https://app.leyonet.ch/?schaufenster). Verkabelt ist schon alles; die Lernenden richten Firewall (NAT, Routen, Gast-Zone), Layer-3-Switch mit VLANs und DHCP, PoE-Switch, Telefone an der Telefonanlage und ein Gast-WLAN ein, das nicht ins Büro darf. Zehn Ziele, Arbeitsblatt mit Musterlösung. Gut als Abschluss nach den Übungen zu VLAN, DHCP, Firewall, PoE und Telefonie.
+
 ## Modul 117: Übungen, Arbeitsblätter und Prüfung
 
 Im Aufgaben-Katalog gibt es den Reiter **«M117»** (Reiter oben im Katalog) mit den Übungen aus Block 6 «IP und Router» und Block 7 «Netzwerkdienste»:
@@ -95,6 +97,10 @@ Der Reiter **«M129»** im Aufgaben-Katalog enthält vier Gruppen mit ausfüllba
 | ★★★★ | Protokollanalyse – Auftrag 3: ARP, DNS und HTTP | M129_Protokollanalyse |
 | ★★★ | Protokollanalyse – Auftrag 4: Netzscan | M129_Netzscan |
 | ★★★★ | Protokollanalyse – Auftrag 5: Die Firewall von aussen prüfen | M129_Netzscan |
+| ★★★★ | Fallbeispiel 1 (Subnetting und Routing): Alpenblick AG | M129_Fallbeispiel_1 |
+| ★★★★★ | Fallbeispiel 2 (Subnetting und Routing): Bodensee AG | M129_Fallbeispiel_2 |
+
+**Fallbeispiele (Subnetting und Routing):** Eine Firma mit vier Standorten bekommt einen Adressblock (Alpenblick AG: 10.10.0.0/24, Sternform; Bodensee AG: 172.20.0.0/22, Kette über vier Router). Geroutet wird in beiden **statisch**, und jedes Netz muss jedes andere erreichen. Die Lernenden teilen ihn nach VLSM auf (grösstes Netz zuerst, dann die Transitnetze /30), tragen je Standort zwei Notebooks ein (`Standort_first` = Gateway + 1, `Standort_last` = letzte Hostadresse) und bauen die vier Router selbst; Internet und Webserver sind vorgebaut, NAT am Edge-Router gehört dazu. Das Arbeitsblatt hat zwei Teile: Planen (Subnetting) und Aufbauen (Routing).
 
 Neu sind **Fragen direkt in leyoNET** (Baustein «Antwort»): z.B. der EtherType von ARP oder die TTL nach der Firewall. «Prüfen» bewertet sie zusammen mit den Netzzielen. Die Arbeitsblätter zum Routing zeigen die Theorie und Beispielbefehle mit anderen Adressen; die Befehle für das eigene Netz erarbeiten die Lernenden selbst (Musterlösung im Blatt `_mL`). Zum Schluss speichern sie auf jedem Router mit `copy running-config startup-config`, das prüft die Übung mit. Nummern und Titel der Übungen lassen sich später an die Unterlagen der Schule anpassen (`src/ui/catalogM129.ts`, Texte in `src/i18n`, Arbeitsblätter in `scripts/arbeitsblaetter/inhaltM129.mjs`).
 

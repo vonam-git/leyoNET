@@ -5,7 +5,7 @@ reihenfolge: 2
 schicht: 2 (Sicherung)
 hilfe: [vlan, trunk, routerOnAStick]
 demos: [vlanStp, routerOnAStick]
-uebungen: [vlans, vlan-colors, router-on-a-stick, m145-ue03, m145-ue04, m145-x2]
+uebungen: [vlans, vlan-colors, router-on-a-stick, m145-ue03, m145-ue04, m145-x2, buero-einrichten]
 normen: [IEEE 802.1Q, IEEE 802.3]
 protokolle: [Ethernet II, 802.1Q]
 verwandt: [switch, layer3-switch, stp, netzwerkdesign, rahmen-und-pakete]

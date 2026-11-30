@@ -31,7 +31,7 @@ const siteFields = (prefix, s) => [
   { label: 'Anzahl Hosts', name: `${prefix}hosts`, answer: s.hosts },
 ];
 
-import { M129_SHEETS } from './inhaltM129.mjs';
+import { M129_CASE_SHEETS, M129_SHEETS } from './inhaltM129.mjs';
 import { M145_SHEETS } from './inhaltM145.mjs';
 
 export const SHEETS = [
@@ -508,5 +508,6 @@ export const SHEETS = [
     ],
   },
   ...M129_SHEETS,
+  ...M129_CASE_SHEETS,
   ...M145_SHEETS,
 ];

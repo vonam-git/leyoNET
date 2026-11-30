@@ -52,12 +52,16 @@ import {
   setSvi,
   setWifiClient,
   setWlan,
+  setSipServer,
+  setVoip,
+  setInterfaceCount,
   type Result,
   type Topology,
   type VerbundSite,
   verbundAddresses,
 } from '../core';
 import { CATALOG } from './catalog';
+import { CASE_1, CASE_2, firstOf, lastOf, routerOf, type CaseStudy } from './catalogM129Cases';
 import { LAB_ANSWERS, solveLab2, solveLab4, solveLab5, solveOspf, solveRip, solveRouting1Saved, solveRouting2, solveRouting3, solveSub1, solveSub2, solveSub3 } from './catalogM129';
 import { ADVANCED_ANSWERS, solveDatacenter, solveGuest, solveLoopback, solveVrf } from './catalogAdvanced';
 import { M145_ANSWERS, solveFaults, solveLag, solveMgmt, solveUe02, solveUe03, solveUe04, solveUe06, solveUe07, solveUe07b, solveUe08, solveUe09, solveUe10, solveUe11 } from './catalogM145';
@@ -77,6 +81,82 @@ const byName = (t: Topology, name: string) => t.devices.find((d) => d.name === n
 export const ANSWERS: Record<string, Record<string, string>> = { ...LAB_ANSWERS, ...M145_ANSWERS, ...ADVANCED_ANSWERS, ...SECURITY_ANSWERS, 'm129-routing-a3': { 'ziel-5': '0.0.0.0/0', 'ziel-6': '192.168.2.2' } };
 
 /** Musterlösungen: Jede Aufgabe muss lösbar sein. */
+/**
+ * Fallbeispiele M129: vier Router anlegen und verkabeln, Adressen nach VLSM, Notebooks first/last,
+ * Routing statisch, in Sternform oder als Kette.
+ */
+function solveCase(c: CaseStudy): (t: Topology) => Topology {
+  return (t) => {
+    const id = (n: string) => byName(t, n);
+    const prefixMask = (p: number) => ['255.255.255.252', '255.255.255.248', '255.255.255.240', '255.255.255.224', '255.255.255.192', '255.255.255.128', '255.255.255.0', '255.255.254.0', '255.255.252.0'][30 - p]!;
+    const site = (n: string) => c.sites.find((s) => s.name === n)!;
+    const ports = new Map<string, number>();
+    const nextPort = (router: string) => {
+      const p = ports.get(router) ?? 0;
+      ports.set(router, p + 1);
+      return p;
+    };
+    c.sites.forEach((s, i) => {
+      t = unwrap(addDevice(t, 'router', routerOf(s.name), { x: -800 + i * 580, y: -60 })).topology;
+      const count = 1 + c.transits.filter((tr) => tr.a === s.name || tr.b === s.name).length + (s.name === c.edge ? 1 : 0);
+      if (count > 2) t = unwrap(setInterfaceCount(t, id(routerOf(s.name)), count));
+    });
+    const cable = (router: string, other: string, ip: string, prefix: number) => {
+      const p = nextPort(router);
+      t = unwrap(connect(t, id(router), id(other), 'tp', { a: p })).topology;
+      t = unwrap(setInterfaceAddress(t, id(router), p, ip, String(prefix)));
+    };
+    for (const s of c.sites) {
+      cable(routerOf(s.name), `Switch ${s.name}`, s.gateway, s.prefix);
+      t = unwrap(configureHost(t, id(firstOf(s.name)), { ip: s.first, mask: String(s.prefix), gateway: s.gateway }));
+      t = unwrap(configureHost(t, id(lastOf(s.name)), { ip: s.last, mask: String(s.prefix), gateway: s.gateway }));
+    }
+    for (const tr of c.transits) {
+      const pa = nextPort(routerOf(tr.a));
+      const pb = nextPort(routerOf(tr.b));
+      t = unwrap(connect(t, id(routerOf(tr.a)), id(routerOf(tr.b)), 'tp', { a: pa, b: pb })).topology;
+      t = unwrap(setInterfaceAddress(t, id(routerOf(tr.a)), pa, tr.ipA, '30'));
+      t = unwrap(setInterfaceAddress(t, id(routerOf(tr.b)), pb, tr.ipB, '30'));
+    }
+    const provider = c.wan.replace(/\d+$/, (n) => String(Number(n) - 1));
+    cable(routerOf(c.edge), 'Provider', c.wan, 30);
+    const edge = id(routerOf(c.edge));
+    t = unwrap(addStaticRoute(t, edge, { network: '0.0.0.0', mask: '0.0.0.0', gateway: provider }));
+    // Private Adressen gelangen nicht ins Internet: NAT am WAN des Edge-Routers.
+    t = unwrap(setInterfaceNat(t, edge, ports.get(routerOf(c.edge))! - 1, true));
+    // Statische Routen: Jeder Router schickt alles Unbekannte Richtung Edge (Standardroute) und
+    // kennt die Netze, die von ihm aus gesehen weiter draussen liegen.
+    const order = c.shape === 'chain' ? c.sites.map((s) => s.name) : [c.edge];
+    if (c.shape === 'chain') {
+      c.transits.forEach((tr, k) => {
+        // Router k+1 (tr.b): Standardroute zum vorherigen Router.
+        t = unwrap(addStaticRoute(t, id(routerOf(tr.b)), { network: '0.0.0.0', mask: '0.0.0.0', gateway: tr.ipA }));
+        // Alle Router bis k kennen die Netze hinter tr.b über die Kette.
+        for (let r = 0; r <= k; r++) {
+          const via = c.transits[r]!.ipB;
+          const router = id(routerOf(order[r]!));
+          const behind = c.sites.slice(k + 1, k + 2);
+          for (const b of behind) t = unwrap(addStaticRoute(t, router, { network: b.net, mask: prefixMask(b.prefix), gateway: via }));
+          // Transitnetze weiter draussen (für Pings auf Router-Adressen).
+          const next = c.transits[k + 1];
+          if (next) t = unwrap(addStaticRoute(t, router, { network: next.net, mask: '255.255.255.252', gateway: via }));
+        }
+      });
+    } else {
+      // Sternform: Aussenstandorte schicken alles zum Edge, der Edge kennt jedes Standortnetz.
+      for (const tr of c.transits) {
+        const branch = tr.a === c.edge ? tr.b : tr.a;
+        const branchIp = tr.a === c.edge ? tr.ipB : tr.ipA;
+        const edgeIp = tr.a === c.edge ? tr.ipA : tr.ipB;
+        const b = site(branch);
+        t = unwrap(addStaticRoute(t, id(routerOf(branch)), { network: '0.0.0.0', mask: '0.0.0.0', gateway: edgeIp }));
+        t = unwrap(addStaticRoute(t, edge, { network: b.net, mask: prefixMask(b.prefix), gateway: branchIp }));
+      }
+    }
+    return t;
+  };
+}
+
 export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   ...SECURITY_SOLUTIONS,
   'm117-ue03-a1': solveUe03a1,
@@ -93,6 +173,8 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'm129-sub-a2': solveSub2,
   'm129-sub-a3': solveSub3,
   'm129-routing-a1': solveRouting1Saved,
+  'm129-case-a1': solveCase(CASE_1),
+  'm129-case-a2': solveCase(CASE_2),
   'm129-dyn-a1': solveRip,
   'm129-dyn-a2': solveOspf,
   'm129-routing-a2': solveRouting2,
@@ -332,6 +414,59 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setPortTrunk(t, sw, 2, true));
     t = unwrap(setSubinterface(t, r, 0, 10, '192.168.10.1', '24'));
     return unwrap(setSubinterface(t, r, 0, 20, '192.168.20.1', '24'));
+  },
+  'buero-einrichten': (t) => {
+    const id = (n: string) => byName(t, n);
+    const end = (dev: string, other: string) => {
+      const c = t.cables.find((x) => (x.a.device === id(dev) && x.b.device === id(other)) || (x.b.device === id(dev) && x.a.device === id(other)))!;
+      return c.a.device === id(dev) ? c.a.iface : c.b.iface;
+    };
+    const fw = id('Firewall');
+    const core = id('Core');
+    const sw = id('PoE-Switch');
+    // Firewall: WAN mit NAT und Standardroute, LAN zum Core, Gast-WLAN an der DMZ mit DHCP.
+    t = unwrap(setInterfaceAddress(t, fw, end('Firewall', 'Provider'), '203.0.113.2', '30'));
+    t = unwrap(setInterfaceNat(t, fw, end('Firewall', 'Provider'), true));
+    t = unwrap(setInterfaceAddress(t, fw, end('Firewall', 'Core'), '10.10.255.1', '30'));
+    t = unwrap(setInterfaceAddress(t, fw, end('Firewall', 'Access Point'), '10.10.30.1', '24'));
+    t = unwrap(addStaticRoute(t, fw, { network: '0.0.0.0', mask: '0.0.0.0', gateway: '203.0.113.1' }));
+    t = unwrap(addStaticRoute(t, fw, { network: '10.10.0.0', mask: '255.255.0.0', gateway: '10.10.255.2' }));
+    t = unwrap(setDhcpPool(t, fw, 'GAST', { name: 'GAST', network: '10.10.30.0', mask: '255.255.255.0', gateway: '10.10.30.1', dns: '10.10.30.1' }));
+    // Gäste: ins Internet ja, ins Büro nein (Regel vor der Erlaubnis für die DMZ).
+    t = unwrap(
+      setFirewall(t, fw, {
+        rules: [
+          { action: 'deny', protocol: 'any', src: '10.10.30.0/24', dst: '10.10.0.0/16' },
+          { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: end('Firewall', 'Core') },
+          { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: end('Firewall', 'Access Point') },
+        ],
+        defaultAction: 'deny',
+      }),
+    );
+    // Core: Transit im VLAN 900, SVIs für Büro und Telefone, DHCP, Standardroute zur Firewall.
+    t = unwrap(setPortVlan(t, core, end('Core', 'Firewall'), 900));
+    t = unwrap(setPortTrunk(t, core, end('Core', 'PoE-Switch'), true));
+    t = unwrap(setSvi(t, core, 900, '10.10.255.2', '30'));
+    t = unwrap(setSvi(t, core, 10, '10.10.10.1', '24'));
+    t = unwrap(setSvi(t, core, 20, '10.10.20.1', '24'));
+    t = unwrap(addStaticRoute(t, core, { network: '0.0.0.0', mask: '0.0.0.0', gateway: '10.10.255.1' }));
+    t = unwrap(setDhcpPool(t, core, 'BUERO', { name: 'BUERO', network: '10.10.10.0', mask: '255.255.255.0', gateway: '10.10.10.1', dns: '10.10.10.1' }));
+    t = unwrap(setDhcpPool(t, core, 'VOICE', { name: 'VOICE', network: '10.10.20.0', mask: '255.255.255.0', gateway: '10.10.20.1', dns: '10.10.20.1' }));
+    // PoE-Switch: Trunk zum Core, Ports je VLAN, PoE für die Telefone.
+    t = unwrap(setPortTrunk(t, sw, end('PoE-Switch', 'Core'), true));
+    for (const n of ['PC 1', 'PC 2']) t = unwrap(setPortVlan(t, sw, end('PoE-Switch', n), 10));
+    for (const n of ['Telefon 101', 'Telefon 102', 'Telefonanlage']) t = unwrap(setPortVlan(t, sw, end('PoE-Switch', n), 20));
+    t = unwrap(setPoe(t, sw, { standard: 'af', budget: 60 }));
+    // Endgeräte per DHCP, Telefone an der Telefonanlage.
+    for (const n of ['PC 1', 'PC 2', 'Telefon 101', 'Telefon 102']) t = unwrap(configureHost(t, id(n), { ip: '', mask: '', dhcp: true }));
+    t = unwrap(setSipServer(t, id('Telefonanlage'), true));
+    t = unwrap(setVoip(t, id('Telefon 101'), { number: '101', server: '10.10.20.10' }));
+    t = unwrap(setVoip(t, id('Telefon 102'), { number: '102', server: '10.10.20.10' }));
+    // Gast-WLAN.
+    t = unwrap(setWlan(t, id('Access Point'), { ssid: 'Gast', password: 'Willkommen-2026', band: '5', channel: 36 }));
+    t = unwrap(setWifiClient(t, id('Gast-Notebook'), { ssid: 'Gast', password: 'Willkommen-2026' }));
+    t = unwrap(connect(t, id('Gast-Notebook'), id('Access Point'), 'wireless')).topology;
+    return unwrap(configureHost(t, id('Gast-Notebook'), { ip: '', mask: '', dhcp: true }));
   },
   'l3-campus': (t) => {
     const core = byName(t, 'Core');

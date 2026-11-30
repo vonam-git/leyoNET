@@ -2324,7 +2324,9 @@ async function adminExams(req, res, parts, method, who) {
   }
   if (parts[1] === 'end' && parts.length === 2 && method === 'POST') {
     if (!exam.started) return fail(res, 409, 'notStarted');
-    for (const s of exam.seats) s.until = Math.min(s.until, now);
+    // Eine Millisekunde zurück: «läuft» gilt bis einschliesslich `until`; sonst liefe die Prüfung für
+    // Anfragen in derselben Millisekunde noch (z.B. das Abschalten von SEB direkt nach dem Beenden).
+    for (const s of exam.seats) s.until = Math.min(s.until, now - 1);
     // Der SEB-Schlüssel gilt nur, solange die Prüfung läuft.
     if (exam.seb) exam.seb = { key: null };
     saveExam(exam);
