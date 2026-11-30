@@ -9,8 +9,14 @@
   import SyslogConfig from './SyslogConfig.svelte';
   import LoadBalancerConfig from './LoadBalancerConfig.svelte';
 
-  /** Entwurfsmodus, Rechner: Server-Dienste, jeweils aufklappbar. */
+  /**
+   * Entwurfsmodus, Rechner: Server-Dienste als Reiter (wie der Aufgabenkatalog). Der gewählte Reiter
+   * bleibt beim Einschalten eines Dienstes und beim Wechsel des Geräts stehen und wird gespeichert.
+   */
   let { device }: { device: Device } = $props();
+
+  const STORE = 'netzwerk-simulator.serviceTab';
+  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer' };
 
   const services = $derived(
     [
@@ -22,65 +28,149 @@
       ...(device.type === 'server' ? [{ key: 'loadbalancer', active: !!device.loadBalancer }] : []),
     ].filter((s) => s.active || ui.has(s.key === 'syslog' ? 'net.syslog' : `service.${s.key}`)),
   );
+
+  function stored(): string | null {
+    try {
+      return window.localStorage.getItem(STORE);
+    } catch {
+      return null;
+    }
+  }
+  let chosen = $state(stored());
+  /** Gespeicherter Reiter, falls es ihn hier gibt; sonst der erste aktive Dienst, sonst der erste. */
+  const current = $derived(services.find((s) => s.key === chosen) ?? services.find((s) => s.active) ?? services[0]);
+
+  function choose(key: string) {
+    chosen = key;
+    try {
+      window.localStorage.setItem(STORE, key);
+    } catch {
+      // Ohne Speicher gilt die Wahl bis zum Neuladen.
+    }
+  }
+  function keyNav(event: KeyboardEvent) {
+    const i = services.findIndex((s) => s.key === current?.key);
+    const n = services.length;
+    const next = event.key === 'ArrowRight' ? i + 1 : event.key === 'ArrowLeft' ? i - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? n - 1 : null;
+    if (next === null || !n) return;
+    event.preventDefault();
+    const key = services[(next + n) % n]!.key;
+    choose(key);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-service="${key}"]`)?.focus();
+  }
 </script>
 
-{#if services.length}<h3>{t('services.title')}</h3>{/if}
-{#each services as service (service.key)}
-  <details open={service.active} data-help={service.key === 'dhcp' ? 'dhcp' : service.key === 'dns' ? 'dns' : service.key === 'web' ? 'web' : service.key === 'syslog' ? 'syslog' : service.key === 'loadbalancer' ? 'loadbalancer' : 'mail'}>
-    <summary>
-      {t(`services.${service.key}`)}
-      <span class="badge" class:on={service.active}>{t(service.active ? 'services.on' : 'services.off')}</span>
-    </summary>
-    <div class="body">
-      {#if service.key === 'dhcp'}
+{#if services.length && current}
+  <h3>{t('services.title')} <span class="count">{t('services.activeCount', { n: services.filter((s) => s.active).length, total: services.length })}</span></h3>
+  <div class="tabs" role="tablist" aria-label={t('services.title')} tabindex="-1" onkeydown={keyNav}>
+    {#each services as service (service.key)}
+      <button
+        type="button"
+        role="tab"
+        id="service-tab-{service.key}"
+        data-service={service.key}
+        aria-selected={current.key === service.key}
+        aria-controls="service-panel"
+        tabindex={current.key === service.key ? 0 : -1}
+        class:active={current.key === service.key}
+        title={t(service.active ? 'services.on' : 'services.off')}
+        onclick={() => choose(service.key)}
+      >
+        <span class="dot" class:on={service.active} aria-hidden="true"></span>
+        {t(`services.${service.key}`)}
+        <span class="visually-hidden">({t(service.active ? 'services.on' : 'services.off')})</span>
+      </button>
+    {/each}
+  </div>
+  <div class="panel" id="service-panel" role="tabpanel" aria-labelledby="service-tab-{current.key}" data-help={HELP[current.key]}>
+    {#key current.key}
+      {#if current.key === 'dhcp'}
         <DhcpServerForm {device} />
-      {:else if service.key === 'dns'}
+      {:else if current.key === 'dns'}
         <DnsServerForm {device} />
-      {:else if service.key === 'web'}
+      {:else if current.key === 'web'}
         <WebServerForm {device} />
-      {:else if service.key === 'syslog'}
+      {:else if current.key === 'syslog'}
         <SyslogConfig {device} server />
-      {:else if service.key === 'loadbalancer'}
+      {:else if current.key === 'loadbalancer'}
         <LoadBalancerConfig {device} />
       {:else}
         <MailServerForm {device} />
       {/if}
-    </div>
-  </details>
-{/each}
+    {/key}
+  </div>
+{/if}
 
 <style>
   h3 {
     margin: 16px 0 6px;
     font-size: 0.85rem;
-  }
-  details {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    margin-bottom: 6px;
-  }
-  summary {
-    cursor: pointer;
-    padding: 5px 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
   }
-  .body {
-    padding: 4px 8px 8px;
-  }
-  .badge {
-    font-size: 0.7rem;
+  .count {
     font-weight: normal;
-    padding: 0 6px;
-    border-radius: 8px;
-    background: var(--surface-2);
+    font-size: 0.75rem;
     color: var(--muted);
   }
-  .badge.on {
-    background: var(--distribution-soft);
-    color: var(--distribution);
+  .tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 4px;
+    margin: 0 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--text) 6%, var(--surface));
+  }
+  .tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .tabs button:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+  }
+  .tabs button.active {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: 0 1px 3px color-mix(in srgb, #000 12%, transparent);
+  }
+  .tabs button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--muted);
+  }
+  .dot.on {
+    background: var(--distribution);
+    border-color: var(--distribution);
+  }
+  .panel {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px 10px;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 </style>

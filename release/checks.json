@@ -1,6 +1,6 @@
 {
   "version": "1.12.0",
-  "date": "2026-11-27T15:40:19.623Z",
+  "date": "2026-11-30T09:52:00.118Z",
   "checks": [
     {
       "id": "privacy.noExternal",
@@ -30,7 +30,7 @@
       "id": "privacy.storage",
       "category": "privacy",
       "status": "pass",
-      "detail": "Browser-Speicher nur für Technik: netzwerk-simulator.addresses, netzwerk-simulator.adminToken, netzwerk-simulator.avatar, netzwerk-simulator.catalogDone, netzwerk-simulator.class, netzwerk-simulator.currency, netzwerk-simulator.device, netzwerk-simulator.exam, netzwerk-simulator.features, netzwerk-simulator.identifySeconds, netzwerk-simulator.level, netzwerk-simulator.locale, netzwerk-simulator.panels, netzwerk-simulator.portChoice, netzwerk-simulator.portLabels, netzwerk-simulator.profile, netzwerk-simulator.seb, netzwerk-simulator.session, netzwerk-simulator.sizes, netzwerk-simulator.theme, netzwerk-simulator.writer"
+      "detail": "Browser-Speicher nur für Technik: netzwerk-simulator.addresses, netzwerk-simulator.adminToken, netzwerk-simulator.avatar, netzwerk-simulator.catalogDone, netzwerk-simulator.class, netzwerk-simulator.currency, netzwerk-simulator.device, netzwerk-simulator.exam, netzwerk-simulator.features, netzwerk-simulator.identifySeconds, netzwerk-simulator.level, netzwerk-simulator.locale, netzwerk-simulator.panels, netzwerk-simulator.portChoice, netzwerk-simulator.portLabels, netzwerk-simulator.profile, netzwerk-simulator.seb, netzwerk-simulator.serviceTab, netzwerk-simulator.session, netzwerk-simulator.sizes, netzwerk-simulator.theme, netzwerk-simulator.writer"
     },
     {
       "id": "privacy.noIpLog",

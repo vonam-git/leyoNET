@@ -983,6 +983,7 @@
   "services.web": "Webserver",
   "services.on": "aktiv",
   "services.off": "aus",
+  "services.activeCount": "{n} von {total} aktiv",
 
   "dnsServer.enable": "DNS-Server-Dienst auf diesem Rechner",
   "dnsServer.noRecords": "Noch keine Einträge in der Zone.",
@@ -1015,7 +1016,7 @@
   "dnsServer.explain": "Clients tragen diesen Rechner als DNS-Server ein (statisch oder per DHCP). Ohne Weiterleitung kennt der Server nur seine eigene Zone.",
 
   "web.enable": "Webserver-Dienst auf diesem Rechner (Port 80)",
-  "web.defaultPage": "<h1>Willkommen auf {name}</h1>\n<p>Diese Seite liefert der simulierte Webserver aus.</p>\n<p><a href=\"seite2.html\">Zur zweiten Seite</a></p>",
+  "web.defaultPage": "<h1>Willkommen auf <!--#echo var=\"SERVER_NAME\" --></h1>\n<p>Diese Seite liefert der simulierte Webserver aus.</p>\n<ul>\n<li>Webserver: <!--#echo var=\"SERVER_NAME\" --></li>\n<li>Adresse des Webservers: <!--#echo var=\"SERVER_ADDR\" --></li>\n<li>Zugriff von: <!--#echo var=\"REMOTE_ADDR\" --></li>\n</ul>\n<p><a href=\"seite2.html\">Zur zweiten Seite</a></p>",
   "web.newPage": "<h1>Neue Seite</h1>\n<p>Text …</p>\n<p><a href=\"index.html\">Zurück zur Startseite</a></p>",
   "web.size": "{n} Zeichen",
   "web.newFile": "Neue Seite",
@@ -1023,7 +1024,7 @@
   "web.content": "Inhalt (HTML)",
   "web.save": "Speichern",
   "web.cancel": "Abbrechen",
-  "web.explain": "Aufruf im Webbrowser eines anderen Geräts, z.B. über einen DNS-Namen oder direkt per IP-Adresse. Skripte in den Seiten werden nicht ausgeführt.",
+  "web.explain": "Aufruf im Webbrowser eines anderen Geräts, z.B. über einen DNS-Namen oder direkt per IP-Adresse. Skripte in den Seiten werden nicht ausgeführt. <!--#echo var=\"SERVER_NAME\" --> (auch SERVER_ADDR, REMOTE_ADDR) ersetzt der Server bei jedem Abruf.",
 
   "browser.address": "Adresse",
   "browser.go": "Laden",
@@ -4963,7 +4964,7 @@
   "help.dsLite.body": "**DS-Lite** (Dual-Stack Lite, RFC 6333) bringt IPv4 über ein reines IPv6-Netz des Providers. Viele Kabel- und Glasfaseranschlüsse arbeiten so.\n\n- Die **Internet-Box** (B4) hat am WAN nur eine IPv6-Adresse. IPv4 aus dem Heimnetz packt sie unverändert in ein IPv6-Paket (Next Header 4) und schickt es zum **AFTR** des Providers. Sie macht selbst kein NAT.\n- Der **AFTR** packt das IPv4-Paket aus und übersetzt die private Absenderadresse per **CGNAT** auf eine öffentliche Adresse, die sich viele Kunden teilen. Antworten gehen den umgekehrten Weg zurück durch den Tunnel.\n- Darum kann man bei DS-Lite keine Portweiterleitung für IPv4 einrichten: Die öffentliche IPv4-Adresse gehört nicht dem Kunden. Über IPv6 sind die Geräte dagegen direkt erreichbar.\n\nEinrichten: Projekt auf **v4 + v6**; an der Internet-Box die WAN-IPv6-Adresse und unter DS-Lite die Adresse des AFTR; beim Provider «Als AFTR arbeiten» und eine CGNAT-Adresse. In der Paketliste zeigt der Filter `dslite` die getunnelten Pakete.",
   "help.cgnat.body": "Weil IPv4-Adressen knapp sind, geben viele Provider ihren Kunden nur eine Adresse aus 100.64.0.0/10 und übersetzen selbst nochmals ins öffentliche Netz. Der Kunde hat dann doppeltes NAT und kann keine Ports weiterleiten. Einschalten beim Internet-Gerät pro Kundenport.",
   "help.web.title": "Webserver und Browser",
-  "help.web.body": "Der Webserver liefert eigene Seiten aus: index.html bearbeiten und ein kleines Bild hochladen (wird verkleinert, höchstens 160 kB, damit die Projektdatei klein bleibt). Der Browser löst den Namen per DNS auf, baut eine TCP-Verbindung auf (SYN, SYN-ACK, ACK), sendet GET und lädt danach eingebundene Bilder nach. Alles nach HTTP/1.1.",
+  "help.web.body": "Der Webserver liefert eigene Seiten aus: index.html bearbeiten und ein kleines Bild hochladen (wird verkleinert, höchstens 160 kB, damit die Projektdatei klein bleibt). Der Browser löst den Namen per DNS auf, baut eine TCP-Verbindung auf (SYN, SYN-ACK, ACK), sendet GET und lädt danach eingebundene Bilder nach. Alles nach HTTP/1.1.\n\nDie Startseite zeigt den Namen und die Adresse des Webservers und die Adresse des Clients. Das machen **Server Side Includes**, die der Server bei jedem Abruf ersetzt: `<!--#echo var=\"SERVER_NAME\" -->`, `SERVER_ADDR` und `REMOTE_ADDR`. Sie funktionieren auch in eigenen Seiten.",
   "help.mail.title": "E-Mail",
   "help.mail.body": "Ein Mailserver nimmt Nachrichten per **SMTP** (Port 25) an. Abgeholt werden sie per **POP3** (110, herunterladen) oder **IMAP** (143, auf dem Server lassen). Der Absender findet den Mailserver über den MX-Eintrag im DNS.",
   "help.voip.title": "Telefonie über IP (VoIP)",

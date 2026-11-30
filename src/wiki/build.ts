@@ -133,6 +133,7 @@ const UI = {
   simplifies: { de: 'Was leyoNET vereinfacht', en: 'What leyoNET simplifies' },
   protocol: { de: 'Protokoll', en: 'Protocol' },
   layer: { de: 'Schicht', en: 'Layer' },
+  layerOther: { de: 'Weitere', en: 'Other' },
   simplification: { de: 'Vereinfachung in der Simulation', en: 'Simplification in the simulation' },
   none: { de: 'keine', en: 'none' },
   norms: { de: 'Normen', en: 'Standards' },
@@ -236,7 +237,19 @@ export function loadPages(root: string, lang: Lang = 'de', missing: string[] = [
       });
     }
   }
-  return pages.sort((a, b) => AREAS.findIndex((x) => x.id === a.area) - AREAS.findIndex((x) => x.id === b.area) || a.order - b.order || a.title.localeCompare(b.title, lang));
+  return pages.sort(
+    (a, b) =>
+      AREAS.findIndex((x) => x.id === a.area) - AREAS.findIndex((x) => x.id === b.area) ||
+      (a.area === 'protokolle' ? (layerOf(a) ?? 9) - (layerOf(b) ?? 9) : 0) ||
+      a.order - b.order ||
+      a.title.localeCompare(b.title, lang),
+  );
+}
+
+/** Haupt-Schicht = erste Zahl in «schicht» (z.B. «zwischen 2 und 3» → 2, «3 (DSCP) und 2» → 3); Protokolle werden danach sortiert und gruppiert. */
+export function layerOf(p: Pick<WikiPage, 'schicht'>): number | undefined {
+  const m = /\b([1-7])\b/.exec(p.schicht ?? '');
+  return m ? Number(m[1]) : undefined;
 }
 
 interface Norm {
@@ -406,9 +419,19 @@ export function buildWiki(root: string, version: string): WikiBuild {
     const roleOf = (type: string) => DEVICE_SPECS[type as DeviceType]?.role ?? 'endpoint';
     const marker = (p: WikiPage) => {
       if (p.symbol) return `<span class="nav-icon">${iconSvg(p.symbol, roleOf(p.symbol), 22)}</span>`;
-      const layer = /^\d/.exec(p.schicht ?? '')?.[0];
+      const layer = layerOf(p);
       if (p.area === 'module') return `<span class="nav-tag">${escapeHtml(p.slug.toUpperCase())}</span>`;
       return `<span class="nav-dot${layer ? ` lx-o${layer}` : ''}" aria-hidden="true">${layer ?? ''}</span>`;
+    };
+    /** Zwischentitel «Schicht n – Name» vor dem ersten Protokoll jeder Schicht. */
+    const layerName = (n: number | undefined) => (n ? `${u('layer')} ${n} – ${texts[`osi.${n}.name`] ?? ''}` : u('layerOther'));
+    const layerHeading = (list: WikiPage[], i: number, tag: 'li' | 'h3') => {
+      const p = list[i]!;
+      if (p.area !== 'protokolle' || (i > 0 && layerOf(list[i - 1]!) === layerOf(p))) return '';
+      const n = layerOf(p);
+      return tag === 'li'
+        ? `<li class="nav-layer">${escapeHtml(layerName(n))}</li>`
+        : `<h3 class="area-layer${n ? ` lx-o${n}` : ''}">${escapeHtml(layerName(n))}</h3>`;
     };
     const nav = (current?: WikiPage) =>
       `<nav class="wiki-nav" aria-label="${u('wikiNav')}">
@@ -421,7 +444,7 @@ export function buildWiki(root: string, version: string): WikiBuild {
         const list = pages.filter((p) => p.area === a.id);
         return `<details class="wiki-group wiki-group-${a.id}"${!current || current.area === a.id ? ' open' : ''}>
         <summary><span>${escapeHtml(a.title[lang])}</span><span class="nav-count">${list.length}</span></summary>
-        <ul>${list.map((p) => `<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ''}>${marker(p)}<span class="nav-title">${escapeHtml(p.title)}</span></a></li>`).join('')}</ul>
+        <ul>${list.map((p, i) => `${layerHeading(list, i, 'li')}<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ''}>${marker(p)}<span class="nav-title">${escapeHtml(p.title)}</span></a></li>`).join('')}</ul>
       </details>`;
       }).join('\n      ')}
     </nav>`;
@@ -672,6 +695,14 @@ ${sections.map((s) => `<section aria-labelledby="${s.id}"><h2 id="${s.id}">${esc
     });
 
     // --- Startseite -----------------------------------------------------------------
+    const card = (p: WikiPage) => `<li><a href="${p.slug}.html">${p.symbol ? iconSvg(p.symbol, roleOf(p.symbol), 40) : ''}<span><strong>${escapeHtml(p.title)}</strong><span>${escapeHtml(p.kurz)}</span></span></a></li>`;
+    /** Protokolle in Gruppen je OSI-Schicht, die anderen Bereiche als eine Liste. */
+    const areaList = (list: WikiPage[]) => {
+      if (list[0]?.area !== 'protokolle') return `<ul class="area-list">${list.map(card).join('')}</ul>`;
+      const groups: WikiPage[][] = [];
+      list.forEach((p, i) => (i > 0 && layerOf(list[i - 1]!) === layerOf(p) ? groups.at(-1)!.push(p) : groups.push([p])));
+      return groups.map((g) => `${layerHeading(g, 0, 'h3')}\n        <ul class="area-list">${g.map(card).join('')}</ul>`).join('\n        ');
+    };
     const start = `  <div class="wrap wiki-layout">
     ${nav()}
     <main id="inhalt" class="wiki-main">
@@ -682,10 +713,7 @@ ${sections.map((s) => `<section aria-labelledby="${s.id}"><h2 id="${s.id}">${esc
         (a) => `<section class="wiki-area" id="${a.id}" aria-labelledby="${a.id}-h">
         <h2 id="${a.id}-h">${escapeHtml(a.title[lang])}</h2>
         <p class="muted">${escapeHtml(a.lead[lang])}</p>
-        <ul class="area-list">${pages
-          .filter((p) => p.area === a.id)
-          .map((p) => `<li><a href="${p.slug}.html">${p.symbol ? iconSvg(p.symbol, roleOf(p.symbol), 40) : ''}<span><strong>${escapeHtml(p.title)}</strong><span>${escapeHtml(p.kurz)}</span></span></a></li>`)
-          .join('')}</ul>
+        ${areaList(pages.filter((p) => p.area === a.id))}
       </section>`,
       ).join('\n      ')}
     </main>

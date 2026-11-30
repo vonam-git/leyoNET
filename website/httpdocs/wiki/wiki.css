@@ -675,3 +675,31 @@
 .lx-figure .lx-osi-body pre {
   background: var(--paper);
 }
+
+/* Protokolle nach OSI-Schicht gruppiert: Zwischentitel in der Seitenleiste und auf der Startseite. */
+.nav-layer {
+  margin: 10px 0 2px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nav-layer:first-child {
+  margin-top: 2px;
+}
+.area-layer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 1rem;
+}
+.area-layer::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--osi, var(--graphite));
+}

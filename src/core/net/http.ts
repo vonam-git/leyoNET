@@ -259,8 +259,33 @@ export function isValidPath(path: string): boolean {
   return /^\/[A-Za-z0-9._\-/]*$/.test(path) && !path.includes('//') && path.length <= 200;
 }
 
+/** Werte für Server Side Includes: Name und Adresse des Servers, Adresse des Clients. */
+export interface ServeContext {
+  serverName: string;
+  serverAddr: string;
+  remoteAddr: string;
+}
+
+const SSI_VARS: Record<string, keyof ServeContext> = { SERVER_NAME: 'serverName', SERVER_ADDR: 'serverAddr', REMOTE_ADDR: 'remoteAddr' };
+
+/**
+ * Server Side Includes wie bei Apache (mod_include), nur «echo» mit SERVER_NAME, SERVER_ADDR und REMOTE_ADDR:
+ * <!--#echo var="REMOTE_ADDR" --> wird bei jedem Abruf durch den Wert ersetzt (HTML-maskiert).
+ * Unbekannte Variablen ergeben «(none)» wie bei Apache.
+ */
+export function applySsi(html: string, ctx: ServeContext): string {
+  return html.replace(/<!--#echo\s+var\s*=\s*"([A-Z_]{1,32})"\s*-->/g, (_, name: string) => {
+    const key = SSI_VARS[name];
+    return key ? escapeHtmlText(ctx[key]) : '(none)';
+  });
+}
+
+function escapeHtmlText(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
 /** Antwort des Webservers auf eine Anfrage; Fehlerseiten wie bei echten Servern auf Englisch. */
-export function serve(files: readonly WebFile[], request: HttpRequest): { status: number; body: string; type: string } {
+export function serve(files: readonly WebFile[], request: HttpRequest, ctx?: ServeContext): { status: number; body: string; type: string } {
   const html = 'text/html; charset=utf-8';
   if (request.method !== 'GET') return { status: 405, body: '<h1>405 Method Not Allowed</h1>', type: html };
   const path = normalizePath(request.path);
@@ -272,7 +297,7 @@ export function serve(files: readonly WebFile[], request: HttpRequest): { status
       const binary = base64ToBinary(file.content.slice(file.content.indexOf(',') + 1));
       return { status: 200, body: type.includes('svg') ? decodeUtf8(binary) : binary, type };
     }
-    return { status: 200, body: file.content, type };
+    return { status: 200, body: ctx && type.startsWith('text/html') ? applySsi(file.content, ctx) : file.content, type };
   }
   return { status: 404, body: `<h1>404 Not Found</h1><p>The requested URL ${path} was not found on this server.</p>`, type: html };
 }

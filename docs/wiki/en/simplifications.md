@@ -33,7 +33,7 @@ The first column must match the German row in docs/protokolle.md exactly; src/wi
 | DHCP | DHCP | Discover/offer/request/ack, relay (giaddr); without an answer the client repeats the discover after 4 s and 8 s (doubling, RFC 2131 section 4.1) and reports “no server” after the third attempt; renewal at half the lease time; fixed assignments (reservation by MAC address, also outside the range); pools on router and layer 3 switch (“ip dhcp pool”, excluded addresses); offer and ack as broadcast (client without address) |
 | DHCPv6 | DHCPv6 | Solicit/advertise/request/reply with IA_NA, DUID-LL from the MAC; server in the router (M flag in the router advertisement), addresses from ::100; no relay, no prefix delegation |
 | DNS | DNS | Records A, AAAA, CNAME (also chains), MX with preference, TXT, NS, PTR (in-addr.arpa, ip6.arpa); authoritative answers from the zone, forwarding to another DNS server with cache (“non-authoritative”), NXDOMAIN, NODATA and SERVFAIL; client cache by TTL; `nslookup -type=…`. No zone transfer, no DNSSEC, no own recursion via the root servers |
-| HTTP/1.1 | HTTP/1.1 | GET, Content-Length in bytes (UTF-8), images as binary data; no HTTPS |
+| HTTP/1.1 | HTTP/1.1 | GET, Content-Length in bytes (UTF-8), images as binary data; Server Side Includes only `echo` with SERVER_NAME, SERVER_ADDR, REMOTE_ADDR in HTML pages; no HTTPS |
 | SMTP, POP3, IMAP | SMTP, POP3, IMAP | Small command set, no authentication via TLS |
 | SSH | SSH | Version exchange in plain text, then only encrypted bytes |
 | RIP v2 | RIP v2 | Update every 5 s instead of 30 s, timeout 30 s instead of 180 s; split horizon |

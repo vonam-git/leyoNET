@@ -14,7 +14,7 @@
   let error = $state<string | null>(null);
 
   function toggle(enabled: boolean) {
-    const initial = [{ path: '/index.html', content: t('web.defaultPage', { name: device.name }) }];
+    const initial = [{ path: '/index.html', content: t('web.defaultPage') }];
     editor.setWebServerEnabled(device.id, enabled, initial);
     editing = null;
   }

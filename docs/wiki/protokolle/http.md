@@ -45,4 +45,8 @@ Content-Length: 412
 
 ## In leyoNET
 
-Ein Server wird unter Erweitert → Dienste zum Webserver; die Seiten sind eigenes HTML, auch mit kleinen Bildern. Der Browser im Desktop zeigt jeden Schritt (DNS, TCP, GET, Antwort) und die Seite; Links darin lösen neue simulierte Abrufe aus. HTTPS mit echter Verschlüsselung gibt es nicht.
+Ein Server wird unter Erweitert → Dienste zum Webserver; die Seiten sind eigenes HTML, auch mit kleinen Bildern. Der Browser im Desktop zeigt jeden Schritt (DNS, TCP, GET, Antwort) und die Seite; Links darin lösen neue simulierte Abrufe aus.
+
+Die Startseite eines neuen Webservers zeigt bei jedem Abruf den Namen und die Adresse des Webservers und die Adresse, von der der Zugriff kam. Dahinter stecken **Server Side Includes** wie beim Webserver Apache: `<!--#echo var="SERVER_NAME" -->` (Name), `SERVER_ADDR` (Adresse des Servers) und `REMOTE_ADDR` (Adresse des Clients). Der Server ersetzt sie, bevor er die Seite schickt; in der Paketliste steht darum schon der Wert. Steht ein [[load-balancer]] oder NAT dazwischen, zeigt `REMOTE_ADDR` dessen Adresse statt die des PCs.
+
+HTTPS mit echter Verschlüsselung gibt es nicht.
