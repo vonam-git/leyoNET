@@ -69,14 +69,18 @@ describe('Prüfungsblätter als PDF', () => {
 });
 
 describe('Text für die Klasse', () => {
-  it('Link öffnet «Prüfung beitreten», ohne Platz-Code; kurze Begründung', () => {
+  it('kurz: SEB-Datei bzw. Link, Start erst nach Freigabe, Anzahl Monitore, ohne Platz-Code', () => {
     const link = examLink('https://app.leyonet.example/');
     expect(link).toBe('https://app.leyonet.example/?pruefung');
-    const text = examMessage({ label: 'INF22a LB3', minutes: 80, link, seb: false });
+    const text = examMessage({ label: 'INF22a LB3', minutes: 80, link, seb: false, displays: 1 });
     expect(text).toContain('Prüfung «INF22a LB3»');
     expect(text).toContain(link);
-    expect(text).toContain('Warum so:');
-    expect(examMessage({ label: 'X', minutes: 10, link, seb: true })).not.toContain(link);
+    expect(text).toContain('erst, wenn ich sie freigebe');
+    expect(text).toContain('Nur 1 Monitor erlaubt');
+    const seb = examMessage({ label: 'X', minutes: 10, link, seb: true, displays: 1 });
+    expect(seb).not.toContain(link);
+    expect(seb).toContain('Hier die SEB-Datei');
+    expect(seb.split('\n').filter(Boolean).length).toBeLessThanOrEqual(4);
   });
 
   it('«?pruefung» wird gelesen und aus der Adresszeile entfernt', () => {
