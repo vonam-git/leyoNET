@@ -83,7 +83,7 @@ export const ANSWERS: Record<string, Record<string, string>> = { ...LAB_ANSWERS,
 /** Musterlösungen: Jede Aufgabe muss lösbar sein. */
 /**
  * Fallbeispiele M129: vier Router anlegen und verkabeln, Adressen nach VLSM, Notebooks first/last,
- * Routing statisch (Sternform) oder mit OSPF (Kette, Standardroute vom Edge verteilt).
+ * Routing statisch, in Sternform oder als Kette.
  */
 function solveCase(c: CaseStudy): (t: Topology) => Topology {
   return (t) => {
@@ -124,14 +124,24 @@ function solveCase(c: CaseStudy): (t: Topology) => Topology {
     t = unwrap(addStaticRoute(t, edge, { network: '0.0.0.0', mask: '0.0.0.0', gateway: provider }));
     // Private Adressen gelangen nicht ins Internet: NAT am WAN des Edge-Routers.
     t = unwrap(setInterfaceNat(t, edge, ports.get(routerOf(c.edge))! - 1, true));
-    if (c.ospf) {
-      for (const s of c.sites) {
-        const nets = [
-          { network: s.net, mask: prefixMask(s.prefix), area: 0 },
-          ...c.transits.filter((tr) => tr.a === s.name || tr.b === s.name).map((tr) => ({ network: tr.net, mask: '255.255.255.252', area: 0 })),
-        ];
-        t = unwrap(setOspf(t, id(routerOf(s.name)), { networks: nets, ...(s.name === c.edge ? { defaultOriginate: true } : {}) }));
-      }
+    // Statische Routen: Jeder Router schickt alles Unbekannte Richtung Edge (Standardroute) und
+    // kennt die Netze, die von ihm aus gesehen weiter draussen liegen.
+    const order = c.shape === 'chain' ? c.sites.map((s) => s.name) : [c.edge];
+    if (c.shape === 'chain') {
+      c.transits.forEach((tr, k) => {
+        // Router k+1 (tr.b): Standardroute zum vorherigen Router.
+        t = unwrap(addStaticRoute(t, id(routerOf(tr.b)), { network: '0.0.0.0', mask: '0.0.0.0', gateway: tr.ipA }));
+        // Alle Router bis k kennen die Netze hinter tr.b über die Kette.
+        for (let r = 0; r <= k; r++) {
+          const via = c.transits[r]!.ipB;
+          const router = id(routerOf(order[r]!));
+          const behind = c.sites.slice(k + 1, k + 2);
+          for (const b of behind) t = unwrap(addStaticRoute(t, router, { network: b.net, mask: prefixMask(b.prefix), gateway: via }));
+          // Transitnetze weiter draussen (für Pings auf Router-Adressen).
+          const next = c.transits[k + 1];
+          if (next) t = unwrap(addStaticRoute(t, router, { network: next.net, mask: '255.255.255.252', gateway: via }));
+        }
+      });
     } else {
       // Sternform: Aussenstandorte schicken alles zum Edge, der Edge kennt jedes Standortnetz.
       for (const tr of c.transits) {

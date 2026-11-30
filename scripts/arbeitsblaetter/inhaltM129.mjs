@@ -999,7 +999,7 @@ export const M129_SHEETS = [
 // Daten wie in src/ui/catalogM129Cases.ts (CASE_1, CASE_2).
 const CASES = [
   {
-    n: 1, id: 'm129-case-a1', firm: 'Alpenblick AG', block: '10.10.0.0/24', edge: 'Zürich', wan: '203.0.113.2', provider: '203.0.113.1', stars: 4, ospf: false,
+    n: 1, id: 'm129-case-a1', firm: 'Alpenblick AG', block: '10.10.0.0/24', edge: 'Zürich', wan: '203.0.113.2', provider: '203.0.113.1', stars: 4, chain: false,
     sites: [
       { name: 'Zürich', pcs: 120, net: '10.10.0.0/25', mask: '255.255.255.128', gw: '10.10.0.1', first: '10.10.0.2', last: '10.10.0.126', bc: '10.10.0.127' },
       { name: 'Bern', pcs: 60, net: '10.10.0.128/26', mask: '255.255.255.192', gw: '10.10.0.129', first: '10.10.0.130', last: '10.10.0.190', bc: '10.10.0.191' },
@@ -1020,7 +1020,7 @@ const CASES = [
     goals: 16,
   },
   {
-    n: 2, id: 'm129-case-a2', firm: 'Bodensee AG', block: '172.20.0.0/22', edge: 'Hauptsitz', wan: '203.0.113.6', provider: '203.0.113.5', stars: 5, ospf: true,
+    n: 2, id: 'm129-case-a2', firm: 'Bodensee AG', block: '172.20.0.0/22', edge: 'Hauptsitz', wan: '203.0.113.6', provider: '203.0.113.5', stars: 5, chain: true,
     sites: [
       { name: 'Hauptsitz', pcs: 500, net: '172.20.0.0/23', mask: '255.255.254.0', gw: '172.20.0.1', first: '172.20.0.2', last: '172.20.1.254', bc: '172.20.1.255' },
       { name: 'Produktion', pcs: 200, net: '172.20.2.0/24', mask: '255.255.255.0', gw: '172.20.2.1', first: '172.20.2.2', last: '172.20.2.254', bc: '172.20.2.255' },
@@ -1033,12 +1033,12 @@ const CASES = [
       { a: 'Lager', b: 'Verkauf', net: '172.20.3.200/30', ipA: '172.20.3.201', ipB: '172.20.3.202' },
     ],
     routes: [
-      ['R-Hauptsitz', 'OSPF Area 0: 172.20.0.0/23, 172.20.3.192/30; Standardroute 0.0.0.0/0 über 203.0.113.5, «Standardroute verteilen»; NAT am WAN'],
-      ['R-Produktion', 'OSPF Area 0: 172.20.2.0/24, 172.20.3.192/30, 172.20.3.196/30'],
-      ['R-Lager', 'OSPF Area 0: 172.20.3.0/25, 172.20.3.196/30, 172.20.3.200/30'],
-      ['R-Verkauf', 'OSPF Area 0: 172.20.3.128/26, 172.20.3.200/30'],
+      ['R-Hauptsitz', '0.0.0.0/0 über 203.0.113.5; 172.20.2.0/24, 172.20.3.0/25, 172.20.3.128/26, 172.20.3.196/30, 172.20.3.200/30 über 172.20.3.194; NAT am WAN'],
+      ['R-Produktion', '0.0.0.0/0 über 172.20.3.193; 172.20.3.0/25, 172.20.3.128/26, 172.20.3.200/30 über 172.20.3.198'],
+      ['R-Lager', '0.0.0.0/0 über 172.20.3.197; 172.20.3.128/26 über 172.20.3.202'],
+      ['R-Verkauf', '0.0.0.0/0 über 172.20.3.201'],
     ],
-    goals: 17,
+    goals: 16,
   },
 ];
 
@@ -1047,7 +1047,7 @@ const caseSheet = (c) => ({
   file: `M129_Fallbeispiel_${c.n}`,
   block: 'Fallbeispiele',
   title: `Fallbeispiel ${c.n} (Subnetting und Routing): ${c.firm}`,
-  subtitle: `Block ${c.block}, VLSM, vier Router, ${c.ospf ? 'OSPF' : 'statisch'} · Richtzeit 2 × 90 Minuten`,
+  subtitle: `Block ${c.block}, VLSM, vier Router, statisches Routing · Richtzeit 2 × 90 Minuten`,
   entries: [c.id],
   projects: [`M129_Fallbeispiel_${c.n}`],
   intro: [
@@ -1061,7 +1061,7 @@ const caseSheet = (c) => ({
         '**Gateway** = kleinste Hostadresse des Netzes (eth0 des Routers).',
         '**Standort_first** = kleinste freie Hostadresse (Gateway + 1), **Standort_last** = letzte Hostadresse (Broadcast - 1).',
         `Internet: R-${c.edge} mit ${c.wan}/30, Provider ${c.provider}. Private Adressen brauchen **NAT** am WAN von R-${c.edge}.`,
-        c.ospf ? `Routing **dynamisch mit OSPF** (Area 0). R-${c.edge} verteilt die Standardroute an die anderen Router.` : `Routing **statisch**. R-${c.edge} steht in der Mitte (Sternform).`,
+        c.chain ? `Routing **statisch**, die Router stehen in einer Kette ab R-${c.edge}. Jedes Netz muss jedes andere erreichen.` : `Routing **statisch**, R-${c.edge} steht in der Mitte (Sternform). Jedes Netz muss jedes andere erreichen.`,
       ],
     },
     { tip: 'Reihenfolge beim Rechnen: Hosts je Standort -> nötige Hostbits -> Präfix -> Netzadresse, Gateway, first, last, Broadcast. Der IP-Rechner in leyoNET (Werkzeuge) hilft beim Kontrollieren.' },
@@ -1098,9 +1098,9 @@ const caseSheet = (c) => ({
       catalog: `Fallbeispiel ${c.n} (Subnetting und Routing): ${c.firm}`,
       blocks: [
         { p: `Ziehe vier Router auf die Fläche, benenne sie (R-Standort), verkabele sie mit den Switches, untereinander${c.n === 1 ? ' sternförmig' : ' in einer Kette'} und R-${c.edge} mit dem Provider. Trage die Adressen aus Teil 1 ein, auch bei den Notebooks (mit Gateway). Zu wenige Anschlüsse? Router -> Erweitert -> Anschlüsse.` },
-        { h: c.ospf ? 'OSPF und Standardroute planen' : 'Statische Routen planen' },
+        { h: 'Statische Routen planen: Welche Netze kennt der Router nicht direkt, und über wen erreicht er sie?' },
         { fields: c.routes.map(([r, a], i) => ({ label: r, name: `route${i}`, answer: a, wide: true })) },
-        { question: { name: 'rueckweg', lines: 2, text: c.ospf ? 'Warum braucht bei OSPF nur R-' + c.edge + ' eine statische Route?' : 'Warum genügt den Aussenstandorten eine einzige Route?', answer: c.ospf ? 'Die Netze der Standorte lernen die Router per OSPF voneinander. Nur den Weg ins Internet kennt OSPF nicht von selbst: R-' + c.edge + ' hat die Standardroute zum Provider und verteilt sie an die anderen Router.' : 'Alles, was nicht im eigenen Netz liegt, geht zu R-' + c.edge + ' (Standardroute). Erst R-' + c.edge + ' muss die einzelnen Standortnetze kennen.' } },
+        { question: { name: 'rueckweg', lines: 3, text: c.chain ? 'Warum braucht R-Verkauf nur eine Route, R-Hauptsitz aber sechs?' : 'Warum genügt den Aussenstandorten eine einzige Route?', answer: c.chain ? 'R-Verkauf liegt am Ende der Kette: Alles Fremde geht zum Nachbarn (Standardroute). R-Hauptsitz liegt am Anfang: Für das Internet hat er die Standardroute, jedes Netz weiter hinten in der Kette braucht eine eigene Route (oder eine Sammelroute 172.20.2.0/23). Jedes Paket braucht ausserdem einen Rückweg.' : 'Alles, was nicht im eigenen Netz liegt, geht zu R-' + c.edge + ' (Standardroute). Erst R-' + c.edge + ' muss die einzelnen Standortnetze kennen.' } },
         { h: 'Abnahme' },
         {
           fields: [

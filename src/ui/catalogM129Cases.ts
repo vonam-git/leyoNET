@@ -1,5 +1,5 @@
 /**
- * Modul 129, Fallbeispiele (Subnetting und Routing): Eine Firma mit vier Standorten bekommt einen
+ * Modul 129, Fallbeispiele (Subnetting und statisches Routing): Eine Firma mit vier Standorten bekommt einen
  * Adressblock. Die Lernenden teilen ihn nach VLSM auf (grösstes Netz zuerst), planen die Transitnetze
  * und bauen die vier Router selbst. Je Standort stehen zwei Notebooks: «<Standort>_first» bekommt die
  * kleinste freie Hostadresse (Gateway + 1), «<Standort>_last» die letzte Hostadresse. Internet und
@@ -44,7 +44,8 @@ export interface CaseStudy {
   wan: string;
   sites: CaseSite[];
   transits: CaseTransit[];
-  ospf: boolean;
+  /** Sternform (alle am Edge) oder Kette (Edge zuerst, dann der Reihe nach). Routing immer statisch. */
+  shape: 'star' | 'chain';
 }
 
 /** Router- und Notebook-Namen. */
@@ -72,10 +73,10 @@ export const CASE_1: CaseStudy = {
     { a: 'Zürich', b: 'Basel', net: '10.10.0.244', ipA: '10.10.0.245', ipB: '10.10.0.246' },
     { a: 'Zürich', b: 'Luzern', net: '10.10.0.248', ipA: '10.10.0.249', ipB: '10.10.0.250' },
   ],
-  ospf: false,
+  shape: 'star',
 };
 
-/** Fallbeispiel 2: Kette, dynamisches Routing (OSPF), Block 172.20.0.0/22. */
+/** Fallbeispiel 2: Kette, statisches Routing über mehrere Router, Block 172.20.0.0/22. */
 export const CASE_2: CaseStudy = {
   id: 'm129-case-a2',
   key: 'm129casea2',
@@ -95,7 +96,7 @@ export const CASE_2: CaseStudy = {
     { a: 'Produktion', b: 'Lager', net: '172.20.3.196', ipA: '172.20.3.197', ipB: '172.20.3.198' },
     { a: 'Lager', b: 'Verkauf', net: '172.20.3.200', ipA: '172.20.3.201', ipB: '172.20.3.202' },
   ],
-  ospf: true,
+  shape: 'chain',
 };
 
 const PROVIDER_IP = (c: CaseStudy) => c.wan.replace(/\d+$/, (n) => String(Number(n) - 1));
@@ -132,24 +133,19 @@ function caseGoals(c: CaseStudy): Check[] {
   }
   for (const tr of c.transits) checks.push({ type: 'address', device: routerOf(tr.b), address: `${tr.ipB}/30` });
   checks.push({ type: 'address', device: routerOf(c.edge), address: `${c.wan}/30` });
-  // Alle Standorte erreichen einander und das Internet.
+  // Von jedem Netz in jedes Netz (beide Richtungen) und ins Internet.
   const pairs: [string, string][] = [];
-  for (let i = 0; i < c.sites.length; i++) for (let j = i + 1; j < c.sites.length; j++) pairs.push([lastOf(c.sites[i]!.name), firstOf(c.sites[j]!.name)]);
+  for (const a of c.sites) for (const b of c.sites) if (a !== b) pairs.push([lastOf(a.name), firstOf(b.name)]);
   checks.push({ type: 'pings', pairs });
   checks.push({ type: 'pings', pairs: c.sites.map((s) => [firstOf(s.name), 'Webserver'] as [string, string]) });
   checks.push({ type: 'http', from: lastOf(c.sites.at(-1)!.name), url: 'http://198.51.100.10/' });
-  if (c.ospf) {
-    const far = c.sites.at(-1)!;
-    const home = c.sites[0]!;
-    checks.push({ type: 'routeLearned', device: routerOf(far.name), network: `${home.net}/${home.prefix}`, protocol: 'ospf' });
-  }
   return checks;
 }
 
 function caseEntry(c: CaseStudy): CaseEntry {
   return {
     id: c.id,
-    features: c.ospf ? ['routing.static', 'routing.ospf', 'tool.ipCalculator'] : ['routing.static', 'tool.ipCalculator'],
+    features: ['routing.static', 'tool.ipCalculator'],
     stars: c.stars,
     level: 3,
     series: 'm129',
