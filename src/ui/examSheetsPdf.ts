@@ -1,10 +1,11 @@
-// Prüfungsblätter als PDF (wie die Aufgabenblätter von deep-check): je Platz ein Abschnitt, der auf
-// einer neuen Seite beginnt, mit Zugang (Platz-Code, Link, QR-Code), Feld für den Namen, Auftrag,
-// Zielen, Korrekturraster und auf Wunsch der Eigenständigkeitserklärung mit Ort, Datum und Unterschrift.
+// Prüfungsblätter als PDF im Aussehen von leyoNET (Logo, Akzentfarbe, Karten wie in der App), Prinzip
+// wie die Aufgabenblätter von deep-check: je Platz ein Abschnitt, der auf einer neuen Seite beginnt, mit
+// Zugang (Platz-Code, Link, QR-Code), Feld für den Namen, Auftrag, Zielen nach Teilen, Korrekturraster
+// und auf Wunsch der Eigenständigkeitserklärung mit Ort, Datum und Unterschrift.
 // Alles entsteht im Browser der Lehrperson; Text aus der Prüfungsdatei wird nur als Text gesetzt.
 
 import { t } from '../i18n';
-import { A4, PdfDoc, type Run } from './pdf';
+import { A4, PdfDoc, hex, type Color, type Run } from './pdf';
 import { qrMatrix } from './qr';
 import { parseInline, parseRich, type Inline } from './richText';
 import type { SheetSeat } from './seatCards';
@@ -22,105 +23,184 @@ export interface ExamSheetsPdfOptions {
   declaration: string;
 }
 
-const runs = (parts: Inline[]): Run[] => parts.map((p) => ({ text: p.text, font: p.kind === 'bold' ? 'bold' : p.kind === 'text' ? 'regular' : 'mono' }));
+/** Farben von leyoNET (app.css, Logo). */
+const ACCENT = hex('#1d5fd6');
+const ACCENT_DARK = hex('#17489f');
+const ACCENT_SOFT = hex('#eaf1fc');
+const INK = hex('#1f2933');
+const MUTED = hex('#5b6573');
+const LINE = hex('#d5dbe3');
+const LOGO_GREY = hex('#8a8f98');
+const WHITE: Color = 1;
+
+const runs = (parts: Inline[]): Run[] =>
+  parts.map((p) => ({ text: p.text, font: p.kind === 'bold' ? 'bold' : p.kind === 'text' ? 'regular' : 'mono', color: p.kind === 'bold' ? ACCENT_DARK : INK }));
+
+/** Logo «leyoNET» als Vektorzeichnung (nach branding/leyoNET.svg), linke obere Ecke bei (x, top). */
+function logo(pdf: PdfDoc, x: number, top: number, scale = 0.2) {
+  const X = (v: number) => x + (v - 43) * scale;
+  const Y = (v: number) => top - (v - 61) * scale;
+  const w = 5 * scale;
+  const dot = (cx: number, cy: number) => pdf.circle(X(cx), Y(cy), 5 * scale, LOGO_GREY);
+  pdf.line(X(48), Y(66), X(48), Y(116), w, LOGO_GREY);
+  dot(48, 66);
+  dot(48, 116);
+  pdf.textAt(X(76), Y(120), 'e', { size: 88 * scale, font: 'mono', color: LOGO_GREY });
+  pdf.textAt(X(188), Y(120), 'o', { size: 88 * scale, font: 'mono', color: LOGO_GREY });
+  pdf.line(X(140), Y(85), X(158), Y(110), w, LOGO_GREY);
+  pdf.line(X(158), Y(110), X(180), Y(85), w, LOGO_GREY);
+  pdf.line(X(158), Y(110), X(144), Y(136), w, LOGO_GREY);
+  dot(140, 85);
+  dot(180, 85);
+  dot(144, 136);
+  pdf.textAt(X(244), Y(120), 'NET', { size: 112 * scale, font: 'monoBold', color: INK });
+}
+
+/** Abschnittstitel: farbiger Balken, Titel, feine Linie. */
+function heading(pdf: PdfDoc, text: string) {
+  pdf.room(48);
+  pdf.gap(12);
+  pdf.rect(pdf.left, pdf.y - 12, 4, 13, { fill: ACCENT, radius: 1 });
+  pdf.textAt(pdf.left + 11, pdf.y - 10.5, text, { size: 12.5, font: 'bold', color: INK });
+  pdf.gap(17);
+  pdf.line(pdf.left, pdf.y, A4.w - pdf.left, pdf.y, 0.5, LINE);
+  pdf.gap(3);
+}
 
 export function examSheetsPdf(o: ExamSheetsPdfOptions): Uint8Array {
   const pdf = new PdfDoc(t('examSheets.title', { label: o.label }));
   const qr = o.seb ? null : qrMatrix(o.link);
+  const right = A4.w - pdf.left;
   o.seats.forEach((seat, index) => {
     const footer = `${o.label} · ${t('exam.seatWord')} ${seat.id}`;
     if (index > 0) pdf.newPage(footer);
     else pdf.setFooter(footer);
     const sheet = seat.sheet;
     const total = sheet ? (sheet.raster.length ? sheet.raster.reduce((a, r) => a + r.points, 0) : sheet.goals.reduce((a, g) => a + (g.points ?? 1), 0)) : 0;
-    const right = A4.w - pdf.left;
 
-    // Kopf: Bezeichnung, Titel, Platz-Nummer im Kasten.
+    // --- Kopf: Logo, Bezeichnung, Titel, Platz ---------------------------------------
     const top = pdf.y;
-    pdf.textAt(pdf.left, top - 9, o.label.toUpperCase(), { size: 8.5, gray: 0.4 });
-    pdf.textAt(pdf.left, top - 28, sheet?.title || o.title, { size: 16, font: 'bold' });
-    pdf.rect(right - 70, top - 44, 70, 44, { stroke: 0, width: 1.5 });
-    pdf.textAt(right - 35, top - 13, t('exam.seatWord'), { size: 8.5, align: 'center', gray: 0.35 });
-    pdf.textAt(right - 35, top - 36, seat.id, { size: 20, font: 'bold', align: 'center' });
-    pdf.y = top - 52;
-    pdf.line(pdf.left, pdf.y, right, pdf.y, 1.5);
-    pdf.gap(10);
+    logo(pdf, pdf.left, top);
+    pdf.textAt(pdf.left, top - 36, o.label.toUpperCase(), { size: 8.5, font: 'bold', color: ACCENT });
+    pdf.textAt(pdf.left, top - 57, sheet?.title || o.title, { size: 18, font: 'bold', color: INK });
+    pdf.rect(right - 64, top - 58, 64, 58, { fill: ACCENT, radius: 9 });
+    pdf.textAt(right - 32, top - 17, t('exam.seatWord').toUpperCase(), { size: 7.5, font: 'bold', align: 'center', color: hex('#cfe0fb') });
+    pdf.textAt(right - 32, top - 46, seat.id, { size: 24, font: 'bold', align: 'center', color: WHITE });
+    pdf.y = top - 70;
+    pdf.line(pdf.left, pdf.y, right, pdf.y, 2, ACCENT);
+    pdf.gap(14);
 
-    // Zugang: Platz-Code, Schritte, QR-Code zum Link.
-    const boxTop = pdf.y;
-    const boxH = 92;
-    pdf.rect(pdf.left, boxTop - 62, 150, 62, { stroke: 0, width: 1.5 });
-    pdf.textAt(pdf.left + 75, boxTop - 16, t('examSheets.code'), { size: 9, align: 'center', gray: 0.35 });
-    pdf.textAt(pdf.left + 75, boxTop - 44, seat.code, { size: 17, font: 'mono', align: 'center' });
-    const sx = pdf.left + 166;
-    pdf.textAt(sx, boxTop - 12, t('examSheets.start'), { size: 10, font: 'bold' });
-    const steps = o.seb ? [t('examSheets.pdf.sebStep1'), t('examSheets.pdf.step2'), t('examSheets.pdf.step3')] : [t('examSheets.pdf.step1'), t('examSheets.pdf.step2'), t('examSheets.pdf.step3')];
-    steps.forEach((s, i) => pdf.textAt(sx, boxTop - 28 - i * 14, `${i + 1}. ${s}`, { size: 9 }));
+    // --- Zugang: Karte mit Platz-Code, Schritten und QR-Code ----------------------------
+    const cardTop = pdf.y;
+    const pad = 14;
+    const cardH = qr ? 108 : 84;
+    pdf.rect(pdf.left, cardTop - cardH, pdf.width, cardH, { fill: ACCENT_SOFT, radius: 10 });
+    pdf.textAt(pdf.left + pad, cardTop - 20, t('examSheets.code').toUpperCase(), { size: 7.5, font: 'bold', color: MUTED });
+    pdf.rect(pdf.left + pad, cardTop - 64, 140, 36, { fill: WHITE, stroke: ACCENT, width: 1.2, radius: 6 });
+    pdf.textAt(pdf.left + pad + 70, cardTop - 52, seat.code, { size: 17, font: 'monoBold', align: 'center', color: INK });
+    const sx = pdf.left + pad + 162;
+    pdf.textAt(sx, cardTop - 20, t('examSheets.start').toUpperCase(), { size: 7.5, font: 'bold', color: MUTED });
+    const steps = [o.seb ? t('examSheets.pdf.sebStep1') : t('examSheets.pdf.step1'), t('examSheets.pdf.step2'), t('examSheets.pdf.step3')];
+    steps.forEach((s, i) => {
+      const y = cardTop - 37 - i * 16;
+      pdf.circle(sx + 6, y + 3, 6.2, ACCENT);
+      pdf.textAt(sx + 6, y, String(i + 1), { size: 8, font: 'bold', align: 'center', color: WHITE });
+      pdf.textAt(sx + 18, y, s, { size: 9.5, color: INK });
+    });
     if (qr) {
-      pdf.qr(qr, right - 72, boxTop, 72);
-      pdf.textAt(pdf.left, boxTop - 80, `${t('examSheets.pdf.link')} ${o.link}`, { size: 9, font: 'mono' });
+      const q = 70;
+      pdf.rect(right - pad - q - 6, cardTop - pad - q - 2, q + 12, q + 12, { fill: WHITE, radius: 6 });
+      pdf.qr(qr, right - pad - q, cardTop - pad + 4, q);
+      pdf.textAt(pdf.left + pad, cardTop - cardH + 13, `${t('examSheets.pdf.link')} ${o.link}`, { size: 8.5, font: 'mono', color: ACCENT_DARK });
     }
-    pdf.y = boxTop - boxH;
+    pdf.y = cardTop - cardH - 18;
 
-    // Name, Zeit, Punkte.
-    pdf.gap(10);
-    pdf.textAt(pdf.left, pdf.y, `${t('examSheets.pdf.name')}`, { size: 10 });
-    pdf.line(pdf.left + 92, pdf.y - 2, pdf.left + 270, pdf.y - 2);
-    const facts = [`${t('exam.sheet.duration')}: ${o.minutes + seat.extra} min${seat.extra ? ` (${t('examSheets.extra', { min: seat.extra })})` : ''}`, total ? `${t('exam.sheet.points')}: ${total}` : ''].filter(Boolean);
-    facts.forEach((f, i) => pdf.textAt(right, pdf.y - i * 13, f, { size: 9, align: 'right' }));
-    pdf.gap(Math.max(18, facts.length * 13 + 4));
-    pdf.text(`${t('examSheets.rules')}: ${t('examSheets.rulesText')} ${t('examSheets.pdf.paper')}`, { size: 8.5, gray: 0.25 });
-    pdf.rule();
+    // --- Name, Dauer, Punkte ----------------------------------------------------------
+    const fy = pdf.y;
+    pdf.textAt(pdf.left, fy, t('examSheets.pdf.name').replace(/:$/, '').toUpperCase(), { size: 7.5, font: 'bold', color: MUTED });
+    pdf.line(pdf.left, fy - 24, pdf.left + 250, fy - 24, 0.8, MUTED);
+    const facts: [string, string][] = [[t('exam.sheet.duration'), `${o.minutes + seat.extra} min`]];
+    if (total) facts.push([t('exam.sheet.points'), String(total)]);
+    facts.forEach(([k, v], i) => {
+      const x = pdf.left + 290 + i * 110;
+      pdf.textAt(x, fy, k.toUpperCase(), { size: 7.5, font: 'bold', color: MUTED });
+      pdf.textAt(x, fy - 19, v, { size: 14, font: 'bold', color: INK });
+    });
+    if (seat.extra) pdf.textAt(pdf.left + 290, fy - 31, t('examSheets.extra', { min: seat.extra }), { size: 7.5, color: MUTED });
+    pdf.y = fy - 40;
+    pdf.paragraph([{ text: `${t('examSheets.rules')}: `, font: 'bold', color: MUTED }, { text: `${t('examSheets.rulesText')} ${t('examSheets.pdf.paper')}`, color: MUTED }], { size: 8.5 });
 
-    // Auftrag (Absätze, Listen, fett, Befehle), Ziele, Raster.
+    // --- Auftrag ------------------------------------------------------------------------
     if (sheet?.description) {
-      pdf.text(t('examSheets.task'), { size: 11.5, font: 'bold' });
-      pdf.gap(2);
+      heading(pdf, t('examSheets.task'));
       for (const block of parseRich(sheet.description)) {
         if (block.kind === 'p') pdf.paragraph(runs(block.parts), { size: 10 });
-        else block.items.forEach((item, i) => pdf.paragraph(runs(item), { size: 10, indent: 6, bullet: block.kind === 'ol' ? `${i + 1}.` : '•' }));
-        pdf.gap(3);
+        else block.items.forEach((item, i) => pdf.paragraph(runs(item), { size: 10, indent: 4, bullet: block.kind === 'ol' ? `${i + 1}.` : '•', color: ACCENT }));
+        pdf.gap(5);
       }
     }
+
+    // --- Ziele nach Teilen, Punkte rechtsbündig -------------------------------------------
     if (sheet?.goals.length) {
-      pdf.gap(4);
-      pdf.text(t('examSheets.goals'), { size: 11.5, font: 'bold' });
-      pdf.gap(2);
-      sheet.goals.forEach((g, i) =>
-        pdf.paragraph([...runs(parseInline(g.text)), ...(g.points !== undefined ? [{ text: ` (${g.points} ${t('examSheets.pointsShort')})` }] : [])], { size: 10, indent: 6, bullet: `${i + 1}.` }),
-      );
+      heading(pdf, t('examSheets.goals'));
+      let section: string | undefined;
+      sheet.goals.forEach((g, i) => {
+        if (g.section && g.section !== section) {
+          section = g.section;
+          pdf.room(34);
+          pdf.gap(6);
+          pdf.textAt(pdf.left, pdf.y - 9, g.section.toUpperCase(), { size: 7.5, font: 'bold', color: ACCENT });
+          pdf.gap(11);
+        }
+        const y = pdf.paragraph(runs(parseInline(g.text)), { size: 10, indent: 4, bullet: `${i + 1}.`, color: ACCENT, right: 52 });
+        if (g.points !== undefined) pdf.textAt(right, y, `${g.points} ${t('examSheets.pointsShort')}`, { size: 9, font: 'bold', align: 'right', color: MUTED });
+        pdf.gap(2);
+      });
     }
+
+    // --- Korrekturraster ------------------------------------------------------------------
     if (sheet?.raster.length) {
-      pdf.gap(8);
-      pdf.text(t('exam.sheet.raster'), { size: 11.5, font: 'bold' });
-      pdf.gap(4);
+      // Titel und Tabelle zusammenhalten.
+      pdf.room(52 + 18 * (sheet.raster.length + 2));
+      heading(pdf, t('exam.sheet.raster'));
+      pdf.gap(2);
       pdf.table(
         [{ title: t('exam.sheet.part'), share: 4 }, { title: t('exam.sheet.possible'), share: 1.4, align: 'right' }, { title: t('exam.sheet.reached'), share: 1.4, align: 'right' }],
         [...sheet.raster.map((r) => [r.label, String(r.points), '']), ['Total', String(total), '']],
-        { boldLast: true },
+        { boldLast: true, head: ACCENT_SOFT, headText: ACCENT_DARK, line: LINE, zebra: hex('#f7f9fc') },
       );
     }
 
-    // Eigenständigkeitserklärung mit Ort, Datum und Unterschrift.
-    if (o.declaration.trim()) {
-      pdf.room(150);
-      pdf.gap(6);
-      pdf.rule(0.4);
-      pdf.text(t('examSheets.pdf.declarationTitle'), { size: 11.5, font: 'bold' });
-      pdf.gap(2);
-      pdf.text(o.declaration.trim(), { size: 9.5 });
-      pdf.gap(34);
-      pdf.line(pdf.left, pdf.y, pdf.left + 200, pdf.y);
-      pdf.line(pdf.left + 250, pdf.y, right, pdf.y);
-      pdf.textAt(pdf.left, pdf.y - 11, t('examSheets.pdf.placeDate'), { size: 8, gray: 0.35 });
-      pdf.textAt(pdf.left + 250, pdf.y - 11, t('examSheets.pdf.signature'), { size: 8, gray: 0.35 });
+    // --- Eigenständigkeitserklärung mit Ort, Datum und Unterschrift ------------------------
+    const declaration = o.declaration.trim();
+    if (declaration) {
+      // Grob geschätzte Höhe, damit Kasten und Unterschrift auf derselben Seite bleiben.
+      const lines = declaration.split('\n').reduce((a, p) => a + Math.max(1, Math.ceil((p.length * 4.7) / (pdf.width - 28))), 0);
+      pdf.room(110 + lines * 13.5);
       pdf.gap(16);
+      const page = pdf.pageCount;
+      const boxTop = pdf.y;
+      pdf.gap(8);
+      pdf.textAt(pdf.left + 16, pdf.y - 10, t('examSheets.pdf.declarationTitle'), { size: 11.5, font: 'bold', color: INK });
+      pdf.gap(15);
+      for (const para of declaration.split('\n')) pdf.paragraph([{ text: para, color: INK }], { size: 9.5, indent: 16, right: 16 });
+      pdf.gap(38);
+      pdf.line(pdf.left + 16, pdf.y, pdf.left + 215, pdf.y, 0.8, MUTED);
+      pdf.line(pdf.left + 255, pdf.y, right - 16, pdf.y, 0.8, MUTED);
+      pdf.textAt(pdf.left + 16, pdf.y - 11, t('examSheets.pdf.placeDate'), { size: 8, color: MUTED });
+      pdf.textAt(pdf.left + 255, pdf.y - 11, t('examSheets.pdf.signature'), { size: 8, color: MUTED });
+      pdf.gap(22);
+      // Rahmen erst jetzt, wenn die Höhe bekannt ist (nur ohne Seitenwechsel dazwischen).
+      if (pdf.pageCount === page) {
+        pdf.rect(pdf.left, pdf.y, pdf.width, boxTop - pdf.y, { stroke: LINE, width: 1, radius: 10 });
+        pdf.rect(pdf.left, pdf.y + 10, 3.5, boxTop - pdf.y - 20, { fill: ACCENT, radius: 1.5 });
+      }
     }
   });
   return pdf.bytes();
 }
 
-/** Text für Teams o.ä.: Link zur Prüfung und kurze Begründung, ohne Platz-Codes. */
-export function examMessage(o: { label: string; minutes: number; link: string; seb: boolean }): string {
-  return t(o.seb ? 'examMessage.seb' : 'examMessage.text', { label: o.label, min: o.minutes, link: o.link });
+/** Text für Teams o.ä.: kurz, ohne Platz-Codes. Mit SEB: Datei öffnen; sonst Link. */
+export function examMessage(o: { label: string; minutes: number; link: string; seb: boolean; displays: number }): string {
+  return t(o.seb ? 'examMessage.seb' : 'examMessage.text', { label: o.label, min: o.minutes, link: o.link, n: o.displays });
 }

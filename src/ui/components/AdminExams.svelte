@@ -9,6 +9,7 @@
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examLink } from '../invite';
+  import { SEB_DEFAULTS, cleanSebSettings } from '../seb';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
 
@@ -276,7 +277,15 @@
     }
   }
   const link = $derived(examLink(location.origin));
-  const message = $derived(open ? examMessage({ label: open.label, minutes: open.minutes, link, seb: !!open.seb }) : '');
+  /** Erlaubte Monitore aus den SEB-Einstellungen dieses Browsers (Vorgabe 1). */
+  function displays(): number {
+    try {
+      return cleanSebSettings(JSON.parse(localStorage.getItem('netzwerk-simulator.seb') ?? '{}')).displays;
+    } catch {
+      return SEB_DEFAULTS.displays;
+    }
+  }
+  const message = $derived(open ? examMessage({ label: open.label, minutes: open.minutes, link, seb: !!open.seb, displays: displays() }) : '');
 
   async function printSheets() {
     if (!open) return;
