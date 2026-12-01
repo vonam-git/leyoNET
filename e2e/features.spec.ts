@@ -866,7 +866,9 @@ test('Aufgabenfenster loslösen: eigenes Fenster, live verbunden, zurück ins Ha
   await page.getByRole('menubar').getByRole('menuitem', { name: 'Datei', exact: true }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: /^Öffnen/ }).click();
   await (await chooser).setFiles('docs/aufgaben/zwei-subnetze.json');
-  if (!(await page.locator('.task-window').count())) await page.locator('button.enlarge').click();
+  // Grosse Aufgabe (9 Ziele): Das Fenster öffnet sich kurz nach dem Laden von selbst. Darauf warten
+  // statt «Gross anzeigen» zu klicken (sonst schliesst der Klick ein gerade aufgegangenes Fenster).
+  await expect(page.locator('.task-window')).toHaveCount(1);
   const popup = context.waitForEvent('page');
   await page.locator('.task-window').getByRole('button', { name: /Loslösen/ }).click();
   const win = await popup;
