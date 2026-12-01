@@ -154,6 +154,13 @@ Diese Seite beschreibt, wie man leyoNET angreifen könnte, was dagegen getan ist
 
 Beide (auch der UDP-Scan und Ziele über IPv6, die Optionen `repeat` und `source` und `traceroute` auf der Befehlszeile der Router) arbeiten nur in der Simulation im Browser: Sie senden nie ein echtes Paket (die CSP verbietet jede Verbindung, in der Webversion ausser zum eigenen Server). Grenzen, damit eine Eingabe den Browser nicht lahmlegt: höchstens 256 Adressen, 1024 Ports und 4096 Proben je Suche, 1000 Echo-Anfragen (Dauerping bis Strg+C, die Konsole behält 500 Zeilen). Aus Projektdateien wird nur der Wahrheitswert «installiert» gelesen, und nur bei PC, Notebook und Server; Suchen und Pings stehen nie in einer Datei. Beim Prüfen von Aufgaben läuft die Suche in einer eigenen, zeitlich begrenzten Simulation.
 
+## Losgelöstes Aufgabenfenster
+
+- **Kein neuer Inhalt von aussen:** `window.open('')` mit festem Namen öffnet ein leeres Dokument gleichen Ursprungs; leyoNET hängt dort nur die Aufgabe ein und kopiert die Stile des Hauptfensters (eingebettet bzw. das Stylesheet des Servers). Es wird kein Skript ins Fenster geschrieben, keine Adresse geladen, keine Netzwerkanfrage gestellt; die CSP gilt unverändert (das leere Dokument erbt sie). Gleiche Daten wie im Hauptfenster, keine zusätzlichen.
+- **Fremder Inhalt unter dem Namen:** Ist kein Zugriff auf das Dokument möglich, wird das Fenster wieder geschlossen und nicht verwendet.
+- **Lebensdauer:** Schliesst sich mit dem Hauptfenster (`pagehide`); ist es zu, fällt die Verbindung weg (Prüfung jede Sekunde).
+- **Nicht in Prüfungen** (ein Fenster, Safe Exam Browser) und **nicht in der Desktop-App** (Tauri öffnet je nach System kein Fenster). Oberflächentest in `e2e/features.spec.ts`.
+
 ## Checkliste bei Änderungen
 
 1. Neuer Endpunkt: Anmeldung nötig? Ratenbegrenzung je Adresse und insgesamt? Grösse und Anzahl begrenzt? Speicher-Grenze (`fits`)?

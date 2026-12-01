@@ -4,6 +4,8 @@
   import { editor } from '../state/editor.svelte';
   import { taskView } from '../state/taskView.svelte';
   import TaskBody from './TaskBody.svelte';
+  import { examMode } from '../state/exam.svelte';
+  import { canDetach, detachTask } from '../taskPopout';
 
   /**
    * Die Aufgabe in einem grossen Fenster: gut lesbar bei langen Aufträgen.
@@ -34,6 +36,11 @@
     box?.focus({ preventScroll: true });
   });
 
+  /** In ein eigenes Browserfenster (zweiter Bildschirm). In Prüfungen nicht: dort gilt ein Fenster. */
+  function detach() {
+    if (!detachTask()) editor.notify(t('tasks.detachBlocked'), 'error');
+  }
+
   function onkeydown(event: KeyboardEvent) {
     event.stopPropagation();
     if (event.key === 'Escape') {
@@ -48,6 +55,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <header onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
       <span class="label" id="task-window-title">{t('tasks.window')}</span>
+      {#if canDetach && !examMode.active}<button class="detach" onclick={detach} title={t('tasks.detachHint')}>⧉ {t('tasks.detach')}</button>{/if}
       <button class="close" onclick={() => taskView.close()} aria-label={t('about.close')} title="{t('about.close')} (Esc)">✕</button>
     </header>
     <div class="content">
@@ -92,8 +100,12 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
-  .close {
+  .close,
+  .detach {
     padding: 2px 8px;
+  }
+  .detach {
+    font-size: 0.85rem;
   }
   .content {
     flex: 1;
