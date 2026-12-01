@@ -273,13 +273,19 @@ test('Mehrere Geräte-Fenster, verschiebbar; Bereiche ein- und ausfahren', async
   await win.getByRole('button', { name: 'Schliessen' }).click();
   await page.getByRole('dialog', { name: 'PC 1' }).press('Escape');
   await expect(page.locator('.device-window')).toHaveCount(0);
-  // Shop und Eigenschaften einfahren
+  // Shop und Eigenschaften einfahren: Der Knopf steht in der Kopfzeile des Bereichs. Am Rand der
+  // Zeichenfläche (neben dem Trenner zum Verbreitern) gibt es bei ausgefahrenem Bereich keinen Griff.
+  await expect(page.locator('.grip.left, .grip.right')).toHaveCount(0);
   await page.getByRole('button', { name: 'Shop einfahren' }).click();
+  await expect(page.locator('.toast').last()).toContainText('Ansicht → Shop');
   await expect(page.getByRole('navigation', { name: 'Geräte' })).toBeHidden();
   await page.getByRole('button', { name: 'Eigenschaften einfahren' }).click();
   await expect(page.locator('aside.inspector')).toHaveCount(0);
   await page.getByRole('button', { name: 'Shop ausfahren' }).click();
   await expect(page.getByRole('navigation', { name: 'Geräte' })).toBeVisible();
+  await page.getByRole('button', { name: 'Eigenschaften ausfahren' }).click();
+  await expect(page.locator('aside.inspector')).toHaveCount(1);
+  await expect(page.locator('.grip.left, .grip.right')).toHaveCount(0);
 });
 
 test('Geführte Demo mit Avatar: Schritte, SNAT und DNAT im NAT-Reiter', async ({ page }) => {

@@ -21,6 +21,7 @@ export * from './net/mail';
 export * from './sim/protocol';
 export * from './tasks/tasks';
 export * from './tasks/attacks';
+export * from './tasks/incidents';
 export { STRIDE, WEAK_PASSWORDS, type AttackState } from './sim/attack';
 export type { Alert } from './sim/host';
 export { MAX_HALF_OPEN } from './sim/tcp';

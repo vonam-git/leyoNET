@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { attackEffect, evaluateTasks } from '../core';
+import { applyIncident, attackEffect, evaluateTasks } from '../core';
 import { t } from '../i18n';
 import { editor } from './state/editor.svelte';
 import { examMode } from './state/exam.svelte';
@@ -28,6 +28,15 @@ export function setupClassLive() {
   session.onRemote = (p) => {
     editor.replace(p.topology, { undoable: false, tasks: p.tasks ?? null, snapshots: p.snapshots ?? [] });
     editor.notify(t('classLive.teacherChanged'));
+  };
+
+  // Physischer Vorfall der Lehrperson: Geräte entfernen bzw. zurücksetzen. Nicht rückgängig zu machen
+  // (wie im echten Leben); ein Snapshot (Backup) hilft. Beim Zusehen und in Prüfungen nie.
+  session.onIncident = (kind, count, seed) => {
+    if (session.watching || examMode.active || showcase.active) return [];
+    const { topology, victims } = applyIncident(editor.topology, kind, count, seed);
+    if (victims.length) editor.replace(topology, { undoable: false, tasks: editor.tasks, snapshots: editor.snapshots });
+    return victims;
   };
 
   // Lehrperson bearbeitet: Lernende sehen nur zu (nicht beim eigenen Ansehen oder in einer Vorführung).

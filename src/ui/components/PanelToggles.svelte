@@ -4,8 +4,8 @@
   import { ui } from '../state/ui.svelte';
 
   /**
-   * Griffe am Rand der Zeichenfläche: Shop (links), Eigenschaften (rechts) und
-   * Paketliste (unten, in der Simulation) ein- und ausfahren. So bleibt mehr
+   * Griffe am Rand der Zeichenfläche: eingefahrenen Shop (links) oder Eigenschaften
+   * (rechts) wieder ausfahren, Paketliste (unten, in der Simulation) ein- und ausfahren. So bleibt mehr
    * Platz, z.B. beim Vorführen am Beamer. Die Wahl bleibt im Browser gespeichert.
    */
   const bottom = $derived(editor.acting && ui.has('tool.sniffer'));
@@ -16,12 +16,13 @@
 {#if inside}
   <button class="grip bottom open" onclick={() => ui.togglePanel('bottom')} aria-expanded="true" title={t('panel.hideBottom')} aria-label={t('panel.hideBottom')}>⌄ {t('packets.title')}</button>
 {:else}
-<button class="grip left" onclick={() => ui.togglePanel('left')} aria-expanded={ui.panels.left} title={t(ui.panels.left ? 'panel.hideLeft' : 'panel.showLeft')} aria-label={t(ui.panels.left ? 'panel.hideLeft' : 'panel.showLeft')}>
-  {ui.panels.left ? '‹' : '›'}
-</button>
-<button class="grip right" onclick={() => ui.togglePanel('right')} aria-expanded={ui.panels.right} title={t(ui.panels.right ? 'panel.hideRight' : 'panel.showRight')} aria-label={t(ui.panels.right ? 'panel.hideRight' : 'panel.showRight')}>
-  {ui.panels.right ? '›' : '‹'}
-</button>
+<!-- Ausgefahrene Bereiche fahren über den Knopf in ihrer Kopfzeile ein (panels.ts). -->
+{#if !ui.panels.left}
+  <button class="grip left" onclick={() => ui.togglePanel('left')} aria-expanded="false" title={t('panel.showLeft')} aria-label={t('panel.showLeft')}>›</button>
+{/if}
+{#if !ui.panels.right}
+  <button class="grip right" onclick={() => ui.togglePanel('right')} aria-expanded="false" title={t('panel.showRight')} aria-label={t('panel.showRight')}>‹</button>
+{/if}
 {#if bottom && !ui.panels.bottom}
   <button class="grip bottom" onclick={() => ui.togglePanel('bottom')} aria-expanded="false" title={t('panel.showBottom')} aria-label={t('panel.showBottom')}>⌃ {t('packets.title')}</button>
 {/if}

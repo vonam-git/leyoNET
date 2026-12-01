@@ -5,6 +5,7 @@
   import { editor } from '../state/editor.svelte';
   import { shop } from '../state/shop.svelte';
   import { ui } from '../state/ui.svelte';
+  import { hidePanel } from '../panels';
   import DeviceIcon from './DeviceIcon.svelte';
   import Icon from './Icon.svelte';
 
@@ -40,7 +41,10 @@
 <!-- Tastatursteuerung für die enthaltenen Schaltflächen (Pfeiltasten, Escape). -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav class="palette" aria-labelledby="palette-title" {onkeydown} data-help="shop">
-  <h2 id="palette-title">{t('palette.title')}</h2>
+  <div class="head">
+    <h2 id="palette-title">{t('palette.title')}</h2>
+    <button class="hide" onclick={() => hidePanel('left')} title={t('panel.hideLeft')} aria-label={t('panel.hideLeft')}>‹</button>
+  </div>
   <p class="hint">{t('palette.hint')}</p>
   <ul class="categories">
     {#each categories as category (category)}
@@ -73,6 +77,22 @@
 <style>
   .palette {
     padding: 12px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hide {
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .hide:hover {
+    color: var(--text);
   }
   h2 {
     margin: 0 0 2px;

@@ -274,6 +274,8 @@
   {onpagehide}
   onpointerdowncapture={() => (reportActivity(), session.noteInput())}
   onkeydowncapture={() => (reportActivity(), session.noteInput())}
+  onpointermove={() => session.noteInput()}
+  onwheel={() => session.noteInput()}
 />
 <svelte:document {onvisibilitychange} onpointerdowncapture={onpointerdowncapture} />
 
