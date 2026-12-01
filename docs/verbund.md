@@ -90,7 +90,14 @@ Das Dashboard zeigt bei jedem Standort, ob der Angriff wirkt oder abgewehrt ist,
 
 ### Physische Vorfälle
 
-Unter den Angriffen steht die Zeile **Physischer Vorfall**. Die Lehrperson wählt die Art und wie viele Geräte es höchstens trifft (1–10), dann «An alle senden» oder «Vorfall» bei einer Session; vorher fragt die Konsole nach. Anders als die Angriffe wirkt ein Vorfall wirklich auf das Projekt der Lernenden:
+Unter den Angriffen steht die Zeile **Physischer Vorfall** für alle Sessions. Bei jedem Platz öffnet **«Vorfall ▾»** eine eigene Auswahl (Art und Anzahl) nur für diesen Platz. Gewählt wird die Art und wie viele Geräte es höchstens trifft (1–10); vorher fragt die Konsole nach.
+
+**In der Ansicht eines Platzes** («Ansehen» oder «Öffnen») steht oben dieselbe Auswahl, damit man die Folgen gleich sieht:
+
+- **Beim Bearbeiten** wendet der Browser der Lehrperson den Vorfall selbst an: Die Geräte verschwinden sofort, die Änderung geht wie jede andere an die Session, und «Rückgängig» geht noch. Die Lernenden bekommen die Meldung mit den Namen.
+- **Beim Ansehen** wendet ihn der Browser der Lernenden an; die Ansicht zeigt die Folgen nach ein paar Sekunden (nächstes Neuladen). Ist das Gerät nicht verbunden, wirkt der Vorfall, sobald es wieder online ist.
+
+Neben der Auswahl steht der Stand: «wartet», «n getroffen» oder «nicht erreicht». Anders als die Angriffe wirkt ein Vorfall wirklich auf das Projekt der Lernenden:
 
 | Vorfall | trifft | Wirkung | Schutz (Text für die Lernenden) |
 |---|---|---|---|

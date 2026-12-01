@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { serializeProject } from '../../core';
+  import { applyIncident, INCIDENT_ICONS, serializeProject, type IncidentKind } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { session, SessionStore } from '../state/session.svelte';
   import { startWatch, stopWatch } from '../watch';
   import IdentifyButton from './IdentifyButton.svelte';
+  import IncidentPicker from './IncidentPicker.svelte';
   import { showcase } from '../state/showcase.svelte';
   import { tour } from '../state/tour.svelte';
 
@@ -66,6 +67,38 @@
     }
   }
 
+  /**
+   * Physischer Vorfall direkt aus der Ansicht eines Platzes, damit man die Folgen gleich sieht.
+   * Beim Bearbeiten wendet ihn der Browser der Lehrperson selbst an (sofort sichtbar, wird wie jede
+   * Änderung an die Session gespeichert, rückgängig machbar); die Lernenden bekommen die Meldung.
+   * Beim Ansehen wendet ihn der Browser der Lernenden an, die Ansicht zeigt es beim nächsten Neuladen.
+   */
+  async function fireIncident(kind: IncidentKind, count: number) {
+    const w = session.watching;
+    if (!w?.admin || !w.classCode) return;
+    const name = t(`incident.${kind}.name`);
+    if (!confirm(t('incident.watch.confirm', { kind: name, count, name: w.label ?? w.code }))) return;
+    busy = true;
+    try {
+      if (w.edit) {
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0]! % 2 ** 31 || 1;
+        const { topology, victims } = applyIncident(editor.topology, kind, count, seed);
+        if (victims.length) editor.replace(topology, { undoable: true, tasks: editor.tasks, snapshots: editor.snapshots });
+        const view = await SessionStore.launchIncident(w.admin, w.code, kind, count, victims);
+        if (session.watching?.code === w.code) session.watching = { ...session.watching, incident: view };
+        editor.notify(victims.length ? t('incident.watch.applied', { kind: name, names: victims.join(', ') }) : t('incident.none'));
+      } else {
+        const view = await SessionStore.launchIncident(w.admin, w.code, kind, count);
+        if (session.watching?.code === w.code) session.watching = { ...session.watching, incident: view };
+        editor.notify(t(w.connected ? 'incident.watch.sent' : 'incident.watch.sentOffline', { kind: name }));
+      }
+    } catch {
+      editor.notify(t('session.error.other'), 'error');
+    } finally {
+      busy = false;
+    }
+  }
+
   async function watchOwn() {
     if (session.code) await startWatch(session.code);
   }
@@ -88,6 +121,16 @@
     {#if w.admin && w.classCode}
       <IdentifyButton admin={w.admin} code={w.code} onerror={() => editor.notify(t('session.error.other'), 'error')} />
       <button onclick={() => switchMode(!w.edit)} disabled={busy} title={t(w.edit ? 'classLive.edit.toViewHint' : 'classLive.edit.toEditHint')}>{t(w.edit ? 'classLive.edit.toView' : 'classLive.edit.toEdit')}</button>
+      <span class="incident" data-help="attacks">
+        <strong>{t('incident.admin.title')}</strong>
+        <IncidentPicker compact {busy} onfire={fireIncident} />
+        {#if w.incident}
+          <span class="incident-state {w.incident.state}" title={t(`incident.${w.incident.kind}.name`)}>{INCIDENT_ICONS[w.incident.kind]} {t(`incident.admin.state.${w.incident.state}`, { n: w.incident.hit ?? w.incident.count })}</span>
+          {#if w.incident.state === 'pending'}<span class="muted">{t(w.connected ? 'incident.watch.pendingHint' : 'incident.watch.offlineHint')}</span>{/if}
+        {:else}
+          <span class="muted">{t(w.edit ? 'incident.watch.editHint' : 'incident.watch.viewHint')}</span>
+        {/if}
+      </span>
     {/if}
     {#if fresh}<span class="fresh">⟳ {t('watch.fresh')}</span>{/if}
     <span class="muted">{t('watch.updated', { time: time(session.watching.updated) })} · {session.watching.connected ? t('watch.online') : t('watch.offline')}</span>
@@ -120,6 +163,28 @@
   }
   .watch {
     background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  }
+  .incident {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    flex-basis: 100%;
+    padding: 4px 8px;
+    border-left: 3px solid #c2410c;
+    background: color-mix(in srgb, #c2410c 8%, transparent);
+    border-radius: 4px;
+  }
+  .incident-state {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #c2410c;
+    color: #fff;
+    font-weight: 600;
+  }
+  .incident-state.missed {
+    background: var(--border);
+    color: var(--text);
   }
   .watch.edit {
     background: color-mix(in srgb, #d97706 16%, var(--surface));

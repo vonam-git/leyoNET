@@ -7,7 +7,7 @@
    * live ansehen, Infrastruktur bearbeiten), wechselt in diesem Tab zum Editor und zurück.
    */
   import { adminToken, rememberAdminToken } from '../state/admin.svelte';
-  import { ATTACK_KINDS, INCIDENT_KINDS, MAX_INCIDENT_COUNT, type IncidentKind, STRIDE, type AttackEffect, type AttackKind, parseProject, reviewSubmission, serializeProject, siteName, type SubmissionReview } from '../../core';
+  import { ATTACK_KINDS, INCIDENT_ICONS, MAX_INCIDENT_COUNT, type IncidentKind, STRIDE, type AttackEffect, type AttackKind, parseProject, reviewSubmission, serializeProject, siteName, type SubmissionReview } from '../../core';
   import { locale, t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
@@ -28,6 +28,7 @@
   import { inviteLink } from '../invite';
   import Icon from './Icon.svelte';
   import IdentifyButton from './IdentifyButton.svelte';
+  import IncidentPicker from './IncidentPicker.svelte';
   import IdentifySeconds from './IdentifySeconds.svelte';
   import Logo from './Logo.svelte';
   import '../admin.css';
@@ -358,13 +359,12 @@
   }
 
   // Physische Vorfälle: Brand, Überspannung, Diebstahl, Bad USB entfernen bzw. setzen Geräte zurück.
-  let incidentKind = $state<IncidentKind>('fire');
-  let incidentCount = $state(2);
-  async function strike(list: ClassSession[]) {
+  // Für alle (Zeile über der Liste) oder je Platz mit eigener Wahl («Vorfall ▾» in der Zeile).
+  async function strike(list: ClassSession[], kind: IncidentKind, wanted: number) {
     if (!list.length || attackBusy) return;
-    const count = Math.min(MAX_INCIDENT_COUNT, Math.max(1, Math.round(Number(incidentCount) || 1)));
-    const kind = incidentKind;
-    if (!confirm(t('incident.admin.confirm', { kind: t(`incident.${kind}.name`), count, n: list.length }))) return;
+    const count = Math.min(MAX_INCIDENT_COUNT, Math.max(1, Math.round(wanted) || 1));
+    const msg = list.length === 1 ? t('incident.admin.confirmOne', { kind: t(`incident.${kind}.name`), count, name: nameOf(list[0]!) }) : t('incident.admin.confirm', { kind: t(`incident.${kind}.name`), count, n: list.length });
+    if (!confirm(msg)) return;
     attackBusy = true;
     let done = 0;
     for (const s of list) {
@@ -1085,11 +1085,7 @@
             </div>
             <div class="attack-row incident-row" data-help="attacks">
               <strong>{t('incident.admin.title')}</strong>
-              <select bind:value={incidentKind} aria-label={t('incident.admin.kind')}>
-                {#each INCIDENT_KINDS as k (k)}<option value={k}>{t(`incident.${k}.name`)}</option>{/each}
-              </select>
-              <label class="count">{t('incident.admin.count')} <input type="number" min="1" max={MAX_INCIDENT_COUNT} bind:value={incidentCount} /></label>
-              <button class="danger" disabled={attackBusy} onclick={() => strike(classSessions)} title={t(`incident.${incidentKind}.hint`)}>{t('attack.admin.all', { n: classSessions.length })}</button>
+              <IncidentPicker busy={attackBusy} label={t('attack.admin.all', { n: classSessions.length })} onfire={(kind, count) => strike(classSessions, kind, count)} />
               <span class="muted">{t('incident.admin.hint')}</span>
             </div>
             <div class="table-scroll" role="presentation" onpointerenter={() => (overTable = true)} onpointerleave={leaveTable}>
@@ -1104,7 +1100,7 @@
                     <td class="num">{i + 1}</td>
                     <td><strong>{s.site ? siteName(s.site.seat, s.site.label) : '–'}</strong></td>
                     <td><span class="who-cell"><span class="led" class:ok={s.connected} title={t(s.connected ? 'verbund.dash.present' : 'classLive.away')}></span><code>{s.code}</code></span></td>
-                    <td><span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>{#if s.attack} <span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}{#if s.incident} <span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}{#if s.teacher} <span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}</td>
+                    <td><span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>{#if s.attack} <span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}{#if s.incident} <span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}{#if s.teacher} <span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}</td>
                     <td title={t('classLive.progressHint')}>
                       {#if s.progress?.total}
                         <span class="bar" aria-hidden="true"><span class="fill sp-{st}" style:width="{Math.round((100 * s.progress.goals) / s.progress.total)}%"></span></span>
@@ -1120,7 +1116,10 @@
                       <button title={t('classLive.watchHint')} onclick={() => watch(s.code, nameOf(s))}><Icon name="eye" size={16} />{t('admin.exams.watch')}</button>
                       {#if token}<IdentifyButton admin={token} code={s.code} disabled={!s.connected} onerror={() => notify('error', t('admin.loadFailed'))} />{/if}
                       {#if s.attack}<button disabled={attackBusy} onclick={() => launch([s], null)}>{t('attack.admin.stop')}</button>{:else}<button disabled={attackBusy} onclick={() => launch([s], attackKind)} title={t('attack.admin.oneHint', { kind: t(`attack.kind.${attackKind}`) })}>{t('attack.admin.one')}</button>{/if}
-                      <button disabled={attackBusy} onclick={() => strike([s])} title={t('incident.admin.oneHint', { kind: t(`incident.${incidentKind}.name`), count: incidentCount })}>{t('incident.admin.one')}</button>
+                      <details class="incident-pop">
+                        <summary title={t('incident.admin.oneHint')}>{t('incident.admin.one')} ▾</summary>
+                        <div class="pop"><IncidentPicker compact busy={attackBusy} onfire={(kind, count) => strike([s], kind, count)} /></div>
+                      </details>
                       <button class="danger" onclick={() => closeSessions([s])} title={t('classLive.close.hint')}>{t('classLive.close.button')}</button>
                     </div></td>
                   </tr>
@@ -1795,13 +1794,41 @@
   .incident-row {
     border-left-color: #c2410c;
   }
-  .incident-row .count {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .incident-pop {
+    position: relative;
+    display: inline-block;
   }
-  .incident-row .count input {
-    width: 4.5em;
+  .incident-pop > summary {
+    display: inline-block;
+    list-style: none;
+    cursor: pointer;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--a-radius);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .incident-pop > summary::-webkit-details-marker {
+    display: none;
+  }
+  .incident-pop[open] > summary {
+    border-color: #c2410c;
+  }
+  /* In der Zelle statt schwebend: Die Tabelle scrollt seitlich und schnitte ein schwebendes Feld ab. */
+  .incident-pop[open] {
+    display: block;
+    flex-basis: 100%;
+    text-align: right;
+  }
+  .incident-pop .pop {
+    display: inline-block;
+    text-align: left;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-left: 4px solid #c2410c;
+    border-radius: var(--a-radius);
+    background: var(--surface);
   }
   .pill.incident-pending,
   .pill.incident-done {
