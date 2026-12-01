@@ -418,6 +418,32 @@
   const defended = $derived(attacked.filter((s) => s.attack?.effect === 'blocked').length);
   let reviews = $state<Record<string, SubmissionReview>>({});
   let dashboard = $state<ClassInfo | null>(null);
+  /** Ansicht einer Klasse: Reiter und die eine Zeile, deren weitere Aktionen offen sind. */
+  const CLASS_TABS = ['learners', 'scenarios', 'invite', 'settings'] as const;
+  let classTab = $state<(typeof CLASS_TABS)[number]>('learners');
+  let rowMenu = $state<string | null>(null);
+  let rowAttack = $state<AttackKind>('synFlood');
+  const helpCount = $derived(classSessions.filter((s) => s.help).length);
+  const doneCount = $derived(classSessions.filter((s) => s.progress && s.progress.total > 0 && s.progress.goals === s.progress.total).length);
+  const incidentCount = $derived(classSessions.filter((s) => s.incident?.state === 'pending').length);
+  const DAY_MS = 86_400_000;
+  const daysLeft = (expires: number) => Math.max(0, Math.ceil((expires - Date.now()) / DAY_MS));
+  const day = (ms: number) => new Date(ms).toLocaleDateString(locale() === 'en' ? 'en-GB' : 'de-CH', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  /** Heute nur die Uhrzeit, sonst Datum und Uhrzeit. */
+  const clock = (ms: number) => (new Date(ms).toDateString() === new Date().toDateString() ? new Date(ms).toLocaleTimeString(locale() === 'en' ? 'en-GB' : 'de-CH', { hour: '2-digit', minute: '2-digit' }) : when(ms));
+  function openClassView(c: ClassInfo) {
+    if (openClass?.code !== c.code) {
+      classTab = 'learners';
+      rowMenu = null;
+    }
+    void showClass(c);
+  }
+  function closeClassView() {
+    openClass = null;
+    classSessions = [];
+    deferredSessions = null;
+    rowMenu = null;
+  }
 
   async function createClass(event: SubmitEvent) {
     event.preventDefault();
@@ -747,7 +773,7 @@
           <div class="group">
             <span class="group-label">{t(`admin.page.group.${group.id}`)}</span>
             {#each group.items as item (item.id)}
-              <button class="nav-item" class:active={section === item.id} aria-current={section === item.id ? 'page' : undefined} disabled={mfaSetup && item.id !== 'security'} onclick={() => (section = item.id)}>
+              <button class="nav-item" class:active={section === item.id} aria-current={section === item.id ? 'page' : undefined} disabled={mfaSetup && item.id !== 'security'} onclick={() => (item.id === 'classes' && section === 'classes' && openClass ? closeClassView() : (section = item.id))}>
                 <Icon name={item.icon} size={18} />
                 <span class="label">{t(`admin.page.section.${item.id}`)}</span>
                 {#if item.badge}<span class="count {item.tone ?? ''}">{#if item.tone === 'live'}<span class="led live"></span>{/if}{item.badge}</span>{/if}
@@ -870,7 +896,7 @@
               <ul class="list">
                 {#each overview.classes.slice(0, 6) as c (c.code)}
                   <li>
-                    <button class="list-item" onclick={() => ((section = 'classes'), void showClass(c))}>
+                    <button class="list-item" onclick={() => ((section = 'classes'), openClassView(c))}>
                       <span class="grow"><strong>{c.label}</strong>{#if c.verbund.enabled} <span class="pill live">{t('admin.page.verbund')}</span>{/if}<br /><code class="muted">{c.code}</code></span>
                       <span class="side"><strong>{c.sessions}</strong> <span class="muted small">{t('admin.sessions')}</span><br /><span class="muted small">{t('admin.page.until', { time: when(c.expires) })}</span></span>
                     </button>
@@ -987,146 +1013,235 @@
           <button class="danger" onclick={purgeSessions} disabled={!overview.sessions}>{t('admin.purge')}</button>
         </div>
       {:else if section === 'classes'}
-        <form class="row" onsubmit={createClass}>
-          <input bind:value={label} maxlength="40" placeholder={t('admin.classLabelPlaceholder')} aria-label={t('admin.classLabel')} required />
-          <label class="days" title={t('admin.classDaysHint')}><span>{t('admin.classDays')}</span><input type="number" min="1" max="180" step="1" bind:value={classDays} /></label>
-          <button type="submit" class="primary">{t('admin.createClass')}</button>
-        </form>
-        <p class="muted">{t('admin.classHint')}</p>
-        {#if overview.classes.length === 0}
-          <p class="muted">{t('admin.noClasses')}</p>
-        {:else}
-          <div class="table-scroll">
-          <table class="classes-table">
-            <thead>
-              <tr><th>{t('admin.classLabel')}</th><th>{t('admin.classCode')}</th><th>{t('admin.sessions')}</th><th>{t('admin.until')}</th><th></th></tr>
-            </thead>
-            <tbody>
+        {#if !openClass}
+          <!-- Übersicht: jede Klasse als Karte, neue Klasse oben -->
+          <form class="new-class" onsubmit={createClass}>
+            <strong class="with-icon"><Icon name="plus" size={18} />{t('admin.classes.new')}</strong>
+            <input bind:value={label} maxlength="40" placeholder={t('admin.classLabelPlaceholder')} aria-label={t('admin.classLabel')} required />
+            <label class="days" title={t('admin.classDaysHint')}><span>{t('admin.classDays')}</span><input type="number" min="1" max="180" step="1" bind:value={classDays} /></label>
+            <button type="submit" class="primary">{t('admin.createClass')}</button>
+          </form>
+          <p class="muted small">{t('admin.classHint')}</p>
+          {#if overview.classes.length === 0}
+            <p class="empty muted">{t('admin.noClasses')}</p>
+          {:else}
+            <ul class="class-cards">
               {#each overview.classes as c (c.code)}
-                <tr class:active={openClass?.code === c.code}>
-                  <td><strong>{c.label}</strong>{#if c.verbund.enabled} <span class="pill live">{t('admin.page.verbund')}</span>{/if}</td>
-                  <td><code>{c.code}</code></td>
-                  <td>{c.sessions}</td>
-                  <td>{when(c.expires)}</td>
-                  <td class="actions"><div class="btns">
-                    <button onclick={() => showClass(c)}>{t('admin.show')}</button>
-                    <button onclick={() => (bigCode = c)} title={t('classLive.big.hint')}><Icon name="desktop" size={16} />{t('classLive.big.button')}</button>
-                    {#each [7, 30] as days (days)}
-                      <button onclick={() => extendClass(c, days)} title={t('admin.extendHint', { days })}>{t('admin.extend', { days })}</button>
-                    {/each}
-                    {#if c.verbund.enabled}<button onclick={() => (dashboard = c)}><Icon name="desktop" size={16} />{t('admin.verbund.dashboard')}</button>{/if}
-                    <button class="danger" onclick={() => closeClass(c)}>{t('admin.closeClass')}</button>
-                  </div></td>
-                </tr>
+                {@const left = daysLeft(c.expires)}
+                <li class="class-card" data-class={c.code}>
+                  <div class="cc-head">
+                    <h3>{c.label}</h3>
+                    {#if c.verbund.enabled}<span class="pill live">{t('admin.page.verbund')}</span>{/if}
+                  </div>
+                  <button class="cc-code" onclick={() => copyText(c.code, t('admin.classes.codeCopied', { code: c.code }))} title={t('admin.classes.copyCode')}>{c.code}</button>
+                  <dl class="cc-facts">
+                    <div><dt>{t('admin.classes.learners')}</dt><dd>{c.sessions}</dd></div>
+                    <div class:soon={left <= 3}><dt>{t('admin.until')}</dt><dd>{day(c.expires)} <span class="muted">· {t('admin.classes.daysLeft', { n: left })}</span></dd></div>
+                  </dl>
+                  <div class="cc-actions">
+                    <button class="primary" onclick={() => openClassView(c)}>{t('admin.classes.open')} →</button>
+                    <button onclick={() => (bigCode = c)} title={t('classLive.big.hint')}><Icon name="desktop" size={16} />{t('admin.classes.bigShort')}</button>
+                    {#if c.verbund.enabled}<button onclick={() => (dashboard = c)}><Icon name="globe" size={16} />{t('admin.verbund.dashboard')}</button>{/if}
+                  </div>
+                </li>
               {/each}
-            </tbody>
-          </table>
-          </div>
-        {/if}
-        {#if openClass}
+            </ul>
+          {/if}
+        {:else}
           {@const oc = openClass}
-          <section class="panel accent">
-            <h3 class="with-icon"><Icon name="globe" size={18} />{t('admin.verbund.title')}</h3>
-            <p class="muted">{t('admin.verbund.hint')}</p>
-            <div class="checks">
-              <label><input type="checkbox" checked={oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { enabled: e.currentTarget.checked } })} /> {t('admin.verbund.enabled')}</label>
-              <label title={t('admin.verbund.shareSitesHint')}><input type="checkbox" checked={oc.verbund.shareSites} disabled={!oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { shareSites: e.currentTarget.checked } })} /> {t('admin.verbund.shareSites')}</label>
-              <label><input type="checkbox" checked={oc.verbund.showMap} disabled={!oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { showMap: e.currentTarget.checked } })} /> {t('admin.verbund.showMap')}</label>
-              <label title={t('admin.verbund.seatChoiceHint')}><input type="checkbox" checked={!!oc.verbund.seatChoice} disabled={!oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { seatChoice: e.currentTarget.checked } })} /> {t('admin.verbund.seatChoice')}</label>
-            </div>
-            {#if oc.verbund.enabled}
-              <p class="muted">{oc.verbund.hasInfra ? t('admin.verbund.infraSet', { time: when(oc.verbund.infraUpdated ?? oc.created) }) : t('admin.verbund.noInfra')}</p>
-              <div class="row">
-                <button onclick={() => setInfra(oc, 'template')}>{t('admin.verbund.useTemplate')}</button>
-                <button onclick={() => setInfra(oc, 'current')} title={t('admin.verbund.useCurrentHint')}>{t('admin.verbund.useCurrent')}</button>
-                {#if oc.verbund.hasInfra}
-                  <button onclick={() => editInfra(oc)}>{t('admin.verbund.editInfra')}</button>
-                  <button class="danger" onclick={() => setInfra(oc, 'none')}>{t('admin.verbund.removeInfra')}</button>
-                {/if}
-                <button class="primary" onclick={() => (dashboard = oc)}><Icon name="desktop" size={16} />{t('admin.verbund.dashboard')}</button>
-              </div>
-            {/if}
-            <details>
-              <summary>{t('admin.catalog.classTitle')}</summary>
-              <AdminCatalog value={oc.catalog} scope="class" onchange={(v) => patchClass(oc, { catalog: v })} />
-            </details>
-          </section>
+          {@const left = daysLeft(oc.expires)}
           {@const link = inviteLink(location.origin, oc.code)}
           {@const invite = t('classLive.invite.text', { label: oc.label, link, code: oc.code, address: location.host })}
-          <section class="panel">
-            <h3 class="with-icon"><Icon name="globe" size={18} />{t('classLive.invite.title')}</h3>
-            <p class="muted">{t('classLive.invite.hint')}</p>
-            <textarea class="invite" readonly rows="9" aria-label={t('classLive.invite.title')}>{invite}</textarea>
-            <div class="row">
-              <button class="primary" onclick={() => copyText(invite, t('classLive.invite.copied'))}>{t('classLive.invite.copyText')}</button>
-              <button onclick={() => copyText(link, t('classLive.invite.linkCopied'))}>{t('classLive.invite.copyLink')}</button>
-              <button onclick={() => (bigCode = oc)}><Icon name="desktop" size={16} />{t('classLive.big.button')}</button>
+          <button class="back" onclick={closeClassView}>← {t('admin.classes.all')}</button>
+          <!-- Kopf der Klasse: Name, Code, wichtigste Zahlen und Knöpfe für den Unterricht -->
+          <section class="class-head">
+            <div class="ch-top">
+              <div class="ch-title">
+                <h3>{oc.label}{#if oc.verbund.enabled} <span class="pill live">{t('admin.page.verbund')}</span>{/if}</h3>
+                <p class="muted">
+                  {t('admin.classCode')} <button class="cc-code inline" onclick={() => copyText(oc.code, t('admin.classes.codeCopied', { code: oc.code }))} title={t('admin.classes.copyCode')}>{oc.code}</button>
+                  · {t('admin.until')} {day(oc.expires)} <span class:soon-text={left <= 3}>({t('admin.classes.daysLeft', { n: left })})</span>
+                </p>
+              </div>
+              <div class="ch-actions">
+                <button onclick={() => (bigCode = oc)} title={t('classLive.big.hint')}><Icon name="desktop" size={16} />{t('classLive.big.button')}</button>
+                <button onclick={() => copyText(invite, t('classLive.invite.copied'))}>{t('admin.classes.copyInvite')}</button>
+                {#if oc.verbund.enabled}<button class="primary" onclick={() => (dashboard = oc)}><Icon name="globe" size={16} />{t('admin.verbund.dashboard')}</button>{/if}
+              </div>
+            </div>
+            <div class="ch-figs">
+              <div class="chf"><span class="chf-num">{classSessions.length}</span><span class="chf-lbl">{t('admin.classes.learners')}</span></div>
+              <div class="chf"><span class="chf-num"><span class="led" class:ok={onlineCount > 0}></span>{onlineCount}</span><span class="chf-lbl">{t('admin.classes.online')}</span></div>
+              <div class="chf" class:hot={helpCount > 0}><span class="chf-num">🙋 {helpCount}</span><span class="chf-lbl">{t('admin.classes.help')}</span></div>
+              <div class="chf"><span class="chf-num">✓ {doneCount}</span><span class="chf-lbl">{t('admin.classes.done')}</span></div>
+              {#if attacked.length}<div class="chf"><span class="chf-num">🛡 {defended}/{attacked.length}</span><span class="chf-lbl">{t('admin.classes.defended')}</span></div>{/if}
             </div>
           </section>
-          <h3>{t('admin.classSessions', { label: oc.label })} <span class="count-pill" title={t('classLive.countHint')}>{t('classLive.count', { n: classSessions.length, online: onlineCount })}</span></h3>
-          {#if classSessions.length === 0}
-            <p class="muted">{t('admin.noSessions', { code: oc.code })}</p>
-          {:else}
-            <div class="row">
-              <button onclick={reviewAll}>{t('admin.reviewAll')}</button>
-              <button class="danger" disabled={inactive.length === 0} onclick={() => closeSessions(inactive)} title={t('classLive.close.inactiveHint')}>{t('classLive.close.inactive', { n: inactive.length })}</button>
-              <IdentifySeconds />
-              <span class="muted">{editor.tasks ? t('review.helpTask', { title: editor.tasks.title }) : t('admin.reviewOwn')}</span>
-            </div>
+          <div class="class-tabs" role="tablist" aria-label={oc.label}>
+            {#each CLASS_TABS as tab (tab)}
+              <button role="tab" aria-selected={classTab === tab} class:on={classTab === tab} onclick={() => (classTab = tab)}>
+                {t(`admin.classes.tab.${tab}`)}
+                {#if tab === 'learners'}<span class="tab-count">{classSessions.length}</span>{#if helpCount}<span class="tab-help" title={t('admin.classes.help')}>🙋 {helpCount}</span>{/if}{/if}
+                {#if tab === 'scenarios' && (attacked.length || incidentCount)}<span class="tab-count warn">{attacked.length + incidentCount}</span>{/if}
+              </button>
+            {/each}
+          </div>
+
+          {#if classTab === 'learners'}
+            {#if classSessions.length === 0}
+              <div class="empty-class">
+                <p>{t('admin.noSessions', { code: oc.code })}</p>
+                <div class="row">
+                  <button class="primary" onclick={() => (bigCode = oc)}><Icon name="desktop" size={16} />{t('classLive.big.button')}</button>
+                  <button onclick={() => (classTab = 'invite')}>{t('admin.classes.tab.invite')}</button>
+                </div>
+              </div>
+            {:else}
+              <div class="toolbar">
+                <button onclick={reviewAll}>{t('admin.reviewAll')}</button>
+                <IdentifySeconds />
+                <span class="muted small grow">{editor.tasks ? t('review.helpTask', { title: editor.tasks.title }) : t('admin.reviewOwn')}</span>
+                <button class="danger" disabled={inactive.length === 0} onclick={() => closeSessions(inactive)} title={t('classLive.close.inactiveHint')}>{t('classLive.close.inactive', { n: inactive.length })}</button>
+              </div>
+              <div class="table-scroll" role="presentation" onpointerenter={() => (overTable = true)} onpointerleave={leaveTable}>
+              <table class="sessions-table">
+                <thead>
+                  <tr><th title={t('classLive.numberHint')}>#</th><th>{t('verbund.site')}</th><th>{t('classLive.state')}</th><th title={t('classLive.progressHint')}><span class="th-hint">{t('admin.progress')} ⓘ</span></th><th>{t('admin.changed')}</th><th>{t('admin.devices')}</th><th>{t('review.score')}</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {#each sortedSessions as s, i (s.code)}
+                    {@const st = stateOf(s)}
+                    <tr class="cs cs-{st}" class:menu-open={rowMenu === s.code}>
+                      <td class="num">{i + 1}</td>
+                      <td>
+                        <span class="site-cell">
+                          <strong>{s.site ? siteName(s.site.seat, s.site.label) : '–'}</strong>
+                          <span class="who-cell muted"><span class="led" class:ok={s.connected} title={t(s.connected ? 'verbund.dash.present' : 'classLive.away')}></span><code>{s.code}</code></span>
+                        </span>
+                      </td>
+                      <td>
+                        <span class="pills">
+                          <span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>
+                          {#if s.help}<button class="primary help-done" onclick={() => signal(s, 'help')}>{t('classLive.help.done')}</button>{/if}
+                          {#if s.attack}<span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}
+                          {#if s.incident}<span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}
+                          {#if s.teacher}<span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}
+                        </span>
+                      </td>
+                      <td title={t('classLive.progressHint')}>
+                        {#if s.progress?.total}
+                          <span class="progress-cell"><span class="bar" aria-hidden="true"><span class="fill sp-{st}" style:width="{Math.round((100 * s.progress.goals) / s.progress.total)}%"></span></span>{s.progress.goals}/{s.progress.total}</span>
+                        {:else}<span class="muted">{t('classLive.noTask')}</span>{/if}
+                      </td>
+                      <td class="muted">{clock(s.updated)}</td>
+                      <td class="muted">{s.devices} / {s.cables}</td>
+                      <td>{score(reviews[s.code])}</td>
+                      <td class="actions"><div class="btns">
+                        <button title={t('classLive.watchHint')} onclick={() => watch(s.code, nameOf(s))}><Icon name="eye" size={16} />{t('admin.exams.watch')}</button>
+                        <button onclick={() => watch(s.code, nameOf(s), true)} title={t('classLive.openHint')}><Icon name="edit" size={16} />{t('admin.open')}</button>
+                        {#if token}<IdentifyButton admin={token} code={s.code} disabled={!s.connected} onerror={() => notify('error', t('admin.loadFailed'))} />{/if}
+                        <button class="more" aria-expanded={rowMenu === s.code} onclick={() => (rowMenu = rowMenu === s.code ? null : s.code)} title={t('admin.classes.moreHint')}>⋯</button>
+                      </div></td>
+                    </tr>
+                    {#if rowMenu === s.code}
+                      <!-- Weitere Aktionen für diesen Platz: eigene Zeile, damit nichts abgeschnitten wird -->
+                      <tr class="row-menu">
+                        <td colspan="8">
+                          <div class="rm">
+                            <div class="rm-group attack">
+                              <strong>{t('attack.admin.title')}</strong>
+                              {#if s.attack}
+                                <span class="muted">{t(`attack.kind.${s.attack.kind}`)}</span>
+                                <button disabled={attackBusy} onclick={() => launch([s], null)}>{t('attack.admin.stop')}</button>
+                              {:else}
+                                <select bind:value={rowAttack} aria-label={t('attack.kind')}>
+                                  {#each ATTACK_KINDS as k (k)}<option value={k}>{t(`attack.kind.${k}`)}</option>{/each}
+                                </select>
+                                <button class="danger" disabled={attackBusy} onclick={() => launch([s], rowAttack)} title={t(`attack.hint.${rowAttack}`)}>{t('incident.admin.fire')}</button>
+                              {/if}
+                            </div>
+                            <div class="rm-group incident">
+                              <strong>{t('incident.admin.title')}</strong>
+                              <IncidentPicker compact busy={attackBusy} onfire={(kind, count) => strike([s], kind, count)} />
+                            </div>
+                            <div class="rm-group end">
+                              <button class="danger" onclick={() => closeSessions([s])} title={t('classLive.close.hint')}>{t('classLive.close.button')}</button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    {/if}
+                  {/each}
+                </tbody>
+              </table>
+              </div>
+            {/if}
+          {:else if classTab === 'scenarios'}
+            <p class="muted">{t('admin.classes.scenariosHint')}</p>
             <div class="attack-row" data-help="attacks">
               <strong>{t('attack.admin.title')}</strong>
               <select bind:value={attackKind} aria-label={t('attack.kind')}>
                 {#each ATTACK_KINDS as k (k)}<option value={k}>{t(`attack.kind.${k}`)} ({t(`attack.stride.${STRIDE[k]}`)})</option>{/each}
               </select>
-              <button class="danger" disabled={attackBusy} onclick={() => launch(classSessions, attackKind)} title={t(`attack.hint.${attackKind}`)}>{t('attack.admin.all', { n: classSessions.length })}</button>
+              <button class="danger" disabled={attackBusy || classSessions.length === 0} onclick={() => launch(classSessions, attackKind)} title={t(`attack.hint.${attackKind}`)}>{t('attack.admin.all', { n: classSessions.length })}</button>
               <button disabled={attackBusy || attacked.length === 0} onclick={() => launch(attacked, null)}>{t('attack.admin.stopAll', { n: attacked.length })}</button>
               {#if attacked.length}<span class="count-pill">{t('attack.admin.count', { n: defended, total: attacked.length })}</span>{/if}
-              <span class="muted">{t('attack.admin.hint')}</span>
+              <p class="muted small full">{t(`attack.hint.${attackKind}`)} {t('attack.admin.hint')}</p>
             </div>
             <div class="attack-row incident-row" data-help="attacks">
               <strong>{t('incident.admin.title')}</strong>
-              <IncidentPicker busy={attackBusy} label={t('attack.admin.all', { n: classSessions.length })} onfire={(kind, count) => strike(classSessions, kind, count)} />
-              <span class="muted">{t('incident.admin.hint')}</span>
+              <IncidentPicker busy={attackBusy || classSessions.length === 0} label={t('attack.admin.all', { n: classSessions.length })} onfire={(kind, count) => strike(classSessions, kind, count)} />
+              <p class="muted small full">{t('incident.admin.hint')}</p>
             </div>
-            <div class="table-scroll" role="presentation" onpointerenter={() => (overTable = true)} onpointerleave={leaveTable}>
-            <table class="sessions-table">
-              <thead>
-                <tr><th title={t('classLive.numberHint')}>#</th><th>{t('verbund.site')}</th><th>{t('admin.sessionCode')}</th><th>{t('classLive.state')}</th><th title={t('classLive.progressHint')}><span class="th-hint">{t('admin.progress')} ⓘ</span></th><th>{t('admin.changed')}</th><th>{t('admin.devices')}</th><th>{t('review.score')}</th><th></th></tr>
-              </thead>
-              <tbody>
-                {#each sortedSessions as s, i (s.code)}
-                  {@const st = stateOf(s)}
-                  <tr class="cs cs-{st}">
-                    <td class="num">{i + 1}</td>
-                    <td><strong>{s.site ? siteName(s.site.seat, s.site.label) : '–'}</strong></td>
-                    <td><span class="who-cell"><span class="led" class:ok={s.connected} title={t(s.connected ? 'verbund.dash.present' : 'classLive.away')}></span><code>{s.code}</code></span></td>
-                    <td><span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>{#if s.attack} <span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}{#if s.incident} <span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}{#if s.teacher} <span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}</td>
-                    <td title={t('classLive.progressHint')}>
-                      {#if s.progress?.total}
-                        <span class="bar" aria-hidden="true"><span class="fill sp-{st}" style:width="{Math.round((100 * s.progress.goals) / s.progress.total)}%"></span></span>
-                        {s.progress.goals}/{s.progress.total}
-                      {:else}<span class="muted">{t('classLive.noTask')}</span>{/if}
-                    </td>
-                    <td>{when(s.updated)}</td>
-                    <td>{s.devices} / {s.cables}</td>
-                    <td>{score(reviews[s.code])}</td>
-                    <td class="actions"><div class="btns">
-                      {#if s.help}<button class="primary" onclick={() => signal(s, 'help')}>{t('classLive.help.done')}</button>{/if}
-                      <button onclick={() => watch(s.code, nameOf(s), true)} title={t('classLive.openHint')}><Icon name="edit" size={16} />{t('admin.open')}</button>
-                      <button title={t('classLive.watchHint')} onclick={() => watch(s.code, nameOf(s))}><Icon name="eye" size={16} />{t('admin.exams.watch')}</button>
-                      {#if token}<IdentifyButton admin={token} code={s.code} disabled={!s.connected} onerror={() => notify('error', t('admin.loadFailed'))} />{/if}
-                      {#if s.attack}<button disabled={attackBusy} onclick={() => launch([s], null)}>{t('attack.admin.stop')}</button>{:else}<button disabled={attackBusy} onclick={() => launch([s], attackKind)} title={t('attack.admin.oneHint', { kind: t(`attack.kind.${attackKind}`) })}>{t('attack.admin.one')}</button>{/if}
-                      <details class="incident-pop">
-                        <summary title={t('incident.admin.oneHint')}>{t('incident.admin.one')} ▾</summary>
-                        <div class="pop"><IncidentPicker compact busy={attackBusy} onfire={(kind, count) => strike([s], kind, count)} /></div>
-                      </details>
-                      <button class="danger" onclick={() => closeSessions([s])} title={t('classLive.close.hint')}>{t('classLive.close.button')}</button>
-                    </div></td>
-                  </tr>
+          {:else if classTab === 'invite'}
+            <section class="panel">
+              <h3 class="with-icon"><Icon name="globe" size={18} />{t('classLive.invite.title')}</h3>
+              <p class="muted">{t('classLive.invite.hint')}</p>
+              <textarea class="invite" readonly rows="9" aria-label={t('classLive.invite.title')}>{invite}</textarea>
+              <div class="row">
+                <button class="primary" onclick={() => copyText(invite, t('classLive.invite.copied'))}>{t('classLive.invite.copyText')}</button>
+                <button onclick={() => copyText(link, t('classLive.invite.linkCopied'))}>{t('classLive.invite.copyLink')}</button>
+                <button onclick={() => (bigCode = oc)}><Icon name="desktop" size={16} />{t('classLive.big.button')}</button>
+              </div>
+            </section>
+          {:else}
+            <section class="panel accent">
+              <h3 class="with-icon"><Icon name="globe" size={18} />{t('admin.verbund.title')}</h3>
+              <p class="muted">{t('admin.verbund.hint')}</p>
+              <div class="checks">
+                <label><input type="checkbox" checked={oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { enabled: e.currentTarget.checked } })} /> {t('admin.verbund.enabled')}</label>
+                <label title={t('admin.verbund.shareSitesHint')}><input type="checkbox" checked={oc.verbund.shareSites} disabled={!oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { shareSites: e.currentTarget.checked } })} /> {t('admin.verbund.shareSites')}</label>
+                <label><input type="checkbox" checked={oc.verbund.showMap} disabled={!oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { showMap: e.currentTarget.checked } })} /> {t('admin.verbund.showMap')}</label>
+                <label title={t('admin.verbund.seatChoiceHint')}><input type="checkbox" checked={!!oc.verbund.seatChoice} disabled={!oc.verbund.enabled} onchange={(e) => patchClass(oc, { verbund: { seatChoice: e.currentTarget.checked } })} /> {t('admin.verbund.seatChoice')}</label>
+              </div>
+              {#if oc.verbund.enabled}
+                <p class="muted">{oc.verbund.hasInfra ? t('admin.verbund.infraSet', { time: when(oc.verbund.infraUpdated ?? oc.created) }) : t('admin.verbund.noInfra')}</p>
+                <div class="row">
+                  <button onclick={() => setInfra(oc, 'template')}>{t('admin.verbund.useTemplate')}</button>
+                  <button onclick={() => setInfra(oc, 'current')} title={t('admin.verbund.useCurrentHint')}>{t('admin.verbund.useCurrent')}</button>
+                  {#if oc.verbund.hasInfra}
+                    <button onclick={() => editInfra(oc)}>{t('admin.verbund.editInfra')}</button>
+                    <button class="danger" onclick={() => setInfra(oc, 'none')}>{t('admin.verbund.removeInfra')}</button>
+                  {/if}
+                  <button class="primary" onclick={() => (dashboard = oc)}><Icon name="desktop" size={16} />{t('admin.verbund.dashboard')}</button>
+                </div>
+              {/if}
+            </section>
+            <section class="panel">
+              <h3>{t('admin.catalog.classTitle')}</h3>
+              <AdminCatalog value={oc.catalog} scope="class" onchange={(v) => patchClass(oc, { catalog: v })} />
+            </section>
+            <section class="panel">
+              <h3>{t('admin.classes.runtime')}</h3>
+              <p class="muted">{t('admin.until')} {day(oc.expires)} ({t('admin.classes.daysLeft', { n: left })}). {t('admin.classes.runtimeHint')}</p>
+              <div class="row">
+                {#each [7, 30] as days (days)}
+                  <button onclick={() => extendClass(oc, days)} title={t('admin.extendHint', { days })}>{t('admin.extend', { days })}</button>
                 {/each}
-              </tbody>
-            </table>
-            </div>
+                <span class="grow"></span>
+                <button class="danger" onclick={() => closeClass(oc)}>{t('admin.classes.closeClass')}</button>
+              </div>
+            </section>
           {/if}
         {/if}
       {:else if section === 'feedback'}
@@ -1794,41 +1909,328 @@
   .incident-row {
     border-left-color: #c2410c;
   }
-  .incident-pop {
-    position: relative;
-    display: inline-block;
+  .attack-row .full {
+    flex-basis: 100%;
+    margin: 0;
   }
-  .incident-pop > summary {
-    display: inline-block;
+
+  /* --- Klassen: Übersicht als Karten ----------------------------------------------- */
+  .new-class {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border: 1px dashed var(--border);
+    border-radius: var(--a-radius);
+    background: var(--surface);
+  }
+  .new-class input:not([type='number']) {
+    flex: 1 1 260px;
+    min-width: 200px;
+  }
+  .class-cards {
     list-style: none;
-    cursor: pointer;
-    padding: 4px 10px;
+    margin: 12px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--a-gap);
+  }
+  .class-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
     border: 1px solid var(--border);
     border-radius: var(--a-radius);
     background: var(--surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .class-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.07);
+  }
+  .cc-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cc-head h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+  .cc-code {
+    align-self: flex-start;
+    min-height: 0;
+    padding: 4px 10px;
+    border: 1px solid var(--a-line);
+    border-radius: var(--a-radius-s);
+    background: var(--a-live-soft);
+    font-family: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+    font-size: 1.15rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    cursor: copy;
+  }
+  .cc-code.inline {
+    padding: 1px 8px;
+    font-size: 0.95rem;
+    vertical-align: baseline;
+  }
+  .cc-facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 18px;
+    margin: 0;
+  }
+  .cc-facts > div {
+    display: contents;
+  }
+  .cc-facts dt {
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .cc-facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .cc-facts .soon dd,
+  .soon-text {
+    color: var(--a-warn);
+  }
+  .cc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px solid var(--a-line);
+  }
+  .empty {
+    padding: 24px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: var(--a-radius);
+  }
+
+  /* --- Klassen: Ansicht einer Klasse --------------------------------------------- */
+  .back {
+    min-height: 0;
+    margin-bottom: 10px;
+    padding: 2px 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .back:hover {
+    text-decoration: underline;
+  }
+  .class-head {
+    padding: 16px 20px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--a-radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .ch-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px 20px;
+  }
+  .ch-title h3 {
+    margin: 0 0 2px;
+    font-size: 1.35rem;
+  }
+  .ch-title p {
+    margin: 0;
+  }
+  .ch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ch-figs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    margin: 14px -20px 0;
+    border-top: 1px solid var(--a-line);
+  }
+  .chf {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 20px;
+    border-left: 1px solid var(--a-line);
+  }
+  .chf:first-child {
+    border-left: none;
+  }
+  .chf-num {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.35rem;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+  .chf-lbl {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .chf.hot {
+    background: color-mix(in srgb, #c026d3 12%, var(--surface));
+  }
+  .chf.hot .chf-num {
+    color: #a21caf;
+  }
+  .class-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 16px 0 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .class-tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    margin-bottom: -1px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--a-radius-s) var(--a-radius-s) 0 0;
+    background: none;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .class-tabs button:hover {
+    color: var(--text);
+  }
+  .class-tabs button.on {
+    border-color: var(--border);
+    border-bottom-color: var(--bg, var(--surface));
+    background: var(--bg, var(--surface));
+    color: var(--text);
+  }
+  .tab-count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--a-line);
+    font-size: 0.78rem;
+  }
+  .tab-count.warn {
+    background: #c2410c;
+    color: #fff;
+  }
+  .tab-help {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #c026d3;
+    color: #fff;
+    font-size: 0.78rem;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .grow {
+    flex: 1 1 auto;
+  }
+  .empty-class {
+    padding: 28px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: var(--a-radius);
+    background: var(--surface);
+  }
+  .empty-class .row {
+    justify-content: center;
+  }
+  .site-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .site-cell .who-cell {
+    font-size: 0.8rem;
+  }
+  .help-done {
+    min-height: 0;
+    padding: 1px 10px;
+    font-size: 0.8rem;
+  }
+  .ch-title .pill,
+  .cc-head .pill {
+    margin-left: 6px;
+    vertical-align: middle;
+    font-size: 0.75rem;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .progress-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     white-space: nowrap;
   }
-  .incident-pop > summary::-webkit-details-marker {
-    display: none;
+  /* Auf breiten Bildschirmen alle Knöpfe einer Zeile nebeneinander (die Tabelle hat genug Platz). */
+  @media (min-width: 1200px) {
+    .sessions-table .btns {
+      flex-wrap: nowrap;
+    }
   }
-  .incident-pop[open] > summary {
-    border-color: #c2410c;
+  .sessions-table .btns .more {
+    min-width: 34px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
   }
-  /* In der Zelle statt schwebend: Die Tabelle scrollt seitlich und schnitte ein schwebendes Feld ab. */
-  .incident-pop[open] {
-    display: block;
-    flex-basis: 100%;
-    text-align: right;
+  .sessions-table .btns .more[aria-expanded='true'] {
+    border-color: var(--accent);
+    background: var(--a-live-soft);
   }
-  .incident-pop .pop {
-    display: inline-block;
-    text-align: left;
-    margin-top: 6px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-left: 4px solid #c2410c;
-    border-radius: var(--a-radius);
-    background: var(--surface);
+  .sessions-table tr.menu-open td {
+    border-bottom-color: transparent;
+  }
+  .row-menu td {
+    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  }
+  .rm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    padding: 4px 0;
+  }
+  .rm-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding-left: 10px;
+    border-left: 3px solid #8f1d24;
+  }
+  .rm-group.incident {
+    border-left-color: #c2410c;
+  }
+  .rm-group.end {
+    margin-left: auto;
+    border-left: none;
+  }
+  .rm select {
+    width: auto;
   }
   .pill.incident-pending,
   .pill.incident-done {
@@ -1914,16 +2316,12 @@
     display: grid;
     gap: 6px;
   }
-  .row input:not([type='number']) {
-    flex: 1;
-    min-width: 200px;
-  }
-  .row .days {
+  .new-class .days {
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  .row .days input {
+  .new-class .days input {
     width: 5.5rem;
   }
   .feature-groups {
