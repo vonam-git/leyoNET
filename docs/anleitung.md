@@ -242,7 +242,7 @@ Lange Aufträge öffnen sich zusätzlich in einem **grossen Fenster**: Absätze,
 
 ## Mehr Platz
 
-Die Bereiche links (Shop), rechts (Eigenschaften) und unten (Paketliste) fahren mit den Griffen ‹ › am Rand der Zeichenfläche oder unter **Ansicht** ein und aus.
+Die Bereiche links (Shop) und rechts (Eigenschaften) fahren mit dem Knopf ‹ bzw. › in ihrer Kopfzeile ein; eingefahren holt sie der Griff am Rand der Zeichenfläche zurück. Die Paketliste unten fährt mit dem Griff an ihrem oberen Rand ein und aus. Alles geht auch unter **Ansicht**.
 
 ## Kosten
 
