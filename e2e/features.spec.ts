@@ -866,7 +866,9 @@ test('Aufgabenfenster loslösen: eigenes Fenster, live verbunden, zurück ins Ha
   await page.getByRole('menubar').getByRole('menuitem', { name: 'Datei', exact: true }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: /^Öffnen/ }).click();
   await (await chooser).setFiles('docs/aufgaben/zwei-subnetze.json');
-  if (!(await page.locator('.task-window').count())) await page.locator('button.enlarge').click();
+  // Grosse Aufgabe (9 Ziele): Das Fenster öffnet sich kurz nach dem Laden von selbst. Darauf warten
+  // statt «Gross anzeigen» zu klicken (sonst schliesst der Klick ein gerade aufgegangenes Fenster).
+  await expect(page.locator('.task-window')).toHaveCount(1);
   const popup = context.waitForEvent('page');
   await page.locator('.task-window').getByRole('button', { name: /Loslösen/ }).click();
   const win = await popup;
@@ -882,4 +884,16 @@ test('Aufgabenfenster loslösen: eigenes Fenster, live verbunden, zurück ins Ha
   await win.getByRole('button', { name: /Zurück ins Hauptfenster/ }).click();
   await expect(page.locator('.task-window')).toHaveCount(1);
   expect(win.isClosed()).toBe(true);
+});
+
+test('Routing-Art: Fenster «Erweitert → Routing» nimmt den Eigenschaften das Häkchen nicht weg', async ({ page }) => {
+  await openProject(page, example('statische-routen'));
+  await page.locator('.device').filter({ hasText: 'Router 1' }).first().click();
+  const side = page.locator('aside.inspector .routing-mode');
+  await expect(side.getByRole('radio', { name: 'Statisch' })).toBeChecked();
+  await side.getByRole('button', { name: /Routen und Protokolle einrichten/ }).click();
+  const win = page.locator('.device-window .routing-mode');
+  await expect(win.getByRole('radio', { name: 'Statisch' })).toBeChecked();
+  // Beide Formulare zeigen gleichzeitig den richtigen Stand (früher eine gemeinsame Radiogruppe).
+  await expect(side.getByRole('radio', { name: 'Statisch' })).toBeChecked();
 });
