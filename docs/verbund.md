@@ -4,7 +4,7 @@ Im Klassen-Verbund (nur Webversion) baut jede Person oder Gruppe ihren eigenen *
 
 ## Ablauf im Unterricht
 
-1. **Klasse vorbereiten** (Admin-Konsole → Klassen → «Anzeigen»):
+1. **Klasse vorbereiten** (Admin-Konsole → Klassen → Klasse «Öffnen» → Reiter «Einstellungen»):
    - «Verbund freigeben».
    - «Vorlage laden»: Provider (198.51.100.1/24) und Zentrale mit Webserver (198.51.100.10), Adressen nach RFC 5737. Wer mehr will (DNS, Mail, VPN-Gateway), baut die Vorlage im Editor aus und klickt «Aktuelles Netz übernehmen». Im eigenen Netz muss ein Internet-Gerät als «Provider des Klassen-Verbunds» markiert sein.
    - Optional «Standorte untereinander sichtbar» (die Lernenden bekommen die Netze der anderen Standorte, z.B. für VPN zwischen Standorten oder Webseiten der Nachbarn) und «Karte für Lernende zeigen».
@@ -90,7 +90,7 @@ Das Dashboard zeigt bei jedem Standort, ob der Angriff wirkt oder abgewehrt ist,
 
 ### Physische Vorfälle
 
-Unter den Angriffen steht die Zeile **Physischer Vorfall** für alle Sessions. Bei jedem Platz öffnet **«Vorfall ▾»** eine eigene Auswahl (Art und Anzahl) nur für diesen Platz. Gewählt wird die Art und wie viele Geräte es höchstens trifft (1–10); vorher fragt die Konsole nach.
+Im Reiter **Sicherheits-Szenarien** der Klasse steht unter den Angriffen die Zeile **Physischer Vorfall** für alle Sessions. Für einen einzelnen Platz öffnet **«⋯»** in seiner Zeile der Liste eine eigene Auswahl (Art und Anzahl). Gewählt wird die Art und wie viele Geräte es höchstens trifft (1–10); vorher fragt die Konsole nach.
 
 **In der Ansicht eines Platzes** («Ansehen» oder «Öffnen») steht oben dieselbe Auswahl, damit man die Folgen gleich sieht:
 
