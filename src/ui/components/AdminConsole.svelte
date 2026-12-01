@@ -446,9 +446,48 @@
   }
 
   async function showClass(c: ClassInfo) {
-    if (openClass?.code !== c.code) reviews = {};
+    // Andere Klasse: alte Liste sofort weg. Sonst stünden bis zur Antwort die Sessions der vorigen
+    // Klasse da, und ein Klick auf «Öffnen» träfe eine Session der falschen Klasse.
+    if (openClass?.code !== c.code) {
+      reviews = {};
+      classSessions = [];
+      deferredSessions = null;
+    }
     openClass = c;
-    classSessions = await call<ClassSession[]>('GET', `classes/${c.code}/sessions`);
+    const list = await call<ClassSession[]>('GET', `classes/${c.code}/sessions`);
+    // Wurde inzwischen eine andere Klasse angeklickt, gilt deren Liste (die spätere Antwort gewinnt nicht).
+    if (openClass?.code === c.code) classSessions = list;
+  }
+
+  /**
+   * Liste nicht unter der Maus umsortieren: Kommen neue Lernende dazu (oder geht eine Session weg),
+   * rutschen die Zeilen. Wer gerade auf «Öffnen» zielt, träfe sonst die Zeile darunter. Solange die
+   * Maus über der Tabelle ist, werden nur die Angaben der sichtbaren Zeilen aufgefrischt; neue oder
+   * entfernte Zeilen kommen, sobald die Maus die Tabelle verlässt.
+   */
+  let overTable = false;
+  let deferredSessions: { code: string; list: ClassSession[] } | null = null;
+  const bySeat = (a: ClassSession, b: ClassSession) => (a.site?.seat ?? 999) - (b.site?.seat ?? 999) || a.created - b.created;
+  const orderOf = (list: ClassSession[]) => [...list].sort(bySeat).map((x) => x.code).join(',');
+  function applySessions(code: string, list: ClassSession[]) {
+    if (openClass?.code !== code) return;
+    if (overTable && orderOf(list) !== orderOf(classSessions)) {
+      deferredSessions = { code, list };
+      const fresh = new Map(list.map((x) => [x.code, x]));
+      classSessions = classSessions.map((x) => {
+        const next = fresh.get(x.code);
+        // Platz unverändert lassen, damit die Zeile stehen bleibt.
+        return next ? { ...next, site: x.site } : x;
+      });
+      return;
+    }
+    deferredSessions = null;
+    classSessions = list;
+  }
+  function leaveTable() {
+    overTable = false;
+    const d = deferredSessions;
+    if (d) applySessions(d.code, d.list);
   }
   // Offene Klasse: Liste von selbst aktuell halten (Fortschritt, Hilfe, verbunden).
   $effect(() => {
@@ -457,9 +496,7 @@
     const timer = setInterval(() => {
       if (hidden || openClass?.code !== c.code) return;
       void call<ClassSession[]>('GET', `classes/${c.code}/sessions`)
-        .then((list) => {
-          if (openClass?.code === c.code) classSessions = list;
-        })
+        .then((list) => applySessions(c.code, list))
         .catch(() => undefined);
     }, 6000);
     return () => clearInterval(timer);
@@ -517,7 +554,7 @@
   }
   const inactive = $derived(classSessions.filter((s) => !s.connected && !s.teacher));
   /** Laufnummer 1 … n nach Platz: Nach dem Schliessen zählt sie neu, die letzte Nummer = Anzahl Lernende. */
-  const sortedSessions = $derived([...classSessions].sort((a, b) => (a.site?.seat ?? 999) - (b.site?.seat ?? 999) || a.created - b.created));
+  const sortedSessions = $derived([...classSessions].sort(bySeat));
   const onlineCount = $derived(classSessions.filter((s) => s.connected).length);
 
   async function closeClass(c: ClassInfo) {
@@ -1055,7 +1092,7 @@
               <button class="danger" disabled={attackBusy} onclick={() => strike(classSessions)} title={t(`incident.${incidentKind}.hint`)}>{t('attack.admin.all', { n: classSessions.length })}</button>
               <span class="muted">{t('incident.admin.hint')}</span>
             </div>
-            <div class="table-scroll">
+            <div class="table-scroll" role="presentation" onpointerenter={() => (overTable = true)} onpointerleave={leaveTable}>
             <table class="sessions-table">
               <thead>
                 <tr><th title={t('classLive.numberHint')}>#</th><th>{t('verbund.site')}</th><th>{t('admin.sessionCode')}</th><th>{t('classLive.state')}</th><th title={t('classLive.progressHint')}><span class="th-hint">{t('admin.progress')} ⓘ</span></th><th>{t('admin.changed')}</th><th>{t('admin.devices')}</th><th>{t('review.score')}</th><th></th></tr>
