@@ -95,6 +95,7 @@
 Router(config)# ip route 0.0.0.0/0 203.0.113.1
 Router# show ip route</code></pre>
 <p>The second line is the <strong>default route</strong>: everything for which there is no more specific route, usually towards the internet. The next hop must lie in a directly connected network.</p>
+<p><strong>The order does not matter.</strong> If several routes match a destination, the most specific one wins, i.e. the one with the longest prefix (longest match, RFC 1812). For 192.168.2.7 the /24 route applies even if the /0 default route was entered first. Only with equal prefix length does the administrative distance decide. So the default route does not have to be “at the end”; leyoNET still shows the table sorted by prefix like <code>show ip route</code>, with the default route at the bottom. The same applies to IPv6 (default route <code>::/0</code>). Static routes can be edited with ✎.</p>
 <h2 id="example-with-two-routers">Example with two routers</h2>
 <pre class="code lang-text"><code>192.168.1.0/24 — R1 — 10.0.0.0/30 — R2 — 192.168.2.0/24
                .1  .1             .2  .1</code></pre>

@@ -749,6 +749,50 @@ test('Sicherheits-Szenario: nur die Lehrperson startet, nur bekannte Angriffe, E
   assert.equal(kinds(server), kinds(core));
 });
 
+test('Physischer Vorfall: nur die Lehrperson, nur bekannte Arten und Anzahl, genau einmal zugestellt', async () => {
+  const token = liveToken;
+  const cls = (await call('POST', '/api/admin/classes', { label: 'Vorfall' }, token)).data;
+  const s = (await call('POST', '/api/sessions', { project: project(3), classCode: cls.code })).data;
+  const solo = (await call('POST', '/api/sessions', { project: project(1) })).data;
+  const url = `/api/admin/sessions/${s.code}/incident`;
+  const ping = async (body) => (await call('POST', `/api/sessions/${s.code}/ping`, body)).data.incident;
+  const row = async () => (await call('GET', `/api/admin/classes/${cls.code}/sessions`, null, token)).data.find((x) => x.code === s.code).incident;
+
+  assert.equal(await row(), null);
+  assert.equal((await call('POST', url, { kind: 'fire', count: 2 })).status, 401);
+  assert.equal((await call('POST', `/api/admin/sessions/${solo.code}/incident`, { kind: 'fire', count: 2 }, token)).status, 409);
+  for (const kind of ['flood', 1, {}, undefined, '__proto__', 'synFlood']) assert.equal((await call('POST', url, { kind, count: 1 }, token)).status, 400);
+  for (const count of [0, 11, 1.5, '2', -1, null]) assert.equal((await call('POST', url, { kind: 'fire', count }, token)).status, 400);
+  assert.equal(await ping({}), undefined);
+
+  // Solange die Lehrperson bearbeitet, wartet der Vorfall.
+  await call('POST', `/api/admin/sessions/${s.code}/edit`, { active: true }, token);
+  assert.equal((await call('POST', url, { kind: 'fire', count: 2 }, token)).status, 200);
+  assert.equal(await ping({}), undefined);
+  assert.equal((await row()).state, 'pending');
+  await call('POST', `/api/admin/sessions/${s.code}/edit`, { active: false }, token);
+  const got = await ping({});
+  assert.equal(got.kind, 'fire');
+  assert.equal(got.count, 2);
+  assert.ok(Number.isInteger(got.seed) && got.seed > 0);
+  // Nur einmal: Ein zweites Lebenszeichen bekommt ihn nicht noch einmal.
+  assert.equal(await ping({}), undefined);
+  assert.deepEqual(await row(), { kind: 'fire', count: 2, state: 'done', hit: null });
+  // Rückmeldung nur ganze Zahlen 0–10 zur richtigen Kennung; der Startwert geht nicht an die Lehrperson-Liste.
+  for (const incident of [{ id: got.id, hit: 99 }, { id: got.id + 1, hit: 1 }, { id: got.id, hit: '2' }, 'x']) await ping({ incident });
+  assert.equal((await row()).hit, null);
+  await ping({ incident: { id: got.id, hit: 2 } });
+  assert.deepEqual(await row(), { kind: 'fire', count: 2, state: 'done', hit: 2 });
+  assert.doesNotMatch(JSON.stringify(await row()), /seed/);
+  // Nichts davon in der gespeicherten Session; die Arten passen zum Simulationskern.
+  assert.doesNotMatch(JSON.stringify((await call('GET', `/api/sessions/${s.code}`)).data), /incident/);
+  const core = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'tasks', 'incidents.ts'), 'utf8');
+  const server = fs.readFileSync(path.join(__dirname, 'app.cjs'), 'utf8');
+  const kinds = (text) => /INCIDENT_KINDS = \[([^\]]+)\]/.exec(text)[1];
+  assert.equal(kinds(server), kinds(core));
+  await call('DELETE', `/api/admin/classes/${cls.code}`, null, token);
+});
+
 test('Klasse: Bearbeiten überschreibt keinen neueren Stand, Lebenszeichen klein und begrenzt', async () => {
   // Gleiche Anmeldung wie oben (die Anmeldung ist pro Minute begrenzt).
   const token = liveToken;

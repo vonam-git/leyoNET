@@ -600,6 +600,18 @@ const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue
 const ATTACK_EFFECTS = ['effective', 'blocked', 'noTarget'];
 const ATTACK_MS = 45 * 60_000;
 let attackId = 0;
+// Physische Vorfälle (Brand, Überspannung, Diebstahl, Bad USB): einmal zustellen, der Browser der
+// Lernenden entfernt bzw. setzt die Geräte zurück. Wartet höchstens 45 Minuten auf die Lernenden.
+const INCIDENT_KINDS = ['fire', 'surge', 'theft', 'badUsb'];
+const MAX_INCIDENT_COUNT = 10;
+const incidentPending = (i, now = Date.now()) => !!i && !i.shown && i.until > now;
+/** Stand des letzten Vorfalls für die Lehrperson (ohne Startwert). */
+const incidentView = (code) => {
+  const i = signals.get(code)?.incident;
+  if (!i) return null;
+  if (incidentPending(i)) return { kind: i.kind, count: i.count, state: 'pending' };
+  return i.shown ? { kind: i.kind, count: i.count, state: 'done', hit: typeof i.hit === 'number' ? i.hit : null } : { kind: i.kind, count: i.count, state: 'missed' };
+};
 const attackView = (code) => {
   const a = attackOf(code);
   return a ? { kind: a.kind, effect: a.effect } : null;
@@ -615,7 +627,7 @@ function signalOf(code) {
   if (!s) {
     if (signals.size >= MAX_SIGNALS) {
       const now = Date.now();
-      for (const [k, v] of signals) if (!v.help && !(v.attack && v.attack.until > now) && v.identify < now && (v.identifyShown || 0) + (v.identifyMs || 0) < now && now - v.teacher > TEACHER_EDIT_MS) signals.delete(k);
+      for (const [k, v] of signals) if (!v.help && !(v.attack && v.attack.until > now) && !incidentPending(v.incident, now) && v.identify < now && (v.identifyShown || 0) + (v.identifyMs || 0) < now && now - v.teacher > TEACHER_EDIT_MS) signals.delete(k);
       if (signals.size >= MAX_SIGNALS) return { help: 0, identify: 0, teacher: 0 };
     }
     s = { help: 0, identify: 0, teacher: 0 };
@@ -1378,13 +1390,22 @@ async function api(req, res, url) {
       // Ergebnis des Angriffs (nur für den laufenden, nur bekannte Werte).
       const attack = attackOf(code, now);
       if (attack && body.attack && typeof body.attack === 'object' && body.attack.id === attack.id && ATTACK_EFFECTS.includes(body.attack.effect)) attack.effect = body.attack.effect;
+      // Physischer Vorfall: Rückmeldung, wie viele Geräte es getroffen hat (nur für den zugestellten).
+      const inc = sig.incident;
+      if (inc && inc.shown && body.incident && typeof body.incident === 'object' && body.incident.id === inc.id && Number.isInteger(body.incident.hit) && body.incident.hit >= 0 && body.incident.hit <= MAX_INCIDENT_COUNT) inc.hit = body.incident.hit;
+      // Zustellen nur einmal, und nicht, solange die Lehrperson die Session bearbeitet (sonst ginge die Änderung verloren).
+      let incident = null;
+      if (incidentPending(inc, now) && !teacherEditing(code, now)) {
+        inc.shown = now;
+        incident = { id: inc.id, kind: inc.kind, count: inc.count, seed: inc.seed };
+      }
       // «Erkennen» nur einmal zustellen (als Blinkdauer in ms); die Lehrperson sieht, ab wann es blinkt.
       let identify = false;
       if (sig.identify > now && !sig.identifyShown) {
         sig.identifyShown = now;
         identify = sig.identifyMs || IDENTIFY_SECONDS.standard * 1000;
       }
-      return json(res, 200, { ok: true, ...about(item), updated: item.updated, help: !!sig.help, identify, teacher: teacherEditing(code, now), attack: attack ? { id: attack.id, kind: attack.kind } : null });
+      return json(res, 200, { ok: true, ...about(item), updated: item.updated, help: !!sig.help, identify, teacher: teacherEditing(code, now), attack: attack ? { id: attack.id, kind: attack.kind } : null, ...(incident ? { incident } : {}) });
     }
     // Platz und Gruppe im Klassen-Verbund ändern (nur das schreibende Gerät).
     if (parts[2] === 'site' && method === 'PUT') {
@@ -2025,7 +2046,7 @@ async function admin(req, res, parts, method) {
         .sort((a, b) => a.created - b.created)
         .map((m) => loadSession(m.code))
         .filter(Boolean)
-        .map((s) => ({ code: s.code, created: s.created, updated: s.updated, expires: s.expires, site: s.site || null, progress: progressOf(s.code, s.progress), connected: connected(s.code), help: helpOf(s.code), attack: attackView(s.code), teacher: teacherEditing(s.code), ...summary(s.project), ...(withProjects ? { project: s.project } : {}) }));
+        .map((s) => ({ code: s.code, created: s.created, updated: s.updated, expires: s.expires, site: s.site || null, progress: progressOf(s.code, s.progress), connected: connected(s.code), help: helpOf(s.code), attack: attackView(s.code), incident: incidentView(s.code), teacher: teacherEditing(s.code), ...summary(s.project), ...(withProjects ? { project: s.project } : {}) }));
       return json(res, 200, sessions);
     }
     if (parts.length === 2 && method === 'PATCH') {
@@ -2142,7 +2163,7 @@ async function admin(req, res, parts, method) {
     const visible = item && (who.role === 'super' || (item.classCode && canSee(who, loadClass(item.classCode)?.owner)) || (item.exam && canSee(who, loadExam(item.exam.id)?.owner)));
     if (!visible) return fail(res, 404, 'unknownSession');
     // Nur bekannte Pfade: «sessions/<code>/<beliebig>» wirkt nicht wie «sessions/<code>».
-    if (parts.length > 3 || (parts.length === 3 && !['identify', 'help', 'edit', 'attack'].includes(parts[2]))) return fail(res, 404, 'notFound');
+    if (parts.length > 3 || (parts.length === 3 && !['identify', 'help', 'edit', 'attack', 'incident'].includes(parts[2]))) return fail(res, 404, 'notFound');
     if (method === 'GET' && parts.length === 2) return json(res, 200, { code, project: item.project, classCode: item.classCode, site: item.site || null, updated: item.updated, connected: connected(code), locked: !!item.lock, help: helpOf(code) });
     // Klassen: Bildschirm der Lernenden kurz aufblinken lassen, Hilfe-Anfrage erledigen,
     // Session bearbeiten (solange sehen die Lernenden nur zu). Nie für Prüfungsplätze.
@@ -2157,7 +2178,7 @@ async function admin(req, res, parts, method) {
       }
       return json(res, 200, sig.identify > now ? { state: 'pending' } : { state: 'missed' });
     }
-    if (parts.length === 3 && method === 'POST' && ['identify', 'help', 'edit', 'attack'].includes(parts[2])) {
+    if (parts.length === 3 && method === 'POST' && ['identify', 'help', 'edit', 'attack', 'incident'].includes(parts[2])) {
       if (item.exam || !item.classCode) return fail(res, 409, 'notInClass');
       const body = await readBody(req, 1024);
       const sig = signalOf(code);
@@ -2172,6 +2193,11 @@ async function admin(req, res, parts, method) {
       if (parts[2] === 'attack') {
         if (body.kind !== null && !ATTACK_KINDS.includes(body.kind)) return fail(res, 400, 'badAttack');
         sig.attack = body.kind === null ? undefined : { id: ++attackId, kind: body.kind, effect: null, until: now + ATTACK_MS };
+      }
+      if (parts[2] === 'incident') {
+        if (!INCIDENT_KINDS.includes(body.kind)) return fail(res, 400, 'badIncident');
+        if (!Number.isInteger(body.count) || body.count < 1 || body.count > MAX_INCIDENT_COUNT) return fail(res, 400, 'badIncident');
+        sig.incident = { id: ++attackId, kind: body.kind, count: body.count, seed: crypto.randomInt(1, 2 ** 31), until: now + ATTACK_MS, shown: 0 };
       }
       if (parts[2] === 'edit') sig.teacher = body.active === false ? 0 : now;
       return json(res, 200, { ok: true, help: !!sig.help, teacher: teacherEditing(code, now), ...(parts[2] === 'identify' ? { ms: sig.identifyMs } : {}) });

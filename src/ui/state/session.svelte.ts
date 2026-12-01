@@ -1,4 +1,4 @@
-import { parseProject, type Snapshot, type TaskSet, type Topology, ATTACK_KINDS, type AttackEffect, type AttackKind } from '../../core';
+import { parseProject, type Snapshot, type TaskSet, type Topology, ATTACK_KINDS, type AttackEffect, type AttackKind, type IncidentKind, isIncidentKind } from '../../core';
 import { examMode, type SeatStatus } from './exam.svelte';
 
 /**
@@ -38,8 +38,13 @@ export function identifyMs(value: unknown): number {
 }
 /** Lehrperson bearbeitet eine Session: so oft «ich bin noch da» melden. */
 export const EDIT_BEAT_MS = 10_000;
-/** Bearbeitet die Lehrperson so lange nichts, wird wieder nur angesehen (Lernende nicht ewig gesperrt). */
-export const EDIT_IDLE_MS = 10 * 60_000;
+/**
+ * Ohne Eingabe der Lehrperson (Klick, Taste, Maus) so lange wird wieder nur angesehen: Die Sperre
+ * fällt weg, und die Lernenden arbeiten mit dem Stand der Lehrperson weiter.
+ */
+export const EDIT_IDLE_MS = 30_000;
+/** So oft prüfen, ob die Lehrperson noch etwas tut (damit die Sperre pünktlich wegfällt). */
+export const EDIT_CHECK_MS = 2_000;
 /** Beim Ansehen einer fremden Session so oft neu laden. */
 export const WATCH_MS = 5_000;
 
@@ -166,6 +171,12 @@ export class SessionStore {
   /** Laufender Angriff der Lehrperson und ob er noch wirkt. */
   attack = $state<{ id: number; kind: AttackKind } | null>(null);
   attackEffect = $state<AttackEffect | null>(null);
+  /** Physischer Vorfall der Lehrperson (Brand usw.): was es getroffen hat, für die Meldung oben. */
+  incident = $state<{ id: number; kind: IncidentKind; victims: string[] } | null>(null);
+  /** Wendet den Vorfall auf das Netz an und gibt die Namen der getroffenen Geräte zurück (von classLive gesetzt). */
+  onIncident: ((kind: IncidentKind, count: number, seed: number) => string[]) | null = null;
+  /** Noch nicht gemeldet: wie viele Geräte der Vorfall getroffen hat. */
+  #incidentHit: { id: number; hit: number } | null = null;
   /** Hilfe bei der Lehrperson angefordert (Klasse). */
   help = $state(false);
   /** «Erkennen»: seit wann und wie lange der Bildschirm blinkt. */
@@ -238,8 +249,9 @@ export class SessionStore {
     try {
       // In einer Klasse: Fortschritt und Hilfe-Anfrage mitschicken; zurück kommen «Erkennen» und ob die Lehrperson bearbeitet.
       const effect = this.attack && this.attackEffect ? { attack: { id: this.attack.id, effect: this.attackEffect } } : {};
-      const body = this.classCode ? { ...(this.progress ? { progress: this.progress } : {}), ...(change !== null ? { help: change } : {}), ...effect } : undefined;
-      const data = await api<{ locked: boolean; help?: boolean; identify?: boolean | number; teacher?: boolean; updated?: number; attack?: { id: number; kind: string } | null }>('POST', `sessions/${code}/ping`, body, undefined, this.#headers());
+      const hit = this.#incidentHit;
+      const body = this.classCode ? { ...(this.progress ? { progress: this.progress } : {}), ...(change !== null ? { help: change } : {}), ...effect, ...(hit ? { incident: hit } : {}) } : undefined;
+      const data = await api<{ locked: boolean; help?: boolean; identify?: boolean | number; teacher?: boolean; updated?: number; attack?: { id: number; kind: string } | null; incident?: { id: number; kind: string; count: number; seed: number } }>('POST', `sessions/${code}/ping`, body, undefined, this.#headers());
       if (code !== this.code) return;
       this.locked = data.locked;
       if (!this.classCode) return;
@@ -252,6 +264,14 @@ export class SessionStore {
       if (attack?.id !== this.attack?.id) {
         this.attack = attack;
         this.attackEffect = null;
+      }
+      if (hit && this.#incidentHit === hit) this.#incidentHit = null;
+      // Physischer Vorfall: kommt nur einmal, gleich anwenden (nicht beim Zusehen oder solange die Lehrperson bearbeitet).
+      const inc = data.incident;
+      if (inc && isIncidentKind(inc.kind) && Number.isInteger(inc.id) && Number.isInteger(inc.count) && Number.isInteger(inc.seed) && !data.teacher && this.onIncident) {
+        const victims = this.onIncident(inc.kind, inc.count, inc.seed);
+        this.incident = { id: inc.id, kind: inc.kind, victims };
+        this.#incidentHit = { id: inc.id, hit: victims.length };
       }
       const was = this.teacherEditing;
       this.teacherEditing = !!data.teacher;
@@ -602,19 +622,20 @@ export class SessionStore {
       this.#editAt = Date.now();
       await this.#beat(true);
       if (run !== this.#watchRun) return false;
+      let beatAt = Date.now();
       this.#watchTimer = setInterval(() => {
-        // Lange nichts geändert (z.B. Tab am Beamer vergessen): zurück zu «nur ansehen».
+        // Eine Weile keine Eingabe (z.B. Lehrperson erklärt nur oder Tab vergessen): zurück zu «nur ansehen».
         if (Date.now() - this.#editAt > EDIT_IDLE_MS) {
-          void this.#beat(false);
-          if (this.watching) this.watching = { ...this.watching, edit: false };
-          this.#editIdle?.();
           clearInterval(this.#watchTimer);
           this.#watchTimer = setInterval(() => void this.#refreshWatch(), WATCH_MS);
+          void this.#releaseIdle();
           return;
         }
+        if (Date.now() - beatAt < EDIT_BEAT_MS) return;
+        beatAt = Date.now();
         void this.#beat(true);
         void this.#refreshWatch();
-      }, EDIT_BEAT_MS);
+      }, EDIT_CHECK_MS);
       return true;
     }
     this.#watchTimer = setInterval(() => void this.#refreshWatch(), WATCH_MS);
@@ -636,6 +657,18 @@ export class SessionStore {
     this.#editConflict = fn;
   }
   #editTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Leerlauf: Offene Änderungen noch speichern, dann die Sperre freigeben und nur noch ansehen. */
+  async #releaseIdle() {
+    const w = this.watching;
+    if (!w?.edit) return;
+    clearTimeout(this.#editTimer);
+    await this.#flushEdit();
+    await this.#beat(false);
+    if (this.watching?.code !== w.code || !this.watching.edit) return;
+    this.watching = { ...this.watching, edit: false };
+    this.#editIdle?.();
+  }
 
   async #beat(active: boolean) {
     const w = this.watching;

@@ -18,10 +18,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/schaufenster-dark.webp" />
-  <img src="docs/bilder/schaufenster.webp" alt="leyoNET: Rechenzentren-Verbund mit drei Standorten in Racks, der Webbrowser in Zürich ruft über DNS und IPsec die Seite in Basel ab" />
+  <img src="docs/bilder/schaufenster.webp" alt="leyoNET: Firmenverbund mit drei Rechenzentren in Racks und einem Büro, der Webbrowser im Büro Luzern ruft über DNS und IPsec die Seite in Zürich hinter dem Load Balancer ab" />
 </picture>
 
-<p align="center"><sub>Das <a href="https://app.leyonet.ch/?schaufenster">Schaufenster</a>: drei Rechenzentren mit Core, Distribution und Access, angeschlossen über Glasfaser, Kabel und VDSL, verbunden mit IPsec. Läuft live, nur zum Ansehen.</sub></p>
+<p align="center"><sub>Das <a href="https://app.leyonet.ch/?schaufenster">Schaufenster</a>: drei Rechenzentren mit Core, Distribution und Access und ein Büro in Luzern, angeschlossen über Glasfaser, Kabel und VDSL, verbunden mit IPsec; in Zürich verteilt ein Load Balancer auf zwei Webserver. Läuft live, nur zum Ansehen.</sub></p>
 
 ## Was leyoNET kann
 

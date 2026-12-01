@@ -7,7 +7,7 @@
    * live ansehen, Infrastruktur bearbeiten), wechselt in diesem Tab zum Editor und zurück.
    */
   import { adminToken, rememberAdminToken } from '../state/admin.svelte';
-  import { ATTACK_KINDS, STRIDE, type AttackEffect, type AttackKind, parseProject, reviewSubmission, serializeProject, siteName, type SubmissionReview } from '../../core';
+  import { ATTACK_KINDS, INCIDENT_KINDS, MAX_INCIDENT_COUNT, type IncidentKind, STRIDE, type AttackEffect, type AttackKind, parseProject, reviewSubmission, serializeProject, siteName, type SubmissionReview } from '../../core';
   import { locale, t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
@@ -101,6 +101,7 @@
     help?: number | null;
     teacher?: boolean;
     attack?: { kind: AttackKind; effect: AttackEffect | null } | null;
+    incident?: { kind: IncidentKind; count: number; state: 'pending' | 'done' | 'missed'; hit?: number | null } | null;
   }
   interface CheckResult {
     id: string;
@@ -356,6 +357,29 @@
     notify(done === list.length ? 'ok' : 'error', t(kind ? 'attack.admin.sent' : 'attack.admin.stopped', { n: done }));
   }
 
+  // Physische Vorfälle: Brand, Überspannung, Diebstahl, Bad USB entfernen bzw. setzen Geräte zurück.
+  let incidentKind = $state<IncidentKind>('fire');
+  let incidentCount = $state(2);
+  async function strike(list: ClassSession[]) {
+    if (!list.length || attackBusy) return;
+    const count = Math.min(MAX_INCIDENT_COUNT, Math.max(1, Math.round(Number(incidentCount) || 1)));
+    const kind = incidentKind;
+    if (!confirm(t('incident.admin.confirm', { kind: t(`incident.${kind}.name`), count, n: list.length }))) return;
+    attackBusy = true;
+    let done = 0;
+    for (const s of list) {
+      try {
+        await call('POST', `sessions/${s.code}/incident`, { kind, count });
+        classSessions = classSessions.map((x) => (x.code === s.code ? { ...x, incident: { kind, count, state: 'pending' } } : x));
+        done++;
+      } catch {
+        /* weiter mit den übrigen */
+      }
+    }
+    attackBusy = false;
+    notify(done === list.length ? 'ok' : 'error', t('incident.admin.sent', { n: done }));
+  }
+
   let bigCode = $state<ClassInfo | null>(null);
   async function copyText(text: string, done: string) {
     try {
@@ -422,9 +446,48 @@
   }
 
   async function showClass(c: ClassInfo) {
-    if (openClass?.code !== c.code) reviews = {};
+    // Andere Klasse: alte Liste sofort weg. Sonst stünden bis zur Antwort die Sessions der vorigen
+    // Klasse da, und ein Klick auf «Öffnen» träfe eine Session der falschen Klasse.
+    if (openClass?.code !== c.code) {
+      reviews = {};
+      classSessions = [];
+      deferredSessions = null;
+    }
     openClass = c;
-    classSessions = await call<ClassSession[]>('GET', `classes/${c.code}/sessions`);
+    const list = await call<ClassSession[]>('GET', `classes/${c.code}/sessions`);
+    // Wurde inzwischen eine andere Klasse angeklickt, gilt deren Liste (die spätere Antwort gewinnt nicht).
+    if (openClass?.code === c.code) classSessions = list;
+  }
+
+  /**
+   * Liste nicht unter der Maus umsortieren: Kommen neue Lernende dazu (oder geht eine Session weg),
+   * rutschen die Zeilen. Wer gerade auf «Öffnen» zielt, träfe sonst die Zeile darunter. Solange die
+   * Maus über der Tabelle ist, werden nur die Angaben der sichtbaren Zeilen aufgefrischt; neue oder
+   * entfernte Zeilen kommen, sobald die Maus die Tabelle verlässt.
+   */
+  let overTable = false;
+  let deferredSessions: { code: string; list: ClassSession[] } | null = null;
+  const bySeat = (a: ClassSession, b: ClassSession) => (a.site?.seat ?? 999) - (b.site?.seat ?? 999) || a.created - b.created;
+  const orderOf = (list: ClassSession[]) => [...list].sort(bySeat).map((x) => x.code).join(',');
+  function applySessions(code: string, list: ClassSession[]) {
+    if (openClass?.code !== code) return;
+    if (overTable && orderOf(list) !== orderOf(classSessions)) {
+      deferredSessions = { code, list };
+      const fresh = new Map(list.map((x) => [x.code, x]));
+      classSessions = classSessions.map((x) => {
+        const next = fresh.get(x.code);
+        // Platz unverändert lassen, damit die Zeile stehen bleibt.
+        return next ? { ...next, site: x.site } : x;
+      });
+      return;
+    }
+    deferredSessions = null;
+    classSessions = list;
+  }
+  function leaveTable() {
+    overTable = false;
+    const d = deferredSessions;
+    if (d) applySessions(d.code, d.list);
   }
   // Offene Klasse: Liste von selbst aktuell halten (Fortschritt, Hilfe, verbunden).
   $effect(() => {
@@ -433,9 +496,7 @@
     const timer = setInterval(() => {
       if (hidden || openClass?.code !== c.code) return;
       void call<ClassSession[]>('GET', `classes/${c.code}/sessions`)
-        .then((list) => {
-          if (openClass?.code === c.code) classSessions = list;
-        })
+        .then((list) => applySessions(c.code, list))
         .catch(() => undefined);
     }, 6000);
     return () => clearInterval(timer);
@@ -493,7 +554,7 @@
   }
   const inactive = $derived(classSessions.filter((s) => !s.connected && !s.teacher));
   /** Laufnummer 1 … n nach Platz: Nach dem Schliessen zählt sie neu, die letzte Nummer = Anzahl Lernende. */
-  const sortedSessions = $derived([...classSessions].sort((a, b) => (a.site?.seat ?? 999) - (b.site?.seat ?? 999) || a.created - b.created));
+  const sortedSessions = $derived([...classSessions].sort(bySeat));
   const onlineCount = $derived(classSessions.filter((s) => s.connected).length);
 
   async function closeClass(c: ClassInfo) {
@@ -1022,7 +1083,16 @@
               {#if attacked.length}<span class="count-pill">{t('attack.admin.count', { n: defended, total: attacked.length })}</span>{/if}
               <span class="muted">{t('attack.admin.hint')}</span>
             </div>
-            <div class="table-scroll">
+            <div class="attack-row incident-row" data-help="attacks">
+              <strong>{t('incident.admin.title')}</strong>
+              <select bind:value={incidentKind} aria-label={t('incident.admin.kind')}>
+                {#each INCIDENT_KINDS as k (k)}<option value={k}>{t(`incident.${k}.name`)}</option>{/each}
+              </select>
+              <label class="count">{t('incident.admin.count')} <input type="number" min="1" max={MAX_INCIDENT_COUNT} bind:value={incidentCount} /></label>
+              <button class="danger" disabled={attackBusy} onclick={() => strike(classSessions)} title={t(`incident.${incidentKind}.hint`)}>{t('attack.admin.all', { n: classSessions.length })}</button>
+              <span class="muted">{t('incident.admin.hint')}</span>
+            </div>
+            <div class="table-scroll" role="presentation" onpointerenter={() => (overTable = true)} onpointerleave={leaveTable}>
             <table class="sessions-table">
               <thead>
                 <tr><th title={t('classLive.numberHint')}>#</th><th>{t('verbund.site')}</th><th>{t('admin.sessionCode')}</th><th>{t('classLive.state')}</th><th title={t('classLive.progressHint')}><span class="th-hint">{t('admin.progress')} ⓘ</span></th><th>{t('admin.changed')}</th><th>{t('admin.devices')}</th><th>{t('review.score')}</th><th></th></tr>
@@ -1034,7 +1104,7 @@
                     <td class="num">{i + 1}</td>
                     <td><strong>{s.site ? siteName(s.site.seat, s.site.label) : '–'}</strong></td>
                     <td><span class="who-cell"><span class="led" class:ok={s.connected} title={t(s.connected ? 'verbund.dash.present' : 'classLive.away')}></span><code>{s.code}</code></span></td>
-                    <td><span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>{#if s.attack} <span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}{#if s.teacher} <span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}</td>
+                    <td><span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>{#if s.attack} <span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}{#if s.incident} <span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}{#if s.teacher} <span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}</td>
                     <td title={t('classLive.progressHint')}>
                       {#if s.progress?.total}
                         <span class="bar" aria-hidden="true"><span class="fill sp-{st}" style:width="{Math.round((100 * s.progress.goals) / s.progress.total)}%"></span></span>
@@ -1050,6 +1120,7 @@
                       <button title={t('classLive.watchHint')} onclick={() => watch(s.code, nameOf(s))}><Icon name="eye" size={16} />{t('admin.exams.watch')}</button>
                       {#if token}<IdentifyButton admin={token} code={s.code} disabled={!s.connected} onerror={() => notify('error', t('admin.loadFailed'))} />{/if}
                       {#if s.attack}<button disabled={attackBusy} onclick={() => launch([s], null)}>{t('attack.admin.stop')}</button>{:else}<button disabled={attackBusy} onclick={() => launch([s], attackKind)} title={t('attack.admin.oneHint', { kind: t(`attack.kind.${attackKind}`) })}>{t('attack.admin.one')}</button>{/if}
+                      <button disabled={attackBusy} onclick={() => strike([s])} title={t('incident.admin.oneHint', { kind: t(`incident.${incidentKind}.name`), count: incidentCount })}>{t('incident.admin.one')}</button>
                       <button class="danger" onclick={() => closeSessions([s])} title={t('classLive.close.hint')}>{t('classLive.close.button')}</button>
                     </div></td>
                   </tr>
@@ -1720,6 +1791,25 @@
     border-left: 4px solid #8f1d24;
     border-radius: var(--a-radius);
     background: var(--surface);
+  }
+  .incident-row {
+    border-left-color: #c2410c;
+  }
+  .incident-row .count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .incident-row .count input {
+    width: 4.5em;
+  }
+  .pill.incident-pending,
+  .pill.incident-done {
+    background: #c2410c;
+    color: #fff;
+  }
+  .pill.incident-missed {
+    background: var(--border);
   }
   .attack-row select {
     width: auto;

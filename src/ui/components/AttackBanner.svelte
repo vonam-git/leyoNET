@@ -7,7 +7,19 @@
   /** Lernende: Die Lehrperson hat ein Sicherheits-Szenario gestartet. Welcher Angriff es ist, finden sie selbst heraus. */
   const shown = $derived(!!session.attack && !session.watching && !examMode.active);
   const effect = $derived(session.attackEffect);
+  /** Physischer Vorfall (Brand usw.): bleibt stehen, bis die Lernenden ihn wegklicken. */
+  const incident = $derived(!session.watching && !examMode.active ? session.incident : null);
+  const names = $derived(incident ? incident.victims.join(', ') : '');
 </script>
+
+{#if incident}
+  <div class="attack incident" role="alert">
+    <strong>{t(`incident.${incident.kind}.title`)}</strong>
+    <span>{incident.victims.length ? t(`incident.${incident.kind}.text`, { names, n: incident.victims.length }) : t('incident.none')}</span>
+    <button onclick={() => (session.incident = null)}>{t('incident.dismiss')}</button>
+    {#if incident.victims.length}<span class="tip">{t(`incident.${incident.kind}.tip`)}</span>{/if}
+  </div>
+{/if}
 
 {#if shown}
   <div class="attack" class:done={effect === 'blocked'} role="status">
@@ -28,6 +40,15 @@
     color: #fff;
     background: #8f1d24;
     border-bottom: 1px solid #6d141a;
+  }
+  .incident {
+    background: #7a2e0b;
+    border-color: #5c2208;
+  }
+  .tip {
+    flex-basis: 100%;
+    opacity: 0.9;
+    font-size: 0.8rem;
   }
   .attack.done {
     background: #136a3c;

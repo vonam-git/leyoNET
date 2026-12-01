@@ -1817,6 +1817,18 @@ export function addStaticRoute(t: Topology, id: string, route: StaticRoute): Res
   return ok(updateDevice(t, id, (d) => ({ ...d, routes: [...(d.routes ?? []), normalizeRoute(route)] })));
 }
 
+/** Statische Route an ihrer Stelle ersetzen (Bearbeiten). Geprüft wie eine neue Route, ohne die alte. */
+export function replaceStaticRoute(t: Topology, id: string, index: number, route: StaticRoute): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!device.routes?.[index]) return fail('unknownRoute');
+  const others = { ...device, routes: device.routes.filter((_, i) => i !== index) };
+  const issue = checkStaticRoute(others, route);
+  if (issue) return { ok: false, error: { code: issue.code as ErrorCode, params: issue.params, field: issue.field } };
+  return ok(updateDevice(t, id, (d) => ({ ...d, routes: (d.routes ?? []).map((r, i) => (i === index ? normalizeRoute(route) : r)) })));
+}
+
 export function removeStaticRoute(t: Topology, id: string, index: number): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
@@ -2419,6 +2431,17 @@ export function addStaticRoute6(t: Topology, id: string, route: StaticRoute6): R
   const checked = checkStaticRoute6(device, route);
   if (!checked.ok) return checked;
   return ok(updateDevice(t, id, (d) => ({ ...d, routes6: [...(d.routes6 ?? []), checked.value] })));
+}
+
+/** Statische IPv6-Route an ihrer Stelle ersetzen (Bearbeiten). Geprüft wie eine neue Route, ohne die alte. */
+export function replaceStaticRoute6(t: Topology, id: string, index: number, route: StaticRoute6): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!device.routes6?.[index]) return fail('unknownRoute');
+  const checked = checkStaticRoute6({ ...device, routes6: device.routes6.filter((_, i) => i !== index) }, route);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, routes6: (d.routes6 ?? []).map((r, i) => (i === index ? checked.value : r)) })));
 }
 
 export function removeStaticRoute6(t: Topology, id: string, index: number): Result<Topology> {

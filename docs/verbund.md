@@ -88,6 +88,19 @@ Das Dashboard zeigt bei jedem Standort, ob der Angriff wirkt oder abgewehrt ist,
 
 **Übungen:** im Katalog sechs Übungen mit Angreifer («Wer gibt sich als Gateway aus?», «Die Webseite antwortet nicht mehr», «Ein zu einfaches Passwort», «Wer verteilt hier Adressen?», «Wer war das? Protokollieren mit Syslog», «Netz bauen, dann kommt der Angreifer») und im Verbund «Standort unter Beschuss». Für eigene Aufgaben: der **Angreifer** aus dem Shop (Endgeräte) und die Prüfbausteine `resist` und `logged`.
 
+### Physische Vorfälle
+
+Unter den Angriffen steht die Zeile **Physischer Vorfall**. Die Lehrperson wählt die Art und wie viele Geräte es höchstens trifft (1–10), dann «An alle senden» oder «Vorfall» bei einer Session; vorher fragt die Konsole nach. Anders als die Angriffe wirkt ein Vorfall wirklich auf das Projekt der Lernenden:
+
+| Vorfall | trifft | Wirkung | Schutz (Text für die Lernenden) |
+|---|---|---|---|
+| Brand | ein zufälliges Gerät und die nächsten daneben (gleiches Stockwerk) | Geräte samt Kabeln entfernt | Brandmelder, Löschanlage, Backup an einem anderen Ort |
+| Überspannung (Defekt) | Switches, Router, Firewalls, Access Points, Modems, Server | Geräte samt Kabeln entfernt | Überspannungsschutz, USV, Ersatzgeräte, gesicherte Konfiguration |
+| Diebstahl | zuerst Notebooks, dann andere Endgeräte | Geräte samt Kabeln entfernt | abgeschlossene Räume, Kabelschloss, Verschlüsselung, Inventar, Backup |
+| Bad USB | PC, Notebook, Server | Gerät auf Auslieferungszustand zurückgesetzt (Name, Platz, Kabel, MAC bleiben) | keine fremden USB-Sticks, USB-Anschlüsse sperren, Konfiguration sichern |
+
+Internet, Verbund-Anschluss, fremde Standorte und der Angreifer sind nie betroffen. Der Server stellt den Vorfall einmal zu (nicht, solange die Lehrperson die Session bearbeitet; nach 45 Minuten verfällt er). Die Lernenden sehen oben, was passiert ist und welche Geräte es getroffen hat; die Liste der Lehrperson zeigt «wartet», «n getroffen» oder «nicht erreicht». Rückgängig machen lässt sich der Vorfall nicht, ein Snapshot (Backup) hilft beim Wiederaufbau. Gut für Gespräche über Verfügbarkeit, Redundanz, Backup und physischen Schutz.
+
 ## Aufgaben ein- und ausblenden
 
 - **Hauptadmin** (Admin-Konsole → Aufgaben): ganze Reihen (Module), einzelne Übungen und die Verbund-Aufgaben für die ganze Instanz.

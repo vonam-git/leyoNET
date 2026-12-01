@@ -179,7 +179,7 @@
         <h2>So sieht es aus</h2>
         <p class="section-lead">Echte Bildschirmfotos, keine Entwürfe. Alles läuft im Browserfenster, ohne Installation.</p>
         <div class="tabs" role="tablist" aria-label="Ansichten">
-          <button role="tab" id="tab-rz" aria-controls="panel-views" aria-selected="true" data-img="schaufenster" data-caption="Schaufenster: drei Rechenzentren mit Core, Distribution und Access, angeschlossen über Glasfaser, Kabel und VDSL, verbunden mit IPsec. Zürich ruft über DNS die Webseite in Basel ab. Live unter app.leyonet.ch/?schaufenster, dort zusätzlich ein Büro mit IP-Telefonen, WLAN und Firewall.">Rechenzentrum</button>
+          <button role="tab" id="tab-rz" aria-controls="panel-views" aria-selected="true" data-img="schaufenster" data-caption="Schaufenster: drei Rechenzentren mit Core, Distribution und Access, angeschlossen über Glasfaser, Kabel und VDSL, verbunden mit IPsec. Das Büro in Luzern ruft über DNS die Webseite in Zürich ab, die ein Load Balancer auf zwei Webserver verteilt. Live unter app.leyonet.ch/?schaufenster, dort zusätzlich ein Büro mit IP-Telefonen, WLAN und Firewall.">Rechenzentrum</button>
           <button role="tab" id="tab-racks" aria-controls="panel-views" aria-selected="false" data-img="rack" data-caption="Rack-Ansicht: Switches und Server als Einschübe, Ports in der Farbe ihres VLANs, Patchkabel und Link-LEDs.">Racks</button>
           <button role="tab" id="tab-entwurf" aria-controls="panel-views" aria-selected="false" data-img="entwurf" data-caption="Entwurf: Geräte aus dem Shop ziehen, verkabeln, Netze als farbige Bereiche dokumentieren. Hier ein Layer-3-Switch mit drei VLANs.">Entwurf</button>
           <button role="tab" id="tab-simulation" aria-controls="panel-views" aria-selected="false" data-img="simulation" data-caption="Simulation: Ping über einen Router. Die Paketliste zeigt jeden Rahmen, die Detailansicht seine Schichten aus echten Bytes.">Simulation</button>
@@ -191,9 +191,9 @@
         <figure class="shot" id="panel-views" role="tabpanel" aria-labelledby="tab-rz">
           <div class="window">
             <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span><em>app.leyonet.ch</em></div>
-            <img src="img/schaufenster-1x.webp" srcset="img/schaufenster-1x.webp 1440w, img/schaufenster.webp 2880w" sizes="(min-width: 1180px) 1100px, 100vw" width="1440" height="880" alt="leyoNET: Rechenzentren-Verbund mit drei Standorten, der Webbrowser in Zürich zeigt die Seite aus Basel" loading="lazy">
+            <img src="img/schaufenster-1x.webp" srcset="img/schaufenster-1x.webp 1440w, img/schaufenster.webp 2880w" sizes="(min-width: 1180px) 1100px, 100vw" width="1440" height="880" alt="leyoNET: Firmenverbund mit drei Rechenzentren und einem Büro, der Webbrowser im Büro Luzern zeigt die Seite aus Zürich hinter dem Load Balancer" loading="lazy">
           </div>
-          <figcaption>Schaufenster: drei Rechenzentren mit Core, Distribution und Access, angeschlossen über Glasfaser, Kabel und VDSL, verbunden mit IPsec. Zürich ruft über DNS die Webseite in Basel ab. Live unter app.leyonet.ch/?schaufenster.</figcaption>
+          <figcaption>Schaufenster: drei Rechenzentren mit Core, Distribution und Access, angeschlossen über Glasfaser, Kabel und VDSL, verbunden mit IPsec. Das Büro in Luzern ruft über DNS die Webseite in Zürich ab, die ein Load Balancer auf zwei Webserver verteilt. Live unter app.leyonet.ch/?schaufenster.</figcaption>
         </figure>
       </div>
     </section>

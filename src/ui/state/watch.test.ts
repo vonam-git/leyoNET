@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyTopology, serializeProject, type TaskSet } from '../../core';
-import { session } from './session.svelte';
+import { EDIT_IDLE_MS, session } from './session.svelte';
 import { isLargeTask, taskKey } from './taskView.svelte';
 
 /** Server-Antworten mit wählbarer Verzögerung je Session-Code. */
@@ -50,6 +50,43 @@ describe('Session ansehen (Lehrperson, Klasse)', () => {
     await session.stopWatch();
     expect(await a).toBe(false);
     expect(session.watching).toBeNull();
+  });
+});
+
+describe('Session bearbeiten (Lehrperson, Klasse)', () => {
+  it('gibt nach 30 Sekunden ohne Eingabe die Sperre frei und sieht nur noch zu', async () => {
+    vi.useFakeTimers();
+    try {
+      const project = JSON.parse(serializeProject(emptyTopology(), null, []));
+      const calls: { method: string; url: string; body: unknown }[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : null });
+          return new Response(JSON.stringify({ project, updated: 1, connected: true, ok: true }), { status: 200 });
+        }),
+      );
+      let idle = 0;
+      session.onEditIdle = () => idle++;
+      expect(await session.watch('CCCC-CCCC', () => undefined, 'token', undefined, true)).toBe(true);
+      expect(session.watching?.edit).toBe(true);
+      // Mit Eingaben bleibt «Bearbeiten» offen.
+      for (let i = 0; i < 4; i++) {
+        await vi.advanceTimersByTimeAsync(EDIT_IDLE_MS / 2);
+        session.noteInput();
+      }
+      expect(session.watching?.edit).toBe(true);
+      // Ohne Eingabe: spätestens kurz nach 30 s wieder nur ansehen, Sperre beim Server freigegeben.
+      await vi.advanceTimersByTimeAsync(EDIT_IDLE_MS + 2_500);
+      expect(EDIT_IDLE_MS).toBe(30_000);
+      expect(session.watching?.edit).toBe(false);
+      expect(idle).toBe(1);
+      const edits = calls.filter((c) => c.url.endsWith('/edit'));
+      expect(edits.at(-1)?.body).toEqual({ active: false });
+    } finally {
+      session.onEditIdle = null;
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -21,6 +21,8 @@ Router# show ip route
 
 Die zweite Zeile ist die **Standardroute** (Default Route): alles, wofür es keine genauere Route gibt, meist Richtung Internet. Der Next Hop muss in einem direkt angeschlossenen Netz liegen.
 
+**Die Reihenfolge spielt keine Rolle.** Passen mehrere Routen auf ein Ziel, gewinnt die genaueste, also die mit dem längsten Präfix (Longest Match, RFC 1812). Für 192.168.2.7 gilt darum die /24-Route, auch wenn die Standardroute /0 zuerst eingetragen wurde. Erst bei gleich langem Präfix entscheidet die administrative Distanz. Darum muss die Standardroute nicht «am Schluss» stehen; leyoNET zeigt die Tabelle wie `show ip route` trotzdem nach Präfix sortiert, die Standardroute ganz unten. Dasselbe gilt für IPv6 (Standardroute `::/0`). Statische Routen lassen sich mit ✎ bearbeiten.
+
 ## Beispiel mit zwei Routern
 
 ```text

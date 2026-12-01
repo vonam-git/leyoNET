@@ -262,3 +262,54 @@ describe('Verbinden mit gewähltem Anschluss', () => {
     if (!r.ok) expect(r.error.code).toBe('interfaceInUse');
   });
 });
+
+describe('Statische Routen bearbeiten', async () => {
+  const { addStaticRoute, replaceStaticRoute, setInterfaceAddress: setAddr } = await import('./topology');
+  const { lookupRoute, buildRoutes } = await import('../net/routing');
+  const { parseIp } = await import('../net/ipv4');
+  it('ersetzt an derselben Stelle, prüft wie neu; die Reihenfolge ändert die Routenwahl nicht', () => {
+    let t = emptyTopology();
+    const r = addDevice(t, 'router', 'R1', { x: 0, y: 0 });
+    if (!r.ok) throw new Error();
+    t = r.value.topology;
+    const id = r.value.id;
+    t = (setAddr(t, id, 0, '10.0.0.1', '24') as { ok: true; value: typeof t }).value;
+    // Standardroute zuerst, genauere Route danach: trotzdem gewinnt die genauere (Longest Match).
+    t = (addStaticRoute(t, id, { network: '0.0.0.0', mask: '/0', gateway: '10.0.0.254' }) as { ok: true; value: typeof t }).value;
+    t = (addStaticRoute(t, id, { network: '172.16.0.0', mask: '/16', gateway: '10.0.0.2' }) as { ok: true; value: typeof t }).value;
+    const routes = buildRoutes(t.devices.find((d) => d.id === id)!).routes;
+    expect(lookupRoute(routes, parseIp('172.16.5.5')!)?.prefix).toBe(16);
+    expect(lookupRoute(routes, parseIp('8.8.8.8')!)?.prefix).toBe(0);
+    // Bearbeiten: zweite Route auf ein anderes Netz, Platz bleibt.
+    const edited = replaceStaticRoute(t, id, 1, { network: '172.17.0.0', mask: '/16', gateway: '10.0.0.3' });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+    expect(edited.value.devices.find((d) => d.id === id)!.routes!.map((x) => x.network)).toEqual(['0.0.0.0', '172.17.0.0']);
+    // Unverändert speichern geht (kein Duplikat mit sich selbst), Duplikat einer anderen Route nicht.
+    expect(replaceStaticRoute(edited.value, id, 1, { network: '172.17.0.0', mask: '/16', gateway: '10.0.0.3' }).ok).toBe(true);
+    expect(replaceStaticRoute(edited.value, id, 1, { network: '0.0.0.0', mask: '/0', gateway: '10.0.0.254' }).ok).toBe(false);
+    expect(replaceStaticRoute(edited.value, id, 5, { network: '1.0.0.0', mask: '/8' })).toMatchObject({ ok: false, error: { code: 'unknownRoute' } });
+  });
+});
+
+describe('Statische IPv6-Routen bearbeiten', async () => {
+  const { addStaticRoute6, replaceStaticRoute6, setInterfaceIpv6 } = await import('./topology');
+  it('ersetzt an derselben Stelle, prüft wie neu, erkennt Duplikate anderer Routen', () => {
+    let t = emptyTopology();
+    const r = addDevice(t, 'router', 'R1', { x: 0, y: 0 });
+    if (!r.ok) throw new Error();
+    t = r.value.topology;
+    const id = r.value.id;
+    const okv = <T,>(x: { ok: boolean; value?: T }) => (x as { ok: true; value: T }).value;
+    t = okv(setInterfaceIpv6(t, id, 0, '2001:db8:1::1/64'));
+    t = okv(addStaticRoute6(t, id, { network: '::/0', gateway: '2001:db8:1::fe' }));
+    t = okv(addStaticRoute6(t, id, { network: '2001:db8:2::/64', gateway: '2001:db8:1::2' }));
+    const edited = replaceStaticRoute6(t, id, 1, { network: '2001:db8:3::/64', gateway: '2001:db8:1::3' });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+    expect(edited.value.devices.find((d) => d.id === id)!.routes6!.map((x) => x.network)).toEqual(['::/0', '2001:db8:3::/64']);
+    expect(replaceStaticRoute6(edited.value, id, 1, { network: '2001:db8:3::/64', gateway: '2001:db8:1::4' }).ok).toBe(true);
+    expect(replaceStaticRoute6(edited.value, id, 1, { network: '::/0', gateway: '2001:db8:1::fe' }).ok).toBe(false);
+    expect(replaceStaticRoute6(edited.value, id, 7, { network: '2001:db8:9::/64', gateway: '2001:db8:1::9' })).toMatchObject({ ok: false, error: { code: 'unknownRoute' } });
+  });
+});

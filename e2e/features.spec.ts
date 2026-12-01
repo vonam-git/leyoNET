@@ -176,6 +176,19 @@ test('Erweiterte Einstellungen: Reiter, Wechsel zum nächsten Gerät, Speichern 
   await dialog.getByLabel('Nächster Router').fill('192.168.2.10');
   await dialog.getByRole('button', { name: 'Route hinzufügen' }).click();
   await expect(dialog.locator('table.routes')).toContainText('10.9.0.0/16');
+  // Standardroute dazu: Sie steht unten, auch wenn sie später kommt (sortiert nach Präfixlänge).
+  await dialog.getByRole('button', { name: 'Standardroute 0.0.0.0/0 vorbereiten' }).click();
+  await dialog.getByLabel('Nächster Router').fill('192.168.2.10');
+  await dialog.getByRole('button', { name: 'Route hinzufügen' }).click();
+  const rows = dialog.locator('table.routes tbody tr:not(.add):not(.reason) td:nth-child(2)');
+  await expect(rows.last()).toContainText('0.0.0.0/0');
+  // Route bearbeiten: in die Eingabezeile laden, ändern, übernehmen.
+  await dialog.locator('table.routes tr', { hasText: '10.9.0.0/16' }).getByRole('button', { name: 'Route bearbeiten' }).click();
+  await expect(dialog.getByLabel('Zielnetz')).toHaveValue('10.9.0.0');
+  await dialog.getByLabel('Zielnetz').fill('10.8.0.0');
+  await dialog.getByRole('button', { name: 'Änderung übernehmen' }).click();
+  await expect(dialog.locator('table.routes')).toContainText('10.8.0.0/16');
+  await expect(dialog.locator('table.routes')).not.toContainText('10.9.0.0/16');
   // Zum nächsten Gerät; der Reiter bleibt, solange es ihn gibt.
   await dialog.getByRole('button', { name: 'Nächstes Gerät' }).click();
   await expect(page.getByRole('dialog', { name: 'Switch 1' })).toBeVisible();
@@ -260,13 +273,19 @@ test('Mehrere Geräte-Fenster, verschiebbar; Bereiche ein- und ausfahren', async
   await win.getByRole('button', { name: 'Schliessen' }).click();
   await page.getByRole('dialog', { name: 'PC 1' }).press('Escape');
   await expect(page.locator('.device-window')).toHaveCount(0);
-  // Shop und Eigenschaften einfahren
+  // Shop und Eigenschaften einfahren: Der Knopf steht in der Kopfzeile des Bereichs. Am Rand der
+  // Zeichenfläche (neben dem Trenner zum Verbreitern) gibt es bei ausgefahrenem Bereich keinen Griff.
+  await expect(page.locator('.grip.left, .grip.right')).toHaveCount(0);
   await page.getByRole('button', { name: 'Shop einfahren' }).click();
+  await expect(page.locator('.toast').last()).toContainText('Ansicht → Shop');
   await expect(page.getByRole('navigation', { name: 'Geräte' })).toBeHidden();
   await page.getByRole('button', { name: 'Eigenschaften einfahren' }).click();
   await expect(page.locator('aside.inspector')).toHaveCount(0);
   await page.getByRole('button', { name: 'Shop ausfahren' }).click();
   await expect(page.getByRole('navigation', { name: 'Geräte' })).toBeVisible();
+  await page.getByRole('button', { name: 'Eigenschaften ausfahren' }).click();
+  await expect(page.locator('aside.inspector')).toHaveCount(1);
+  await expect(page.locator('.grip.left, .grip.right')).toHaveCount(0);
 });
 
 test('Geführte Demo mit Avatar: Schritte, SNAT und DNAT im NAT-Reiter', async ({ page }) => {
@@ -817,4 +836,27 @@ test('Dienste als Reiter: Einschalten lässt den Reiter stehen, die Wahl wird ge
   await expect(dns).toHaveAttribute('aria-selected', 'true');
   await expect(dns).toContainText('(aktiv)');
   expect(await page.evaluate(() => localStorage.getItem('netzwerk-simulator.serviceTab'))).toBe('dns');
+});
+
+test('IPv6-Routen: sortiert nach Präfix (::/0 unten) und bearbeitbar', async ({ page }) => {
+  await openProject(page, example('ipv6-slaac'));
+  await page.getByRole('button', { name: /^Router,/ }).click();
+  await page.keyboard.press('e');
+  const dialog = page.getByRole('dialog', { name: 'Router' });
+  await dialog.getByRole('tab', { name: 'Routing' }).click();
+  const table = dialog.locator('h3', { hasText: 'IPv6-Routen' }).locator('xpath=following-sibling::form[1]');
+  const add = async (net: string, via: string) => {
+    await table.getByLabel('Ziel').fill(net);
+    await table.getByLabel('Gateway').fill(via);
+    await table.getByRole('button', { name: 'Route hinzufügen' }).click();
+  };
+  await add('::/0', '2001:db8:a::fe');
+  await add('2001:db8:c::/64', '2001:db8:a::2');
+  const dest = table.locator('tbody tr:not(.add) td:nth-child(2)');
+  await expect(dest.last()).toHaveText('::/0');
+  await table.locator('tr', { hasText: '2001:db8:c::/64' }).getByRole('button', { name: 'Route bearbeiten' }).click();
+  await table.getByLabel('Ziel').fill('2001:db8:d::/64');
+  await table.getByRole('button', { name: 'Änderung übernehmen' }).click();
+  await expect(table).toContainText('2001:db8:d::/64');
+  await expect(table).not.toContainText('2001:db8:c::/64');
 });

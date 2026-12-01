@@ -95,6 +95,7 @@
 Router(config)# ip route 0.0.0.0/0 203.0.113.1
 Router# show ip route</code></pre>
 <p>Die zweite Zeile ist die <strong>Standardroute</strong> (Default Route): alles, wofür es keine genauere Route gibt, meist Richtung Internet. Der Next Hop muss in einem direkt angeschlossenen Netz liegen.</p>
+<p><strong>Die Reihenfolge spielt keine Rolle.</strong> Passen mehrere Routen auf ein Ziel, gewinnt die genaueste, also die mit dem längsten Präfix (Longest Match, RFC 1812). Für 192.168.2.7 gilt darum die /24-Route, auch wenn die Standardroute /0 zuerst eingetragen wurde. Erst bei gleich langem Präfix entscheidet die administrative Distanz. Darum muss die Standardroute nicht «am Schluss» stehen; leyoNET zeigt die Tabelle wie <code>show ip route</code> trotzdem nach Präfix sortiert, die Standardroute ganz unten. Dasselbe gilt für IPv6 (Standardroute <code>::/0</code>). Statische Routen lassen sich mit ✎ bearbeiten.</p>
 <h2 id="beispiel-mit-zwei-routern">Beispiel mit zwei Routern</h2>
 <pre class="code lang-text"><code>192.168.1.0/24 — R1 — 10.0.0.0/30 — R2 — 192.168.2.0/24
                .1  .1             .2  .1</code></pre>

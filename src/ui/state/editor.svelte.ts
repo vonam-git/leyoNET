@@ -39,6 +39,7 @@ import {
   removeCable,
   removeDevice,
   removeStaticRoute,
+  replaceStaticRoute,
   renameDevice,
   replugCable,
   setCableLoss,
@@ -99,6 +100,7 @@ import {
   configureHost6,
   addStaticRoute6,
   removeStaticRoute6,
+  replaceStaticRoute6,
   setDsLite,
   setAftr,
   type IpMode,
@@ -682,6 +684,10 @@ class Editor {
     return this.#applyForm(addStaticRoute(this.topology, id, route));
   }
 
+  replaceStaticRoute(id: string, index: number, route: StaticRoute): TopologyError | null {
+    return this.#applyForm(replaceStaticRoute(this.topology, id, index, route));
+  }
+
   removeStaticRoute(id: string, index: number) {
     if (!this.editable) return;
     const next = this.#check(removeStaticRoute(this.topology, id, index));
@@ -1103,6 +1109,10 @@ class Editor {
 
   addStaticRoute6(id: string, route: StaticRoute6): TopologyError | null {
     return this.#applyForm(addStaticRoute6(this.topology, id, route));
+  }
+
+  replaceStaticRoute6(id: string, index: number, route: StaticRoute6): TopologyError | null {
+    return this.#applyForm(replaceStaticRoute6(this.topology, id, index, route));
   }
 
   removeStaticRoute6(id: string, index: number) {

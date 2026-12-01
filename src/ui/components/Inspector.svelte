@@ -4,6 +4,7 @@
   import { dialogs } from '../state/dialogs.svelte';
   import { editor } from '../state/editor.svelte';
   import { ui } from '../state/ui.svelte';
+  import { hidePanel } from '../panels';
   import AreaForm from './AreaForm.svelte';
   import CpeConfig from './CpeConfig.svelte';
   import CableInspector from './CableInspector.svelte';
@@ -40,6 +41,7 @@
   <div class="head">
     <h2 id="inspector-title">{t('inspector.title')}</h2>
     <button class="help" onclick={() => dialogs.showHelp(device ? `device.${device.type}` : cable ? 'cables' : area ? 'areas' : editor.selection?.kind === 'group' ? 'selection' : 'overview')} title={t('help.contextHint')} aria-label={t('menu.help.help')}><Icon name="help" size={16} /></button>
+    <button class="help hide" onclick={() => hidePanel('right')} title={t('panel.hideRight')} aria-label={t('panel.hideRight')}>›</button>
   </div>
 
   {#if device && spec}
@@ -136,6 +138,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+  .head h2 {
+    margin-right: auto;
+  }
+  .head .hide {
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0 4px;
   }
   .head .help {
     border: none;

@@ -9,8 +9,12 @@
   /**
    * Routing-Tabelle zum Bearbeiten (erweiterte Einstellungen): alle Routen in
    * einer Tabelle, farbig nach Herkunft. Statische Routen lassen sich direkt in
-   * der letzten Zeile hinzufügen und pro Zeile entfernen. In der Simulation
-   * zeigt sie die wirksame Tabelle inklusive gelernter Routen (OSPF, RIP, BGP).
+   * der letzten Zeile hinzufügen und pro Zeile bearbeiten oder entfernen. In der
+   * Simulation zeigt sie die wirksame Tabelle inklusive gelernter Routen (OSPF, RIP, BGP).
+   *
+   * Sortiert wie die Routensuche arbeitet: genaueste Route (längster Präfix) zuerst,
+   * Standardroute 0.0.0.0/0 zuletzt. Die Reihenfolge der Eingabe spielt für das Routing
+   * keine Rolle (Longest Match, RFC 1812); die Sortierung macht das nur sichtbar.
    */
   let { device }: { device: Device } = $props();
 
@@ -43,7 +47,7 @@
       iface: interfaceLabel(device, r.iface),
       ...(r.distance !== undefined ? { metric: `[${r.distance}/${r.metric ?? 0}]` } : {}),
     });
-    if (live) return live.map(fromRoute);
+    if (live) return sorted(live.map(fromRoute));
     const unusable = new Set(configured.unusable);
     const connected = configured.routes.filter((r) => r.kind === 'connected').map(fromRoute);
     const statics = (device.routes ?? []).map((r: StaticRoute, index): Row => {
@@ -60,9 +64,16 @@
       };
     });
     // Automatisches Routing: Vorschau der berechneten Routen; eigene statische ruhen.
-    if (auto) return [...connected, ...autoRoutes(editor.topology, device.id).map(fromRoute)];
-    return [...connected, ...statics];
+    if (auto) return sorted([...connected, ...autoRoutes(editor.topology, device.id).map(fromRoute)]);
+    return sorted([...connected, ...statics]);
   });
+
+  /** Längster Präfix zuerst, dann nach Netzadresse; bei Gleichstand direkt angeschlossen vor statisch. */
+  function sorted(list: Row[]): Row[] {
+    const num = (ip: string) => parseIp(ip) ?? 0;
+    const rank = (k: Kind) => (k === 'connected' ? 0 : 1);
+    return [...list].sort((a, b) => (b.prefix ?? -1) - (a.prefix ?? -1) || num(a.destination) - num(b.destination) || rank(a.kind) - rank(b.kind));
+  }
 
   const used = $derived(new Set(rows.map((r) => r.kind)));
   const showMetric = $derived(rows.some((r) => r.metric) || (editor.editable && !auto));
@@ -70,6 +81,8 @@
   // --- Neue statische Route (letzte Zeile der Tabelle) -------------------------
 
   let draft = $state({ network: '', mask: '', gateway: '', iface: '', distance: '' });
+  /** Index der statischen Route, die gerade in der letzten Zeile bearbeitet wird; null = neue Route. */
+  let editing = $state<number | null>(null);
   let error = $state<{ field?: string; text: string } | null>(null);
   const canAdd = $derived(editor.editable && !!draft.network.trim() && !!draft.mask.trim());
 
@@ -87,9 +100,23 @@
     if (draft.gateway.trim()) input.gateway = draft.gateway.trim();
     if (draft.iface !== '') input.iface = Number(draft.iface);
     if (String(draft.distance).trim()) input.distance = Number(draft.distance);
-    const failure = editor.addStaticRoute(device.id, input);
+    const failure = editing !== null ? editor.replaceStaticRoute(device.id, editing, input) : editor.addStaticRoute(device.id, input);
     error = failure ? { field: failure.field, text: t(`error.${failure.code}`, failure.params) } : null;
-    if (!failure) draft = { network: '', mask: '', gateway: '', iface: '', distance: '' };
+    if (!failure) cancelEdit();
+  }
+
+  /** Statische Route in die Eingabezeile laden; «Übernehmen» ersetzt sie an ihrer Stelle. */
+  function edit(index: number) {
+    const r = device.routes?.[index];
+    if (!r) return;
+    editing = index;
+    draft = { network: r.network, mask: r.mask, gateway: r.gateway ?? '', iface: r.iface !== undefined ? String(r.iface) : '', distance: r.distance !== undefined ? String(r.distance) : '' };
+    error = null;
+  }
+
+  function cancelEdit() {
+    editing = null;
+    draft = { network: '', mask: '', gateway: '', iface: '', distance: '' };
   }
 
   /** Standardroute vorbereiten: 0.0.0.0/0. */
@@ -124,7 +151,7 @@
         <tr><td colspan="6" class="muted">{t('routing.empty')}</td></tr>
       {/if}
       {#each rows as row, i (i)}
-        <tr class="kind-{row.kind}" class:unusable={row.unusable} title={row.unusable ? t('router.routeUnusable') : t(`routing.kind.${row.kind}`)}>
+        <tr class="kind-{row.kind}" class:unusable={row.unusable} class:editing={row.index !== undefined && row.index === editing} title={row.unusable ? t('router.routeUnusable') : t(`routing.kind.${row.kind}`)}>
           <td><span class="code">{CODES[row.kind]}</span></td>
           <td class="mono">
             {row.destination}{row.prefix !== null ? `/${row.prefix}` : ''}
@@ -135,6 +162,7 @@
           {#if showMetric}<td class="mono">{row.metric ?? ''}</td>{/if}
           <td class="act">
             {#if row.index !== undefined}
+              <button type="button" class="edit" disabled={!editor.editable} onclick={() => edit(row.index!)} aria-label={t('router.editRoute')} title={t('router.editRoute')}>✎</button>
               <button type="button" class="remove" disabled={!editor.editable} onclick={() => editor.removeStaticRoute(device.id, row.index!)} aria-label={t('router.removeRoute')} title={t('router.removeRoute')}>✕</button>
             {/if}
           </td>
@@ -145,7 +173,7 @@
       {/each}
       {#if editor.editable && ui.has('routing.static') && !auto}
         <tr class="add">
-          <td><span class="code">+</span></td>
+          <td><span class="code">{editing !== null ? '✎' : '+'}</span></td>
           <td>
             <div class="pair">
               <input placeholder="10.1.0.0" autocomplete="off" spellcheck="false" bind:value={draft.network} aria-label={t('router.network')} aria-invalid={invalid('network')} />
@@ -161,7 +189,14 @@
             </select>
           </td>
           {#if showMetric}<td><input class="ad-in" type="number" min="1" max="255" placeholder="1" bind:value={draft.distance} aria-label={t('routing.distance')} title={t('routing.distanceHint')} aria-invalid={error?.field === 'distance'} /></td>{/if}
-          <td class="act"><button type="submit" class="primary" disabled={!canAdd} title={t('router.addRoute')} aria-label={t('router.addRoute')}>+</button></td>
+          <td class="act">
+            {#if editing !== null}
+              <button type="submit" class="primary" disabled={!canAdd} title={t('router.saveRoute')} aria-label={t('router.saveRoute')}>✓</button>
+              <button type="button" class="remove" onclick={cancelEdit} title={t('router.cancelEdit')} aria-label={t('router.cancelEdit')}>✕</button>
+            {:else}
+              <button type="submit" class="primary" disabled={!canAdd} title={t('router.addRoute')} aria-label={t('router.addRoute')}>+</button>
+            {/if}
+          </td>
         </tr>
       {/if}
     </tbody>
@@ -170,7 +205,7 @@
   {#if auto}
     <p class="muted hint">{t('routingMode.preview')}</p>
   {:else if editor.editable}
-    <p class="muted hint">{t('routing.addHint')} <button type="button" class="link" onclick={prepareDefault}>{t('routing.prepareDefault')}</button></p>
+    <p class="muted hint">{t('routing.orderHint')} {t('routing.addHint')} <button type="button" class="link" onclick={prepareDefault}>{t('routing.prepareDefault')}</button></p>
   {/if}
 </form>
 
@@ -299,6 +334,23 @@
   .act {
     width: 2.2rem;
     text-align: right;
+  }
+  tr.editing td {
+    background: var(--selected-soft);
+  }
+  .act {
+    white-space: nowrap;
+  }
+  .edit {
+    min-width: 0;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .edit:hover:not(:disabled) {
+    color: var(--accent);
   }
   .remove {
     padding: 1px 7px;
