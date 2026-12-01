@@ -234,7 +234,7 @@ In der Simulation zeigt die Paketliste unten jeden Rahmen. Ein Klick öffnet die
 
 **Werkzeuge → Aufgaben-Katalog** enthält Übungen von ★ (Einstieg) bis ★★★★★ (Studium). Eine Aufgabe lädt ein Startnetz und zeigt unten ihre Lernziele. **Prüfen** sagt, was schon erfüllt ist und was fehlt. Viele Ziele haben einen Tipp. Sind alle Ziele erfüllt, steht die Übung im Katalog mit **✓ erledigt** (nur in diesem Browser; «Fortschritt zurücksetzen» löscht die Markierungen).
 
-Lange Aufträge öffnen sich zusätzlich in einem **grossen Fenster**: Absätze, Listen, Befehle und IP-Adressen sind dort hervorgehoben, die Ziele stehen als Karten darunter. Das Fenster ist nicht modal, du arbeitest daneben im Netz weiter; am Kopf verschieben, unten rechts vergrössern, Esc schliesst. **⤢ Gross anzeigen** im Aufgabenbereich öffnet es jederzeit.
+Lange Aufträge öffnen sich zusätzlich in einem **grossen Fenster**: Absätze, Listen, Befehle und IP-Adressen sind dort hervorgehoben, die Ziele stehen als Karten darunter. Das Fenster ist nicht modal, du arbeitest daneben im Netz weiter; am Kopf verschieben, unten rechts vergrössern, Esc schliesst. **⤢ Gross anzeigen** im Aufgabenbereich öffnet es jederzeit. Mit **⧉ Loslösen** im Kopf des Fensters wird es ein eigenes Browserfenster, das sich auf einen zweiten Bildschirm legen lässt; es bleibt verbunden (Prüfen, Ergebnisse, Antworten sind dieselben). «Zurück ins Hauptfenster» oder Schliessen holt die Aufgabe zurück, mit dem Hauptfenster schliesst es sich ebenfalls. Blockiert der Browser das Fenster, Pop-ups für leyoNET erlauben. In Prüfungen und in der Desktop-App gibt es den Knopf nicht.
 
 ## Demo-Netze
 

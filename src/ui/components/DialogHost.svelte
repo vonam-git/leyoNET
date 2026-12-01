@@ -33,7 +33,7 @@
   const close = () => dialogs.close();
 </script>
 
-{#if taskView.open}<TaskWindow />{/if}
+{#if taskView.open && !taskView.detached}<TaskWindow />{/if}
 
 {#each dialogs.deviceWindows as win (win.key)}
   <DeviceWindow {win} />

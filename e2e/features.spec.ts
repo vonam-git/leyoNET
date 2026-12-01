@@ -860,3 +860,26 @@ test('IPv6-Routen: sortiert nach Präfix (::/0 unten) und bearbeitbar', async ({
   await expect(table).toContainText('2001:db8:d::/64');
   await expect(table).not.toContainText('2001:db8:c::/64');
 });
+
+test('Aufgabenfenster loslösen: eigenes Fenster, live verbunden, zurück ins Hauptfenster', async ({ page, context }) => {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('menubar').getByRole('menuitem', { name: 'Datei', exact: true }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: /^Öffnen/ }).click();
+  await (await chooser).setFiles('docs/aufgaben/zwei-subnetze.json');
+  if (!(await page.locator('.task-window').count())) await page.locator('button.enlarge').click();
+  const popup = context.waitForEvent('page');
+  await page.locator('.task-window').getByRole('button', { name: /Loslösen/ }).click();
+  const win = await popup;
+  await expect(win.locator('.task-body h3')).toHaveText('Netz mit zwei Subnetzen aufbauen');
+  await expect(page.locator('.task-window')).toHaveCount(0);
+  // Stile sind da (Einzeldatei mit CSP): Ziele als Karten, nicht ungestaltet.
+  await win.getByRole('button', { name: /^Prüfen/ }).first().click();
+  await expect(win.locator('.task-body ol.goals > li').first()).toContainText('✗');
+  expect(await win.locator('.popout').evaluate((el) => getComputedStyle(el).display)).toBe('flex');
+  // «gross» im Hauptfenster öffnet kein zweites Fenster
+  await page.locator('button.enlarge').click();
+  await expect(page.locator('.task-window')).toHaveCount(0);
+  await win.getByRole('button', { name: /Zurück ins Hauptfenster/ }).click();
+  await expect(page.locator('.task-window')).toHaveCount(1);
+  expect(win.isClosed()).toBe(true);
+});

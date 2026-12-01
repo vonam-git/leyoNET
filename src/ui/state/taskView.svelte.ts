@@ -27,6 +27,10 @@ class TaskView {
   open = $state(false);
   x = $state(0);
   y = $state(0);
+  /** Aufgabe in einem eigenen Browserfenster (z.B. auf dem zweiten Bildschirm), siehe taskPopout.ts. */
+  detached = $state(false);
+  /** Holt das losgelöste Fenster nach vorne (von taskPopout.ts gesetzt). */
+  focusDetached: (() => void) | null = null;
   #placed = false;
 
   check(tasks: TaskSet) {
@@ -51,6 +55,11 @@ class TaskView {
   }
 
   show() {
+    // Losgelöst: dort zeigen statt ein zweites Mal im Hauptfenster.
+    if (this.detached) {
+      this.focusDetached?.();
+      return;
+    }
     if (!this.#placed && typeof window !== 'undefined') {
       // Rechts neben der Zeichenfläche, aber nicht über der Seitenleiste.
       this.x = Math.max(16, Math.round(window.innerWidth / 2 - 380));
@@ -65,7 +74,8 @@ class TaskView {
   }
 
   toggle() {
-    if (this.open) this.close();
+    if (this.detached) this.focusDetached?.();
+    else if (this.open) this.close();
     else this.show();
   }
 }

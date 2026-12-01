@@ -40,6 +40,7 @@
   import { closeDesktop } from './state/desktop.svelte';
   import { dialogs } from './state/dialogs.svelte';
   import { editor } from './state/editor.svelte';
+  import { closeDetachedTask } from './taskPopout';
   import { session } from './state/session.svelte';
   import { simStore } from './state/sim.svelte';
   import { normalizePolicy, ui } from './state/ui.svelte';
@@ -220,6 +221,7 @@
 
   // Beim Schliessen oder Neuladen nicht auf das Zeitfenster warten.
   function onpagehide() {
+    closeDetachedTask();
     pendingSave?.();
     void session.flush();
   }
