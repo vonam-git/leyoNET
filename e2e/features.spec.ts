@@ -883,3 +883,15 @@ test('Aufgabenfenster loslösen: eigenes Fenster, live verbunden, zurück ins Ha
   await expect(page.locator('.task-window')).toHaveCount(1);
   expect(win.isClosed()).toBe(true);
 });
+
+test('Routing-Art: Fenster «Erweitert → Routing» nimmt den Eigenschaften das Häkchen nicht weg', async ({ page }) => {
+  await openProject(page, example('statische-routen'));
+  await page.locator('.device').filter({ hasText: 'Router 1' }).first().click();
+  const side = page.locator('aside.inspector .routing-mode');
+  await expect(side.getByRole('radio', { name: 'Statisch' })).toBeChecked();
+  await side.getByRole('button', { name: /Routen und Protokolle einrichten/ }).click();
+  const win = page.locator('.device-window .routing-mode');
+  await expect(win.getByRole('radio', { name: 'Statisch' })).toBeChecked();
+  // Beide Formulare zeigen gleichzeitig den richtigen Stand (früher eine gemeinsame Radiogruppe).
+  await expect(side.getByRole('radio', { name: 'Statisch' })).toBeChecked();
+});
