@@ -139,6 +139,16 @@ export interface Watching {
   edit?: boolean;
   /** Lernende haben Hilfe angefordert (Zeitpunkt). */
   help?: number | null;
+  /** Letzter physischer Vorfall dieser Session (nur Klassen, für die Lehrperson). */
+  incident?: IncidentView | null;
+}
+
+/** Stand eines Vorfalls für die Lehrperson: wartet auf die Lernenden, angekommen (n getroffen), nicht erreicht. */
+export interface IncidentView {
+  kind: IncidentKind;
+  count: number;
+  state: 'pending' | 'done' | 'missed';
+  hit?: number | null;
 }
 
 /** Vom Server: Sichtbarkeit der Aufgaben (global oder je Klasse). */
@@ -251,7 +261,7 @@ export class SessionStore {
       const effect = this.attack && this.attackEffect ? { attack: { id: this.attack.id, effect: this.attackEffect } } : {};
       const hit = this.#incidentHit;
       const body = this.classCode ? { ...(this.progress ? { progress: this.progress } : {}), ...(change !== null ? { help: change } : {}), ...effect, ...(hit ? { incident: hit } : {}) } : undefined;
-      const data = await api<{ locked: boolean; help?: boolean; identify?: boolean | number; teacher?: boolean; updated?: number; attack?: { id: number; kind: string } | null; incident?: { id: number; kind: string; count: number; seed: number } }>('POST', `sessions/${code}/ping`, body, undefined, this.#headers());
+      const data = await api<{ locked: boolean; help?: boolean; identify?: boolean | number; teacher?: boolean; updated?: number; attack?: { id: number; kind: string } | null; incident?: { id: number; kind: string; count: number; seed?: number; victims?: unknown } }>('POST', `sessions/${code}/ping`, body, undefined, this.#headers());
       if (code !== this.code) return;
       this.locked = data.locked;
       if (!this.classCode) return;
@@ -268,8 +278,12 @@ export class SessionStore {
       if (hit && this.#incidentHit === hit) this.#incidentHit = null;
       // Physischer Vorfall: kommt nur einmal, gleich anwenden (nicht beim Zusehen oder solange die Lehrperson bearbeitet).
       const inc = data.incident;
-      if (inc && isIncidentKind(inc.kind) && Number.isInteger(inc.id) && Number.isInteger(inc.count) && Number.isInteger(inc.seed) && !data.teacher && this.onIncident) {
-        const victims = this.onIncident(inc.kind, inc.count, inc.seed);
+      const named = Array.isArray(inc?.victims) ? inc.victims.filter((x): x is string => typeof x === 'string').slice(0, 10).map((x) => x.slice(0, 60)) : null;
+      if (inc && isIncidentKind(inc.kind) && Number.isInteger(inc.id) && named) {
+        // Die Lehrperson hat den Vorfall beim Bearbeiten schon angewendet (ihr Stand kommt gleich): nur melden.
+        this.incident = { id: inc.id, kind: inc.kind, victims: named };
+      } else if (inc && isIncidentKind(inc.kind) && Number.isInteger(inc.id) && Number.isInteger(inc.count) && Number.isInteger(inc.seed) && !data.teacher && this.onIncident) {
+        const victims = this.onIncident(inc.kind, inc.count, inc.seed!);
         this.incident = { id: inc.id, kind: inc.kind, victims };
         this.#incidentHit = { id: inc.id, hit: victims.length };
       }
@@ -707,6 +721,20 @@ export class SessionStore {
     await api('POST', `admin/sessions/${encodeURIComponent(code)}/${kind}`, kind === 'identify' && seconds ? { seconds } : {}, admin);
   }
 
+  /**
+   * Lehrperson: physischen Vorfall auslösen. Ohne `victims` wendet ihn der Browser der Lernenden an;
+   * mit `victims` hat ihn die Lehrperson beim Bearbeiten schon angewendet, die Lernenden bekommen nur die Meldung.
+   */
+  static async launchIncident(admin: string, code: string, kind: IncidentKind, count: number, victims?: string[]): Promise<IncidentView | null> {
+    const data = await api<{ incident?: IncidentView | null }>('POST', `admin/sessions/${encodeURIComponent(code)}/incident`, { kind, count, ...(victims ? { victims } : {}) }, admin);
+    return data.incident ?? null;
+  }
+
+  /** Stand des Vorfalls beim Ansehen gleich nachladen (sonst erst beim nächsten Neuladen). */
+  async refreshWatchNow() {
+    await this.#refreshWatch();
+  }
+
   /** Lehrperson: simulierten Angriff auf das Netz dieser Session starten oder beenden (null). */
   static async launchAttack(admin: string, code: string, kind: AttackKind | null): Promise<void> {
     await api('POST', `admin/sessions/${encodeURIComponent(code)}/attack`, { kind }, admin);
@@ -722,11 +750,11 @@ export class SessionStore {
     if (!w) return;
     try {
       const path = w.admin ? `admin/sessions/${encodeURIComponent(w.code)}` : `sessions/${encodeURIComponent(w.code)}?watch=1`;
-      const data = await api<{ project: unknown; updated?: number; connected?: boolean; classCode?: string | null; site?: { seat: number; label: string } | null; help?: number | null }>('GET', path, undefined, w.admin);
+      const data = await api<{ project: unknown; updated?: number; connected?: boolean; classCode?: string | null; site?: { seat: number; label: string } | null; help?: number | null; incident?: IncidentView | null }>('GET', path, undefined, w.admin);
       if (!this.watching || this.watching.code !== w.code) return;
       const cur = this.watching;
       const changed = data.updated !== cur.updated;
-      this.watching = { ...cur, updated: data.updated ?? null, connected: !!data.connected, error: undefined, classCode: data.classCode ?? null, site: data.site ?? null, help: data.help ?? null };
+      this.watching = { ...cur, updated: data.updated ?? null, connected: !!data.connected, error: undefined, classCode: data.classCode ?? null, site: data.site ?? null, help: data.help ?? null, incident: data.incident && isIncidentKind(data.incident.kind) ? data.incident : null };
       // Beim Bearbeiten nur den ersten Stand laden: Danach ist die Lehrperson massgebend.
       if (!changed || (cur.edit && cur.updated !== null)) return;
       const parsed = parseProject(JSON.stringify(data.project));

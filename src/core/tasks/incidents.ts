@@ -12,6 +12,8 @@ import { seeded } from './faults';
 export const INCIDENT_KINDS = ['fire', 'surge', 'theft', 'badUsb'] as const;
 export type IncidentKind = (typeof INCIDENT_KINDS)[number];
 export const MAX_INCIDENT_COUNT = 10;
+/** Symbol je Art (Auswahl, Stand in der Liste und in der Ansicht). */
+export const INCIDENT_ICONS: Record<IncidentKind, string> = { fire: '🔥', surge: '⚡', theft: '🕵', badUsb: '💾' };
 
 export function isIncidentKind(value: unknown): value is IncidentKind {
   return typeof value === 'string' && (INCIDENT_KINDS as readonly string[]).includes(value);

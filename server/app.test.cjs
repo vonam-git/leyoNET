@@ -784,6 +784,18 @@ test('Physischer Vorfall: nur die Lehrperson, nur bekannte Arten und Anzahl, gen
   await ping({ incident: { id: got.id, hit: 2 } });
   assert.deepEqual(await row(), { kind: 'fire', count: 2, state: 'done', hit: 2 });
   assert.doesNotMatch(JSON.stringify(await row()), /seed/);
+  // Beim Ansehen sieht die Lehrperson den Stand mit.
+  assert.deepEqual((await call('GET', `/api/admin/sessions/${s.code}`, null, token)).data.incident, { kind: 'fire', count: 2, state: 'done', hit: 2 });
+  // Beim Bearbeiten schon angewendet: nur Namen (höchstens 10, je 60 Zeichen, ohne Steuerzeichen), auch während des Bearbeitens zugestellt.
+  for (const victims of ['PC', [1], [''], ['x'.repeat(61)], Array(11).fill('PC'), ['a\nb']]) assert.equal((await call('POST', url, { kind: 'surge', count: 1, victims }, token)).status, 400);
+  await call('POST', `/api/admin/sessions/${s.code}/edit`, { active: true }, token);
+  const sent = await call('POST', url, { kind: 'surge', count: 2, victims: ['Switch 1', 'Router «A»'] }, token);
+  assert.deepEqual(sent.data.incident, { kind: 'surge', count: 2, state: 'pending' });
+  const notice = await ping({});
+  assert.deepEqual(notice.victims, ['Switch 1', 'Router «A»']);
+  assert.equal(notice.seed, undefined);
+  assert.deepEqual(await row(), { kind: 'surge', count: 2, state: 'done', hit: 2 });
+  await call('POST', `/api/admin/sessions/${s.code}/edit`, { active: false }, token);
   // Nichts davon in der gespeicherten Session; die Arten passen zum Simulationskern.
   assert.doesNotMatch(JSON.stringify((await call('GET', `/api/sessions/${s.code}`)).data), /incident/);
   const core = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'tasks', 'incidents.ts'), 'utf8');
