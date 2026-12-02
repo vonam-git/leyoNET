@@ -39,6 +39,26 @@ describe('Firewall', () => {
     expect(fw.blocked).toBeGreaterThanOrEqual(2);
   });
 
+  it('Router: nur Regeln mit eigener Adresse als Ziel gelten für Pakete an ihn selbst; Antworten gehen durch', () => {
+    const { net, pc, r } = dmz();
+    // Standard «deny» betrifft nur Weitergeleitetes: Ping an den Router geht.
+    net.apply((t) => setFirewall(t, r, onlyWeb));
+    let sim = new Simulation(net.topology);
+    sim.ping(pc, '192.168.1.1');
+    sim.runUntil(6000);
+    expect(replies(sim, pc).length).toBeGreaterThanOrEqual(3);
+    // Regel mit der Adresse des Routers: Ping an ihn gesperrt, seine eigenen Pings bekommen Antworten.
+    net.apply((t) => setFirewall(t, r, { ...onlyWeb, rules: [{ action: 'deny', protocol: 'icmp', src: 'any', dst: '192.168.1.1', iface: 0 }, ...onlyWeb.rules] }));
+    sim = new Simulation(net.topology);
+    sim.ping(pc, '192.168.1.1');
+    sim.runUntil(6000);
+    expect(replies(sim, pc)).toHaveLength(0);
+    expect(sim.getDeviceState(r).firewall!.hits[0]).toBeGreaterThan(0);
+    sim.ping(r, '192.168.1.10');
+    sim.runUntil(12_000);
+    expect(replies(sim, r).length).toBeGreaterThanOrEqual(3);
+  });
+
   it('zustandslos braucht auch die Antwort eine Regel', () => {
     const { net, pc, r } = dmz();
     net.apply((t) => setFirewall(t, r, { ...onlyWeb, stateful: false }));

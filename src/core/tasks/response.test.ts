@@ -44,7 +44,7 @@ function firm(dhcp = false) {
 }
 
 describe('Abwehr-Einsatz', () => {
-  it.each(['arpSpoof', 'synFlood', 'sshGuess', 'dhcpRogue', 'macFlood'] as AttackKind[])('%s: Die passende Massnahme wehrt ab, Irrwege ändern nichts', (kind) => {
+  it.each(['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'] as AttackKind[])('%s: Die passende Massnahme wehrt ab, Irrwege ändern nichts', (kind) => {
     const { t } = firm(kind === 'dhcpRogue');
     expect(attackEffect(t, kind)).toBe('effective');
     const fixed = applyMeasure(t, MEASURE_FOR[kind]);
@@ -68,6 +68,11 @@ describe('Abwehr-Einsatz', () => {
     expect(arp.evidence.map((e) => e.key).join(' ')).toMatch(/response\.ev\.arp/);
     expect(prepareDrill(t, 'synFlood', 7)!.options).toEqual(syn.options);
     expect(MEASURES).toContain(MEASURE_FOR.macFlood);
+    // Portscan: Spur aus der Liste der Anfragen; SSH (22) hat geantwortet.
+    const scan = prepareDrill(t, 'portScan', 7)!;
+    const probed = scan.evidence.find((e) => e.key === 'response.ev.probed')!;
+    expect(probed.device).toBe('Router');
+    expect(String(probed.params!.open)).toMatch(/22/);
     expect(strideOf('macFlood')).toBe('I');
   });
 

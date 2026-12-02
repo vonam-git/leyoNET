@@ -1,4 +1,4 @@
-import { applyMeasure, attackEffect, drillScore, drillStars, MEASURE_FOR, MEASURES, pickDrillKind, prepareDrill, seeded, STRIDE, type AttackEffect, type AttackKind, type Drill, type Measure, type Origin, type Topology } from '../../core';
+import { applyMeasure, attackEffect, DRILL_KINDS, drillScore, drillStars, MEASURE_FOR, MEASURES, pickDrillKind, prepareDrill, seeded, STRIDE, type AttackEffect, type AttackKind, type Drill, type Measure, type Origin, type Topology } from '../../core';
 import { editor } from './editor.svelte';
 import { session } from './session.svelte';
 
@@ -99,7 +99,7 @@ class DrillStore {
     const seed = randomSeed();
     // Jede Art in einem eigenen Schritt, damit die Oberfläche dazwischen zeichnen kann.
     const tried = new Map<AttackKind, boolean>();
-    for (const kind of seeded(seed).shuffle(['arpSpoof', 'synFlood', 'sshGuess', 'dhcpRogue', 'macFlood'] as AttackKind[])) {
+    for (const kind of seeded(seed).shuffle([...DRILL_KINDS])) {
       await delay();
       if (id !== this.id) return false;
       tried.set(kind, attackEffect(net, kind) === 'effective');

@@ -1,4 +1,4 @@
-import { cableAt, removePortForward, setCliConfig, setDhcpSnooping, setDhcpTrusted, setPortSecurity, setProtection, type Result } from '../model/topology';
+import { cableAt, canFirewall, removePortForward, setCliConfig, setFirewall, setDhcpSnooping, setDhcpTrusted, setPortSecurity, setProtection, type Result } from '../model/topology';
 import { isSwitchType } from '../model/devices';
 import { ATTACK_KINDS, type AttackKind, type Device, type Topology } from '../model/types';
 import { ownDevices, STRIDE } from '../sim/attack';
@@ -15,8 +15,8 @@ import { seeded } from './faults';
  * Der Kern hier kennt keine Oberfläche; Zeit und Zustand führt die Oberfläche.
  */
 
-/** Angriffe, die ein Training von selbst auswählt (der Portscan stört niemanden sichtbar). */
-export const DRILL_KINDS: readonly AttackKind[] = ['arpSpoof', 'synFlood', 'sshGuess', 'dhcpRogue', 'macFlood'];
+/** Angriffe, die ein Training von selbst auswählt. */
+export const DRILL_KINDS: readonly AttackKind[] = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'];
 
 /** Massnahmen zur Auswahl. Die ersten ändern das Netz wirklich, die letzten sind Irrwege. */
 export const MEASURES = ['arpGuard', 'synCookies', 'dhcpSnooping', 'portSecurity', 'sshOff', 'closePorts', 'rebootSwitch', 'blockPing', 'newSubnet', 'antivirus'] as const;
@@ -86,7 +86,8 @@ export function prepareDrill(topology: Topology, kind: AttackKind, seed: number)
   type State = { console: { time: number; code: string; params?: unknown }[]; arp?: { ip: string; mac: string }[]; alerts?: { time: number; kind: string; params: Record<string, string | number> }[] };
   const read = (s: Simulation, t: Topology) => ownDevices(t).map((d) => ({ d, st: s.getDeviceState(d.id) as unknown as State }));
   const before = read(run(clean), clean);
-  const after = read(run(attacked.topology), attacked.topology);
+  const attackedSim = run(attacked.topology);
+  const after = read(attackedSim, attacked.topology);
   const lines: Evidence[] = [];
   const usual = new Set(before.flatMap(({ d, st }) => st.console.map((l) => `${d.name}|${l.code}`)));
   for (const { d, st } of after) {
@@ -95,6 +96,17 @@ export function prepareDrill(topology: Topology, kind: AttackKind, seed: number)
     // ARP-Tabelle: dieselbe Adresse zeigt jetzt auf eine andere MAC als ohne Angreifer.
     const old = new Map((before.find((b) => b.d.id === d.id)?.st.arp ?? []).map((e) => [e.ip, e.mac]));
     for (const e of st.arp ?? []) if (old.has(e.ip) && old.get(e.ip) !== e.mac) lines.push({ device: d.name, time: until, key: 'response.ev.arpTable', params: { ip: e.ip, mac: e.mac, was: old.get(e.ip)! } });
+  }
+  // Portscan: Der Router schreibt nichts ins Protokoll; die Spur ist die Liste der Anfragen an seine öffentliche Adresse.
+  if (kind === 'portScan') {
+    type Scan = { hosts?: { ip: string; ports: { port: number; state: string }[] }[] };
+    const scan = (attackedSim.getDeviceState(attacked.attacker) as unknown as { scan?: Scan }).scan;
+    const from = attacked.topology.devices.find((d) => d.id === attacked.attacker)?.interfaces[0]?.ip ?? '';
+    for (const h of scan?.hosts ?? []) {
+      const target = ownDevices(attacked.topology).find((d) => d.interfaces.some((i) => i.ip === h.ip));
+      const open = h.ports.filter((p) => p.state === 'open').map((p) => p.port);
+      if (target) lines.push({ device: target.name, time: until, key: 'response.ev.probed', params: { ip: from, ports: h.ports.length, open: open.join(', ') || '–' } });
+    }
   }
   const seen = new Set<string>();
   const evidence: Evidence[] = [{ device: '', time: 0, key: `response.symptom.${kind}` }];
@@ -118,6 +130,9 @@ export function pickDrillKind(topology: Topology, seed: number, effective: (kind
 
 /** STRIDE-Kategorie des Angriffs (Antwort im Bericht). */
 export const strideOf = (kind: AttackKind) => STRIDE[kind];
+
+/** Private Adressen (RFC 1918): Anschlüsse mit anderen Adressen zeigen ins Internet. */
+const PRIVATE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 
 const INFRA = new Set(['switch', 'l3switch', 'router', 'firewall', 'accesspoint', 'internet', 'modem', 'cpe']);
 
@@ -180,6 +195,15 @@ export function applyMeasure(topology: Topology, measure: Measure): Topology {
       for (const d of own) {
         const forwards = d.portForwards ?? [];
         for (let i = forwards.length - 1; i >= 0; i--) if (![25, 80, 443].includes(forwards[i]!.port)) t = ok(removePortForward(t, d.id, i), t);
+        // Fernwartung (SSH) nur noch aus dem LAN: Firewall-Regel am Anschluss ins Internet, vor allen anderen.
+        if (d.cli?.ssh && canFirewall(d.type) && d.type !== 'pc' && d.type !== 'notebook' && d.type !== 'server') {
+          const fw = t.devices.find((x) => x.id === d.id)!.firewall;
+          const rules = d.interfaces
+            .filter((i) => i.ip && !PRIVATE.test(i.ip))
+            .map((i) => ({ action: 'deny' as const, protocol: 'tcp' as const, src: 'any', dst: i.ip!, port: 22, iface: i.index }))
+            .filter((r) => !fw?.rules.some((x) => x.action === 'deny' && x.port === 22 && x.iface === r.iface && x.dst === r.dst));
+          if (rules.length) t = ok(setFirewall(t, d.id, { rules: [...rules, ...(fw?.rules ?? [])], defaultAction: fw?.defaultAction ?? 'allow', ...(fw && fw.stateful !== undefined ? { stateful: fw.stateful } : {}) }), t);
+        }
       }
       break;
     default:
