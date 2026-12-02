@@ -3,7 +3,7 @@ titel: IT-Sicherheit: Angriffe und Abwehr
 kurz: Bedrohungen nach STRIDE ordnen und typische Angriffe in der Simulation erkennen und abwehren: ARP-Spoofing, falscher DHCP-Server, SYN-Flood, Portscan, Passwörter raten; Nachweis mit Syslog.
 reihenfolge: 9.5
 schicht: 2 bis 7
-hilfe: [attacks, l2security, syslog]
+hilfe: [attacks, response, l2security, syslog]
 normen: [RFC 826, RFC 4987, RFC 7513, RFC 5424, RFC 5426]
 uebungen: [sec-arp-spoof, sec-syn-flood, sec-ssh, sec-dhcp, sec-syslog, sec-build, verbund-angriff]
 verwandt: [arp, tcp, ports-dienste, paketfilter, ssh]
@@ -40,6 +40,8 @@ Gegen **Repudiation** hilft ein Protokoll an einem Ort, den der Angreifer nicht 
 
 Den **Angreifer** gibt es im Shop unter Endgeräte (Funktion «Sicherheits-Szenarien», ab Profil 3). Verkabeln, Adresse geben, rechts den Angriff wählen. Auf PC, Notebook und Server zeigt **Desktop → Sicherheit** den Wächter und die Schutzschalter. Offene Ports findet der Netzscanner ([[ports-dienste]]).
 
-In der Webversion startet die Lehrperson einen Angriff auf die ganze Klasse ([[webversion]]).
+**Abwehr-Training** (Werkzeuge): Ein Angriff trifft das eigene Netz, eine Karte mit Zeitmesser führt durch Erkennen, Eindämmen und Bericht wie in einem Incident-Response-Team. Die Spuren stammen aus der Simulation, die Massnahme wird darin geprüft, am Schluss gibt es Zeitleiste und Punkte. **Physischen Vorfall üben …** lässt ein Gerät ausfallen (Brand, Überspannung, Diebstahl, Bad USB): Ein Snapshot vorher ist das Backup.
+
+In der Webversion startet die Lehrperson einen Angriff auf die ganze Klasse ([[webversion]]); die Karte öffnet sich dann von selbst, Punkte und Dauer gehen an die Lehrperson.
 
 > In echten Netzen sind solche Angriffe verboten. Wer ein Netz prüft, braucht den ausdrücklichen Auftrag der Betreiberin oder des Betreibers.

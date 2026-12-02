@@ -2,6 +2,7 @@ import { federate, parseProject, siteName, withAttacker, type Federation, type T
 import { api, session } from './session.svelte';
 import { examMode } from './exam.svelte';
 import { editor } from './editor.svelte';
+import { drill } from './drill.svelte';
 import { t } from '../../i18n';
 
 /**
@@ -164,8 +165,11 @@ class VerbundStore {
   simTopology(own: Topology): Topology {
     const net = this.federation(own)?.topology ?? own;
     // Angriff der Lehrperson: ein virtueller Angreifer nur für die Simulation. Beim Zusehen und in Prüfungen nie.
-    const attack = session.attack;
-    if (!attack || session.watching || examMode.active || !session.classCode) return net;
+    const fromClass = session.attack && !session.watching && !examMode.active && session.classCode ? session.attack : null;
+    // Abwehr-Training (Werkzeuge): eigener virtueller Angreifer, Kennung negativ, damit er sich nicht mit einem der Klasse verwechselt.
+    const training = drill.trainingAttack;
+    const attack = fromClass ?? (training && !session.watching && !examMode.active ? { id: -training.id, kind: training.kind } : null);
+    if (!attack) return net;
     const c = this.#attacked;
     if (c && c.net === net && c.id === attack.id) return c.result;
     const result = withAttacker(net, attack.kind)?.topology ?? net;

@@ -8,6 +8,8 @@ import { showcase } from './state/showcase.svelte';
 import { simStore } from './state/sim.svelte';
 import { progressOf, taskView } from './state/taskView.svelte';
 import { verbund } from './state/verbund.svelte';
+import { drill } from './state/drill.svelte';
+import { ui } from './state/ui.svelte';
 
 /**
  * Klassen im Unterricht (Webversion):
@@ -47,6 +49,43 @@ export function setupClassLive() {
       if (editing) editor.setMode('design');
       editor.viewOnly = editing;
     });
+  });
+
+  // Abwehr-Einsatz: im Verbund mit den anderen Standorten prüfen.
+  drill.netOf = (t) => verbund.federation(t)?.topology ?? t;
+
+  // Neuer Angriff der Lehrperson: Einsatzkarte öffnen (mit Funktion «Abwehr-Einsatz»); Angriff beendet: Karte schliessen.
+  $effect(() => {
+    const attack = session.attack;
+    untrack(() => {
+      if (session.watching || examMode.active || showcase.active || !session.classCode) return;
+      if (attack && attack.id !== drill.classAttackId && ui.has('tool.response')) void drill.startClass(attack);
+      else if (!attack && drill.source === 'class' && drill.active && drill.phase !== 'done') drill.close();
+    });
+  });
+
+  // Einsatz: Wirkt der Angriff nach einer eigenen Änderung nicht mehr, ist er selbst eingedämmt.
+  $effect(() => {
+    const effect = session.attackEffect;
+    untrack(() => {
+      if (drill.source === 'class') drill.noticeEffect(effect);
+    });
+  });
+  $effect(() => {
+    const { topology } = editor;
+    const attack = drill.trainingAttack;
+    const phase = drill.phase;
+    if (!attack || phase !== 'contain') return;
+    const timer = setTimeout(() => {
+      try {
+        const effect = attackEffect(drill.netOf(topology), attack.kind);
+        drill.effect = effect;
+        drill.noticeEffect(effect);
+      } catch {
+        /* beim nächsten Mal */
+      }
+    }, PROGRESS_DELAY_MS);
+    return () => clearTimeout(timer);
   });
 
   // Angriff der Lehrperson: kurz nach jeder Änderung prüfen, ob er noch wirkt.

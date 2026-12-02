@@ -181,6 +181,8 @@ export class SessionStore {
   /** Laufender Angriff der Lehrperson und ob er noch wirkt. */
   attack = $state<{ id: number; kind: AttackKind } | null>(null);
   attackEffect = $state<AttackEffect | null>(null);
+  /** Ergebnis des Abwehr-Einsatzes (Punkte, Dauer) für die Lehrperson; geht mit dem nächsten Ping. */
+  attackResponse: { id: number; score: number; ms: number } | null = null;
   /** Physischer Vorfall der Lehrperson (Brand usw.): was es getroffen hat, für die Meldung oben. */
   incident = $state<{ id: number; kind: IncidentKind; victims: string[] } | null>(null);
   /** Wendet den Vorfall auf das Netz an und gibt die Namen der getroffenen Geräte zurück (von classLive gesetzt). */
@@ -258,7 +260,8 @@ export class SessionStore {
     this.#helpChange = null;
     try {
       // In einer Klasse: Fortschritt und Hilfe-Anfrage mitschicken; zurück kommen «Erkennen» und ob die Lehrperson bearbeitet.
-      const effect = this.attack && this.attackEffect ? { attack: { id: this.attack.id, effect: this.attackEffect } } : {};
+      const sent = this.attack && this.attackResponse?.id === this.attack.id ? this.attackResponse : null;
+      const effect = this.attack && (this.attackEffect || sent) ? { attack: { id: this.attack.id, ...(this.attackEffect ? { effect: this.attackEffect } : {}), ...(sent ? { score: sent.score, ms: sent.ms } : {}) } } : {};
       const hit = this.#incidentHit;
       const body = this.classCode ? { ...(this.progress ? { progress: this.progress } : {}), ...(change !== null ? { help: change } : {}), ...effect, ...(hit ? { incident: hit } : {}) } : undefined;
       const data = await api<{ locked: boolean; help?: boolean; identify?: boolean | number; teacher?: boolean; updated?: number; attack?: { id: number; kind: string } | null; incident?: { id: number; kind: string; count: number; seed?: number; victims?: unknown } }>('POST', `sessions/${code}/ping`, body, undefined, this.#headers());
@@ -276,6 +279,7 @@ export class SessionStore {
         this.attackEffect = null;
       }
       if (hit && this.#incidentHit === hit) this.#incidentHit = null;
+      if (sent && this.attackResponse === sent) this.attackResponse = null;
       // Physischer Vorfall: kommt nur einmal, gleich anwenden (nicht beim Zusehen oder solange die Lehrperson bearbeitet).
       const inc = data.incident;
       const named = Array.isArray(inc?.victims) ? inc.victims.filter((x): x is string => typeof x === 'string').slice(0, 10).map((x) => x.slice(0, 60)) : null;

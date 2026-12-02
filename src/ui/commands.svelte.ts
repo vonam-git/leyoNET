@@ -15,6 +15,9 @@ import { ui, type Theme } from './state/ui.svelte';
 import { EXAM_BLOCKED_COMMANDS, examMode } from './state/exam.svelte';
 import { verbund } from './state/verbund.svelte';
 import { adminToken, adminVerified } from './state/admin.svelte';
+import { drill } from './state/drill.svelte';
+import { session } from './state/session.svelte';
+import { applyIncident, INCIDENT_KINDS } from '../core';
 
 /** Freiwillige Unterstützung (nur ein Link, nichts wird eingebunden). */
 export const SUPPORT_URL = 'https://patreon.com/leyonet';
@@ -192,6 +195,8 @@ const COMMANDS: Command[] = [
     visible: () => ui.has('tool.taskEditor') && (!ui.online || !!adminToken.value),
     enabled: () => design() && !!editor.tasks?.goals.length,
   },
+  { id: 'tool.drill', label: () => t('menu.tool.drill'), run: () => void startDrill(), visible: () => ui.has('tool.response'), enabled: () => design() && !drill.active, icon: 'shield' },
+  { id: 'tool.incidentDrill', label: () => t('menu.tool.incidentDrill'), run: incidentDrill, visible: () => ui.has('tool.security'), enabled: () => design() && !session.watching },
   { id: 'tool.review', label: () => t('menu.tool.review'), run: () => dialogs.show('review'), visible: () => ui.has('tool.taskEditor') },
   { id: 'tool.features', label: () => t('menu.tool.features'), run: () => dialogs.show('features'), icon: 'layers' },
   { id: 'tool.loadFeatures', label: () => t('menu.tool.loadFeatures'), run: () => void loadFeatureFile(), enabled: () => !ui.locked },
@@ -379,6 +384,9 @@ export const MENUS: Menu[] = [
       { command: 'tool.examAi' },
       { command: 'tool.review' },
       { separator: true },
+      { command: 'tool.drill' },
+      { command: 'tool.incidentDrill' },
+      { separator: true },
       { command: 'tool.features' },
       { command: 'tool.loadFeatures' },
       { command: 'tool.admin' },
@@ -445,4 +453,22 @@ export function handleShortcut(event: KeyboardEvent): boolean {
     }
   }
   return false;
+}
+
+/** Abwehr-Training: einen Angriff suchen, der im eigenen Netz wirkt, und die Einsatzkarte öffnen. */
+async function startDrill() {
+  if (!(await drill.startTraining())) editor.notify(t('response.noTarget'), 'error');
+}
+
+/**
+ * Physischer Vorfall zum Üben (ohne Lehrperson): eine zufällige Art trifft ein Gerät. Wie im Unterricht
+ * nicht rückgängig zu machen; vorher fragen und auf Snapshots hinweisen.
+ */
+function incidentDrill() {
+  if (!confirm(t('incident.drill.confirm'))) return;
+  const random = crypto.getRandomValues(new Uint32Array(2));
+  const kind = INCIDENT_KINDS[random[0]! % INCIDENT_KINDS.length]!;
+  const { topology, victims } = applyIncident(editor.topology, kind, 1, (random[1]! % 2 ** 31) || 1);
+  if (victims.length) editor.replace(topology, { undoable: false, tasks: editor.tasks, snapshots: editor.snapshots });
+  session.incident = { id: -Date.now(), kind, victims };
 }

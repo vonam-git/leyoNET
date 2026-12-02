@@ -382,6 +382,8 @@ const TEACHER_EDIT_MS = 30_000;
 const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'];
 const ATTACK_EFFECTS = ['effective', 'blocked', 'noTarget'];
 const ATTACK_MS = 45 * 60_000;
+/** Höchste Punktzahl eines Abwehr-Einsatzes (wie SCORE.max in src/core/tasks/response.ts). */
+const MAX_RESPONSE_SCORE = 1200;
 let attackId = 0;
 // Physische Vorfälle (Brand, Überspannung, Diebstahl, Bad USB): einmal zustellen, der Browser der
 // Lernenden entfernt bzw. setzt die Geräte zurück. Wartet höchstens 45 Minuten auf die Lernenden.
@@ -403,7 +405,7 @@ const incidentView = (code) => {
 };
 const attackView = (code) => {
   const a = attackOf(code);
-  return a ? { kind: a.kind, effect: a.effect } : null;
+  return a ? { kind: a.kind, effect: a.effect, ...(a.response ? { response: a.response } : {}) } : null;
 };
 /** Laufender Angriff einer Session oder null. */
 function attackOf(code, now = Date.now()) {
@@ -1102,7 +1104,12 @@ async function api(req, res, url) {
       if (body.help === false) sig.help = 0;
       // Ergebnis des Angriffs (nur für den laufenden, nur bekannte Werte).
       const attack = attackOf(code, now);
-      if (attack && body.attack && typeof body.attack === 'object' && body.attack.id === attack.id && ATTACK_EFFECTS.includes(body.attack.effect)) attack.effect = body.attack.effect;
+      if (attack && body.attack && typeof body.attack === 'object' && body.attack.id === attack.id) {
+        if (ATTACK_EFFECTS.includes(body.attack.effect)) attack.effect = body.attack.effect;
+        // Abwehr-Einsatz abgeschlossen: Punkte und Dauer, nur einmal, nur ganze Zahlen im erlaubten Bereich.
+        const { score, ms } = body.attack;
+        if (!attack.response && Number.isInteger(score) && score >= 0 && score <= MAX_RESPONSE_SCORE && Number.isInteger(ms) && ms >= 0 && ms <= ATTACK_MS) attack.response = { score, ms };
+      }
       // Physischer Vorfall: Rückmeldung, wie viele Geräte es getroffen hat (nur für den zugestellten).
       const inc = sig.incident;
       if (inc && inc.shown && body.incident && typeof body.incident === 'object' && body.incident.id === inc.id && Number.isInteger(body.incident.hit) && body.incident.hit >= 0 && body.incident.hit <= MAX_INCIDENT_COUNT) inc.hit = body.incident.hit;

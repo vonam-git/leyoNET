@@ -79,10 +79,13 @@ In jeder Klasse (mit und ohne Verbund) startet die Lehrperson in der Admin-Konso
 | Portscan | Information Disclosure | offene Ports werden sichtbar | nur Web (80, 443) und E-Mail-Empfang (25) von aussen offen |
 | SSH-Passwort raten | Elevation of Privilege | häufige Passwörter werden probiert | starkes Passwort, SSH von aussen sperren |
 | Falscher DHCP-Server | Tampering | erst den Vorrat des echten Servers mit erfundenen MAC-Adressen aufbrauchen (DHCP Starvation), dann selbst Adressen mit sich als Gateway und DNS verteilen | DHCP-Snooping (RFC 7513) und Port-Sicherheit am Switch |
+| MAC-Flooding | Information Disclosure | erfundene Absender füllen die MAC-Tabelle des Switches, er flutet fremden Verkehr an alle Ports | Port-Sicherheit am Switch |
 
 Für **Repudiation** gibt es keinen Angriff, sondern den Nachweis: Mit Syslog (RFC 5424 über UDP 514) melden Wächter, Switches und Router ihre Ereignisse an einen Syslog-Server. Der Prüfbaustein `logged` prüft, ob ein Angriff dort ankommt.
 
 Die Lernenden sehen «Sicherheitsvorfall», aber nicht, welcher Angriff es ist. Sie finden die Ursache in der Paketliste und unter **Desktop → Sicherheit** (Wächter) und schalten dort den Schutz ein. Ihr Browser prüft nach jeder Änderung, ob der Angriff noch wirkt; die Liste der Lehrperson zeigt «Angriff wirkt», «abgewehrt» oder «kein Ziel». Wie der Fortschritt ist das eine Angabe des Browsers der Lernenden, keine Prüfungsnote. Ein Angriff endet nach 45 Minuten oder mit «Beenden» von selbst; in Prüfungen gibt es ihn nie.
+
+**Abwehr-Einsatz** (Funktion «Abwehr-Einsatz», ab Profil 3): Kommt ein Angriff an, öffnet sich bei den Lernenden oben rechts eine Karte mit Zeitmesser und drei Schritten wie in einem Incident-Response-Team: *Erkennen* (Spuren aus der Simulation lesen, Angriff und Herkunft LAN/Internet bestimmen), *Eindämmen* (Massnahme wählen; leyoNET prüft sie in der Simulation und übernimmt nur eine wirksame, oder den Schutz selbst einrichten) und *Bericht* (STRIDE-Kategorie, Zeitleiste, Punkte). Punkte: 1000 zum Start, je Sekunde 2 weniger, Fehler kosten 100/75/50, selbst eingerichteter Schutz gibt 200 dazu (höchstens 1200). Punkte und Dauer gehen mit dem nächsten Lebenszeichen an den Server und stehen in der Liste der Lehrperson neben «abgewehrt»; der Server nimmt nur ganze Zahlen im erlaubten Bereich und nur einmal je Angriff an. Ohne Lehrperson: **Werkzeuge → Abwehr-Training** sucht einen Angriff, der im eigenen Netz wirkt, und **Werkzeuge → Physischen Vorfall üben …** lässt ein Gerät ausfallen.
 
 Das Dashboard zeigt bei jedem Standort, ob der Angriff wirkt oder abgewehrt ist, oben die Zahl «abgewehrt», und meldet Wechsel im Laufband.
 

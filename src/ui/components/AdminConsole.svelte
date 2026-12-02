@@ -101,7 +101,7 @@
     connected?: boolean;
     help?: number | null;
     teacher?: boolean;
-    attack?: { kind: AttackKind; effect: AttackEffect | null } | null;
+    attack?: { kind: AttackKind; effect: AttackEffect | null; response?: { score: number; ms: number } } | null;
     incident?: { kind: IncidentKind; count: number; state: 'pending' | 'done' | 'missed'; hit?: number | null } | null;
   }
   interface CheckResult {
@@ -1123,7 +1123,7 @@
                         <span class="pills">
                           <span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>
                           {#if s.help}<button class="primary help-done" onclick={() => signal(s, 'help')}>{t('classLive.help.done')}</button>{/if}
-                          {#if s.attack}<span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}
+                          {#if s.attack}<span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{#if s.attack.response}<span class="pill attack-blocked" title={t('attack.admin.responseHint')}>🚨 {t('attack.admin.response', { n: s.attack.response.score, time: `${Math.floor(s.attack.response.ms / 60_000)}:${String(Math.floor(s.attack.response.ms / 1000) % 60).padStart(2, '0')}` })}</span>{/if}{/if}
                           {#if s.incident}<span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}
                           {#if s.teacher}<span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}
                         </span>
