@@ -18,20 +18,30 @@ import type { NodeContext } from './simulation';
  *   dhcpRogue Tampering: erst den Adressvorrat des DHCP-Servers mit erfundenen MAC-Adressen
  *             aufbrauchen («DHCP Starvation»), dann selbst als DHCP-Server antworten und sich als
  *             Gateway und DNS-Server eintragen. Abwehr: DHCP-Snooping (RFC 7513) und Port-Sicherheit.
+ *   macFlood  Information Disclosure: Rahmen mit erfundenen Absender-MACs füllen die MAC-Tabelle des
+ *             Switches. Er vergisst die echten Geräte und schickt ihren Verkehr an alle Ports, auch an
+ *             den Angreifer («fail open»). Abwehr: Port-Sicherheit (höchstens n MAC-Adressen je Port).
  */
 export { ATTACK_KINDS, type AttackKind };
-export const STRIDE: Record<AttackKind, 'S' | 'T' | 'D' | 'I' | 'E'> = { arpSpoof: 'S', synFlood: 'D', portScan: 'I', sshGuess: 'E', dhcpRogue: 'T' };
+export const STRIDE: Record<AttackKind, 'S' | 'T' | 'D' | 'I' | 'E'> = { arpSpoof: 'S', synFlood: 'D', portScan: 'I', sshGuess: 'E', dhcpRogue: 'T', macFlood: 'I' };
 
 /** Häufige schwache Passwörter (nur diese probiert der Angreifer). */
 export const WEAK_PASSWORDS: readonly string[] = ['admin', 'cisco', 'password', 'passwort', '1234', '12345678', 'geheim', 'schule', 'test'];
 const WEAK_USERS: readonly string[] = ['admin', 'root', 'cisco'];
-const TICK = { arpSpoof: 500, synFlood: 25, portScan: 20_000, sshGuess: 1500, dhcpRogue: 200 } as const;
+const TICK = { arpSpoof: 500, synFlood: 25, portScan: 20_000, sshGuess: 1500, dhcpRogue: 200, macFlood: 100 } as const;
+/** MAC-Flooding: so viele erfundene Absender je Takt (400 je Sekunde). */
+const FLOOD_PER_TICK = 40;
 /** DHCP Starvation: so viele erfundene Clients höchstens, je Takt so viele neue. */
 const STARVE_MAX = 1024;
 const STARVE_PER_TICK = 16;
 /** Nach dem ersten Schwall weiter fragen (frei gewordene Adressen sofort wieder belegen), aber langsamer. */
 const STARVE_FAST = 254;
 const STARVE_SLOW_PER_TICK = 2;
+
+/** Erfundene MAC-Adresse fürs MAC-Flooding (eigener Bereich, «02:BA:D1:…»). */
+export function floodMac(n: number): string {
+  return `02:BA:D1:${((n >> 16) & 255).toString(16).padStart(2, '0')}:${((n >> 8) & 255).toString(16).padStart(2, '0')}:${(n & 255).toString(16).padStart(2, '0')}`.toUpperCase();
+}
 
 /** Erfundene, lokal verwaltete MAC-Adresse Nummer n (z.B. «02:BA:D0:00:00:2A»). */
 export function fakeMac(n: number): string {
@@ -89,9 +99,14 @@ export class AttackRun {
     this.node.ctx.schedule((config.delay ?? 2) * 1000, () => this.#tick(state));
   }
 
-  /** Fremdes Paket ist beim Angreifer gelandet. */
+  /** Fremdes Paket ist beim Angreifer gelandet (ARP-Spoofing: an seine MAC; MAC-Flooding: vom Switch geflutet). */
   onForeign() {
-    if (this.#state?.kind === 'arpSpoof') this.#state.captured++;
+    if (this.#state?.kind === 'arpSpoof' || this.#state?.kind === 'macFlood') this.#state.captured++;
+  }
+
+  /** Mitlesen fremder Rahmen (Netzwerkkarte im «promiscuous mode»): nur beim MAC-Flooding. */
+  get sniffing(): boolean {
+    return this.#state?.kind === 'macFlood' && this.#state.running;
   }
 
   /** Läuft der falsche DHCP-Server? */
@@ -165,6 +180,18 @@ export class AttackRun {
           state.sent++;
         }
         return;
+      case 'macFlood': {
+        // Zuerst ein Rahmen mit der eigenen MAC, damit der Switch den Angreifer selbst nicht vergisst;
+        // dann erfundene Absender an die eigene MAC (der Switch lernt sie und schickt nichts weiter).
+        const own = iface.mac;
+        const frame = (src: string): EthernetFrame => ({ src, dst: own, payload: { kind: 'ipv4', src: formatIp(iface.ip), dst: formatIp(iface.ip), ttl: 1, id: 0, payload: { kind: 'udp', srcPort: 9, dstPort: 9, payload: { kind: 'data', seq: state.sent, bytes: 18 } } } });
+        node.sendRaw(iface.index, { src: own, dst: BROADCAST_MAC, payload: { kind: 'arp', op: 'request', senderMac: own, senderIp: formatIp(iface.ip), targetMac: '00:00:00:00:00:00', targetIp: formatIp(iface.ip) } });
+        for (let i = 0; i < FLOOD_PER_TICK; i++) {
+          node.sendRaw(iface.index, frame(floodMac(state.sent)));
+          state.sent++;
+        }
+        return;
+      }
       case 'dhcpRogue': {
         // Erst den Vorrat aufbrauchen, der falsche Server antwortet von Anfang an (HostNode).
         const batch = this.#fakes.size < STARVE_FAST ? STARVE_PER_TICK : STARVE_SLOW_PER_TICK;
@@ -228,6 +255,8 @@ export function resolveTarget(t: Topology, attacker: Device, kind: AttackKind): 
   if (kind === 'arpSpoof') return attacker.gateway ?? null;
   // Falscher DHCP-Server: lohnt sich nur, wenn Geräte im Netz ihre Adresse per DHCP beziehen.
   if (kind === 'dhcpRogue') return ownDevices(t).some((d) => d.dhcp) ? (own?.ip ?? null) : null;
+  // MAC-Flooding trifft den Switch, an dem der Angreifer hängt; «Ziel» ist die eigene Adresse.
+  if (kind === 'macFlood') return own?.ip ?? null;
   if (kind === 'sshGuess') {
     for (const d of ownDevices(t)) {
       if (!d.cli?.ssh || !['router', 'firewall', 'l3switch'].includes(d.type)) continue;

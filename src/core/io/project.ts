@@ -414,6 +414,7 @@ function readDevice(v: unknown, path: string): Device {
       iface.aclIn = name;
     }
     if (io.dhcpTrusted !== undefined && bool(io.dhcpTrusted, `${p}.dhcpTrusted`)) iface.dhcpTrusted = true;
+    if (io.ipSourceGuard !== undefined && bool(io.ipSourceGuard, `${p}.ipSourceGuard`)) iface.ipSourceGuard = true;
     if (io.portSecurity !== undefined) {
       const max = int(io.portSecurity, `${p}.portSecurity`);
       if (max < 1 || max > MAX_PORT_MACS) throw new Invalid(`${p}.portSecurity`);
@@ -1111,7 +1112,11 @@ function readDevice(v: unknown, path: string): Device {
       method: str(lb.method, `${path}.loadBalancer.method`) as LbMethod,
       backends: arr(lb.backends, `${path}.loadBalancer.backends`).map((raw, i) => {
         const b = obj(raw, `${path}.loadBalancer.backends[${i}]`);
-        return { ip: str(b.ip, `${path}.loadBalancer.backends[${i}].ip`), ...(b.port !== undefined ? { port: int(b.port, `${path}.loadBalancer.backends[${i}].port`) } : {}) };
+        return {
+          ip: str(b.ip, `${path}.loadBalancer.backends[${i}].ip`),
+          ...(b.port !== undefined ? { port: int(b.port, `${path}.loadBalancer.backends[${i}].port`) } : {}),
+          ...(b.weight !== undefined ? { weight: int(b.weight, `${path}.loadBalancer.backends[${i}].weight`) } : {}),
+        };
       }),
       ...(lb.healthCheck === false ? { healthCheck: false as const } : {}),
     };

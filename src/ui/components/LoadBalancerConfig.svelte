@@ -14,7 +14,7 @@
   const locked = $derived(editor.viewOnly);
   const live = $derived((simStore.tick, editor.acting && config ? simStore.sim?.getDeviceState(device.id).loadBalancer : undefined));
   let error = $state<string | null>(null);
-  let draft = $state({ ip: '', port: '' });
+  let draft = $state({ ip: '', port: '', weight: '' });
 
   function apply(next: LoadBalancerConfig | null): boolean {
     const result = setLoadBalancer(editor.topology, device.id, next);
@@ -35,7 +35,15 @@
     event.preventDefault();
     if (!config) return;
     const port = draft.port.trim() ? Number(draft.port) : undefined;
-    if (apply({ ...config, backends: [...config.backends, { ip: draft.ip, ...(port !== undefined ? { port } : {}) }] })) draft = { ip: '', port: '' };
+    const weight = draft.weight.trim() ? Number(draft.weight) : undefined;
+    if (apply({ ...config, backends: [...config.backends, { ip: draft.ip, ...(port !== undefined ? { port } : {}), ...(weight !== undefined ? { weight } : {}) }] })) draft = { ip: '', port: '', weight: '' };
+  }
+
+  /** Gewicht eines Servers ändern (leer oder 1 = Standard). */
+  function setWeight(i: number, text: string) {
+    if (!config) return;
+    const weight = text.trim() ? Number(text) : 1;
+    apply({ ...config, backends: config.backends.map((b, k) => (k === i ? { ...b, weight } : b)) });
   }
 </script>
 
@@ -67,6 +75,7 @@
         <tr>
           <th scope="col">{t('lb.server')}</th>
           <th scope="col">{t('lb.port')}</th>
+          <th scope="col" title={t('lb.weightHint')}>{t('lb.weight')}</th>
           {#if live}<th scope="col">{t('lb.status')}</th><th scope="col">{t('lb.active')}</th><th scope="col">{t('lb.total')}</th>{/if}
           <th scope="col"><span class="visually-hidden">{t('lb.remove')}</span></th>
         </tr>
@@ -77,6 +86,7 @@
           <tr>
             <td class="mono">{b.ip}</td>
             <td>{b.port ?? config.port}</td>
+            <td><input class="num weight" type="number" min="1" max="100" value={b.weight ?? 1} disabled={locked} aria-label={t('lb.weight')} title={t('lb.weightHint')} onchange={(e) => setWeight(i, e.currentTarget.value)} /></td>
             {#if live}
               <td><span class="state" class:up={s?.up} class:down={s && !s.up}>{t(s?.up ? 'lb.up' : 'lb.down')}</span></td>
               <td>{s?.active ?? 0}</td>
@@ -94,6 +104,7 @@
     <form class="row" onsubmit={add}>
       <input bind:value={draft.ip} placeholder="192.168.1.101" aria-label={t('lb.server')} spellcheck="false" autocomplete="off" />
       <input class="num" bind:value={draft.port} placeholder={String(config.port)} aria-label={t('lb.port')} inputmode="numeric" />
+      <input class="num" bind:value={draft.weight} placeholder="1" aria-label={t('lb.weight')} title={t('lb.weightHint')} inputmode="numeric" />
       <button type="submit" disabled={!draft.ip.trim()}>{t('lb.add')}</button>
     </form>
   {/if}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addVpnTunnel, setDefaultGateway, setFirewall, setInterfaceNat } from '../model/topology';
-import type { FirewallConfig } from '../model/security';
+import { TUNNEL_IFACE, type FirewallConfig } from '../model/security';
 import { dissect } from '../wire/encode';
 import { Simulation } from './simulation';
 import { NetBuilder, describe as line } from './testing';
@@ -37,6 +37,26 @@ describe('Firewall', () => {
     const fw = sim.getDeviceState(r).firewall!;
     expect(fw.hits[0]).toBeGreaterThan(0);
     expect(fw.blocked).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Router: nur Regeln mit eigener Adresse als Ziel gelten für Pakete an ihn selbst; Antworten gehen durch', () => {
+    const { net, pc, r } = dmz();
+    // Standard «deny» betrifft nur Weitergeleitetes: Ping an den Router geht.
+    net.apply((t) => setFirewall(t, r, onlyWeb));
+    let sim = new Simulation(net.topology);
+    sim.ping(pc, '192.168.1.1');
+    sim.runUntil(6000);
+    expect(replies(sim, pc).length).toBeGreaterThanOrEqual(3);
+    // Regel mit der Adresse des Routers: Ping an ihn gesperrt, seine eigenen Pings bekommen Antworten.
+    net.apply((t) => setFirewall(t, r, { ...onlyWeb, rules: [{ action: 'deny', protocol: 'icmp', src: 'any', dst: '192.168.1.1', iface: 0 }, ...onlyWeb.rules] }));
+    sim = new Simulation(net.topology);
+    sim.ping(pc, '192.168.1.1');
+    sim.runUntil(6000);
+    expect(replies(sim, pc)).toHaveLength(0);
+    expect(sim.getDeviceState(r).firewall!.hits[0]).toBeGreaterThan(0);
+    sim.ping(r, '192.168.1.10');
+    sim.runUntil(12_000);
+    expect(replies(sim, r).length).toBeGreaterThanOrEqual(3);
   });
 
   it('zustandslos braucht auch die Antwort eine Regel', () => {
@@ -117,6 +137,24 @@ describe('VPN (IPsec)', () => {
     const w = dissect(esp.frame);
     expect(w.layers.map((l) => l.protocol)).toContain('ESP (IPsec)');
     expect(w.layers.map((l) => l.protocol)).not.toContain('ICMP');
+  });
+
+  it('Firewall: entschlüsselte Pakete kommen über den Eingang «VPN-Tunnel», nicht über WAN', () => {
+    // Wie pfSense/OPNsense: Was aus dem Tunnel kommt, gilt als eigene Schnittstelle (IPsec/enc0).
+    const run = (iface: number) => {
+      const { net, b, r1 } = withVpn();
+      net.apply((t) => setFirewall(t, r1, { defaultAction: 'deny', rules: [{ action: 'allow', protocol: 'icmp', src: '10.2.0.0/24', dst: '10.1.0.0/24', iface }] }));
+      const sim = new Simulation(net.topology);
+      // B pingt A: Die Anfrage kommt bei R1 entschlüsselt aus dem Tunnel.
+      sim.ping(b, '10.1.0.10');
+      sim.runUntil(10_000);
+      return { replies: replies(sim, b).length, blocked: sim.getDeviceState(r1).firewall?.blocked ?? 0 };
+    };
+    const viaWan = run(1);
+    expect(viaWan.replies).toBe(0);
+    expect(viaWan.blocked).toBeGreaterThan(0);
+    const viaTunnel = run(TUNNEL_IFACE);
+    expect(viaTunnel.replies).toBeGreaterThanOrEqual(3);
   });
 
   it('falscher Schlüssel: Authentisierung scheitert, nichts kommt durch', () => {

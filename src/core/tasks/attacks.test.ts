@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
-import { addDevice, configureHost, connect, setAttack, setCliConfig, setInterfaceAddress, setProtection, setWebServerEnabled, addPortForward, setInterfaceNat, addStaticRoute } from '../model/topology';
+import { addDevice, configureHost, connect, setAttack, setPortSecurity, setCliConfig, setInterfaceAddress, setProtection, setWebServerEnabled, addPortForward, setInterfaceNat, addStaticRoute } from '../model/topology';
 import { emptyTopology } from '../model/topology';
 import { Simulation } from '../sim/simulation';
 import { attackEffect, withAttacker } from './attacks';
@@ -51,6 +51,18 @@ describe('Angriffe und Abwehr', () => {
     expect(attackEffect(part, 'arpSpoof')).toBe('effective');
     const all = u(setProtection(part, id['PC 2']!, 'arpGuard', true));
     expect(attackEffect(all, 'arpSpoof')).toBe('blocked');
+  });
+  it('MAC-Flooding: volle MAC-Tabelle, der Switch flutet fremden Verkehr zum Angreifer; Port-Sicherheit wehrt ab', () => {
+    expect(attackEffect(t, 'macFlood')).toBe('effective');
+    const a = withAttacker(t, 'macFlood')!;
+    const sim = new Simulation(a.topology);
+    sim.runUntil(8000);
+    expect(sim.getDeviceState(id['Switch']!).console.map((l) => l.code)).toContain('switch.macTableFull');
+    expect(((sim.getDeviceState(id['Switch']!) as { macTable?: unknown[] }).macTable ?? []).length).toBeLessThanOrEqual(256);
+    // Port-Sicherheit auf allen Ports des Switches (der Angreifer hängt an einem freien Port).
+    let safe = t;
+    for (const i of t.devices.find((d) => d.id === id['Switch'])!.interfaces) safe = u(setPortSecurity(safe, id['Switch']!, i.index, 2));
+    expect(attackEffect(safe, 'macFlood')).toBe('blocked');
   });
   it('ARP-Spoofing: Der Verkehr landet beim Angreifer, der Wächter meldet die geänderte MAC', () => {
     const a = withAttacker(t, 'arpSpoof')!;

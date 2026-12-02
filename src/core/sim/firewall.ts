@@ -14,7 +14,9 @@ import type { NodeContext } from './simulation';
  *
  * Router filtern weitergeleitete Pakete (nach einer Adressübersetzung DNAT,
  * vor SNAT, wie die FORWARD-Kette unter Linux), Endgeräte eingehende Pakete
- * an sich selbst. Gesendet wird immer; erlaubt wird beim Empfang bzw. Weiterleiten.
+ * an sich selbst. Pakete an den Router selbst prüft nur eine Regel, die
+ * ausdrücklich eine seiner Adressen als Ziel nennt (z.B. «SSH aus dem Internet
+ * sperren», wie die INPUT-Kette); so bleiben bestehende Regelwerke unverändert. Gesendet wird immer; erlaubt wird beim Empfang bzw. Weiterleiten.
  */
 
 export const CONNECTION_TIMEOUT = 300_000;
@@ -121,6 +123,29 @@ export class Firewall {
     this.#blocked++;
     const what = flow.protocol === 'tcp' || flow.protocol === 'udp' ? `${flow.protocol.toUpperCase()} ${flow.dst}:${flow.dstPort}` : `${flow.protocol.toUpperCase()} ${flow.dst}`;
     this.ctx.print('firewall.blocked', { what, src: flow.src, rule: index >= 0 ? String(index + 1) : '–' });
+    return false;
+  }
+
+  /**
+   * Router: neue Verbindung an den Router selbst. Nur Regeln mit genau dieser Zieladresse
+   * (ohne Präfix oder /32) zählen; passt keine, ist das Paket erlaubt. Antworten (TCP mit ACK,
+   * ICMP ausser Echo Request) gehen immer durch.
+   */
+  allowsLocal(packet: Ipv4Packet, inIface: number): boolean {
+    const config = this.#current();
+    if (!config) return true;
+    const p = packet.payload;
+    if (p.kind === 'tcp' && p.flags.includes('ACK')) return true;
+    if (p.kind === 'icmp' && p.type !== 'echoRequest') return true;
+    const flow = flowOf(packet);
+    const index = config.rules.findIndex((rule) => ruleMatches(rule, flow, inIface));
+    const rule = index >= 0 ? config.rules[index]! : undefined;
+    if (!rule || rule.dst.replace(/\/32$/, '') !== packet.dst) return true;
+    this.#hits[index] = (this.#hits[index] ?? 0) + 1;
+    if (rule.action === 'allow') return true;
+    this.#blocked++;
+    const what = flow.protocol === 'tcp' || flow.protocol === 'udp' ? `${flow.protocol.toUpperCase()} ${flow.dst}:${flow.dstPort}` : `${flow.protocol.toUpperCase()} ${flow.dst}`;
+    this.ctx.print('firewall.blocked', { what, src: flow.src, rule: String(index + 1) });
     return false;
   }
 

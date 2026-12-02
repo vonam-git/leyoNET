@@ -18,6 +18,12 @@ export interface AclState {
 
 /** Lebensdauer eines gelernten Eintrags (5 Minuten virtuelle Zeit). */
 export const MAC_TTL = 300_000;
+/**
+ * Plätze in der MAC-Tabelle. Echte Switches haben 8000 bis 32 000; leyoNET nimmt bewusst wenige,
+ * damit MAC-Flooding in Sekunden wirkt. Ist die Tabelle voll, überschreibt der Switch den ältesten
+ * Eintrag: Das echte Gerät ist vergessen, Rahmen an es gehen an alle Ports.
+ */
+export const MAC_TABLE_SIZE = 256;
 
 // Spanning Tree, vereinfacht und mit verkürzten Zeiten (Standard: 2 s, 20 s, 15 s).
 export const STP_HELLO = 2000;
@@ -487,7 +493,8 @@ export class SwitchNode implements SimNode {
     if (!this.#member(inPort, vlan)) return this.#noteVlan(inPort, vlan);
     const now = this.ctx.now;
     // Port-Sicherheit und DHCP-Snooping: verdächtige Rahmen gar nicht erst lernen.
-    if (!this.#portSecurityAllows(inPort, vlan, frame) || !this.#snoopingAllows(inPort, frame)) return;
+    if (!this.#portSecurityAllows(inPort, vlan, frame) || !this.#snoopingAllows(inPort, frame) || !this.#sourceGuardAllows(inPort, frame)) return;
+    this.#snoopBinding(inPort, vlan, frame);
     // Dieselbe Absender-MAC an einem anderen Port: doppelte MAC oder Schleife («MAC flapping»).
     const before = this.#table.get(`${vlan}|${frame.src}`);
     if (before && before.port !== inPort && before.expires > now && this.ctx.isConnected(before.port)) {
@@ -497,7 +504,7 @@ export class SwitchNode implements SimNode {
         this.ctx.print('switch.macFlap', { mac: frame.src, vlan, from: before.port + 1, to: inPort + 1 });
       }
     }
-    this.#table.set(`${vlan}|${frame.src}`, { mac: frame.src, port: inPort, vlan, expires: now + MAC_TTL });
+    this.#learn(`${vlan}|${frame.src}`, { mac: frame.src, port: inPort, vlan, expires: now + MAC_TTL });
     if (inState === 'learning') return;
     if (!this.#aclAllows(inPort, frame)) return;
 
@@ -511,16 +518,48 @@ export class SwitchNode implements SimNode {
     this.#forwardLocal(inPort, vlan, frame, true);
   }
 
+  /** MAC-Adresse lernen; ist die Tabelle voll, fällt der älteste Eintrag heraus (und es gibt eine Meldung). */
+  #learn(key: string, entry: MacEntry) {
+    if (!this.#table.has(key) && this.#table.size >= MAC_TABLE_SIZE) {
+      const now = this.ctx.now;
+      let oldest: string | undefined;
+      let at = Infinity;
+      for (const [k, e] of this.#table) {
+        if (e.expires <= now) {
+          oldest = k;
+          break;
+        }
+        if (e.expires < at) {
+          at = e.expires;
+          oldest = k;
+        }
+      }
+      if (oldest !== undefined) this.#table.delete(oldest);
+      if (now - this.#fullNoted >= 5000) {
+        this.#fullNoted = now;
+        this.ctx.print('switch.macTableFull', { size: MAC_TABLE_SIZE, port: entry.port === OVERLAY_PORT ? 'VXLAN' : entry.port + 1 });
+        this.syslog(SYSLOG_SEVERITY.warning, 'MACFULL', `mac address table full (${MAC_TABLE_SIZE}), learning on port ${entry.port + 1}`, { size: String(MAC_TABLE_SIZE), port: String(entry.port + 1) });
+      }
+    }
+    this.#table.set(key, entry);
+  }
+  #fullNoted = -Infinity;
+
   /** Zuletzt gemeldete Verletzung je Port und Art (höchstens alle 5 s eine Meldung). */
   #violationNoted = new Map<string, number>();
   /** Verworfene Rahmen je Port (Port-Sicherheit) bzw. DHCP-Nachrichten (Snooping), für die Anzeige. */
-  #violations = new Map<number, { portSecurity: number; dhcp: number }>();
+  #violations = new Map<number, { portSecurity: number; dhcp: number; ipsg: number }>();
+  /**
+   * DHCP-Snooping-Bindungen (RFC 7513, «show ip dhcp snooping binding»): welche MAC welche Adresse
+   * vom DHCP-Server bekam, an welchem Port und in welchem VLAN. Grundlage für IP Source Guard.
+   */
+  #bindings = new Map<string, { mac: string; ip: string; port: number; vlan: number; expires: number }>();
 
   /** Meldung an den Syslog-Server (nur Switches mit Verwaltungs-Interface, siehe L3SwitchNode). */
   protected syslog(_severity: number, _msgid: string, _text: string, _params: Record<string, string>) {}
 
-  #violation(port: number, kind: 'portSecurity' | 'dhcp', code: string, params: Record<string, string | number>, msgid: string, text: string) {
-    const count = this.#violations.get(port) ?? { portSecurity: 0, dhcp: 0 };
+  #violation(port: number, kind: 'portSecurity' | 'dhcp' | 'ipsg', code: string, params: Record<string, string | number>, msgid: string, text: string) {
+    const count = this.#violations.get(port) ?? { portSecurity: 0, dhcp: 0, ipsg: 0 };
     count[kind]++;
     this.#violations.set(port, count);
     const key = `${kind}|${port}`;
@@ -569,6 +608,41 @@ export class SwitchNode implements SimNode {
     return true;
   }
 
+  /** DHCP-Bestätigung (Ack) bzw. Freigabe (Release) mitlesen und die Bindung nachführen. */
+  #snoopBinding(port: number, vlan: number, frame: EthernetFrame) {
+    if (!this.#device?.dhcpSnooping) return;
+    const ip = frame.payload;
+    if (ip.kind !== 'ipv4' || ip.payload.kind !== 'udp' || ip.payload.payload.kind !== 'dhcp') return;
+    const msg = ip.payload.payload;
+    const mac = msg.clientMac.toUpperCase();
+    if (msg.op === 'release') {
+      if (this.#bindings.get(mac)?.port === port) this.#bindings.delete(mac);
+      return;
+    }
+    if (msg.op !== 'ack' || !msg.yourIp) return;
+    // Port des Clients: wo seine MAC gelernt ist (er hat vorher seine Anfrage geschickt).
+    const client = this.#table.get(`${vlan}|${mac}`);
+    if (!client || client.port === OVERLAY_PORT) return;
+    this.#bindings.set(mac, { mac, ip: msg.yourIp, port: client.port, vlan, expires: this.ctx.now + (msg.leaseTime ?? 86_400) * 1000 });
+  }
+
+  /**
+   * IP Source Guard («ip verify source»): Am geschützten Port nur IPv4-Pakete mit Absender-MAC und
+   * -Adresse aus einer DHCP-Bindung dieses Ports. DHCP-Anfragen des Clients gehen immer durch,
+   * ARP und IPv6 prüft IP Source Guard nicht (dafür gibt es Dynamic ARP Inspection bzw. SAVI).
+   */
+  #sourceGuardAllows(port: number, frame: EthernetFrame): boolean {
+    const device = this.#device;
+    if (!device?.dhcpSnooping || !device.interfaces[port]?.ipSourceGuard) return true;
+    const ip = frame.payload;
+    if (ip.kind !== 'ipv4') return true;
+    if (ip.payload.kind === 'udp' && ip.payload.payload.kind === 'dhcp' && ip.payload.dstPort === 67) return true;
+    const b = this.#bindings.get(frame.src.toUpperCase());
+    if (b && b.port === port && b.ip === ip.src && b.expires > this.ctx.now) return true;
+    this.#violation(port, 'ipsg', 'switch.ipSourceGuard', { port: port + 1, ip: ip.src, mac: frame.src }, 'IPSG', `ip source guard dropped ${ip.src} from ${frame.src} on port ${port + 1}`);
+    return false;
+  }
+
   /** Weiterleiten im VLAN: bekannter Port, bekannter VTEP oder an alle (ohne den Eingang). */
   #forwardLocal(inPort: number, vlan: number, frame: EthernetFrame, toOverlay: boolean) {
     const device = this.#device;
@@ -596,7 +670,7 @@ export class SwitchNode implements SimNode {
   /** Rahmen aus dem VXLAN-Tunnel: Absender hinter dem VTEP lernen, lokal zustellen. */
   receiveOverlay(vlan: number, frame: EthernetFrame, vtep: string) {
     if (!this.#exists(vlan)) return this.#noteVlan(OVERLAY_PORT, vlan);
-    this.#table.set(`${vlan}|${frame.src}`, { mac: frame.src, port: OVERLAY_PORT, vlan, expires: this.ctx.now + MAC_TTL, vtep });
+    this.#learn(`${vlan}|${frame.src}`, { mac: frame.src, port: OVERLAY_PORT, vlan, expires: this.ctx.now + MAC_TTL, vtep });
     if (this.local?.has(vlan)) {
       if (frame.dst === this.local.mac || this.local.owns?.(vlan, frame.dst)) return this.local.deliver(vlan, frame);
       if (frame.dst === BROADCAST_MAC || (isGroupMac(frame.dst) && frame.dst !== STP_MAC)) this.local.deliver(vlan, frame);
@@ -841,7 +915,8 @@ export class SwitchNode implements SimNode {
     const acls = this.#aclState();
     const channels = this.#channelState();
     const violations = [...this.#violations.entries()].sort((a, b) => a[0] - b[0]).map(([port, v]) => ({ port, ...v }));
-    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}) };
+    const bindings = [...this.#bindings.values()].filter((b) => b.expires > now).map(({ mac, ip, port, vlan }) => ({ mac, ip, port, vlan }));
+    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}) };
     if (!this.#stp) return { macTable, ...extra };
     const device = this.#device;
     const ports = (device?.interfaces ?? [])
@@ -958,6 +1033,6 @@ export class ModemNode implements SimNode {
 }
 
 /** Gruppenadresse (Multicast/Broadcast): niedrigstes Bit des ersten Bytes gesetzt. */
-function isGroupMac(mac: string): boolean {
+export function isGroupMac(mac: string): boolean {
   return (parseInt(mac.slice(0, 2), 16) & 1) === 1;
 }

@@ -278,3 +278,40 @@ test('Fenster: am Griff unten links breiter und höher ziehen, neu geöffnet wie
   await page.mouse.up();
   expect((await dev.boundingBox())!.width).toBeGreaterThan(d0.width + 80);
 });
+
+test('Abwehr-Training: Einsatzkarte führt durch Erkennen, Eindämmen und Bericht', async ({ page }) => {
+  // Abwehr-Einsatz gibt es ab Profil 3.
+  await page.getByRole('button', { name: 'P2' }).click();
+  await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
+  await page.keyboard.press('Escape');
+  await openProject(page, example('dnat'));
+  await menu(page, 'Werkzeuge', 'Abwehr-Training');
+  const card = page.getByRole('complementary', { name: 'Abwehr-Einsatz' });
+  const step = card.locator('.steps li.now');
+  await expect(step).toContainText('Erkennen', { timeout: 30_000 });
+  await expect(card.locator('.evidence li').first()).toBeVisible();
+  // Erkennen: Antworten probieren (Fehler kosten nur Punkte), bis beide stimmen.
+  const choices = card.locator('.choices');
+  for (const group of [0, 1]) {
+    const buttons = choices.nth(group).getByRole('button');
+    for (let i = 0; i < (await buttons.count()) && (await step.textContent())?.includes('Erkennen'); i++) {
+      if (await buttons.nth(i).isEnabled()) await buttons.nth(i).click();
+      if (!(await step.textContent())?.includes('Erkennen') || (await buttons.nth(i).evaluate((b) => b.classList.contains('right')))) break;
+    }
+  }
+  // Eindämmen: Massnahmen probieren, bis eine in der Simulation wirkt.
+  await expect(step).toContainText('Eindämmen');
+  const measures = card.locator('.measures button');
+  for (let i = 0; i < 6 && (await step.textContent())?.includes('Eindämmen'); i++) {
+    await measures.nth(i).click();
+    await expect(card.locator('.busy')).toHaveCount(0, { timeout: 30_000 });
+  }
+  // Bericht: STRIDE-Kategorie.
+  await expect(step).toContainText('Bericht');
+  const stride = card.locator('.choices button');
+  for (let i = 0; i < 6 && !(await card.locator('.score').count()); i++) await stride.nth(i).click();
+  await expect(card.locator('.score')).toContainText('Punkte');
+  await expect(card.locator('.timeline li')).not.toHaveCount(0);
+  await card.locator('.actions').getByRole('button', { name: 'Schliessen' }).click();
+  await expect(card).toHaveCount(0);
+});

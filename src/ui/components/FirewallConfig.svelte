@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE_SPECS, type Device, type FirewallConfig, type FirewallProtocol, type FirewallRule } from '../../core';
+  import { DEVICE_SPECS, TUNNEL_IFACE, type Device, type FirewallConfig, type FirewallProtocol, type FirewallRule } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
@@ -98,7 +98,7 @@
               <td>{what(rule)}</td>
               <td class="mono">{rule.src === 'any' ? t('firewall.any') : rule.src}</td>
               <td class="mono">{rule.dst === 'any' ? t('firewall.any') : rule.dst}</td>
-              {#if !isEndpoint}<td>{rule.iface !== undefined ? interfaceLabel(device, rule.iface) : t('firewall.any')}</td>{/if}
+              {#if !isEndpoint}<td>{rule.iface === TUNNEL_IFACE ? t('firewall.tunnel') : rule.iface !== undefined ? interfaceLabel(device, rule.iface) : t('firewall.any')}</td>{/if}
               {#if live}<td class="hits">{live.hits[i] ?? 0}</td>{/if}
               <td class="act">
                 <button type="button" disabled={!editor.editable || i === 0} onclick={() => move(i, -1)} aria-label={t('firewall.up')} title={t('firewall.up')}>↑</button>
@@ -129,6 +129,7 @@
                   <select bind:value={draft.iface} aria-label={t('firewall.col.iface')}>
                     <option value="">{t('firewall.any')}</option>
                     {#each device.interfaces as iface (iface.index)}<option value={String(iface.index)}>{interfaceLabel(device, iface.index)}</option>{/each}
+                    {#if device.vpn?.length}<option value={String(TUNNEL_IFACE)} title={t('firewall.tunnelHint')}>{t('firewall.tunnel')}</option>{/if}
                   </select>
                 </td>
               {/if}

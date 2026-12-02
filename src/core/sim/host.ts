@@ -1,6 +1,7 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
 import type { EthernetFrame } from './frames';
+import { isGroupMac } from './switch';
 import type { Device } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
 import { lookupRoute } from '../net/routing';
@@ -374,6 +375,8 @@ export class HostNode extends IpNode {
   override receiveOn(index: number, frame: EthernetFrame) {
     // Fremder Verkehr an die eigene MAC-Adresse: Folge von ARP-Spoofing.
     if (frame.payload.kind === 'ipv4' && frame.dst === this.macOf(index) && this.attacker.state() && !this.isOwn(parseIp(frame.payload.dst) ?? 0)) this.attacker.onForeign();
+    // MAC-Flooding: Der Switch flutet Rahmen an andere Geräte, die Karte liest mit.
+    else if (this.attacker.sniffing && frame.payload.kind === 'ipv4' && frame.dst !== this.macOf(index) && !isGroupMac(frame.dst)) this.attacker.onForeign();
     super.receiveOn(index, frame);
   }
 

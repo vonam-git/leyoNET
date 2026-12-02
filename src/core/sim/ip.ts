@@ -506,6 +506,8 @@ export class IpNode implements SimNode {
       // Endgerät mit Firewall: eingehende Pakete prüfen (Broadcasts und DHCP-Antworten sind immer erlaubt).
       const dhcpReply = packet.payload.kind === 'udp' && packet.payload.dstPort === DHCP_CLIENT_PORT;
       if (this.guardsSelf(packet.src) && !broadcast && !dhcpReply && !this.firewall.allows(packet, index)) return;
+      // Router: Regeln, die ausdrücklich eine eigene Adresse nennen, gelten auch für Pakete an ihn selbst.
+      if (!this.guardsSelf(packet.src) && !broadcast && !this.firewall.allowsLocal(packet, index)) return;
       if (!this.localAllowed(index, packet)) return;
       this.#deliver(packet, broadcast, index, srcMac);
     }

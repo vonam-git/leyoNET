@@ -94,6 +94,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('tool.pcap', 'tools', 4),
   f('tool.scanner', 'tools', 3),
   f('tool.security', 'tools', 3),
+  f('tool.response', 'tools', 3),
   f('tool.ipCalculator', 'tools', 1),
   f('tool.areas', 'tools', 1),
   f('tool.snapshots', 'tools', 1),

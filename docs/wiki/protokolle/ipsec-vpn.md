@@ -38,3 +38,7 @@ Im Internet sieht man nur die öffentlichen Adressen der Router, nicht, wer inne
 ## In leyoNET
 
 Unter Erweitert → VPN beim Router: Name, Adresse des Partners, eigenes und entferntes Netz, Schlüssel. In der Simulation zeigt der Reiter den Zustand des Tunnels; die Paketliste zeigt IKE und ESP mit echten Köpfen. Die Verschlüsselung selbst ist nur angedeutet.
+
+## Firewall und Tunnel
+
+Was aus dem Tunnel kommt, ist nach dem Entschlüsseln wieder ein gewöhnliches Paket mit den inneren Adressen. Eine Firewall-Regel mit Eingang **WAN** trifft es nicht mehr, denn hereingekommen ist ja das ESP-Paket. Dafür gibt es den Eingang **VPN-Tunnel** (Befehlszeile `in vpn`), so wie die Schnittstelle «IPsec» bei pfSense oder OPNsense. Typisch: «Erlauben, Quelle 10.2.0.0/24, Eingang VPN-Tunnel», damit nur die Partnerstandorte hereinkommen.

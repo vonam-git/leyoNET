@@ -9,6 +9,7 @@
   import { setupClassLive } from './classLive.svelte';
   import { takeExamLink, takeInvite } from './invite';
   import AttackBanner from './components/AttackBanner.svelte';
+  import ResponseCard from './components/ResponseCard.svelte';
   import IdentifyFlash from './components/IdentifyFlash.svelte';
   import { parseProject, serializeProject } from '../core';
   import { locale, t } from '../i18n';
@@ -316,6 +317,7 @@
       {/if}
       <FloorBar />
       <Canvas />
+      <ResponseCard />
       <CliWindow />
       <PanelToggles />
       {#if ui.panels.right}

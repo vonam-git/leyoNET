@@ -29,7 +29,7 @@ Severities: 0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notice, 6 in
 
 - **Syslog server:** computer → Advanced … → Services → Syslog, switch on “Syslog server”. The list of messages is shown there too.
 - **Reporting:** routers, firewalls and switches (with a management address) in the “Protection” tab or with `logging host 192.168.10.50`; computers under Services → Syslog.
-- Reported are SSH logins (`SSHLOGIN`, `SSHFAIL`), port security (`PORTSEC`), DHCP snooping (`DHCPSNOOP`) and the guard's warnings (`ARPSPOOF`, `SYNFLOOD`, `PORTSCAN`).
+- Reported are SSH logins (`SSHLOGIN`, `SSHFAIL`), port security (`PORTSEC`), DHCP snooping (`DHCPSNOOP`), IP Source Guard (`IPSG`), full MAC table (`MACFULL`) and the guard's warnings (`ARPSPOOF`, `SYNFLOOD`, `PORTSCAN`).
 - In the packet list: filter `udp.port == 514`, the hex view shows the text.
 
 > Syslog over UDP is neither encrypted nor acknowledged: if a packet is lost, the message is missing. For sensitive networks there is syslog over TLS (RFC 5425).

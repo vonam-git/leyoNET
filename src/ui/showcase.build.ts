@@ -41,6 +41,7 @@ import {
   setLoadBalancer,
   setDhcpPool,
   setFirewall,
+  TUNNEL_IFACE,
   setMailAccount,
   setMailServerEnabled,
   setPoe,
@@ -414,12 +415,13 @@ function buildOffice(net: Net) {
   for (const other of PEERS.filter((o) => o.n !== n)) {
     net.t = u(addVpnTunnel(net.t, net.id(fw), { name: `${city} – ${other.city}`, peer: wanIp(other.n), local: `10.${n}.0.0/16`, remote: `10.${other.n}.0.0/16`, key: PSK }));
   }
-  // Zonen: Vom LAN darf alles hinaus; vom WAN nur, was durch die Tunnel von den Rechenzentren kommt
-  // (z.B. die Telefonanlage, die ein Telefon anruft). Alles andere von aussen sperrt die Firewall.
+  // Zonen: Vom LAN darf alles hinaus; von aussen nur, was entschlüsselt aus den Tunneln zu den
+  // Rechenzentren kommt (Eingang «VPN-Tunnel», z.B. die Telefonanlage, die ein Telefon anruft).
+  // Alles andere von aussen sperrt die Firewall.
   net.t = u(
     setFirewall(net.t, net.id(fw), {
       rules: [
-        { action: 'allow', protocol: 'any', src: '10.0.0.0/8', dst: `10.${n}.0.0/16` },
+        { action: 'allow', protocol: 'any', src: '10.0.0.0/8', dst: `10.${n}.0.0/16`, iface: TUNNEL_IFACE },
         { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: 1 },
       ],
       defaultAction: 'deny',

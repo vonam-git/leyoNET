@@ -734,6 +734,12 @@ test('Sicherheits-Szenario: nur die Lehrperson startet, nur bekannte Angriffe, E
   assert.equal((await row()).effect, null);
   await ping({ attack: { id: running.id, effect: 'blocked' } });
   assert.deepEqual(await row(), { kind: 'synFlood', effect: 'blocked' });
+  // Abwehr-Einsatz: Punkte und Dauer nur als ganze Zahlen im Bereich, nur einmal.
+  for (const bad of [{ score: 5000, ms: 1000 }, { score: -1, ms: 1000 }, { score: 900, ms: 1e12 }, { score: '900', ms: 1000 }, { score: 900.5, ms: 1000 }, { score: 900 }]) await ping({ attack: { id: running.id, ...bad } });
+  assert.equal((await row()).response, undefined);
+  await ping({ attack: { id: running.id, score: 880, ms: 60_000 } });
+  await ping({ attack: { id: running.id, score: 1200, ms: 1000 } });
+  assert.deepEqual(await row(), { kind: 'synFlood', effect: 'blocked', response: { score: 880, ms: 60_000 } });
   // Neuer Angriff: neue Kennung, Ergebnis beginnt von vorn; beenden.
   await call('POST', url, { kind: 'arpSpoof' }, token);
   const next = await ping({ attack: { id: running.id, effect: 'blocked' } });

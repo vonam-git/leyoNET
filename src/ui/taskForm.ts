@@ -131,6 +131,17 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'to', kind: 'device', label: 'loadBalancer' },
     { key: 'min', kind: 'number', optional: true },
   ],
+  lag: [
+    { key: 'a', kind: 'device' },
+    { key: 'b', kind: 'device' },
+    { key: 'min', kind: 'number', optional: true },
+  ],
+  vxlan: [
+    { key: 'device', kind: 'device' },
+    { key: 'vni', kind: 'number' },
+    { key: 'vlan', kind: 'number', optional: true },
+    { key: 'peer', kind: 'text', optional: true },
+  ],
   linkUp: [
     { key: 'a', kind: 'device' },
     { key: 'b', kind: 'device' },

@@ -60,6 +60,8 @@ export const EXAM_BLOCKED_COMMANDS = new Set([
   'file.session',
   'file.examJoin',
   'tool.catalog',
+  'tool.drill',
+  'tool.incidentDrill',
   'tool.taskEditor',
   'tool.exam',
   'tool.examExport',

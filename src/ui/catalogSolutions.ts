@@ -64,6 +64,7 @@ import { CATALOG } from './catalog';
 import { CASE_1, CASE_2, firstOf, lastOf, routerOf, type CaseStudy } from './catalogM129Cases';
 import { LAB_ANSWERS, solveLab2, solveLab4, solveLab5, solveOspf, solveRip, solveRouting1Saved, solveRouting2, solveRouting3, solveSub1, solveSub2, solveSub3 } from './catalogM129';
 import { ADVANCED_ANSWERS, solveDatacenter, solveGuest, solveLoopback, solveVrf } from './catalogAdvanced';
+import { LINKS_ANSWERS, solveLacpUplink, solveVxlan } from './catalogLinks';
 import { M145_ANSWERS, solveFaults, solveLag, solveMgmt, solveUe02, solveUe03, solveUe04, solveUe06, solveUe07, solveUe07b, solveUe08, solveUe09, solveUe10, solveUe11 } from './catalogM145';
 import { readdressUe03, solveHolzer, solveUe03a1, solveUe04a1, solveUe04a2, solveUe05, solveWatch1, solveWatch2 } from './catalogM117';
 import { SECURITY_ANSWERS, SECURITY_SOLUTIONS } from './catalogSecurity';
@@ -78,7 +79,7 @@ function unwrap<T>(r: Result<T>): T {
 const byName = (t: Topology, name: string) => t.devices.find((d) => d.name === name)!.id;
 
 /** Antworten auf Fragen (Ziel «answer») in den Musterlösungen. */
-export const ANSWERS: Record<string, Record<string, string>> = { ...LAB_ANSWERS, ...M145_ANSWERS, ...ADVANCED_ANSWERS, ...SECURITY_ANSWERS, 'm129-routing-a3': { 'ziel-5': '0.0.0.0/0', 'ziel-6': '192.168.2.2' } };
+export const ANSWERS: Record<string, Record<string, string>> = { ...LAB_ANSWERS, ...M145_ANSWERS, ...ADVANCED_ANSWERS, ...LINKS_ANSWERS, ...SECURITY_ANSWERS, 'm129-routing-a3': { 'ziel-5': '0.0.0.0/0', 'ziel-6': '192.168.2.2' } };
 
 /** Musterlösungen: Jede Aufgabe muss lösbar sein. */
 /**
@@ -227,6 +228,8 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     for (const [pc, ip] of [['PC 1', '192.168.1.10'], ['PC 2', '192.168.1.11']] as const) t = unwrap(configureHost(t, byName(t, pc), { ip, mask: '255.255.255.0', gateway: '192.168.1.1' }));
     return t;
   },
+  'lacp-uplink': solveLacpUplink,
+  'vxlan-sites': solveVxlan,
   'ecmp-ospf': (t) => unwrap(setOspfCost(t, byName(t, 'R1'), 2, null)),
   'lb-webfarm': (t) => unwrap(setLoadBalancer(t, byName(t, 'Load Balancer'), { port: 80, method: 'roundRobin', backends: [{ ip: '192.168.1.81' }, { ip: '192.168.1.82' }] })),
   'stp-loop': (t) => {

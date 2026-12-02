@@ -3,7 +3,7 @@ titel: IT-Sicherheit: Angriffe und Abwehr
 kurz: Bedrohungen nach STRIDE ordnen und typische Angriffe in der Simulation erkennen und abwehren: ARP-Spoofing, falscher DHCP-Server, SYN-Flood, Portscan, Passwörter raten; Nachweis mit Syslog.
 reihenfolge: 9.5
 schicht: 2 bis 7
-hilfe: [attacks, l2security, syslog]
+hilfe: [attacks, response, l2security, syslog]
 normen: [RFC 826, RFC 4987, RFC 7513, RFC 5424, RFC 5426]
 uebungen: [sec-arp-spoof, sec-syn-flood, sec-ssh, sec-dhcp, sec-syslog, sec-build, verbund-angriff]
 verwandt: [arp, tcp, ports-dienste, paketfilter, ssh]
@@ -19,7 +19,7 @@ verwandt: [arp, tcp, ports-dienste, paketfilter, ssh]
 | D | Denial of Service | Legt jemand einen Dienst lahm? |
 | E | Elevation of Privilege | Verschafft sich jemand mehr Rechte? |
 
-## Fünf Angriffe in leyoNET
+## Sechs Angriffe in leyoNET
 
 Alles läuft nur in der Simulation, es entsteht nie ein echtes Paket.
 
@@ -28,7 +28,8 @@ Alles läuft nur in der Simulation, es entsteht nie ein echtes Paket.
 | ARP-Spoofing | S | ARP kennt keine Echtheit (RFC 826): Der Angreifer behauptet, das Gateway zu sein | ARP-Schutz auf den Endgeräten |
 | Falscher DHCP-Server | T | Mit erfundenen MAC-Adressen braucht er alle Adressen des echten Servers auf («DHCP Starvation») und verteilt dann selbst Adressen mit sich als Gateway und DNS | DHCP-Snooping (RFC 7513) und Port-Sicherheit am Switch |
 | SYN-Flood | D | Viele halb offene Verbindungen füllen die Warteschlange (RFC 4987) | SYN-Cookies, Firewall-Regel |
-| Portscan | I | offene Ports werden gesucht | nur nötige Dienste veröffentlichen |
+| Portscan | I | offene Ports werden gesucht | nur nötige Dienste veröffentlichen, SSH am Router nur aus dem LAN |
+| MAC-Flooding | I | Erfundene Absender füllen die MAC-Tabelle des Switches; er schickt fremden Verkehr an alle Ports, der Angreifer liest mit | Port-Sicherheit am Switch |
 | SSH-Passwort raten | E | häufige Passwörter werden probiert | starkes Passwort, SSH von aussen sperren |
 
 ## Nachweis statt Abstreiten: Syslog
@@ -39,6 +40,8 @@ Gegen **Repudiation** hilft ein Protokoll an einem Ort, den der Angreifer nicht 
 
 Den **Angreifer** gibt es im Shop unter Endgeräte (Funktion «Sicherheits-Szenarien», ab Profil 3). Verkabeln, Adresse geben, rechts den Angriff wählen. Auf PC, Notebook und Server zeigt **Desktop → Sicherheit** den Wächter und die Schutzschalter. Offene Ports findet der Netzscanner ([[ports-dienste]]).
 
-In der Webversion startet die Lehrperson einen Angriff auf die ganze Klasse ([[webversion]]).
+**Abwehr-Training** (Werkzeuge): Ein Angriff trifft das eigene Netz, eine Karte mit Zeitmesser führt durch Erkennen, Eindämmen und Bericht wie in einem Incident-Response-Team. Die Spuren stammen aus der Simulation, die Massnahme wird darin geprüft, am Schluss gibt es Zeitleiste und Punkte. **Physischen Vorfall üben …** lässt ein Gerät ausfallen (Brand, Überspannung, Diebstahl, Bad USB): Ein Snapshot vorher ist das Backup.
+
+In der Webversion startet die Lehrperson einen Angriff auf die ganze Klasse ([[webversion]]); die Karte öffnet sich dann von selbst, Punkte und Dauer gehen an die Lehrperson.
 
 > In echten Netzen sind solche Angriffe verboten. Wer ein Netz prüft, braucht den ausdrücklichen Auftrag der Betreiberin oder des Betreibers.

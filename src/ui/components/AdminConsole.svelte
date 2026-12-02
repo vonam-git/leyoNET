@@ -7,7 +7,7 @@
    * live ansehen, Infrastruktur bearbeiten), wechselt in diesem Tab zum Editor und zurück.
    */
   import { adminToken, rememberAdminToken } from '../state/admin.svelte';
-  import { ATTACK_KINDS, INCIDENT_ICONS, MAX_INCIDENT_COUNT, type IncidentKind, STRIDE, type AttackEffect, type AttackKind, parseProject, reviewSubmission, serializeProject, siteName, type SubmissionReview } from '../../core';
+  import { ATTACK_KINDS, INCIDENT_ICONS, MAX_INCIDENT_COUNT, mmss, type IncidentKind, STRIDE, type AttackEffect, type AttackKind, parseProject, reviewSubmission, serializeProject, siteName, type SubmissionReview } from '../../core';
   import { locale, t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
@@ -29,6 +29,7 @@
   import Icon from './Icon.svelte';
   import IdentifyButton from './IdentifyButton.svelte';
   import IncidentPicker from './IncidentPicker.svelte';
+  import ResponseRanking from './ResponseRanking.svelte';
   import IdentifySeconds from './IdentifySeconds.svelte';
   import Logo from './Logo.svelte';
   import '../admin.css';
@@ -101,7 +102,7 @@
     connected?: boolean;
     help?: number | null;
     teacher?: boolean;
-    attack?: { kind: AttackKind; effect: AttackEffect | null } | null;
+    attack?: { kind: AttackKind; effect: AttackEffect | null; response?: { score: number; ms: number } } | null;
     incident?: { kind: IncidentKind; count: number; state: 'pending' | 'done' | 'missed'; hit?: number | null } | null;
   }
   interface CheckResult {
@@ -416,6 +417,8 @@
   let classSessions = $state<ClassSession[]>([]);
   const attacked = $derived(classSessions.filter((s) => s.attack));
   const defended = $derived(attacked.filter((s) => s.attack?.effect === 'blocked').length);
+  /** Abgeschlossene Abwehr-Einsätze für die Rangliste (Platzname oder Session-Code). */
+  const responses = $derived(classSessions.flatMap((s) => (s.attack?.response ? [{ name: s.site ? siteName(s.site.seat, s.site.label) : s.code, ...s.attack.response }] : [])));
   let reviews = $state<Record<string, SubmissionReview>>({});
   let dashboard = $state<ClassInfo | null>(null);
   /** Ansicht einer Klasse: Reiter und die eine Zeile, deren weitere Aktionen offen sind. */
@@ -1123,7 +1126,7 @@
                         <span class="pills">
                           <span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>
                           {#if s.help}<button class="primary help-done" onclick={() => signal(s, 'help')}>{t('classLive.help.done')}</button>{/if}
-                          {#if s.attack}<span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}
+                          {#if s.attack}<span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{#if s.attack.response}<span class="pill attack-blocked" title={t('attack.admin.responseHint')}>🚨 {t('attack.admin.response', { n: s.attack.response.score, time: mmss(s.attack.response.ms) })}</span>{/if}{/if}
                           {#if s.incident}<span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}
                           {#if s.teacher}<span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}
                         </span>
@@ -1188,6 +1191,7 @@
               {#if attacked.length}<span class="count-pill">{t('attack.admin.count', { n: defended, total: attacked.length })}</span>{/if}
               <p class="muted small full">{t(`attack.hint.${attackKind}`)} {t('attack.admin.hint')}</p>
             </div>
+            <ResponseRanking entries={responses} />
             <div class="attack-row incident-row" data-help="attacks">
               <strong>{t('incident.admin.title')}</strong>
               <IncidentPicker busy={attackBusy || classSessions.length === 0} label={t('attack.admin.all', { n: classSessions.length })} onfire={(kind, count) => strike(classSessions, kind, count)} />

@@ -1,4 +1,4 @@
-export const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue'] as const;
+export const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'] as const;
 export type AttackKind = (typeof ATTACK_KINDS)[number];
 export interface AttackConfig {
   kind: AttackKind;
@@ -130,6 +130,12 @@ export interface NetInterface {
   dhcpTrusted?: boolean;
   /** Nur Switch: Port-Sicherheit, höchstens so viele MAC-Adressen an diesem Port («switchport port-security maximum»); weitere werden verworfen. */
   portSecurity?: number;
+  /**
+   * Nur Switch mit DHCP-Snooping: IP Source Guard («ip verify source»). IPv4-Pakete von diesem Port
+   * nur mit der Adresse, die der DHCP-Server dem Gerät (MAC) zugeteilt hat; gefälschte oder fest
+   * eingetragene Absender werden verworfen.
+   */
+  ipSourceGuard?: boolean;
   /** Administrativ abgeschaltet («shutdown»): Link ist aus, nichts wird gesendet oder empfangen. */
   shutdown?: boolean;
   /** Nur Switch mit PoE: an diesem Anschluss kein Strom liefern («power inline never»). */
@@ -593,6 +599,8 @@ export interface LbBackend {
   ip: string;
   /** Port des Dienstes auf dem Server; fehlt = derselbe wie beim Load Balancer. */
   port?: number;
+  /** Gewicht 1–100 (fehlt = 1): Ein Server mit Gewicht 3 bekommt dreimal so viele Verbindungen (wie HAProxy «weight»). */
+  weight?: number;
 }
 
 /**

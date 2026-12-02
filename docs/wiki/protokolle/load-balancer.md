@@ -22,6 +22,9 @@ Ein einzelner Webserver hat Grenzen: Er schafft nur so viele Anfragen, und fäll
 | Least Connections | an den Server mit den wenigsten offenen Verbindungen | unterschiedlich lange Anfragen |
 | Source Hash | nach der Adresse des Clients | Sitzungen, die beim selben Server bleiben müssen |
 
+
+Mit einem **Gewicht** je Server (1–100) bekommt ein stärkerer Server mehr Verbindungen: Gewicht 3 heisst dreimal so viele wie Gewicht 1. leyoNET verteilt dabei gleichmässig wie nginx («Smooth Weighted Round Robin»): bei 3:1 «A A B A», nicht «A A A B». Least Connections teilt die offenen Verbindungen durch das Gewicht.
+
 ## Health Checks
 
 Der Load Balancer prüft regelmässig, ob die Server antworten, hier alle 2 s mit einem TCP-Verbindungsaufbau. Nach zwei Fehlschlägen gilt ein Server als ausgefallen und bekommt keine neuen Verbindungen mehr, nach zwei Erfolgen ist er wieder dabei. Die Clients merken vom Ausfall nichts.

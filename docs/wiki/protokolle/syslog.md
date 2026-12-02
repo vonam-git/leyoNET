@@ -37,7 +37,7 @@ Schweregrade: 0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notice, 6 
 
 - **Syslog-Server:** Rechner → Erweitert … → Dienste → Syslog, «Syslog-Server» einschalten. Dort steht auch die Liste der Meldungen.
 - **Melden:** Router, Firewall und Switch (mit Verwaltungsadresse) im Reiter «Schutz» bzw. mit `logging host 192.168.10.50`; Rechner unter Dienste → Syslog.
-- Gemeldet werden SSH-Anmeldungen (`SSHLOGIN`, `SSHFAIL`), Port-Sicherheit (`PORTSEC`), DHCP-Snooping (`DHCPSNOOP`) und die Warnungen des Wächters (`ARPSPOOF`, `SYNFLOOD`, `PORTSCAN`).
+- Gemeldet werden SSH-Anmeldungen (`SSHLOGIN`, `SSHFAIL`), Port-Sicherheit (`PORTSEC`), DHCP-Snooping (`DHCPSNOOP`), IP Source Guard (`IPSG`), volle MAC-Tabelle (`MACFULL`) und die Warnungen des Wächters (`ARPSPOOF`, `SYNFLOOD`, `PORTSCAN`).
 - In der Paketliste: Filter `udp.port == 514`, die Hex-Ansicht zeigt den Text.
 
 > Syslog über UDP ist weder verschlüsselt noch bestätigt: Geht ein Paket verloren, fehlt die Meldung. Für heikle Netze gibt es Syslog über TLS (RFC 5425).
