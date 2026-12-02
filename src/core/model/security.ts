@@ -22,9 +22,16 @@ export interface FirewallRule {
   dst: string;
   /** Zielport bei TCP/UDP; fehlt = alle Ports. */
   port?: number;
-  /** Nur Pakete, die an diesem Anschluss hereinkommen (Router); fehlt = alle. */
+  /**
+   * Nur Pakete, die an diesem Anschluss hereinkommen (Router); fehlt = alle.
+   * `TUNNEL_IFACE` (-1): Pakete, die aus einem Tunnel kommen (entschlüsseltes
+   * IPsec, DS-Lite), wie die Schnittstelle «IPsec»/«enc0» bei pfSense/OPNsense.
+   */
   iface?: number;
 }
+
+/** Eingang «VPN-Tunnel» einer Firewall-Regel: entschlüsselte Pakete aus einem Tunnel. */
+export const TUNNEL_IFACE = -1;
 
 export interface FirewallConfig {
   rules: FirewallRule[];
@@ -116,7 +123,7 @@ export function checkFirewallRule(rule: FirewallRule, ports: number): Check<Fire
     if (rule.protocol !== 'tcp' && rule.protocol !== 'udp') return bad('firewallPortNeedsProtocol', 'port');
     if (!Number.isInteger(rule.port) || rule.port < 1 || rule.port > 65535) return bad('invalidPort', 'port');
   }
-  if (rule.iface !== undefined && (!Number.isInteger(rule.iface) || rule.iface < 0 || rule.iface >= ports)) return bad('unknownInterface', 'iface');
+  if (rule.iface !== undefined && rule.iface !== TUNNEL_IFACE && (!Number.isInteger(rule.iface) || rule.iface < 0 || rule.iface >= ports)) return bad('unknownInterface', 'iface');
   return {
     ok: true,
     value: { action: rule.action, protocol: rule.protocol, src, dst, ...(rule.port !== undefined ? { port: rule.port } : {}), ...(rule.iface !== undefined ? { iface: rule.iface } : {}) },

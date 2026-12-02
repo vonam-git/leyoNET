@@ -2187,7 +2187,8 @@
               "action": "allow",
               "protocol": "any",
               "src": "10.0.0.0/8",
-              "dst": "10.4.0.0/16"
+              "dst": "10.4.0.0/16",
+              "iface": -1
             },
             {
               "action": "allow",

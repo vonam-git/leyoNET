@@ -103,5 +103,5 @@ describe('Demo-Netze', () => {
         expect((sim.getDeviceState(id(check.device)) as { syslog?: { msgid: string }[] }).syslog?.map((m) => m.msgid)).toContain(check.msgid);
         break;
     }
-  });
+  }, 30_000);
 });

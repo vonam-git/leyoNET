@@ -88,7 +88,7 @@ import {
 } from '../model/topology';
 import { vrrpMac } from '../sim/frames';
 import { formatAclRule, formatFirewallRule, parseRule } from './rules';
-import type { FirewallConfig } from '../model/security';
+import { TUNNEL_IFACE, type FirewallConfig } from '../model/security';
 import { ipv6Links } from '../sim/ip6';
 import { PING_MAX_COUNT } from '../sim/apps';
 import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Ospf6Config, RipngConfig, OspfConfig, RedistributeSource, RipConfig, RoutedNetwork, StaticRoute, Topology, VrrpGroup } from '../model/types';
@@ -1239,6 +1239,7 @@ function showAccessLists(device: Device, env: CliEnv): string[] {
 /** Name nach «in»: Anschlussname (eth0, port1) oder bei der Firewall auch die Zone (wan, lan, dmz, opt1). */
 function ruleIface(device: Device) {
   return (name: string): number | null => {
+    if (/^(vpn|tunnel|ipsec)$/i.test(name)) return TUNNEL_IFACE;
     if (device.type === 'firewall') {
       const zone = device.interfaces.find((i) => !i.sfpSlot && firewallZone(i.index).toLowerCase() === name.toLowerCase());
       if (zone) return zone.index;
@@ -1278,7 +1279,7 @@ function removeFirewallRule(call: Call, number: number): Partial<CliOutput> {
 }
 
 function firewallIfaceName(device: Device) {
-  return (index: number) => (device.type === 'firewall' ? `${cliIfaceName(device, index)} (${firewallZone(index)})` : cliIfaceName(device, index));
+  return (index: number) => (index === TUNNEL_IFACE ? 'vpn' : device.type === 'firewall' ? `${cliIfaceName(device, index)} (${firewallZone(index)})` : cliIfaceName(device, index));
 }
 
 function showFirewall(device: Device, env: CliEnv): string[] {
@@ -2407,7 +2408,7 @@ export function runningConfig(device: Device): string[] {
   if (device.firewall && (device.type === 'router' || device.type === 'firewall')) {
     lines.push(`firewall default ${device.firewall.defaultAction}`);
     if (device.firewall.stateful === false) lines.push('no firewall stateful');
-    const name = (index: number) => cliIfaceName(device, index);
+    const name = (index: number) => (index === TUNNEL_IFACE ? 'vpn' : cliIfaceName(device, index));
     lines.push(...device.firewall.rules.map((r) => `firewall rule ${formatFirewallRule(r, name)}`), '!');
   }
   const prefixOf = (n: RoutedNetwork) => `${n.network}/${parseMask(n.mask)}`;

@@ -82,6 +82,10 @@ export type Check =
   | { type: 'ecmp'; device: string; network: string; min?: number }
   /** Von `from` aus verteilt der Load Balancer `to` mehrere Aufrufe auf mindestens `min` (Standard 2) Server. */
   | { type: 'balanced'; from: string; to: string; min?: number }
+  /** Zwischen den Switches `a` und `b` läuft ein Port-Channel mit mindestens `min` (Standard 2) gebündelten Ports, auf beiden Seiten. */
+  | { type: 'lag'; a: string; b: string; min?: number }
+  /** Der Switch ist VTEP: Quelle eingestellt, VNI einem VLAN zugeordnet, mit dem anderen VTEP `peer` (optional). */
+  | { type: 'vxlan'; device: string; vni: number; vlan?: number; peer?: string }
   /** Direkte Verbindung zwischen zwei Geräten ist aktiv (optional mit bestimmtem Medium). */
   | { type: 'linkUp'; a: string; b: string; medium?: Medium }
   /** VLAN ist mit Farbe dokumentiert. */
@@ -757,6 +761,39 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const min = check.min ?? 2;
       return count >= min ? { id, passed: true } : fail(id, 'noEcmp', { name: device.name, network: check.network, count, min });
     }
+    case 'lag': {
+      const a = need(check.a);
+      if (!a) return missing(check.a);
+      const b = need(check.b);
+      if (!b) return missing(check.b);
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS);
+      const min = check.min ?? 2;
+      // Gebündelte Ports von `self`, deren Kabel zu `other` führen.
+      const bundled = (self: Device, other: Device) => {
+        const toOther = new Set(cablesOf(topology, self.id).flatMap((c) => (otherEnd(c, self.id).device === other.id ? [c.a.device === self.id ? c.a.iface : c.b.iface] : [])));
+        const channels = sim.getDeviceState(self.id).channels ?? [];
+        return Math.max(0, ...channels.map((ch) => ch.ports.filter((p) => p.status === 'bundled' && toOther.has(p.port)).length));
+      };
+      for (const [self, other] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        const count = bundled(self, other);
+        if (count < min) return fail(id, 'noLag', { name: self.name, other: other.name, count, min });
+      }
+      return { id, passed: true };
+    }
+    case 'vxlan': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const vx = device.vxlan;
+      if (!vx || vx.source === undefined) return fail(id, 'noVtepSource', { name: device.name });
+      const vni = vx.vnis.find((v) => v.vni === check.vni);
+      if (!vni || vni.vlan === undefined || (check.vlan !== undefined && vni.vlan !== check.vlan)) return fail(id, 'noVni', { name: device.name, vni: check.vni, vlan: check.vlan ?? '?' });
+      if (check.peer !== undefined && !vni.peers.includes(check.peer)) return fail(id, 'noVniPeer', { name: device.name, vni: check.vni, peer: check.peer });
+      return { id, passed: true };
+    }
     case 'balanced': {
       const from = need(check.from);
       if (!from) return missing(check.from);
@@ -1109,6 +1146,21 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           const min = optNum(c.min, `${cp}.min`);
           if (min !== undefined && (min < 2 || min > 4)) invalid(`${cp}.min`);
           check = { type, device: str(c.device, `${cp}.device`), network: str(c.network, `${cp}.network`), ...(min !== undefined ? { min } : {}) };
+          break;
+        }
+        case 'lag': {
+          const min = optNum(c.min, `${cp}.min`);
+          if (min !== undefined && (min < 1 || min > 8)) invalid(`${cp}.min`);
+          check = { type, a: str(c.a, `${cp}.a`), b: str(c.b, `${cp}.b`), ...(min !== undefined ? { min } : {}) };
+          break;
+        }
+        case 'vxlan': {
+          const vni = optNum(c.vni, `${cp}.vni`);
+          if (vni === undefined || vni < 1 || vni > 16_777_215) invalid(`${cp}.vni`);
+          const vlan = optNum(c.vlan, `${cp}.vlan`);
+          if (vlan !== undefined && (vlan < 1 || vlan > 4094)) invalid(`${cp}.vlan`);
+          const peer = optStr(c.peer, `${cp}.peer`);
+          check = { type, device: str(c.device, `${cp}.device`), vni: vni!, ...(vlan !== undefined ? { vlan } : {}), ...(peer ? { peer } : {}) };
           break;
         }
         case 'balanced': {

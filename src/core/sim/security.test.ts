@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addVpnTunnel, setDefaultGateway, setFirewall, setInterfaceNat } from '../model/topology';
-import type { FirewallConfig } from '../model/security';
+import { TUNNEL_IFACE, type FirewallConfig } from '../model/security';
 import { dissect } from '../wire/encode';
 import { Simulation } from './simulation';
 import { NetBuilder, describe as line } from './testing';
@@ -117,6 +117,24 @@ describe('VPN (IPsec)', () => {
     const w = dissect(esp.frame);
     expect(w.layers.map((l) => l.protocol)).toContain('ESP (IPsec)');
     expect(w.layers.map((l) => l.protocol)).not.toContain('ICMP');
+  });
+
+  it('Firewall: entschlüsselte Pakete kommen über den Eingang «VPN-Tunnel», nicht über WAN', () => {
+    // Wie pfSense/OPNsense: Was aus dem Tunnel kommt, gilt als eigene Schnittstelle (IPsec/enc0).
+    const run = (iface: number) => {
+      const { net, b, r1 } = withVpn();
+      net.apply((t) => setFirewall(t, r1, { defaultAction: 'deny', rules: [{ action: 'allow', protocol: 'icmp', src: '10.2.0.0/24', dst: '10.1.0.0/24', iface }] }));
+      const sim = new Simulation(net.topology);
+      // B pingt A: Die Anfrage kommt bei R1 entschlüsselt aus dem Tunnel.
+      sim.ping(b, '10.1.0.10');
+      sim.runUntil(10_000);
+      return { replies: replies(sim, b).length, blocked: sim.getDeviceState(r1).firewall?.blocked ?? 0 };
+    };
+    const viaWan = run(1);
+    expect(viaWan.replies).toBe(0);
+    expect(viaWan.blocked).toBeGreaterThan(0);
+    const viaTunnel = run(TUNNEL_IFACE);
+    expect(viaTunnel.replies).toBeGreaterThanOrEqual(3);
   });
 
   it('falscher Schlüssel: Authentisierung scheitert, nichts kommt durch', () => {

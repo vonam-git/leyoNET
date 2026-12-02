@@ -115,6 +115,7 @@ describe('CLI: Firewall auf Router und Firewall', () => {
       'conf t',
       'firewall rule 1 allow tcp any host 192.168.2.80 port 80 in wan',
       'firewall rule deny icmp any any in dmz',
+      'firewall rule allow any 10.2.0.0/24 any in vpn',
       'no firewall rule 3',
       'no firewall stateful',
       'end',
@@ -129,6 +130,7 @@ describe('CLI: Firewall auf Router und Firewall', () => {
         { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: 1 },
         { action: 'allow', protocol: 'any', src: 'any', dst: 'any', iface: 3 },
         { action: 'deny', protocol: 'icmp', src: 'any', dst: 'any', iface: 2 },
+        { action: 'allow', protocol: 'any', src: '10.2.0.0/24', dst: 'any', iface: -1 },
       ],
     });
     const config = runningConfig(device).join('\n');
@@ -136,6 +138,7 @@ describe('CLI: Firewall auf Router und Firewall', () => {
     const show = run(topology, fw, ['show firewall']).output.join('\n');
     expect(show).toContain('Firewall: stateless, default deny');
     expect(show).toContain('eth0 (WAN)');
+    expect(config).toContain('firewall rule allow any 10.2.0.0/24 any in vpn');
   });
 
   it('Router: Firewall per Befehlszeile einschalten und wieder entfernen', () => {

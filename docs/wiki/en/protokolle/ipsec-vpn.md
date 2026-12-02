@@ -30,3 +30,7 @@ On the internet you only see the routers’ public addresses, not who is talking
 ## In leyoNET
 
 Under Advanced → VPN at the router: name, partner address, local and remote network, key. In the simulation the tab shows the state of the tunnel; the packet list shows IKE and ESP with real headers. The encryption itself is only hinted at.
+
+## Firewall and tunnel
+
+After decryption, what comes out of the tunnel is an ordinary packet with the inner addresses again. A firewall rule with inbound interface **WAN** no longer matches it, because what arrived there was the ESP packet. For this there is the inbound interface **VPN tunnel** (command line `in vpn`), like the «IPsec» interface in pfSense or OPNsense. Typical: «Allow, source 10.2.0.0/24, inbound VPN tunnel», so only the partner sites get in.
