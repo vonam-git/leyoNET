@@ -22,6 +22,7 @@ export const LB_RISE = 2;
 export interface LbBackendState {
   ip: string;
   port: number;
+  weight: number;
   up: boolean;
   /** Offene weitergeleitete Verbindungen. */
   active: number;
@@ -48,6 +49,8 @@ interface Runtime {
   active: number;
   total: number;
   checking: boolean;
+  /** Gewichtetes Round Robin: laufender Zähler (Smooth Weighted Round Robin wie nginx). */
+  current: number;
 }
 
 export class LoadBalancer {
@@ -63,15 +66,15 @@ export class LoadBalancer {
     return this.host.ctx.device()?.loadBalancer;
   }
 
-  /** Server der Einstellung mit Port (fehlt er, gilt der des Load Balancers). */
-  #backends(): { ip: string; port: number; key: string }[] {
+  /** Server der Einstellung mit Port (fehlt er, gilt der des Load Balancers) und Gewicht (fehlt = 1). */
+  #backends(): { ip: string; port: number; key: string; weight: number }[] {
     const config = this.#config;
-    return (config?.backends ?? []).map((b) => ({ ip: b.ip, port: b.port ?? config!.port, key: `${b.ip}|${b.port ?? config!.port}` }));
+    return (config?.backends ?? []).map((b) => ({ ip: b.ip, port: b.port ?? config!.port, key: `${b.ip}|${b.port ?? config!.port}`, weight: b.weight ?? 1 }));
   }
 
   #runtime(key: string): Runtime {
     let r = this.#servers.get(key);
-    if (!r) this.#servers.set(key, (r = { up: true, ok: 0, failed: 0, active: 0, total: 0, checking: false }));
+    if (!r) this.#servers.set(key, (r = { up: true, ok: 0, failed: 0, active: 0, total: 0, checking: false, current: 0 }));
     return r;
   }
 
@@ -136,13 +139,27 @@ export class LoadBalancer {
     const config = this.#config;
     const candidates = this.#backends().filter((b) => this.#runtime(b.key).up && !skip.has(b.key));
     if (!config || !candidates.length) return undefined;
-    if (config.method === 'sourceHash') return pickPath(candidates, flowHash(client));
+    // Source Hash: jeder Server so oft in der Liste, wie sein Gewicht sagt.
+    if (config.method === 'sourceHash') return pickPath(candidates.flatMap((b) => Array<typeof b>(b.weight).fill(b)), flowHash(client));
     if (config.method === 'leastConn') {
-      const least = Math.min(...candidates.map((b) => this.#runtime(b.key).active));
-      const pool = candidates.filter((b) => this.#runtime(b.key).active === least);
+      // Wenigste offene Verbindungen je Gewicht (HAProxy: active / weight).
+      const load = (b: { key: string; weight: number }) => this.#runtime(b.key).active / b.weight;
+      const least = Math.min(...candidates.map(load));
+      const pool = candidates.filter((b) => load(b) === least);
       return pool[this.#next++ % pool.length];
     }
-    return candidates[this.#next++ % candidates.length];
+    // Round Robin, gewichtet und gleichmässig verteilt (Smooth Weighted Round Robin wie nginx):
+    // Jeder Server zählt um sein Gewicht hoch, der höchste kommt dran und zählt um die Summe zurück.
+    // Gewichte 3:1 ergeben A A B A statt A A A B; alle gleich (1) ergibt die einfache Reihe.
+    const sum = candidates.reduce((s, b) => s + b.weight, 0);
+    let best = candidates[0]!;
+    for (const b of candidates) {
+      const r = this.#runtime(b.key);
+      r.current += b.weight;
+      if (r.current > this.#runtime(best.key).current) best = b;
+    }
+    this.#runtime(best.key).current -= sum;
+    return best;
   }
 
   #accept(client: TcpConnection): TcpHandlers | null {
@@ -225,7 +242,7 @@ export class LoadBalancer {
       method: config.method,
       backends: this.#backends().map((b) => {
         const r = this.#runtime(b.key);
-        return { ip: b.ip, port: b.port, up: r.up, active: r.active, total: r.total };
+        return { ip: b.ip, port: b.port, weight: b.weight, up: r.up, active: r.active, total: r.total };
       }),
     };
   }

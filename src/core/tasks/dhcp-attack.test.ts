@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
-import { addDevice, configureHost, connect, emptyTopology, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setPortSecurity, setProtection, setSvi, setSyslog, setSyslogServer, cableAt } from '../model/topology';
+import { addDevice, configureHost, connect, emptyTopology, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setIpSourceGuard, setPortSecurity, setProtection, setSvi, setSyslog, setSyslogServer, cableAt } from '../model/topology';
 import type { Result } from '../model/topology';
 import type { DeviceType, Topology } from '../model/types';
 import { Simulation } from '../sim/simulation';
@@ -174,5 +174,36 @@ describe('Befehlszeile: DHCP-Snooping, Port-Sicherheit, Syslog', () => {
     const config = runningConfig(d).join('\n');
     for (const line of ['ip dhcp snooping', 'logging host 192.168.1.10', ' ip dhcp snooping trust', ' switchport port-security maximum 3']) expect(config).toContain(line);
     expect(execute(session, 'show port-security', { topology }).lines.join('\n')).toContain('Restrict');
+  });
+});
+
+describe('IP Source Guard (DHCP-Snooping-Bindungen)', () => {
+  it('lässt per DHCP adressierte Geräte durch und verwirft fest eingetragene oder gefälschte Absender', () => {
+    const { t, id } = office();
+    let x = protect(t, id, false);
+    const sw = id['Switch']!;
+    const pc1 = portOf(x, sw, id['PC 1']!);
+    const pc2 = portOf(x, sw, id['PC 2']!);
+    x = u(setIpSourceGuard(x, sw, pc1, true));
+    x = u(setIpSourceGuard(x, sw, pc2, true));
+    // PC 2 trägt eine feste Adresse ein: Für sie gibt es keine Bindung.
+    x = u(configureHost(x, id['PC 2']!, { ip: '192.168.1.50', mask: '24', gateway: '192.168.1.1' }));
+    const sim = new Simulation(x);
+    sim.runUntil(8000);
+    const lease = (sim.getDeviceState(id['PC 1']!) as { address?: { ip?: string } }).address?.ip;
+    expect(lease).toMatch(/^192\.168\.1\.1\d\d$/);
+    sim.ping(id['PC 1']!, '192.168.1.1');
+    sim.ping(id['PC 2']!, '192.168.1.1');
+    sim.runUntil(16_000);
+    const replies = (n: string) => sim.getDeviceState(id[n]!).console.filter((l) => l.code === 'ping.reply').length;
+    expect(replies('PC 1')).toBeGreaterThan(0);
+    expect(replies('PC 2')).toBe(0);
+    const state = sim.getDeviceState(sw) as { bindings?: { ip: string; port: number }[]; violations?: { port: number; ipsg: number }[] };
+    expect(state.bindings?.find((b) => b.port === pc1)?.ip).toBe(lease);
+    expect(state.violations?.find((v) => v.port === pc2)?.ipsg).toBeGreaterThan(0);
+    expect(sim.getDeviceState(sw).console.map((l) => l.code)).toContain('switch.ipSourceGuard');
+    // Wird gespeichert und auf der Befehlszeile gezeigt.
+    const back = parseProject(serializeProject(x));
+    expect(back.ok && back.topology.devices.find((d) => d.id === sw)!.interfaces[pc1]!.ipSourceGuard).toBe(true);
   });
 });

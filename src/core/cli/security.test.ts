@@ -153,3 +153,20 @@ describe('CLI: Firewall auf Router und Firewall', () => {
     expect(run(step2.topology, r, ['show firewall']).output[0]).toMatch(/off/);
   });
 });
+
+describe('CLI: IP Source Guard', () => {
+  it('am Port ein- und ausschalten, running-config und show', () => {
+    const net = new NetBuilder();
+    const sw = net.add('switch', 'SW1');
+    const { topology, output } = run(net.topology, sw, ['enable', 'conf t', 'ip dhcp snooping', 'interface port2', 'ip verify source', 'end']);
+    expect(output).toEqual([]);
+    const device = getDevice(topology, sw)!;
+    expect(device.interfaces[1]!.ipSourceGuard).toBe(true);
+    expect(runningConfig(device).join('\n')).toContain('interface port2\n ip verify source');
+    const shown = run(topology, sw, ['show ip verify source', 'show ip dhcp snooping binding'], () => ({ bindings: [{ mac: '02:00:00:00:00:01', ip: '192.168.1.100', port: 1, vlan: 1 }] }) as never).output.join('\n');
+    expect(shown).toContain('192.168.1.100');
+    expect(shown).toContain('Total number of bindings: 1');
+    const off = run(topology, sw, ['enable', 'conf t', 'interface port2', 'no ip verify source', 'end']).topology;
+    expect(getDevice(off, sw)!.interfaces[1]!.ipSourceGuard).toBeUndefined();
+  });
+});

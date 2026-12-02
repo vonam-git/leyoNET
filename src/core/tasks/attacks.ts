@@ -14,7 +14,7 @@ import { ATTACK_MSGIDS } from '../sim/syslog';
 export const ATTACKER_NAME = 'Angreifer (Lehrperson)';
 const FIRST_ID = 8_000_000;
 /** Angriffe aus dem eigenen Netz (am Switch angeschlossen). */
-const INSIDE = new Set<AttackKind>(['arpSpoof', 'dhcpRogue']);
+const INSIDE = new Set<AttackKind>(['arpSpoof', 'dhcpRogue', 'macFlood']);
 const OUTSIDE = { provider: '198.18.0.1', attacker: '198.18.0.2', prefix: '30' };
 
 const freePort = (t: Topology, d: Device) => copperPorts(d).find((p) => !p.shutdown && !cableAt(t, { device: d.id, iface: p.index }));
@@ -117,6 +117,7 @@ export function attackEffect(topology: Topology, kind: AttackKind): AttackEffect
     return scan?.hosts.some((h) => h.ports.some((p) => p.state === 'open' && !PUBLIC_PORTS.has(p.port))) ? 'effective' : 'blocked';
   }
   if (kind === 'dhcpRogue') return dhcpEffect(clean, attacked);
+  if (kind === 'macFlood') return floodEffect(clean, attacked);
   // Dienst vorher und während des Angriffs: Webseite (synFlood) bzw. Ping durchs Gateway (arpSpoof).
   const attacker = attacked.topology.devices.find((d) => d.id === attacked.attacker)!;
   const target = resolveTarget(attacked.topology, attacker, kind)!;
@@ -134,6 +135,30 @@ export function attackEffect(topology: Topology, kind: AttackKind): AttackEffect
   if (!affected.length) return 'noTarget';
   const check = kind === 'arpSpoof' ? affected : affected.slice(0, 1);
   return check.every((c) => works(attacked.topology, c)) ? 'blocked' : 'effective';
+}
+
+/**
+ * MAC-Flooding: Zwei Geräte im Netz pingen einander, während der Angreifer die MAC-Tabelle füllt.
+ * Wirksam, wenn der Switch ihren Verkehr auch an den Angreifer flutet (er liest mit).
+ */
+function floodEffect(clean: Topology, attacked: { topology: Topology; attacker: string }): AttackEffect {
+  const hosts = ownDevices(clean).filter((d) => ['pc', 'notebook', 'server'].includes(d.type) && d.interfaces[0]?.ip && !d.dhcp);
+  const pairs = hosts.flatMap((a, i) => hosts.slice(i + 1).map((b) => [a, b] as const)).slice(0, 6);
+  const pingable = (t: Topology, a: Device, b: Device) => {
+    const s = new Simulation(t);
+    s.runUntil(BOOT_MS);
+    s.ping(a.id, b.interfaces[0]!.ip!);
+    s.runUntil(BOOT_MS + 6000);
+    return s.getDeviceState(a.id).console.some((l) => l.code === 'ping.reply');
+  };
+  const pair = pairs.find(([a, b]) => pingable(clean, a, b));
+  if (!pair) return 'noTarget';
+  const s = new Simulation(attacked.topology);
+  s.runUntil(BOOT_MS);
+  // Zuerst lernt der Switch die beiden, dann flutet der Angreifer, dann wird weiter gepingt.
+  s.ping(pair[0].id, pair[1].interfaces[0]!.ip!);
+  s.runUntil(BOOT_MS + RUN_MS);
+  return (s.getDeviceState(attacked.attacker).attack?.captured ?? 0) > 0 ? 'effective' : 'blocked';
 }
 
 /**

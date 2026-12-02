@@ -80,6 +80,15 @@ function office(): Start {
     .apply((x, n) => unwrap(setAttack(x, n('Angreifer'), { kind: 'dhcpRogue' })));
 }
 
+/** Lösung «MAC-Flooding»: Port-Sicherheit an allen Ports ausser dem zum Router (höchstens 2 MAC-Adressen). */
+function solveMacFlood(start: Topology): Topology {
+  const sw = id(start, 'Switch');
+  const uplink = portTo(start, 'Switch', 'Router');
+  let x = start;
+  for (const i of x.devices.find((d) => d.id === sw)!.interfaces) if (i.index !== uplink) x = unwrap(setPortSecurity(x, sw, i.index, 2));
+  return x;
+}
+
 /** Port des Switches, an dem das Gerät hängt. */
 function portTo(x: Topology, sw: string, device: string): number {
   const s = id(x, sw);
@@ -130,6 +139,7 @@ export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
   'sec-ssh': (x) => strong(x, 'Router'),
   'sec-build': solveBuild,
   'sec-dhcp': solveDhcp,
+  'sec-mac-flood': solveMacFlood,
   'sec-syslog': solveSyslog,
   'verbund-angriff': (start) => {
     let x = unwrap(applyVerbundAddresses(start, id(start, 'Standort-Router'), 1));
@@ -142,6 +152,7 @@ export const SECURITY_ANSWERS: Record<string, Record<string, string>> = {
   'sec-syn-flood': { 'ziel-3': 'Denial of Service' },
   'sec-ssh': { 'ziel-2': 'Elevation of Privilege' },
   'sec-dhcp': { 'ziel-4': 'Tampering' },
+  'sec-mac-flood': { 'ziel-4': 'Information Disclosure' },
   'sec-syslog': { 'ziel-3': 'Repudiation' },
 };
 
@@ -198,6 +209,21 @@ export const SECURITY: CatalogEntry[] = [
         goal('secDhcp', 2, { type: 'dhcpLease', device: 'PC 1', dns: '192.168.20.10' }),
         goal('secDhcp', 3, { type: 'linkUp', a: 'Angreifer', b: 'Switch' }),
         goal('secDhcp', 4, stride('Tampering')),
+      ]),
+    }),
+  },
+  {
+    id: 'sec-mac-flood',
+    stars: 3,
+    level: 4,
+    features: [...features, 'net.l2security', 'device.internet', 'net.nat'],
+    build: () => ({
+      topology: withAttackerDevice(firm(), 'macFlood').topology,
+      tasks: task('secMacFlood', 3, [
+        goal('secMacFlood', 1, { type: 'resist', attack: 'macFlood' }),
+        goal('secMacFlood', 2, { type: 'ping', from: 'PC 1', to: 'PC 2' }),
+        goal('secMacFlood', 3, { type: 'linkUp', a: 'Angreifer', b: 'Switch' }),
+        goal('secMacFlood', 4, stride('Information Disclosure')),
       ]),
     }),
   },

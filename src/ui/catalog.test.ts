@@ -56,5 +56,5 @@ describe('Aufgabenkatalog', () => {
     const solved = SOLUTIONS[id]!(topology);
     const results = passed(solved, id, LOGS[id]?.(solved), ANSWERS[id]);
     expect(results.filter((r) => !r.passed)).toEqual([]);
-  }, 30_000);
+  });
 });

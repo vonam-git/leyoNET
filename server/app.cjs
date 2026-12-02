@@ -379,7 +379,7 @@ const IDENTIFY_MS = 12_000;
 const IDENTIFY_SECONDS = { min: 3, max: 15, standard: 7 };
 const TEACHER_EDIT_MS = 30_000;
 /** Simulierte Angriffe (laufen nur im Browser der Lernenden): erlaubte Arten, Ergebnis, Dauer. */
-const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue'];
+const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'];
 const ATTACK_EFFECTS = ['effective', 'blocked', 'noTarget'];
 const ATTACK_MS = 45 * 60_000;
 let attackId = 0;

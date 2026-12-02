@@ -14,6 +14,9 @@ A single web server has limits: it handles only so many requests, and if it fail
 | Least connections | to the server with the fewest open connections | requests of different length |
 | Source hash | by the client's address | sessions that must stay with the same server |
 
+
+With a **weight** per server (1–100) a stronger server gets more connections: weight 3 means three times as many as weight 1. leyoNET spreads them evenly like nginx («smooth weighted round robin»): with 3:1 «A A B A», not «A A A B». Least connections divides the open connections by the weight.
+
 ## Health checks
 
 The load balancer regularly checks whether the servers answer, here every 2 s with a TCP connection setup. After two failures a server counts as down and gets no new connections, after two successes it is back. Clients notice nothing of the failure.

@@ -30,6 +30,7 @@ import {
   setStp,
   setDhcpSnooping,
   setDhcpTrusted,
+  setIpSourceGuard,
   setPortSecurity,
   setSyslog,
   setStpPriority,
@@ -1072,7 +1073,11 @@ const COMMANDS: Command[] = [
   },
   { modes: ['if'], types: SWITCHES, syntax: 'switchport port-security maximum <num>', help: 'At most this many MAC addresses', run: (call) => forPorts(call, (t, p) => setPortSecurity(t, call.device.id, p, Number(call.args[0]))) },
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport port-security', help: 'Disable port security', run: (call) => forPorts(call, (t, p) => setPortSecurity(t, call.device.id, p, null)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'ip verify source', help: 'IP Source Guard: only addresses the DHCP server assigned (needs DHCP snooping)', run: (call) => forPorts(call, (t, p) => setIpSourceGuard(t, call.device.id, p, true)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'no ip verify source', help: 'Disable IP Source Guard', run: (call) => forPorts(call, (t, p) => setIpSourceGuard(t, call.device.id, p, false)) },
   { modes: EXEC, types: SWITCHES, syntax: 'show ip dhcp snooping', help: 'DHCP snooping and trusted ports', run: ({ device, env }) => ok(showSnooping(device, env)) },
+  { modes: EXEC, types: SWITCHES, syntax: 'show ip dhcp snooping binding', help: 'Addresses the DHCP server assigned, per port', run: ({ device, env }) => ok(showBindings(device, env)) },
+  { modes: EXEC, types: SWITCHES, syntax: 'show ip verify source', help: 'IP Source Guard per port', run: ({ device, env }) => ok(showSourceGuard(device, env)) },
   { modes: EXEC, types: SWITCHES, syntax: 'show port-security', help: 'Port security per port', run: ({ device, env }) => ok(showPortSecurity(device, env)) },
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
@@ -1194,7 +1199,27 @@ function removeAclRule(call: Call, sequence: number): Partial<CliOutput> {
   return apply(setAccessList(env.topology, device.id, acl.name, acl.rules.filter((_, i) => i !== index)));
 }
 
-type Violations = { port: number; portSecurity: number; dhcp: number }[];
+type Violations = { port: number; portSecurity: number; dhcp: number; ipsg?: number }[];
+type Bindings = { mac: string; ip: string; port: number; vlan: number }[];
+
+function showBindings(device: Device, env: CliEnv): string[] {
+  const bindings = (env.state as { bindings?: Bindings } | undefined)?.bindings ?? [];
+  if (!device.dhcpSnooping) return ['% DHCP snooping is disabled'];
+  return ['MacAddress          IpAddress        VLAN  Interface', ...bindings.map((b) => `${b.mac.padEnd(20)}${b.ip.padEnd(17)}${String(b.vlan).padEnd(6)}${cliIfaceName(device, b.port)}`), `Total number of bindings: ${bindings.length}`];
+}
+
+function showSourceGuard(device: Device, env: CliEnv): string[] {
+  const live = (env.state as { violations?: Violations; bindings?: Bindings } | undefined) ?? {};
+  const guarded = device.interfaces.filter((p) => p.ipSourceGuard);
+  if (!guarded.length) return ['(no IP source guard configured)'];
+  const lines = ['Interface      Filter  IP-address       Dropped'];
+  for (const p of guarded) {
+    const ips = (live.bindings ?? []).filter((b) => b.port === p.index).map((b) => b.ip);
+    lines.push(`${cliIfaceName(device, p.index).padEnd(15)}${(device.dhcpSnooping ? 'ip' : 'off').padEnd(8)}${(ips.join(',') || 'deny-all').padEnd(17)}${live.violations?.find((v) => v.port === p.index)?.ipsg ?? 0}`);
+  }
+  if (!device.dhcpSnooping) lines.push('% IP source guard needs DHCP snooping («ip dhcp snooping»)');
+  return lines;
+}
 
 function showSnooping(device: Device, env: CliEnv): string[] {
   const live = (env.state as { violations?: Violations } | undefined)?.violations;
@@ -2335,6 +2360,7 @@ export function runningConfig(device: Device): string[] {
       if (p.channel) lines.push(` channel-group ${p.channel} mode ${p.channelMode ?? 'active'}`);
       if (p.aclIn) lines.push(` ip access-group ${p.aclIn} in`);
       if (p.dhcpTrusted) lines.push(' ip dhcp snooping trust');
+      if (p.ipSourceGuard) lines.push(' ip verify source');
       if (p.portSecurity) lines.push(' switchport port-security', ...(p.portSecurity > 1 ? [` switchport port-security maximum ${p.portSecurity}`] : []));
     } else {
       if (p.ip && p.mask) lines.push(` ip address ${p.ip}/${parseMask(p.mask)}`);

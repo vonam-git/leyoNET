@@ -55,6 +55,7 @@ export const ATTACK_MSGIDS: Record<string, readonly string[]> = {
   portScan: ['PORTSCAN'],
   sshGuess: ['SSHFAIL', 'SSHLOGIN'],
   dhcpRogue: ['DHCPSNOOP', 'PORTSEC'],
+  macFlood: ['MACFULL', 'PORTSEC'],
 };
 
 /** RFC 5424: PARAM-VALUE maskiert «"», «\» und «]». */

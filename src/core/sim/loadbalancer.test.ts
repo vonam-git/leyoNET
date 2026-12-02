@@ -92,4 +92,20 @@ group('Load Balancer', () => {
     const loaded = parseProject(serializeProject(net.topology));
     expect(loaded.ok && loaded.topology.devices.find((d) => d.id === lb)?.loadBalancer).toEqual(net.topology.devices.find((d) => d.id === lb)?.loadBalancer);
   });
+
+  it('Gewichte: Round Robin verteilt 3:1:1 gleichmässig, wird geprüft und gespeichert', () => {
+    const { net, pcs, lb } = farm();
+    net.apply((t) => setLoadBalancer(t, lb, { port: 80, method: 'roundRobin', backends: [{ ip: '192.168.1.101', weight: 3 }, { ip: '192.168.1.102' }, { ip: '192.168.1.103' }] }));
+    const sim = new Simulation(net.topology);
+    sim.runUntil(500);
+    const seen = [1, 2, 3, 4, 5].map((i) => load(sim, pcs[0]!, 500 + i * 1000));
+    // Smooth Weighted Round Robin: nicht drei Mal hintereinander Web1.
+    expect(seen).toEqual(['Web1', 'Web2', 'Web1', 'Web3', 'Web1']);
+    expect(sim.getDeviceState(lb).loadBalancer!.backends.map((b) => b.weight)).toEqual([3, 1, 1]);
+    // Gewicht 1 wird nicht gespeichert, ungültige Gewichte werden abgelehnt.
+    expect(net.topology.devices.find((d) => d.id === lb)!.loadBalancer!.backends[1]).toEqual({ ip: '192.168.1.102' });
+    for (const weight of [0, 101, 1.5]) expect(setLoadBalancer(net.topology, lb, { port: 80, method: 'roundRobin', backends: [{ ip: '192.168.1.101', weight }] }).ok).toBe(false);
+    const back = parseProject(serializeProject(net.topology));
+    expect(back.ok && back.topology.devices.find((d) => d.id === lb)!.loadBalancer!.backends[0]!.weight).toBe(3);
+  });
 });

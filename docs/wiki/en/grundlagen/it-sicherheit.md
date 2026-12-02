@@ -13,7 +13,7 @@ kurz: Sort threats with STRIDE and recognise and fend off typical attacks in the
 | D | Denial of Service | Does someone disable a service? |
 | E | Elevation of Privilege | Does someone obtain more rights? |
 
-## Five attacks in leyoNET
+## Six attacks in leyoNET
 
 Everything runs only in the simulation, no real packet is ever sent.
 
@@ -23,6 +23,7 @@ Everything runs only in the simulation, no real packet is ever sent.
 | Rogue DHCP server | T | With made-up MAC addresses it uses up all addresses of the real server (“DHCP starvation”) and then hands out addresses itself, naming itself as gateway and DNS | DHCP snooping (RFC 7513) and port security on the switch |
 | SYN flood | D | Many half-open connections fill the queue (RFC 4987) | SYN cookies, firewall rule |
 | Port scan | I | open ports are searched | publish only necessary services |
+| MAC flooding | I | Made-up senders fill the switch's MAC table; it sends other people's traffic to all ports and the attacker reads along | port security on the switch |
 | Guess SSH password | E | common passwords are tried | strong password, block SSH from outside |
 
 ## Proof instead of denial: syslog

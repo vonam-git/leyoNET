@@ -222,6 +222,7 @@ export type ErrorCode =
   | 'unknownVrrp'
   | 'tooManyBackends'
   | 'duplicateBackend'
+  | 'invalidLbWeight'
   | 'backendIsSelf'
   | 'invalidLbMethod';
 
@@ -832,6 +833,14 @@ export function setPortSecurity(t: Topology, id: string, iface: number, max: num
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : max === null ? without(i, 'portSecurity') : { ...i, portSecurity: max })) })));
 }
 
+/** IP Source Guard am Port ein- oder ausschalten (wirkt nur mit DHCP-Snooping). */
+export function setIpSourceGuard(t: Topology, id: string, iface: number, on: boolean): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
+  return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, ipSourceGuard: true } : without(i, 'ipSourceGuard'))) })));
+}
+
 /** Syslog-Server, an den das Gerät seine Meldungen schickt; leer schaltet es aus. */
 export function setSyslog(t: Topology, id: string, target: string): Result<Topology> {
   const device = getDevice(t, id);
@@ -893,6 +902,7 @@ export function removeVrrpGroup(t: Topology, id: string, iface: number, vrid: nu
 }
 
 export const MAX_LB_BACKENDS = 16;
+export const MAX_LB_WEIGHT = 100;
 
 /** Load Balancer auf einem Server einrichten (null schaltet ihn aus). */
 export function setLoadBalancer(t: Topology, id: string, config: LoadBalancerConfig | null): Result<Topology> {
@@ -912,12 +922,13 @@ export function setLoadBalancer(t: Topology, id: string, config: LoadBalancerCon
     const ip = parseIp(text) !== null ? formatIp(parseIp(text)!) : parseIp6(text) !== null ? formatIp6(parseIp6(text)!) : null;
     if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: b.ip }, field: 'backend' } };
     if (b.port !== undefined && !validPort(b.port)) return { ok: false, error: { code: 'invalidPort', field: 'backend' } };
+    if (b.weight !== undefined && !(Number.isInteger(b.weight) && b.weight >= 1 && b.weight <= MAX_LB_WEIGHT)) return { ok: false, error: { code: 'invalidLbWeight', params: { max: MAX_LB_WEIGHT }, field: 'weight' } };
     const port = b.port ?? config.port;
     if (own.includes(ip) && port === config.port) return fail('backendIsSelf', { ip });
     const key = `${ip}|${port}`;
     if (seen.has(key)) return fail('duplicateBackend', { ip, port });
     seen.add(key);
-    backends.push({ ip, ...(b.port !== undefined && b.port !== config.port ? { port: b.port } : {}) });
+    backends.push({ ip, ...(b.port !== undefined && b.port !== config.port ? { port: b.port } : {}), ...(b.weight !== undefined && b.weight !== 1 ? { weight: b.weight } : {}) });
   }
   const clean: LoadBalancerConfig = { port: config.port, method: config.method, backends, ...(config.healthCheck === false ? { healthCheck: false as const } : {}) };
   return ok(updateDevice(t, id, (d) => ({ ...d, loadBalancer: clean })));

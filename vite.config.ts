@@ -59,5 +59,7 @@ export default defineConfig({
   server: { open: '/dev.html' },
   test: {
     include: ['src/**/*.test.ts'],
+    // Simulationen mit Angriffen, QoS oder ganzen Übungen brauchen auf ausgelasteten Rechnern mehr als 5 s.
+    testTimeout: 30_000,
   },
 });
