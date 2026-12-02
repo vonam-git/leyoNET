@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Simulation, federate, parseProject, probeSites, siteName, type AttackEffect, type AttackKind, type Topology } from '../../core';
+  import { Simulation, federate, mmss, parseProject, probeSites, siteName, type AttackEffect, type AttackKind, type Topology } from '../../core';
+  import ResponseRanking from './ResponseRanking.svelte';
   import { locale, t } from '../../i18n';
   import { api } from '../state/session.svelte';
   import type { VerbundMessage } from '../state/verbund.svelte';
@@ -20,7 +21,7 @@
     connected: boolean;
     help?: number | null;
     /** Sicherheits-Szenario der Lehrperson: Angriff und seine Wirkung (vom Browser der Lernenden gemeldet). */
-    attack?: { kind: AttackKind; effect: AttackEffect | null } | null;
+    attack?: { kind: AttackKind; effect: AttackEffect | null; response?: { score: number; ms: number } } | null;
     project?: unknown;
   }
   let {
@@ -41,7 +42,9 @@
   const MESSAGES_MS = 6_000;
 
   let view = $state<'map' | 'tiles' | 'both'>('both');
-  let sites = $state<(MapSite & { code: string; attack?: { kind: AttackKind; effect: AttackEffect | null } | null })[]>([]);
+  let sites = $state<(MapSite & { code: string; attack?: { kind: AttackKind; effect: AttackEffect | null; response?: { score: number; ms: number } } | null })[]>([]);
+  const responses = $derived(sites.flatMap((s) => (s.attack?.response ? [{ name: s.name, ...s.attack.response }] : [])));
+  const responseSeen = new Set<number>();
   const attacked = $derived(sites.filter((s) => s.attack));
   const defended = $derived(attacked.filter((s) => s.attack?.effect === 'blocked').length);
   const attackSeen = new Map<number, string>();
@@ -116,6 +119,11 @@
         if (effect && attackSeen.get(s.seat) !== effect && (effect === 'blocked' || attackSeen.has(s.seat))) event(t(effect === 'blocked' ? 'verbund.dash.attackBlocked' : 'verbund.dash.attackEffective', { name: s.name, kind: t(`attack.kind.${s.attack!.kind}`) }), effect === 'blocked' ? 'up' : 'down');
         if (effect) attackSeen.set(s.seat, effect);
         else attackSeen.delete(s.seat);
+        // Abwehr-Einsatz abgeschlossen: einmal im Laufband melden.
+        const done = s.attack?.response;
+        if (done && !responseSeen.has(s.seat)) event(t('verbund.dash.responseDone', { name: s.name, n: done.score, time: mmss(done.ms) }), 'up');
+        if (done) responseSeen.add(s.seat);
+        else responseSeen.delete(s.seat);
         const before = previous.get(s.seat);
         if (before !== undefined && before !== s.level) event(t(rank[s.level] > rank[before] ? 'verbund.dash.up' : 'verbund.dash.down', { name: s.name, level: t(`verbund.level.${s.level}`) }), rank[s.level] > rank[before] ? 'up' : 'down');
         if (before === undefined && !first) event(t('verbund.dash.joined', { name: s.name }), 'join');
@@ -242,6 +250,7 @@
               </span>
             {:else if s.total}<span class="tile-goals">{t('verbund.goals', { n: s.goals ?? 0, total: s.total })}</span>{/if}
             {#if s.attack}<span class="tile-attack {s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{s.attack.effect === 'blocked' ? '🛡' : '⚠'} {t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}
+            {#if s.attack?.response}<span class="tile-attack blocked" title={t('attack.admin.responseHint')}>🚨 {t('attack.admin.response', { n: s.attack.response.score, time: mmss(s.attack.response.ms) })}</span>{/if}
             {#if s.present}<span class="tile-present" title={t('verbund.dash.present')}>●</span>{/if}
           </button>
         {:else}
@@ -250,6 +259,8 @@
       </section>
     {/if}
   </main>
+
+  {#if responses.length}<div class="ranking-wrap"><ResponseRanking entries={responses} limit={5} dark /></div>{/if}
 
   <footer>
     <ol class="ticker" aria-live="polite">
@@ -263,6 +274,13 @@
 </div>
 
 <style>
+  .ranking-wrap {
+    position: absolute;
+    right: 18px;
+    bottom: 56px;
+    z-index: 5;
+    width: min(340px, 40vw);
+  }
   .dash {
     position: fixed;
     inset: 0;

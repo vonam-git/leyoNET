@@ -3,9 +3,11 @@
   import { session } from '../state/session.svelte';
   import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
+  import { drill } from '../state/drill.svelte';
 
   /** Lernende: Die Lehrperson hat ein Sicherheits-Szenario gestartet. Welcher Angriff es ist, finden sie selbst heraus. */
-  const shown = $derived(!!session.attack && !session.watching && !examMode.active);
+  // Läuft der Abwehr-Einsatz zum Angriff der Klasse, sagt die Karte dasselbe; das Banner nur, wenn sie eingeklappt ist.
+  const shown = $derived(!!session.attack && !session.watching && !examMode.active && !(drill.active && drill.source === 'class' && !drill.minimized));
   const effect = $derived(session.attackEffect);
   /** Physischer Vorfall (Brand usw.): bleibt stehen, bis die Lernenden ihn wegklicken. */
   const incident = $derived(!session.watching && !examMode.active ? session.incident : null);

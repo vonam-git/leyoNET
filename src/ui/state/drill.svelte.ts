@@ -7,7 +7,8 @@ import { session } from './session.svelte';
  * «training»: selbst gestartet (Werkzeuge → Abwehr-Training), der Angreifer läuft nur hier.
  * «class»: Angriff der Lehrperson; das Ergebnis geht mit dem nächsten Ping an den Server.
  */
-export type Phase = 'loading' | 'detect' | 'contain' | 'report' | 'done' | 'none';
+/** «waiting»: Angriff der Lehrperson findet im Netz (noch) kein Ziel; die Karte wartet, bis er wirkt. */
+export type Phase = 'loading' | 'waiting' | 'detect' | 'contain' | 'report' | 'done' | 'none';
 export interface TimelineEntry {
   ms: number;
   key: string;
@@ -120,7 +121,17 @@ class DrillStore {
     this.phase = 'loading';
     this.busy = true;
     this.#classAttack = attack.id;
-    await this.#begin(attack.kind, attack.id * 7919 + 1, this.id);
+    this.kind = attack.kind;
+    const id = this.id;
+    await delay();
+    if (id !== this.id) return;
+    // Ohne Ziel (z.B. kein Webserver beim SYN-Flood) gäbe es nichts zu erkennen und jede Änderung sähe wie Abwehr aus.
+    if (attackEffect(this.netOf(editor.topology), attack.kind) === 'noTarget') {
+      this.busy = false;
+      this.phase = 'waiting';
+      return;
+    }
+    await this.#begin(attack.kind, attack.id * 7919 + 1, id);
   }
 
   #classAttack = 0;
@@ -211,7 +222,17 @@ class DrillStore {
 
   /** Das Netz hat sich geändert und der Angriff wirkt nicht mehr: selbst eingerichtet. */
   noticeEffect(effect: AttackEffect | null) {
-    if (this.phase === 'contain' && effect && effect !== 'effective' && !this.busy) {
+    // Wartet die Karte und wirkt der Angriff jetzt (Netz weitergebaut): Einsatz beginnen.
+    if (this.phase === 'waiting' && effect === 'effective' && this.kind) {
+      this.phase = 'loading';
+      this.busy = true;
+      void this.#begin(this.kind, this.#classAttack * 7919 + 1, this.id);
+      return;
+    }
+    // Selbst eingedämmt zählt nur, wenn der Angriff abgewehrt ist. «Kein Ziel» heisst meist: Dienst oder Gerät
+    // entfernt (kein Schutz); nur beim SSH-Raten ist «SSH aus» eine echte Abwehr.
+    const stopped = effect === 'blocked' || (effect === 'noTarget' && this.kind === 'sshGuess');
+    if (this.phase === 'contain' && stopped && !this.busy) {
       this.self = true;
       this.feedback = { ok: true, key: 'response.selfDone' };
       this.#contained('response.tl.self');

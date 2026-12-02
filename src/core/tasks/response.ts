@@ -207,3 +207,28 @@ export function drillScore(s: Score): number {
 
 /** Sterne (1–3) zur Punktzahl. */
 export const drillStars = (score: number) => (score >= 800 ? 3 : score >= 500 ? 2 : 1);
+
+/** Dauer als «m:ss». */
+export function mmss(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export interface RankEntry {
+  name: string;
+  score: number;
+  ms: number;
+}
+
+/**
+ * Rangliste der Klasse: mehr Punkte zuerst, bei Gleichstand die kürzere Dauer.
+ * Gleiche Punkte und gleiche Dauer teilen sich den Rang (1, 2, 2, 4).
+ */
+export function rankResponses<T extends RankEntry>(entries: readonly T[]): (T & { rank: number })[] {
+  const sorted = [...entries].sort((a, b) => b.score - a.score || a.ms - b.ms || a.name.localeCompare(b.name));
+  return sorted.map((e, i) => {
+    let first = i;
+    while (first > 0 && sorted[first - 1]!.score === e.score && sorted[first - 1]!.ms === e.ms) first--;
+    return { ...e, rank: first + 1 };
+  });
+}

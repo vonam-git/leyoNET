@@ -3,7 +3,7 @@ import { addDevice, addPortForward, addStaticRoute, configureHost, connect, empt
 import type { Result } from '../model/topology';
 import type { AttackKind, DeviceType, Topology } from '../model/types';
 import { attackEffect } from './attacks';
-import { applyMeasure, drillScore, SCORE, drillStars, MEASURE_FOR, MEASURES, pickDrillKind, prepareDrill, strideOf } from './response';
+import { applyMeasure, drillScore, mmss, rankResponses, SCORE, drillStars, MEASURE_FOR, MEASURES, pickDrillKind, prepareDrill, strideOf } from './response';
 
 const u = <T>(r: Result<T>): T => {
   if (!r.ok) throw new Error(r.error.code);
@@ -81,5 +81,17 @@ describe('Abwehr-Einsatz', () => {
     expect([drillStars(900), drillStars(600), drillStars(100)]).toEqual([3, 2, 1]);
     // Der Server nimmt höchstens diese Punktzahl an (MAX_RESPONSE_SCORE in server/app.cjs).
     expect(SCORE.max).toBe(1200);
+  });
+
+  it('Rangliste: Punkte, dann Dauer; Gleichstand teilt den Rang', () => {
+    const r = rankResponses([
+      { name: 'B', score: 880, ms: 60_000 },
+      { name: 'A', score: 900, ms: 90_000 },
+      { name: 'C', score: 880, ms: 50_000 },
+      { name: 'D', score: 880, ms: 60_000 },
+    ]);
+    expect(r.map((e) => `${e.rank}${e.name}`)).toEqual(['1A', '2C', '3B', '3D']);
+    expect(rankResponses([])).toEqual([]);
+    expect([mmss(0), mmss(61_400), mmss(600_000)]).toEqual(['0:00', '1:01', '10:00']);
   });
 });
