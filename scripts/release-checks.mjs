@@ -31,7 +31,8 @@ const pass = (category, id, detail) => add(category, id, 'pass', detail);
 
 export function runChecks({ html, packages }) {
   checks.length = 0;
-  const server = read('server/app.cjs');
+  // Alle Module des Servers (app.cjs und die ausgelagerten Teile), ohne Tests.
+  const server = files('server', /^(?!.*\.test\.cjs$).*\.cjs$/).map(read).join('\n');
   const sources = files('src', /\.(ts|svelte)$/).map((f) => [f, read(f)]);
 
   // --- Datenschutz ---------------------------------------------------------------
@@ -43,7 +44,7 @@ export function runChecks({ html, packages }) {
   add('privacy', 'privacy.csp', csp ? 'pass' : 'fail', csp ? "CSP verbietet Netzwerkzugriffe (connect-src 'none'); die Webversion erlaubt nur den eigenen Server." : "CSP mit connect-src 'none' fehlt.");
 
   const trackers = /google-analytics|googletagmanager|gtag\(|plausible\.io|matomo|hotjar|sentry|facebook\.net|doubleclick|clarity\.ms/i;
-  const tracked = [['release', html], ['server/app.cjs', server], ...sources].filter(([, text]) => trackers.test(text)).map(([f]) => f);
+  const tracked = [['release', html], ['server/*.cjs', server], ...sources].filter(([, text]) => trackers.test(text)).map(([f]) => f);
   add('privacy', 'privacy.noTracking', tracked.length ? 'fail' : 'pass', tracked.length ? `Verdächtige Dienste in: ${tracked.join(', ')}` : 'Keine Analyse-, Tracking- oder Werbedienste.');
 
   const cookies = /set-cookie|document\.cookie/i.test(server) || sources.some(([, text]) => /document\.cookie/.test(text));

@@ -37,6 +37,9 @@ src/
   ui/     Svelte-Oberfläche (Editor, Palette, Inspektor)
   i18n/   Sprachdateien (de.json, en.json; ein Test prüft gleiche Schlüssel)
 server/   Node.js-Server der Webversion (ohne Abhängigkeiten): Sessions, Klassen, Prüfungen, Rückmeldungen, Admin
+          app.cjs (API, Admin, Prüfungen), start.cjs (Start), http.cjs (Kopfzeilen, JSON),
+          ratelimit.cjs (Ratenbegrenzung, IP nur gehasht), totp.cjs (Zwei-Faktor), codes.cjs (Codes,
+          Projektprüfung), storage.cjs (Dateien), sitestats.cjs (Website-Zählung)
 docs/     Anleitung, Lehrpersonen, Funktionsprofile, Protokolle, Normen, Aufgaben, Befehlszeile, Datenschutz, Installation, Plesk, Desktop
 scripts/  Release, Lizenzhinweise, Release-Prüfung (Datenschutz, Sicherheit, Lizenzen)
 ```

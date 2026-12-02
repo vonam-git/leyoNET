@@ -26,9 +26,13 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const net = require('node:net');
 const { promisify } = require('node:util');
 const { createSiteStats } = require('./sitestats.cjs');
+const { readJson, writeJson, remove } = require('./storage.cjs');
+const { newCode, normalizeCode, validProject, summary } = require('./codes.cjs');
+const { rateAddress, limited, tooManyMisses, countMiss, limitedGlobal, countKey } = require('./ratelimit.cjs');
+const { sameHash, base32, unbase32, totpStep, recoveryHash, newRecoveryCodes } = require('./totp.cjs');
+const { CHANNEL, MAX_BODY, CSP, send, json, fail, readBody } = require('./http.cjs');
 const scrypt = promisify(crypto.scrypt);
 
 const ROOT = path.join(__dirname, '..');
@@ -36,13 +40,6 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
 const RELEASE_FILE = path.join(ROOT, 'release', 'leyonet.html');
 const NOTICES_FILE = path.join(ROOT, 'release', 'THIRD_PARTY_NOTICES.md');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-/**
- * «beta»: Testumgebung (z.B. beta.leyonet.ch mit Branch develop). Die Oberfläche zeigt
- * «Testversion», Suchmaschinen sollen nichts aufnehmen. Alles andere gilt als stabil.
- */
-const CHANNEL = String(process.env.LEYONET_CHANNEL || '').trim().toLowerCase() === 'beta' ? 'beta' : 'stable';
-/** Grösste Anfrage bzw. grösstes Projekt (Webserver-Bilder sind auf 160 KB je Datei begrenzt). */
-const MAX_BODY = 1024 * 1024;
 /** Prüfungsdatei samt Schlüssel (bis 60 Varianten). */
 const MAX_EXAM_BODY = 12 * 1024 * 1024;
 const MAX_FEEDBACK_TEXT = 2000;
@@ -141,29 +138,6 @@ function ensureDirs() {
   // Sicherung, falls der Webserver den Datenordner doch ausliefern würde (falscher Dokumentstamm).
   const guard = path.join(DATA_DIR, '.htaccess');
   if (!fs.existsSync(guard)) fs.writeFileSync(guard, 'Require all denied\n', { mode: 0o644 });
-}
-
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-/** Atomar schreiben: erst Temporärdatei, dann umbenennen. */
-function writeJson(file, value) {
-  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
-  fs.renameSync(tmp, file);
-}
-
-function remove(file) {
-  try {
-    fs.unlinkSync(file);
-  } catch {
-    // schon weg
-  }
 }
 
 // --- Verzeichnis der Sessions und Rückmeldungen (im Arbeitsspeicher) ------------------
@@ -284,141 +258,9 @@ function readCatalog(v, fallback) {
   };
 }
 
-// --- Codes -----------------------------------------------------------------------
-
-/** Ohne leicht verwechselbare Zeichen (0/O, 1/I/L). */
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-function newCode(length = 8) {
-  let code = '';
-  for (let i = 0; i < length; i++) code += ALPHABET[crypto.randomInt(ALPHABET.length)];
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
-}
-
-/** Normalisiert Eingaben wie «k7f2 9qxm» → «K7F2-9QXM»; null bei ungültigem Format. */
-function normalizeCode(raw) {
-  const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (clean.length !== 8 || [...clean].some((c) => !ALPHABET.includes(c))) return null;
-  return `${clean.slice(0, 4)}-${clean.slice(4)}`;
-}
+// Codes, Projektprüfung: codes.cjs. Ratenbegrenzung: ratelimit.cjs. HTTP-Hilfen: http.cjs.
 
 const fileFor = (dir, code) => path.join(dir, `${code}.json`);
-
-// --- Projekte prüfen ---------------------------------------------------------------
-
-/** Nur Projekte des Simulators annehmen; Inhalt bleibt sonst unangetastet. */
-function validProject(project) {
-  return (
-    project &&
-    typeof project === 'object' &&
-    project.meta &&
-    project.meta.format === 'netzwerk-simulator' &&
-    project.topology &&
-    Array.isArray(project.topology.devices)
-  );
-}
-
-function summary(project) {
-  const t = project.topology;
-  return {
-    devices: t.devices.length,
-    cables: Array.isArray(t.cables) ? t.cables.length : 0,
-    task: project.tasks && typeof project.tasks.title === 'string' ? project.tasks.title.slice(0, 120) : null,
-  };
-}
-
-// --- Ratenbegrenzung (nur im Arbeitsspeicher) ----------------------------------------
-
-const SALT = crypto.randomBytes(16);
-const buckets = new Map();
-
-const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-
-/**
- * Adresse für die Ratenbegrenzung (nur gehasht im Arbeitsspeicher, nie gespeichert).
- * Hinter dem Proxy von Plesk (Verbindung von 127.0.0.1) gilt der letzte Eintrag im
- * Weiterleitungs-Kopf, den der Proxy selbst anhängt; andere Absender können ihn nicht fälschen.
- */
-function clientIp(req) {
-  const direct = req.socket.remoteAddress || '';
-  // Ohne Adresse: Unix-Socket (so bindet Phusion Passenger die App an). Dort kommt jede
-  // Anfrage vom Proxy auf demselben Rechner; ohne diese Zeile teilten sich alle einen Zähler.
-  if (direct && !LOOPBACK.has(direct)) return rateAddress(direct);
-  const forwarded = String(req.headers['x-forwarded-for'] || '')
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean);
-  return rateAddress(forwarded.length ? forwarded[forwarded.length - 1] : String(req.headers['x-real-ip'] || direct));
-}
-
-/**
- * IPv6 auf das /64-Netz kürzen: Ein Anschluss erhält meist ein ganzes /64 und könnte sonst mit
- * wechselnden Adressen jede Grenze umgehen und die Zählerliste füllen. IPv4 bleibt unverändert.
- */
-function rateAddress(address) {
-  const a = String(address || '').slice(0, 64).replace(/%.*$/, '');
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a);
-  if (mapped) return mapped[1];
-  if (!net.isIPv6(a)) return a;
-  const [head, tail = ''] = a.split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const groups = a.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
-  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
-}
-
-function limited(req, kind, perMinute) {
-  return count(bucketKey(req, kind), perMinute);
-}
-
-/**
- * Codes raten (Session- und Platz-Codes): Treffer sind normal, Fehlversuche selten. Wer viele
- * unbekannte Codes probiert, wird für den Rest der Minute gebremst. Gezählt werden nur
- * Fehlversuche, je Adresse (eine Schulklasse hinter einer Adresse vertippt sich kaum 30-mal
- * pro Minute). Bewusst ohne gesamte Grenze: sonst könnte jemand mit Fehlversuchen allen
- * anderen das Beitreten sperren.
- */
-const MISSES_PER_MINUTE = 30;
-function tooManyMisses(req, kind) {
-  return peek(`miss:${kind}`, req, MISSES_PER_MINUTE);
-}
-function countMiss(req, kind) {
-  limited(req, `miss:${kind}`, Infinity);
-}
-const bucketKey = (req, kind) => crypto.createHash('sha256').update(SALT).update(clientIp(req)).update(kind).digest('base64url').slice(0, 16);
-function peek(kind, req, perMinute) {
-  const b = buckets.get(bucketKey(req, kind));
-  return !!b && Date.now() - b.start <= 60_000 && b.count >= perMinute;
-}
-
-/** Höchstens so viele Anfragen dieser Art pro Minute insgesamt (falls Adressen gefälscht werden können). */
-function limitedGlobal(kind, perMinute) {
-  return count(`*${kind}`, perMinute);
-}
-
-const MAX_BUCKETS = 50_000;
-
-function count(key, perMinute) {
-  const now = Date.now();
-  // Viele verschiedene Adressen auf einmal: Speicher nicht volllaufen lassen.
-  if (!buckets.has(key) && buckets.size >= MAX_BUCKETS) {
-    for (const [k, b] of buckets) if (now - b.start > 60_000) buckets.delete(k);
-    if (buckets.size >= MAX_BUCKETS) return true;
-  }
-  const bucket = buckets.get(key) || { start: now, count: 0 };
-  if (now - bucket.start > 60_000) {
-    bucket.start = now;
-    bucket.count = 0;
-  }
-  bucket.count++;
-  buckets.set(key, bucket);
-  return bucket.count > perMinute;
-}
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, bucket] of buckets) if (now - bucket.start > 120_000) buckets.delete(key);
-}, 60_000).unref();
 
 // --- Admin-Anmeldung -----------------------------------------------------------------
 
@@ -437,66 +279,7 @@ function checkPassword(given) {
 // sechsstelliger Code aus einer Authenticator-App. Die App rechnet nur lokal (keine Verbindung,
 // keine Personendaten); der Server speichert je Zugang das Geheimnis verschlüsselt (wie den
 // Prüfungsschlüssel), den zuletzt verwendeten Zeitschritt (kein Code zweimal) und die Hashes von
-// acht Wiederherstellungscodes. Kein Konto, keine E-Mail, keine Telefonnummer.
-
-const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-function base32(buf) {
-  let bits = 0;
-  let value = 0;
-  let out = '';
-  for (const byte of buf) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      out += B32[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) out += B32[(value << (5 - bits)) & 31];
-  return out;
-}
-function unbase32(text) {
-  let bits = 0;
-  let value = 0;
-  const out = [];
-  for (const ch of String(text).toUpperCase().replace(/[\s=]/g, '')) {
-    const v = B32.indexOf(ch);
-    if (v < 0) return null;
-    value = (value << 5) | v;
-    bits += 5;
-    if (bits >= 8) {
-      out.push((value >>> (bits - 8)) & 255);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(out);
-}
-/** HOTP (RFC 4226): sechs Ziffern aus Geheimnis und Zähler. */
-function hotp(secret, counter) {
-  const msg = Buffer.alloc(8);
-  msg.writeBigUInt64BE(BigInt(counter));
-  const h = crypto.createHmac('sha1', secret).update(msg).digest();
-  const o = h[h.length - 1] & 15;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
-const TOTP_STEP_MS = 30_000;
-/** Gültiger Code im Fenster ±1 Schritt (Uhren weichen ab), nur Schritte nach dem zuletzt benutzten. */
-function totpStep(secret, code, lastStep, now = Date.now()) {
-  if (!/^\d{6}$/.test(code)) return null;
-  const current = Math.floor(now / TOTP_STEP_MS);
-  for (const step of [current - 1, current, current + 1]) {
-    if (step <= (lastStep || 0)) continue;
-    if (sameHash(hotp(secret, step), code)) return step;
-  }
-  return null;
-}
-const recoveryHash = (code) => crypto.createHash('sha256').update(String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')).digest('hex');
-function newRecoveryCodes() {
-  return Array.from({ length: 8 }, () => {
-    const c = base32(crypto.randomBytes(7)).slice(0, 10);
-    return `${c.slice(0, 5)}-${c.slice(5)}`;
-  });
-}
+// acht Wiederherstellungscodes. Kein Konto, keine E-Mail, keine Telefonnummer. Rechnen: totp.cjs.
 
 const SECURITY_FILE = () => path.join(DATA_DIR, 'security.json');
 /** Sicherheitsdaten eines Zugangs: Zwei-Faktor und letzte Anmeldung. Hauptadmin in security.json, Zugänge in ihrer Datei. */
@@ -648,7 +431,6 @@ const PROGRESS_STORE_MS = 30_000;
 const teacherEditing = (code, now = Date.now()) => now - (signals.get(code)?.teacher || 0) < TEACHER_EDIT_MS;
 
 const digest = (value) => crypto.createHash('sha256').update(String(value)).digest();
-const sameHash = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 // --- Safe Exam Browser ---
 // Prüfung «nur im Safe Exam Browser»: Zufallsschlüssel (256 Bit) je Prüfung, steckt in der
@@ -849,82 +631,7 @@ async function cleanup() {
   }
 }
 
-// --- HTTP-Hilfen ---------------------------------------------------------------------
-
-// Skripte und das Stylesheet liefert der Server als eigene Dateien aus ('self'),
-// damit die Seite auch läuft, wenn das Hosting zusätzlich eine strengere
-// Richtlinie ohne 'unsafe-inline' setzt. Inline-Stile bleiben für style-Attribute nötig.
-const CSP = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  'img-src data: blob:',
-  "connect-src 'self'",
-  "form-action 'none'",
-  "base-uri 'none'",
-  "frame-ancestors 'none'",
-].join('; ');
-
-const SECURITY_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cache-Control': 'no-store',
-  'X-Frame-Options': 'DENY',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  // Wirkt nur über HTTPS (Plesk mit Let's Encrypt); über HTTP ignorieren Browser den Kopf.
-  'Strict-Transport-Security': 'max-age=15552000',
-};
-
-function send(res, status, body, headers = {}) {
-  res.writeHead(status, { ...SECURITY_HEADERS, ...(CHANNEL === 'beta' ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}), ...headers });
-  res.end(body);
-}
-
-function json(res, status, value) {
-  send(res, status, JSON.stringify(value), { 'Content-Type': 'application/json; charset=utf-8' });
-}
-
-function fail(res, status, code) {
-  json(res, status, { error: code });
-}
-
-function readBody(req, max = MAX_BODY) {
-  return new Promise((resolve, reject) => {
-    const tooLarge = () => Object.assign(new Error('tooLarge'), { status: 413 });
-    // Angekündigte Grösse zu gross: gar nicht erst lesen.
-    if (Number(req.headers['content-length'] || 0) > max) return reject(tooLarge());
-    let size = 0;
-    let done = false;
-    const chunks = [];
-    req.on('data', (chunk) => {
-      if (done) return;
-      size += chunk.length;
-      if (size > max) {
-        done = true;
-        chunks.length = 0;
-        reject(tooLarge());
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on('end', () => {
-      if (done) return;
-      if (size === 0) return resolve({});
-      let value;
-      try {
-        value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      } catch {
-        return reject(Object.assign(new Error('invalidJson'), { status: 400 }));
-      }
-      // Nur Objekte: «null», Zahlen oder Listen würden später zu Serverfehlern führen.
-      if (!value || typeof value !== 'object' || Array.isArray(value)) return reject(Object.assign(new Error('invalidJson'), { status: 400 }));
-      resolve(value);
-    });
-    req.on('error', reject);
-  });
-}
+// --- Auslieferung der App ---------------------------------------------------------------
 
 /**
  * Die App mit freigegebener API: CSP erlaubt Anfragen an den eigenen Server.
@@ -1362,7 +1069,7 @@ async function api(req, res, url) {
     // oder brächte eine gelöschte Session zurück.
     // Lebenszeichen sind klein (Fortschritt, Hilfe): enge Grösse und eine Grenze je Session.
     const isPing = parts[2] === 'ping' && method === 'POST';
-    if (isPing && code && count(`ping:${code}`, 40)) return fail(res, 429, 'rateLimited');
+    if (isPing && code && countKey(`ping:${code}`, 40)) return fail(res, 429, 'rateLimited');
     const body = code && (method === 'PUT' || method === 'POST') ? await readBody(req, isPing ? 2048 : MAX_BODY) : {};
     const item = code && parts.length <= 3 ? loadSession(code) : null;
     if (!item) {
