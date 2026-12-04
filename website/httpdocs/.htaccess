@@ -33,6 +33,11 @@ Options -Indexes
 
   # Bilder und Filme lange zwischenspeichern; Gestaltung, Skripte und Seiten bei jedem Aufruf
   # kurz nachfragen (ETag), damit nach dem Hochladen nie alte Gestaltung zu neuen Seiten passt
+  # Lehrmaterial: Videos, Untertitel und Bilder kommen mit Token von app.leyonet.ch (js/lehrmaterial.js)
+  <FilesMatch "^lehrmaterial\.html$">
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://app.leyonet.ch; media-src 'self' https://app.leyonet.ch; manifest-src 'self'; connect-src https://app.leyonet.ch; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
   <FilesMatch "\.(webp|png|jpg|svg|webm|mp4)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>

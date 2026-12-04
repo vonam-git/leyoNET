@@ -28,6 +28,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { promisify } = require('node:util');
 const { createSiteStats } = require('./sitestats.cjs');
+const { createLehrmaterial } = require('./lehrmaterial.cjs');
 const { readJson, writeJson, remove } = require('./storage.cjs');
 const { newCode, normalizeCode, validProject, summary } = require('./codes.cjs');
 const { rateAddress, limited, tooManyMisses, countMiss, limitedGlobal, countKey } = require('./ratelimit.cjs');
@@ -73,6 +74,8 @@ const CHECKS_FILE = path.join(ROOT, 'release', 'checks.json');
  * Website-Statistik: Adressen der Website, deren Aufrufe gezählt werden (kommagetrennt), und das
  * GitHub-Repository der Downloads («off» schaltet die Abfrage ab). Siehe server/sitestats.cjs.
  */
+/** Höchstens so viele MB Lehrmaterial (Videos) im Datenverzeichnis. */
+const LEHRMATERIAL_MB = Math.max(10, Math.min(100_000, Number(process.env.LEHRMATERIAL_MB) || 4000));
 const STATS_ORIGINS = String(process.env.STATS_ORIGINS ?? 'https://leyonet.ch,https://www.leyonet.ch')
   .split(',')
   .map((o) => o.trim().replace(/\/$/, ''))
@@ -84,6 +87,8 @@ const STATS_GITHUB_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(proce
 const HITS_PER_MINUTE = 120;
 const HITS_PER_MINUTE_TOTAL = 6000;
 let siteStats = null;
+/** Lehrmaterial für Lehrpersonen (lehrmaterial.cjs), angelegt in createServer. */
+let lehrmaterial = null;
 
 const DEFAULT_SETTINGS = {
   modes: { design: true, simulation: true },
@@ -1739,6 +1744,8 @@ async function admin(req, res, parts, method) {
   }
 
   if (parts[0] === 'exams') return adminExams(req, res, parts.slice(1), method, who);
+  // Lehrmaterial (Schulungsvideos für Lehrpersonen): Code sehen alle, verwalten nur der Hauptadmin.
+  if (parts[0] === 'lehrmaterial') return lehrmaterial.admin(req, res, parts.slice(1), method, who);
 
   if (parts[0] === 'classes') {
     if (parts.length === 1 && method === 'POST') {
@@ -2194,6 +2201,7 @@ function createServer() {
   const timer = setInterval(() => void cleanup().catch(() => undefined), 10 * 60_000);
   timer.unref();
   siteStats = createSiteStats({ dataDir: DATA_DIR, origins: STATS_ORIGINS, githubRepo: STATS_GITHUB_REPO });
+  lehrmaterial = createLehrmaterial({ dataDir: DATA_DIR, origins: STATS_ORIGINS, maxTotalMb: LEHRMATERIAL_MB });
 
   const server = http.createServer(async (req, res) => {
     let url;
@@ -2211,6 +2219,8 @@ function createServer() {
         if (body && siteStats && siteStats.accepts(req) && !limited(req, 'hit', HITS_PER_MINUTE) && !limitedGlobal('hit', HITS_PER_MINUTE_TOTAL)) siteStats.record(body);
         return send(res, 204, '');
       }
+      // Lehrmaterial: Zugang von leyonet.ch (text/plain ohne Preflight) und Dateien mit Token.
+      if (url.pathname.startsWith('/api/lehrmaterial/') && (await lehrmaterial.handlePublic(req, res, url))) return;
       if (url.pathname.startsWith('/api/')) {
         // Nur JSON von der eigenen Seite (Schutz gegen fremde Formulare).
         const hasBody = Number(req.headers['content-length'] || 0) > 0 || !!req.headers['transfer-encoding'];

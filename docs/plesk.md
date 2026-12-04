@@ -39,6 +39,7 @@ Rechner (du)  ──git push──►  GitHub: develop  ──Plesk Git (Pull)�
      | `MAX_CLASSES_PER_TENANT`, `MAX_EXAMS_PER_TENANT`, `MAX_EXAM_MB_PER_TENANT` | optional, Standard `100`, `40`, `200` | Mengengrenzen je Schule bzw. Lehrperson (Klassen, Prüfungen, MB Prüfungsdateien); der Hauptadmin ist ausgenommen |
      | `MAX_SESSIONS_PER_CLASS` | optional, Standard `200` | höchstens so viele Sessions in einer Klasse |
      | `STATS_ORIGINS` | optional, Standard `https://leyonet.ch,https://www.leyonet.ch` | Adressen der Website, deren anonyme Besucherzählung dieser Server annimmt (Admin-Konsole → *Website und Downloads*). Auf beta leer setzen (`STATS_ORIGINS=` ohne Wert), dann zählt nur app.leyonet.ch |
+     | `LEHRMATERIAL_MB` | optional, Standard `4000` | Höchstens so viele MB Lehrmaterial (Schulungsvideos für Lehrpersonen) in `DATA_DIR/lehrmaterial/`. Der Zugang erlaubt nur die Adressen aus `STATS_ORIGINS` (die Website) |
      | `STATS_GITHUB_REPO` | optional, Standard `vonam-git/leyoNET`; `off` schaltet ab | Repository, dessen Download-Zähler die Admin-Konsole zeigt (öffentliche GitHub-Schnittstelle, höchstens einmal pro Stunde; der Server braucht dafür ausgehend HTTPS zu `api.github.com`) |
      | `ADMIN_MFA_RESET` | nur im Notfall: `1` | schaltet beim Start die Zwei-Faktor-Anmeldung des Hauptadmins aus (Handy und Wiederherstellungscodes verloren); danach Variable wieder entfernen und App neu starten |
    - *NPM install* ist nicht nötig. Auf **Node.js aktivieren** bzw. **App neu starten** klicken.
@@ -59,6 +60,17 @@ Die Konsole läuft unter **`/admin`** in einem eigenen Tab und bleibt neben dem 
 - **Sicherheit**: Zwei-Faktor-Anmeldung mit einer Authenticator-App (TOTP nach RFC 6238 mit HOTP nach RFC 4226): QR-Code scannen oder Schlüssel eintippen, mit einem Code bestätigen, acht Wiederherstellungscodes sicher aufbewahren. Der Hauptadmin kann Zwei-Faktor **für alle Zugänge verlangen** (erst nachdem er ihn selbst eingerichtet hat); Zugänge ohne zweiten Faktor sehen dann nur die Einrichtung. Dazu: letzte Anmeldung, offene Anmeldungen, «Alle anderen Anmeldungen beenden». Handy verloren: Wiederherstellungscode; bei Zugängen setzt der Hauptadmin bzw. die Schule unter «Zugänge» zurück; beim Hauptadmin einmal mit `ADMIN_MFA_RESET=1` starten und die Variable danach wieder entfernen. Das Geheimnis ist mit dem Admin-Passwort verschlüsselt: Nach einem Wechsel von `ADMIN_PASSWORD` gelten nur noch die Wiederherstellungscodes (danach neu einrichten).
 - **Klassen**: Klassen-Sessions eröffnen (nur eine Bezeichnung wie «INF22a», keine Namen), den Klassencode verteilen, die Arbeiten der Klasse öffnen und die Klasse schliessen. Bei jeder Klasse: **Klassen-Verbund** freigeben, Infrastruktur setzen, **Dashboard** für den Beamer öffnen und Aufgaben für die Klasse ein- und ausblenden (siehe [verbund.md](verbund.md)).
 - **Zugänge** (Hauptadmin und Schulen): eigene Zugänge für Schulen und Lehrpersonen mit einer Bezeichnung ohne Personenbezug. Der Schlüssel erscheint nur einmal; gespeichert ist nur eine Prüfsumme. Jeder Zugang sieht nur seine Klassen und Prüfungen, eine Schule auch die ihrer Lehrpersonen. Einstellungen, Aufgaben (global), Rückmeldungen und Systemprüfung bleiben beim Hauptadmin. Gespeichert unter `DATA_DIR/tenants`.
+- **Lehrmaterial**: Zugangscode für die Seite `leyonet.ch/lehrmaterial.html` mit den Schulungsvideos für Lehrpersonen. Alle Zugänge sehen den Code (kopieren oder als Einladung mit Link weitergeben). Der Hauptadmin erzeugt einen neuen Code (alle offenen Zugänge enden) und lädt die Dateien hoch: Videos (`mp4`, `webm`), Untertitel (`vtt`), Vorschaubilder, PDF und `katalog.json`, das die Videos beschreibt (siehe unten). Gespeichert unter `DATA_DIR/lehrmaterial/`, nie im Repository.
+
+  ```json
+  { "videos": [ { "id": "klassen", "gruppe": { "de": "Unterricht", "en": "Teaching" },
+      "titel": { "de": "Klassen führen", "en": "Running classes" }, "text": { "de": "…", "en": "…" },
+      "dauer": 130, "datei": "klassen.mp4", "poster": "klassen.webp",
+      "untertitel": { "de": "klassen-de.vtt", "en": "klassen-en.vtt" },
+      "kapitel": [ { "t": 0, "de": "Start", "en": "Start" } ],
+      "material": [ { "datei": "klassen-merkblatt.pdf", "de": "Merkblatt", "en": "Handout" } ] } ] }
+  ```
+
 - **Aufgaben** (Hauptadmin): Übungen, ganze Reihen (Module) und die Verbund-Aufgaben für die ganze Instanz ein- und ausblenden.
 - **Klassen**: Beim Eröffnen wählt man, wie viele Tage der Klassencode gilt (Vorgabe aus den Einstellungen, höchstens 180). In der Liste verlängern «+7 Tage» und «+30 Tage» den Code, höchstens bis 180 Tage ab heute.
 - **Schneller Zugang**: In der Werkzeugleiste steht «Admin» (Tastenkürzel Alt+A). Die Schaltfläche öffnet `/admin` in einem eigenen Tab bzw. holt ihn nach vorne. Passwort und Token liegen nie im `localStorage` oder in Cookies, und in einer Prüfung ist die Schaltfläche ausgeblendet; auf einem Gerät im Prüfungsmodus ist auch `/admin` gesperrt.

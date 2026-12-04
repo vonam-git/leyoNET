@@ -124,6 +124,25 @@ describe('Website leyonet.ch', () => {
     for (const loc of ['schulung.html', 'en/schulung.html']) expect(read('sitemap.xml')).toContain(`<loc>https://leyonet.ch/${loc}</loc>`);
   });
 
+  it('Lehrmaterial: geschützt, nicht in Suchmaschinen, Code und Token nur im Arbeitsspeicher, kein HTML aus Daten', () => {
+    const js = read('js/lehrmaterial.js');
+    expect(js).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|insertAdjacentHTML|eval\(|sendBeacon/);
+    // Einziger Server: app.leyonet.ch (lokal zum Ausprobieren nur localhost).
+    expect([...js.matchAll(/https?:\/\/[a-z0-9.-]+/g)].map((m) => m[0]).filter((u) => !/^https?:\/\/(localhost|127)/.test(u))).toEqual(['https://app.leyonet.ch']);
+    expect(js).toContain("credentials: 'omit'");
+    for (const page of ['lehrmaterial.html', 'en/lehrmaterial.html']) {
+      const html = read(page);
+      expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+      expect(html).toContain('js/lehrmaterial.js');
+      expect(read('sitemap.xml')).not.toContain(page);
+    }
+    for (const page of pages) expect(read(page).includes('js/lehrmaterial.js'), page).toBe(page === 'lehrmaterial.html' || page === 'en/lehrmaterial.html');
+    // Nur diese Seite darf Videos und Bilder von app.leyonet.ch laden.
+    const ht = readFileSync(join(site, '.htaccess'), 'utf8');
+    expect(ht).toMatch(/<FilesMatch "\^lehrmaterial\\\.html\$">\s*Header always set Content-Security-Policy "default-src 'none'; script-src 'self'[^"]*media-src 'self' https:\/\/app\.leyonet\.ch;/);
+    expect(read('datenschutz.vorlage.html')).toContain('lehrmaterial.html');
+  });
+
   it('IPv6-Kurs: Fortschritt nur im eigenen Browser, ein fester Schlüssel, keine Verbindung, kein HTML aus Daten', () => {
     const js = read('js/kurs.js');
     expect(js).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|sessionStorage|indexedDB|innerHTML|insertAdjacentHTML|eval\(|https?:\/\//);

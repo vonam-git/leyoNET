@@ -22,6 +22,7 @@
   import AdminTenants from './AdminTenants.svelte';
   import AdminSessions from './AdminSessions.svelte';
   import AdminWebsite from './AdminWebsite.svelte';
+  import AdminLehrmaterial from './AdminLehrmaterial.svelte';
   import AdminSecurity from './AdminSecurity.svelte';
   import VerbundDashboard from './VerbundDashboard.svelte';
   import ClassCodeBig from './ClassCodeBig.svelte';
@@ -143,7 +144,7 @@
     counts: { connected: number; changed24h: number; single: number; class: number; exam: number };
   }
 
-  type Section = 'overview' | 'exams' | 'classes' | 'sessions' | 'website' | 'tenants' | 'catalog' | 'feedback' | 'settings' | 'security' | 'checks';
+  type Section = 'overview' | 'exams' | 'classes' | 'sessions' | 'lehrmaterial' | 'website' | 'tenants' | 'catalog' | 'feedback' | 'settings' | 'security' | 'checks';
 
   // --- Anmeldung -------------------------------------------------------------------------
   let token = $state<string | null>(adminToken.value);
@@ -665,6 +666,7 @@
           { id: 'exams' as Section, icon: 'clipboard', ...(running.length ? { badge: t('admin.page.live'), tone: 'live' as const } : {}) },
           { id: 'classes' as Section, icon: 'users', badge: overview?.classes.length ? String(overview.classes.length) : undefined },
           { id: 'sessions' as Section, icon: 'chart', badge: stats?.total ? String(stats.total) : undefined },
+          { id: 'lehrmaterial' as Section, icon: 'book' },
         ],
       },
       {
@@ -933,6 +935,8 @@
         <AdminExams {call} {version} focus={focusExam ?? running[0]?.id ?? null} {notify} onwatch={(code, name) => void watch(code, name)} />
       {:else if section === 'sessions'}
         <AdminSessions {call} {notify} {version} onopen={(c) => void loadSession(c)} onwatch={(c, name) => void watch(c, name)} />
+      {:else if section === 'lehrmaterial'}
+        <AdminLehrmaterial {call} {notify} {version} />
       {:else if section === 'website' && role === 'super'}
         <AdminWebsite {call} {version} />
       {:else if section === 'tenants' && role !== 'teacher'}

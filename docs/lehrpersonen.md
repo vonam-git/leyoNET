@@ -134,7 +134,7 @@ Oben im Katalog sucht das Suchfeld in Titel, Beschreibung, Arbeitsblatt und Them
 
 ## IPv6-Grundkurs (Reiter «IPv6 GK»)
 
-Der Reiter **«IPv6 GK»** gehört zum Online-Kurs auf [leyonet.ch/kurs-ipv6.html](https://leyonet.ch/kurs-ipv6.html) (auch englisch). Jede der sieben Einheiten folgt AVIVA: Lernziele, Quiz zum Einstieg, Video (deutsch, Untertitel de/en) und Theorie, Übungen mit einblendbaren Lösungen, Laborarbeit in leyoNET, Reflexionsfragen. Der Knopf «Labor öffnen» auf der Kursseite startet die Übung direkt (`app.leyonet.ch/?uebung=ipv6-gk-N`). Grundlage ist ein Bildungskonzept für sieben Kursabende zu zwei Lektionen; die Kursseite enthält dazu einen Ablauf für Lehrpersonen.
+Der Reiter **«IPv6 GK»** gehört zum Online-Kurs auf [leyonet.ch/kurs-ipv6.html](https://leyonet.ch/kurs-ipv6.html) (auch englisch). Jede der sieben Einheiten folgt AVIVA: Lernziele, Quiz zum Einstieg, Video (deutsch, Untertitel de/en) und Theorie, Übungen mit einblendbaren Lösungen, Laborarbeit in leyoNET, Reflexionsfragen. Der Knopf «Labor öffnen» auf der Kursseite startet die Übung direkt (`app.leyonet.ch/?uebung=ipv6-gk-N`). Grundlage ist ein Bildungskonzept für sieben Kursabende zu zwei Lektionen; die Kursseite enthält dazu einen Ablauf für Lehrpersonen. Auf der Kursseite steht jede Einheit in einem eigenen Reiter; Lernende haken Übungen, Laborarbeit und Reflexion als «Erledigt» ab und sehen ihren Fortschritt je Einheit. Der Fortschritt bleibt nur im eigenen Browser (kein Konto, nichts auf einem Server).
 
 | Sterne | Einheit | Arbeitsblatt |
 |---|---|---|
@@ -184,6 +184,10 @@ In der Liste der Lernenden (aktualisiert sich von selbst) stehen bei jedem Platz
 Mit dem **Klassen-Verbund** baut jede Gruppe einen eigenen Standort und schliesst ihn an Ihre Klassen-Infrastruktur an; das **Dashboard** auf dem Beamer zeigt live, wer wirklich online ist, und Nachrichten fliegen zwischen den Standorten. Bei der Klasse blenden Sie ausserdem Übungen und ganze Module für die Klasse ein oder aus. Ablauf, Adressplan und Verbund-Übungen: [verbund.md](verbund.md).
 
 Arbeiten mehrere Lehrpersonen auf derselben Instanz, legt der Hauptadmin **eigene Zugänge** an (Admin-Konsole → Zugänge): Jede Lehrperson sieht dann nur ihre Klassen und Prüfungen. Unter **Sicherheit** schützt jede Lehrperson ihren Zugang mit einer Authenticator-App (Zwei-Faktor); der Hauptadmin kann das für alle verlangen. **Sessions und Statistik** zeigt alle aktiven Sessions der eigenen Klassen mit Ansehen, Verlängern und Löschen.
+
+## Schulungsvideos für Lehrpersonen
+
+Auf [leyonet.ch/lehrmaterial.html](https://leyonet.ch/lehrmaterial.html) liegen Schulungsvideos für Lehrpersonen (Klassen führen, Prüfungen, Übungen einsetzen). Die Seite ist mit einem Zugangscode geschützt; den Code zeigt die Admin-Konsole unter **Lehrmaterial** jedem Zugang (Schule, Lehrperson, Hauptadmin), mit «Einladung kopieren» samt Link. Der Hauptadmin lädt die Videos dort hoch und kann den Code erneuern. Ohne Konto und ohne Cookie; Einzelheiten in [plesk.md](plesk.md#admin-konsole).
 
 ## Datenschutz im Unterricht
 
