@@ -954,6 +954,17 @@ test('Prüfung: Gruppen mit Zeitfaktor, je Gruppe starten, Eckdaten nachträglic
   assert.deepEqual(d.groups.map((g) => g.name), ['INF1a', 'ICT1b']);
   d = (await call('POST', `/api/admin/exams/${exam.id}/groups`, { name: 'INF1e', seats: 2 }, token)).data;
   assert.deepEqual(d.seats.filter((s) => s.group === d.groups[2].id).map((s) => s.id), ['C01', 'C02']);
+  // Mehr Plätze als Varianten (Generator höchstens 60): Varianten reihum, auch ohne Gruppen.
+  const two = { ...learner, tasks: { ...learner.tasks, exam: { id: 'P-V2', variants: [{ id: '01', title: 'V1' }, { id: '02', title: 'V2' }] } } };
+  const cyc = (await call('POST', '/api/admin/exams', { label: 'Reihum', learner: two, minutes: 30, seats: 5 }, token)).data;
+  assert.deepEqual(cyc.seats.map((s) => s.id), ['01', '02', '03', '04', '05']);
+  const cycFile = JSON.parse(fs.readFileSync(path.join(dataDir, 'exams', `${cyc.id}.json`), 'utf8'));
+  assert.deepEqual(cycFile.seats.map((s) => s.variant), ['01', '02', '01', '02', '01']);
+  // Ohne Platzzahl wie bisher: je Variante ein Platz.
+  const legacy = (await call('POST', '/api/admin/exams', { label: 'Je Variante', learner: two, minutes: 30 }, token)).data;
+  assert.equal(legacy.seats.length, 2);
+  await call('DELETE', `/api/admin/exams/${cyc.id}`, null, token);
+  await call('DELETE', `/api/admin/exams/${legacy.id}`, null, token);
   // Faktor der Gruppe ändern: gilt für ihre Plätze.
   d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${b.id}`, { factor: 2 }, token)).data;
   assert.equal(d.seats.find((s) => s.id === 'B01').minutes, 150);

@@ -2175,9 +2175,12 @@ async function adminExams(req, res, parts, method, who) {
         plan.push({ name, count, factor });
       }
     } else {
-      // Bisher: je Variante ein Platz, bei nur einer Variante so viele wie gewünscht.
-      const count = variants ? variants.length : Number.isInteger(body.seats) && body.seats >= 1 && body.seats <= MAX_EXAM_SEATS ? body.seats : 0;
-      plan = [{ name: '', count, factor: 1, legacy: !!variants }];
+      // Bisher: je Variante ein Platz, bei nur einer Variante so viele wie gewünscht. Mehr Plätze als
+      // Varianten (höchstens 60 Varianten, z.B. 75 Plätze): Varianten reihum.
+      const wanted = Number.isInteger(body.seats) && body.seats >= 1 && body.seats <= MAX_EXAM_SEATS ? body.seats : 0;
+      const legacy = !!variants && (!wanted || wanted === variants.length);
+      const count = legacy ? variants.length : wanted;
+      plan = [{ name: '', count, factor: 1, legacy }];
     }
     const total = plan.reduce((n, g) => n + g.count, 0);
     if (!total || total > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');

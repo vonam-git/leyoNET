@@ -3,7 +3,7 @@
  * «Fehlersuche». Ergebnis sind Prüfungsdatei (Lernende, ohne Prüfbausteine) und Schlüssel,
  * so wie sie der Prüfungsgenerator als Dateien speichert. Läuft im Browser der Lehrperson.
  */
-import { FAULT_KINDS, emptyTopology, randomExamId, serializeExamKey, serializeProject, type ExamBuildVariant, type FaultKind } from '../core';
+import { FAULT_KINDS, MAX_EXAM_VARIANTS, emptyTopology, randomExamId, serializeExamKey, serializeProject, type ExamBuildVariant, type FaultKind } from '../core';
 import { t } from '../i18n';
 import { buildExamSolution, buildExamTasks, randomExam } from './exam';
 import { faultVariants, prepareExam } from './examFiles';
@@ -30,9 +30,16 @@ export type CockpitResult = { ok: true; learner: unknown; key: unknown; variants
 
 const seatId = (i: number) => String(i + 1).padStart(2, '0');
 
+/**
+ * Anzahl Varianten: je Platz eine, höchstens MAX_EXAM_VARIANTS (60). Bei mehr Plätzen (z.B. drei
+ * Klassen zu 25) verteilt der Server die Varianten reihum über alle Plätze; innerhalb einer Gruppe
+ * bis 60 Plätze hat so jeder Platz eine andere.
+ */
+export const variantCount = (seats: number) => Math.max(1, Math.min(seats, MAX_EXAM_VARIANTS));
+
 export function cockpitVariants(input: CockpitInput): { variants: ExamBuildVariant[]; description: string; short?: { found: number; wanted: number } } {
   if (input.template === 'build') {
-    const variants = Array.from({ length: input.seats }, (_, i) => {
+    const variants = Array.from({ length: variantCount(input.seats) }, (_, i) => {
       const spec = randomExam((input.seed + i * 104_729) % 1e9, seatId(i));
       return { id: seatId(i), tasks: buildExamTasks(spec), topology: emptyTopology() };
     });
@@ -43,7 +50,7 @@ export function cockpitVariants(input: CockpitInput): { variants: ExamBuildVaria
   const description = t('admin.build.faultsDescription', { n: count });
   const spec = randomExam(input.seed % 1e9, '1');
   const base = { title: input.title, description, goals: [], grading: true };
-  let variants = faultVariants(buildExamSolution(spec), base, { seats: input.seats, count, seed: input.seed, kinds: input.kinds ?? COCKPIT_FAULT_KINDS });
+  let variants = faultVariants(buildExamSolution(spec), base, { seats: variantCount(input.seats), count, seed: input.seed, kinds: input.kinds ?? COCKPIT_FAULT_KINDS });
   const short = variants.find((v) => (v.notes?.length ?? 0) < count);
   if (input.hideHints) {
     variants = variants.map((v) => ({ ...v, tasks: { ...v.tasks, goals: v.tasks.goals.map((g, k) => ({ ...g, text: t('fault.goal.generic', { n: k + 1, total: v.tasks.goals.length }) })) } }));
