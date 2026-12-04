@@ -1,6 +1,7 @@
 import { createDecipheriv, createHmac, pbkdf2Sync, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { appPath } from './adminPage.svelte';
 import { SEB_KEY, cleanSebSettings, isSebHash, randomPassword, sebFile, sebPlist, sha256Hex, validSebHost } from './seb';
 
 /** Unabhängig nachgebaute Entschlüsselung nach der SEB-Dokumentation (Node statt Web Crypto). */
@@ -91,5 +92,16 @@ describe('Safe Exam Browser', () => {
     expect(c.zoom).toBe(false);
     expect(c.extraHosts).toEqual(['ok.example']);
     expect(validSebHost('schule.example:8443/pfad')).toBe(true);
+  });
+
+  it('startet nie die Admin-Seite: «/admin» wird zur App, auch für den Beenden-Link', async () => {
+    expect(appPath('/admin')).toBe('/');
+    expect(appPath('/admin/')).toBe('/');
+    expect(appPath('/dev.html')).toBe('/dev.html');
+    expect(appPath('/')).toBe('/');
+    const plist = await sebPlist({ startUrl: `https://app.leyonet.example/admin?seb=${'a'.repeat(64)}` });
+    expect(plist).toContain(`<key>startURL</key>\n\t<string>https://app.leyonet.example/?seb=${'a'.repeat(64)}</string>`);
+    expect(plist).toContain('<string>https://app.leyonet.example/?seb-ende=1</string>');
+    expect(plist).not.toContain('/admin');
   });
 });
