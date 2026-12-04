@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:04.065 --> 00:00:10.734
+Welcome to the lab. Today you build a complete IPv6 network for a small company.
+
+00:00:10.734 --> 00:00:17.061
+The company got a slash 48 from its provider. From it you plan three LANs.
+
+00:00:17.061 --> 00:00:22.468
+The administration gets its addresses via SLAAC …
+
+00:00:22.468 --> 00:00:25.644
+… production via DHCPv6 …
+
+00:00:25.644 --> 00:00:31.862
+… and the server network has a server with a fixed address that is both web and DNS server.
+
+00:00:31.862 --> 00:00:38.567
+A transfer network connects the two routers. For everyone to reach each other, both routers need routes.
+
+00:00:38.567 --> 00:00:43.012
+And finally, the intranet should be reachable by its name.
+
+00:00:43.012 --> 00:00:50.292
+Work in four steps. First plan: write down the address plan before you configure anything.
+
+00:00:50.292 --> 00:00:56.958
+Then the routers: addresses on all ports, DHCPv6 and DNS server per LAN, and the routes.
+
+00:00:56.958 --> 00:01:01.989
+Then the server with a fixed address, gateway and the AAAA record.
+
+00:01:01.989 --> 00:01:06.415
+And finally verify, with ping, traceroute and the browser.
+
+00:01:06.415 --> 00:01:12.981
+If something does not work, search from the bottom up. And remember: routes are needed there and back.
+
+00:01:12.981 --> 00:01:19.862
+The task window lists all learning goals. You can detach it and place it next to the network.
+
+00:01:19.862 --> 00:01:24.053
+Devices and cables are already in place; nothing is configured.
+
+00:01:24.053 --> 00:01:29.680
+For a router, you enter the IPv6 addresses of all ports on the right.
+
+00:01:29.680 --> 00:01:38.527
+Under Advanced, on the Addresses tab: as soon as a port has an address, the DHCPv6 checkbox and the DNS server field appear here.
+
+00:01:38.527 --> 00:01:44.296
+And on the Routing tab you enter the static IPv6 routes.
+
+00:01:44.296 --> 00:01:48.207
+At the end, the Check button tells you whether everything is right.
+
+00:01:48.207 --> 00:01:54.323
+Take your time; one or two lessons are normal. Good luck!

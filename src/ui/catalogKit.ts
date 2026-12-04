@@ -59,6 +59,13 @@ export interface CatalogContext {
   salt?: string;
 }
 
+/** Kurzname einer Reihe für Reiter, z.B. «M117» oder «IPv6 GK» (`catalog.seriesShort.<id>`, sonst die Kennung gross). */
+export function seriesShort(id: string): string {
+  const key = `catalog.seriesShort.${id}`;
+  const text = t(key);
+  return text === key ? id.toUpperCase() : text;
+}
+
 /** Name des automatisch erzeugten Arbeitsblatts einer Übung ohne Modulreihe. */
 export const generalSheet = (id: string) => `Uebung_${id}`;
 

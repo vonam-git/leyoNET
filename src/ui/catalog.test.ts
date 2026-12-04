@@ -33,6 +33,13 @@ const LOGS: Record<string, (t: Topology) => readonly PacketLogEntry[]> = {
   'm129-lab-a2': labLog,
   'm129-lab-a3': labLog,
   'm129-lab-a4': labLog,
+  'ipv6-gk-3': (t) => {
+    const sim = new Simulation(t);
+    sim.runUntil(3000);
+    sim.ping(byName(t, 'PC A'), '2001:db8:acad:2::10');
+    sim.runUntil(sim.now + 6000);
+    return sim.getPacketLog();
+  },
   'sniff-arp': (t) => {
     const sim = new Simulation(t);
     sim.ping(byName(t, 'PC 1'), '192.168.1.20');
@@ -54,7 +61,9 @@ describe('Aufgabenkatalog', () => {
     expect(tasks.difficulty).toBe(entry.stars);
     expect(passed(topology, id).every((r) => r.passed)).toBe(false);
     const solved = SOLUTIONS[id]!(topology);
-    const results = passed(solved, id, LOGS[id]?.(solved), ANSWERS[id]);
+    // Fragen ohne eigene Musterantwort: die erste akzeptierte Antwort (Auswahlfragen in der Sprache des Tests).
+    const given = Object.fromEntries(tasks.goals.flatMap((g) => (g.check.type === 'answer' && g.check.accept?.[0] ? [[g.id, g.check.accept[0]]] : [])));
+    const results = passed(solved, id, LOGS[id]?.(solved), Object.keys(given).length || ANSWERS[id] ? { ...given, ...ANSWERS[id] } : undefined);
     expect(results.filter((r) => !r.passed)).toEqual([]);
   });
 });

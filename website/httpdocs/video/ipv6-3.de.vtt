@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:04.190 --> 00:00:12.681
+ICMPv6 ist der Bote von IPv6. Es meldet Fehler, zum Beispiel wenn ein Ziel nicht erreichbar ist.
+
+00:00:12.681 --> 00:00:17.378
+Es dient der Diagnose: ping und traceroute laufen darüber.
+
+00:00:17.378 --> 00:00:27.654
+Und es ist für den Betrieb unverzichtbar. Nachbarn finden, Router finden, Adressen bilden: Das alles läuft bei IPv6 über ICMPv6.
+
+00:00:27.654 --> 00:00:33.180
+Jede Nachricht beginnt mit einem Typ, einem Code als Untertyp und einer Prüfsumme.
+
+00:00:33.180 --> 00:00:39.364
+Typen bis 127 sind Fehlermeldungen, ab 128 Informationen.
+
+00:00:39.364 --> 00:00:47.113
+Typ eins: Destination Unreachable. Ein Router kennt keinen Weg zum Ziel, oder die Adresse antwortet nicht.
+
+00:00:47.113 --> 00:00:51.489
+Typ zwei: Packet Too Big. Dazu gleich mehr.
+
+00:00:51.489 --> 00:00:57.457
+Typ drei: Time Exceeded. Das Hop Limit eines Pakets ist auf null gefallen.
+
+00:00:57.457 --> 00:01:00.757
+Typ vier meldet einen Fehler im Kopf des Pakets.
+
+00:01:00.757 --> 00:01:07.260
+128 und 129 kennst du vom Ping: Echo Request und Echo Reply.
+
+00:01:07.260 --> 00:01:15.963
+Und 133 bis 137 sind die Nachrichten der Neighbor Discovery. Die schauen wir in der nächsten Einheit an.
+
+00:01:15.963 --> 00:01:24.618
+Ein Server schickt Pakete von 1500 Byte. Hinter dem Router liegt aber eine Leitung, die nur 1400 Byte schafft.
+
+00:01:24.618 --> 00:01:35.807
+Bei IPv4 würde der Router das Paket zerlegen. Ein IPv6-Router tut das nie: Er verwirft es und meldet Packet Too Big, mit der passenden MTU.
+
+00:01:35.807 --> 00:01:43.705
+Der Server merkt sich die kleinere Grösse und schickt ab jetzt kleinere Pakete. Das heisst Path MTU Discovery.
+
+00:01:43.705 --> 00:01:52.793
+Darum nie ICMPv6 pauschal sperren. Wer Packet Too Big blockiert, bekommt Verbindungen, die einfach hängen bleiben.
+
+00:01:52.793 --> 00:02:01.744
+traceroute nutzt Time Exceeded geschickt aus. Das erste Paket hat Hop Limit eins. Der erste Router verwirft es und meldet sich.
+
+00:02:01.744 --> 00:02:06.872
+Das zweite Paket hat Hop Limit zwei, also meldet sich der zweite Router.
+
+00:02:06.872 --> 00:02:14.485
+Und so weiter, bis das Ziel antwortet. Fehlt eine Antwort, liegt das Problem oft genau dort oder auf dem Rückweg.
+
+00:02:14.485 --> 00:02:20.101
+Im Labor erreicht PC A den PC B nicht. Suchen wir den Fehler.
+
+00:02:20.101 --> 00:02:30.387
+Wir starten die Simulation und öffnen den Desktop von PC A.
+
+00:02:30.387 --> 00:02:42.252
+Ein Ping an PC B bleibt ohne Antwort.
+
+00:02:42.252 --> 00:02:50.303
+traceroute zeigt: R1 antwortet, danach kommt nichts mehr zurück.
+
+00:02:50.303 --> 00:02:57.167
+Die Paketliste verrät mehr: Die Anfrage kommt bei PC B an, die Antwort aber nie zurück zu PC A.
+
+00:02:57.167 --> 00:03:02.727
+Wo genau der Rückweg fehlt und wie du ihn reparierst, findest du im Labor heraus.

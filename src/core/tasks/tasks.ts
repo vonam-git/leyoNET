@@ -16,9 +16,14 @@ import { duplicateAddresses } from '../model/duplicates';
 import { isForeignId, isInfraId } from '../model/federation';
 import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology } from '../model/types';
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
+import { formatCidr6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { protocolOf } from '../sim/protocol';
 import { Simulation, type PacketLogEntry } from '../sim/simulation';
 import { readExamInfo, type ExamInfo } from './exam';
+
+/** Herkunft einer IPv6-Adresse für das Lernziel «Adresse». */
+export const ADDRESS_ORIGINS = ['manual', 'slaac', 'dhcpv6'] as const;
+export type AddressCheckOrigin = (typeof ADDRESS_ORIGINS)[number];
 
 export type Check =
   | { type: 'deviceCount'; deviceType?: DeviceType; min?: number; max?: number }
@@ -101,8 +106,12 @@ export type Check =
   | { type: 'trunk'; a: string; b: string; vlans?: number[] }
   /** Geräte mit diesen Namen (und optional diesem Typ) sind vorhanden. */
   | { type: 'device'; names: string[]; deviceType?: DeviceType }
-  /** Ein Anschluss des Geräts hat diese feste Adresse mit Präfix, z.B. "10.33.0.1/22". */
-  | { type: 'address'; device: string; address: string }
+  /**
+   * Ein Anschluss des Geräts hat diese feste Adresse mit Präfix, z.B. "10.33.0.1/22" oder "2001:db8:1::1/64".
+   * IPv6 mit `origin` «slaac» oder «dhcpv6»: Das Gerät bezieht in der Simulation eine Adresse auf diesem Weg,
+   * im Präfix der angegebenen Adresse (z.B. "2001:db8:1::/64").
+   */
+  | { type: 'address'; device: string; address: string; origin?: AddressCheckOrigin }
   /** DHCP-Server ist eingerichtet: Bereich, optional Gateway und DNS-Server, die er mitgibt. */
   | { type: 'dhcpServer'; device: string; start: string; end: string; gateway?: string; dns?: string }
   /** DNS-Server hat einen A-Eintrag (Name → Adresse). */
@@ -525,7 +534,7 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       if (check.to && !to) return missing(check.to);
       const seen = liveLog.some(
         (e) =>
-          protocolOf(e.frame) === check.protocol.toUpperCase() &&
+          protocolOf(e.frame).toUpperCase() === check.protocol.toUpperCase() &&
           (!from || e.from.device === from.id) &&
           (!to || e.to.device === to.id),
       );
@@ -917,6 +926,7 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
     case 'address': {
       const device = need(check.device);
       if (!device) return missing(check.device);
+      if (check.address.includes(':')) return addressCheck6(topology, id, device, check.address, check.origin ?? 'manual');
       const wanted = parseCidr(check.address);
       if (!wanted) return fail(id, 'noAddress', { name: device.name });
       const has = device.interfaces.some((i) => {
@@ -1006,6 +1016,32 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
     case 'manual':
       return { id, passed: false, manual: true, reason: { code: 'manual' } };
   }
+}
+
+/**
+ * Lernziel «Adresse» für IPv6: fest eingetragen (Anschlüsse, VLAN-Interfaces, Endgerät) oder in der
+ * Simulation per SLAAC bzw. DHCPv6 bezogen, dann im Präfix der verlangten Adresse.
+ */
+function addressCheck6(topology: Topology, id: string, device: Device, text: string, origin: AddressCheckOrigin): GoalResult {
+  const wanted = parseCidr6(text);
+  if (!wanted) return fail(id, 'noAddress', { name: device.name });
+  const shown = formatCidr6(wanted.address, wanted.prefix);
+  if (origin === 'manual') {
+    const fixed = [...device.interfaces.map((i) => i.ipv6), ...(device.svis ?? []).map((v) => v.ipv6)];
+    const has = fixed.some((value) => {
+      const actual = value ? parseCidr6(value) : null;
+      return actual !== null && actual.address === wanted.address && actual.prefix === wanted.prefix;
+    });
+    return has ? { id, passed: true } : fail(id, 'addressMissing', { name: device.name, address: shown });
+  }
+  const net = networkOf6(wanted.address, wanted.prefix);
+  const learned = readOnlyBoot(topology)
+    .getDeviceState(device.id)
+    .ipv6?.addresses.some((a) => {
+      const address = parseIp6(a.address);
+      return a.origin === origin && address !== null && networkOf6(address, wanted.prefix) === net;
+    });
+  return learned ? { id, passed: true } : fail(id, 'addressNotLearned', { name: device.name, network: formatCidr6(net, wanted.prefix), origin: origin === 'slaac' ? 'SLAAC' : 'DHCPv6' });
 }
 
 export function evaluateTasks(topology: Topology, tasks: TaskSet, liveLog: readonly PacketLogEntry[] = []): GoalResult[] {
@@ -1238,9 +1274,11 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           check = { type, names: names(c.names, `${cp}.names`), ...(deviceType ? { deviceType: deviceType as DeviceType } : {}) };
           break;
         }
-        case 'address':
-          check = { type, device: str(c.device, `${cp}.device`), address: str(c.address, `${cp}.address`) };
+        case 'address': {
+          if (c.origin !== undefined && !(ADDRESS_ORIGINS as readonly unknown[]).includes(c.origin)) invalid(`${cp}.origin`);
+          check = { type, device: str(c.device, `${cp}.device`), address: str(c.address, `${cp}.address`), ...(c.origin ? { origin: c.origin as AddressCheckOrigin } : {}) };
           break;
+        }
         case 'dhcpServer': {
           const gateway = optStr(c.gateway, `${cp}.gateway`);
           const dns = optStr(c.dns, `${cp}.dns`);

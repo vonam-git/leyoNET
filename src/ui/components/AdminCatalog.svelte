@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '../../i18n';
   import { CATALOG } from '../catalog';
+  import { seriesShort } from '../catalogKit';
   import type { CatalogVisibility } from '../state/session.svelte';
 
   /**
@@ -35,9 +36,9 @@
   <details class="group" class:off>
     <summary>
       {#if isSeries}
-        <input type="checkbox" checked={!off} onclick={(e) => e.stopPropagation()} onchange={(e) => toggleSeries(key, e.currentTarget.checked)} aria-label={t('admin.catalog.series', { id: key.toUpperCase() })} />
+        <input type="checkbox" checked={!off} onclick={(e) => e.stopPropagation()} onchange={(e) => toggleSeries(key, e.currentTarget.checked)} aria-label={t('admin.catalog.series', { id: seriesShort(key) })} />
       {/if}
-      <strong>{key === '' ? t('catalog.series.all') : key === '#verbund' ? t('admin.catalog.verbundGroup') : `${key.toUpperCase()} – ${t(`catalog.series.${key}`)}`}</strong>
+      <strong>{key === '' ? t('catalog.series.all') : key === '#verbund' ? t('admin.catalog.verbundGroup') : `${seriesShort(key)} – ${t(`catalog.series.${key}`)}`}</strong>
       <span class="muted">({list.filter((x) => !value.hidden.includes(x.id)).length}/{list.length})</span>
     </summary>
     <div class="row">

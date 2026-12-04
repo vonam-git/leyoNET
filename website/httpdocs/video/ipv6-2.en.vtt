@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:04.050 --> 00:00:10.204
+In this unit you get to know the IPv6 address types and how far they reach.
+
+00:00:10.204 --> 00:00:14.213
+A unicast address belongs to exactly one interface.
+
+00:00:14.213 --> 00:00:20.102
+A multicast address stands for a group. Every device in the group accepts the packet.
+
+00:00:20.102 --> 00:00:28.998
+Anycast means several devices share one address and the nearest one answers. The DNS root servers work like this, for example.
+
+00:00:28.998 --> 00:00:40.113
+And broadcast? IPv6 no longer has it. Multicast takes its place, so a packet only bothers the devices that actually need it.
+
+00:00:40.113 --> 00:00:47.910
+Global unicast addresses start with a 2 or a 3. They are public and routed on the internet.
+
+00:00:47.910 --> 00:00:58.655
+Link-local addresses start with fe80. Every interface creates one right away, without a router. But they are only valid on their own link.
+
+00:00:58.655 --> 00:01:08.159
+Unique local addresses start with fd. They are the private addresses of IPv6, routed inside a company but never on the internet.
+
+00:01:08.159 --> 00:01:11.104
+Multicast addresses start with ff.
+
+00:01:11.104 --> 00:01:18.528
+Then there is the loopback address, colon colon one, and the unspecified address, just two colons.
+
+00:01:18.528 --> 00:01:28.852
+Two ranges are reserved for examples and exercises and never appear on the internet. This course uses 2001:db8.
+
+00:01:28.852 --> 00:01:36.422
+Let us look at a unique local address more closely. After fd come 40 random bits, the global ID.
+
+00:01:36.422 --> 00:01:47.408
+The randomness keeps two companies from clashing if their networks are ever joined. Then come the subnet and interface ID, as with any address.
+
+00:01:47.408 --> 00:01:56.269
+By the way, the old site-local addresses were abolished in 2004. If you see fec0, you are looking at outdated instructions.
+
+00:01:56.269 --> 00:02:06.239
+With multicast, the fourth hex digit says how far the group reaches. Two means only the local link. No router forwards these packets.
+
+00:02:06.239 --> 00:02:14.094
+In leyoNET a router connects a global and a private network. The PCs get their addresses automatically.
+
+00:02:14.094 --> 00:02:20.877
+Click the office PC. On the right you see all its IPv6 addresses, each with its type.
+
+00:02:20.877 --> 00:02:27.813
+In IPv6 an interface always has several addresses: at least one link-local plus a global one.
+
+00:02:27.813 --> 00:02:32.679
+The lab PC, on the other hand, has a unique local address starting with fd.
+
+00:02:32.679 --> 00:02:40.328
+Even so, the two reach each other through the router. Try it yourself in the lab, where you set up the network.

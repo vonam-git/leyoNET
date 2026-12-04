@@ -131,6 +131,22 @@ Weitere Module erhalten einen eigenen Reiter, sobald ihre Übungen eine Reihe (`
 
 Oben im Katalog sucht das Suchfeld in Titel, Beschreibung, Arbeitsblatt und Themen (mehrere Wörter: alle müssen vorkommen, «ue» findet auch «ü»). Die **Themen** (VLAN, DHCP, OSPF, ACL …) leitet leyoNET aus den Funktionen und Prüfbausteinen jeder Übung ab; ein Klick filtert, mehrere Themen zeigen Übungen mit mindestens einem davon. **«Nur passend zu meinem Profil»** blendet Übungen aus, die Funktionen ausserhalb des eingestellten Funktionsprofils brauchen.
 
+
+## IPv6-Grundkurs (Reiter «IPv6 GK»)
+
+Der Reiter **«IPv6 GK»** gehört zum Online-Kurs auf [leyonet.ch/kurs-ipv6.html](https://leyonet.ch/kurs-ipv6.html) (auch englisch). Jede der sieben Einheiten folgt AVIVA: Lernziele, Quiz zum Einstieg, Video (deutsch, Untertitel de/en) und Theorie, Übungen mit einblendbaren Lösungen, Laborarbeit in leyoNET, Reflexionsfragen. Der Knopf «Labor öffnen» auf der Kursseite startet die Übung direkt (`app.leyonet.ch/?uebung=ipv6-gk-N`). Grundlage ist ein Bildungskonzept für sieben Kursabende zu zwei Lektionen; die Kursseite enthält dazu einen Ablauf für Lehrpersonen.
+
+| Sterne | Einheit | Arbeitsblatt |
+|---|---|---|
+| ★★ | 1 Aufbau einer IPv6-Adresse (RFC 4291, RFC 5952) | Uebung_ipv6-gk-1 |
+| ★★ | 2 Adresstypen und Gültigkeitsbereich (Global, Link-Local, ULA nach RFC 4193) | Uebung_ipv6-gk-2 |
+| ★★★ | 3 ICMPv6: Ping, Traceroute, Fehlersuche mit fehlender Rückroute (RFC 4443) | Uebung_ipv6-gk-3 |
+| ★★★ | 4 Neighbor Discovery und SLAAC (RFC 4861, RFC 4862) | Uebung_ipv6-gk-4 |
+| ★★★ | 5 DHCPv6 und DNS mit AAAA (RFC 9915, RFC 8106) | Uebung_ipv6-gk-5 |
+| ★★★★ | 6 Laborarbeit «Meine erste IPv6-Umgebung»: drei LANs, zwei Router, SLAAC, DHCPv6, Routen, DNS | Uebung_ipv6-gk-6 |
+| ★★★ | 7 Dual Stack und Ausblick (DS-Lite, NAT64/DNS64, 464XLAT) | Uebung_ipv6-gk-7 |
+
+Gegenüber dem ursprünglichen Konzept ist der Kurs auf den heutigen Stand gebracht: ICMPv6 vor NDP/SLAAC und DHCPv6 (die Router Advertisements braucht es für beides), keine «Broadcast-Adresse» mehr (IPv6 kennt keinen Broadcast), DHCPv6 nach dem seit Januar 2026 gültigen RFC 9915, Interface-IDs nach RFC 8064/7217 und temporäre Adressen nach RFC 8981, zusätzlicher Dokumentationsbereich `3fff::/20` (RFC 9637), und das Quiz läuft direkt auf der Seite statt mit einem externen Dienst. Weitere zitierte Normen auf der Kursseite: /64-Grenze (RFC 7421), abgeschaffte Site-Local-Adressen (RFC 3879), ICMPv6-Filter (RFC 4890), NAT64 und DNS64 (RFC 6146, RFC 6147), 464XLAT (RFC 6877). Adressen nur aus `2001:db8::/32` und `fd00::/8`.
 ## Eigene Aufgaben
 
 Unter **Werkzeuge → Aufgabe erstellen** entsteht eine Aufgabe aus dem aktuellen Netz und Prüfbausteinen. Gespeichert wird sie als `.json`, die Lernende öffnen. Beschreibung aller Bausteine: [aufgaben.md](aufgaben.md).

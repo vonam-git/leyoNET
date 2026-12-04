@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPv6-Grundkurs online: Videos, Übungen, Labor – leyoNET</title>
+  <meta name="description" content="Kostenloser IPv6-Onlinekurs in sieben Einheiten: Adressen, ICMPv6, NDP und SLAAC, DHCPv6, Laborarbeit und Dual Stack, mit Videos, Quiz und Lösungen.">
+  <link rel="canonical" href="https://leyonet.ch/kurs-ipv6.html">
+  <link rel="alternate" hreflang="de" href="https://leyonet.ch/kurs-ipv6.html">
+  <link rel="alternate" hreflang="en" href="https://leyonet.ch/en/kurs-ipv6.html">
+  <link rel="alternate" hreflang="x-default" href="https://leyonet.ch/kurs-ipv6.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leyonet.ch/kurs-ipv6.html">
+  <meta property="og:title" content="IPv6-Grundkurs online: Videos, Übungen, Labor – leyoNET">
+  <meta property="og:description" content="Kostenloser IPv6-Onlinekurs in sieben Einheiten: Adressen, ICMPv6, NDP und SLAAC, DHCPv6, Laborarbeit und Dual Stack, mit Videos, Quiz und Lösungen.">
+  <meta property="og:image" content="https://leyonet.ch/img/kurs/ipv6-1.webp">
+  <meta property="og:locale" content="de_CH">
+  <meta property="og:site_name" content="leyoNET">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/site.css?v=1.14.0">
+  <script src="js/site.js?v=1.14.0" defer></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "IPv6-Grundkurs",
+  "description": "Online-Kurs in sieben Einheiten vom Aufbau der IPv6-Adresse bis zum eigenen IPv6-Netz, mit Videos, Übungen und Laborarbeit im Netzwerksimulator leyoNET.",
+  "url": "https://leyonet.ch/kurs-ipv6.html",
+  "inLanguage": "de",
+  "isAccessibleForFree": true,
+  "provider": {
+    "@type": "Organization",
+    "name": "leyoNET",
+    "url": "https://leyonet.ch/"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "courseWorkload": "PT10H30M"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "CHF",
+    "category": "Free"
+  }
+}
+  </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Aufbau einer IPv6-Adresse",
+    "description": "128 Bit lesen, kürzen und das Präfix finden",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-1.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-1.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT3M23S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Adresstypen und Gültigkeitsbereich",
+    "description": "Global, Link-Local, Unique Local, Multicast",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-2.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-2.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT2M46S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – ICMPv6",
+    "description": "Ping, Traceroute und Fehlermeldungen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-3.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-3.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT3M9S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Neighbor Discovery und SLAAC",
+    "description": "Nachbarn finden, Router finden, Adresse selbst bilden",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-4.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-4.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT3M0S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – DHCPv6 und DNS",
+    "description": "Adressen vom Server, Namen mit AAAA",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-5.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-5.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT2M42S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Laborarbeit: Meine erste IPv6-Umgebung",
+    "description": "Planen, einrichten, prüfen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-6.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-6.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT2M0S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Dual Stack und Ausblick",
+    "description": "IPv4 und IPv6 gemeinsam, der Weg zu IPv6-only",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv6-7.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv6-7.mp4",
+    "uploadDate": "2026-12-04T12:00:00+01:00",
+    "duration": "PT2M26S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
+</head>
+<body class="lern-page kurs-page">
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html" aria-label="leyoNET Startseite">
+        <svg viewBox="30 50 470 100" role="img" aria-hidden="true" class="logo">
+          <g stroke="#8a8f98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M48 66v50"/><path d="M140 85l18 25 22-25M158 110l-14 26"/>
+          </g>
+          <g fill="#8a8f98">
+            <circle cx="48" cy="66" r="5"/><circle cx="48" cy="116" r="5"/>
+            <circle cx="140" cy="85" r="5"/><circle cx="180" cy="85" r="5"/><circle cx="144" cy="136" r="5"/>
+            <text x="76" y="120" font-family="'Courier New', Courier, monospace" font-size="88">e</text>
+            <text x="188" y="120" font-family="'Courier New', Courier, monospace" font-size="88">o</text>
+          </g>
+          <text x="244" y="120" fill="currentColor" font-family="'Courier New', Courier, monospace" font-size="112" font-weight="700">NET</text>
+        </svg>
+      </a>
+      <nav aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="#einheit-1">Einheiten</a></li>
+          <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+          <li><a href="wiki/">Wiki</a></li>
+          <li><a href="index.html">Netzwerksimulator</a></li>
+        </ul>
+      </nav>
+      <a class="lang-switch" href="en/kurs-ipv6.html" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="theme-toggle" type="button" aria-label="Dunkles Design" aria-pressed="false" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <a class="btn btn-ink btn-small" href="https://app.leyonet.ch/">Starten</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <section class="kurs-hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1><span class="hero-kicker">Online-Kurs · kostenlos · ohne Konto</span> <span class="nowrap">IPv6-Grundkurs</span></h1>
+          <p class="lead">In sieben Einheiten vom Aufbau einer IPv6-Adresse bis zum eigenen IPv6-Netz. Mit Videos, Theorie, Quiz, Übungen mit Lösungen und Laborarbeit im Netzwerksimulator leyoNET. Für Lernende, Lehrpersonen und alle, die IPv6 endlich verstehen wollen.</p>
+          <div class="cta">
+            <a class="btn btn-ink" href="#einheit-1">Kurs starten</a>
+            <a class="btn btn-line" href="#ablauf">So funktioniert der Kurs</a>
+          </div>
+          <ul class="kurs-facts">
+            <li><b>7</b> Einheiten</li>
+            <li><b>7</b> Videos</li>
+            <li><b>7</b> Laborübungen</li>
+            <li><b>14</b> Lektionen</li>
+          </ul>
+        </div>
+        <figure class="v6-addr" aria-label="Aufbau einer IPv6-Adresse">
+          <p class="v6-caption">Eine IPv6-Adresse, 128 Bit</p>
+          <p class="v6-text v6-long"><span class="v6-p">2001:0db8:acad</span>:<span class="v6-s">0001</span>:<span class="v6-i">0000:0000:0000:0010</span></p>
+          <p class="v6-text"><span class="v6-p">2001:db8:acad</span>:<span class="v6-s">1</span>:<span class="v6-i">:10</span><span style="color:var(--muted)">/64</span></p>
+          <div class="v6-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <ul class="v6-legend">
+            <li><b>48 Bit</b>Präfix vom Provider</li>
+            <li><b>16 Bit</b>Subnetz</li>
+            <li><b>64 Bit</b>Interface-ID (Gerät)</li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ablauf" class="kurs-section">
+      <div class="wrap">
+        <h2>So funktioniert der Kurs</h2>
+        <p class="section-lead">IPv6 gibt es seit 1998, und ein grosser Teil des Internetverkehrs läuft heute darüber. In vielen Lehrplänen kommt es trotzdem kaum vor. Dieser Kurs schliesst die Lücke. Jede Einheit folgt demselben Ablauf (AVIVA):</p>
+        <ol class="aviva">
+          <li><b>Ankommen</b>Worum es geht und was du danach kannst: die Lernziele der Einheit.</li>
+          <li><b>Vorwissen aktivieren</b>Ein kurzes Quiz mit sofortiger Rückmeldung. Es holt ab, was du schon weisst.</li>
+          <li><b>Informieren</b>Ein Video von rund drei Minuten und die Theorie zum Nachlesen.</li>
+          <li><b>Verarbeiten</b>Übungen mit Lösungen zum Einblenden, dann die Laborarbeit in leyoNET.</li>
+          <li><b>Auswerten</b>Reflexionsfragen: Was ist klar, was noch nicht? Mit Gedanken zur Antwort.</li>
+        </ol>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Das kannst du am Schluss</h3>
+            <ul>
+              <li>IPv6-Adressen lesen, kürzen und Präfixe bestimmen</li>
+              <li>Adresstypen und ihren Gültigkeitsbereich unterscheiden</li>
+              <li>ICMPv6, Neighbor Discovery, SLAAC und DHCPv6 erklären und beobachten</li>
+              <li>ein IPv6-Netz planen, einrichten und in Betrieb nehmen</li>
+              <li>IPv6 einer Person ohne Fachwissen verständlich erklären</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Für wen</h3>
+            <ul>
+              <li>Lernende Informatik (Plattformentwicklung) ab dem 2. Lehrjahr, die IPv4 und Subnetting kennen</li>
+              <li>Lehrpersonen, die IPv6 unterrichten wollen</li>
+              <li>Fachleute aus der Praxis, die ihr Wissen auffrischen</li>
+            </ul>
+            <p style="margin:0.8rem 0 0">Du brauchst nur einen Browser. leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a>, ohne Konto.</p>
+          </div>
+          <div class="kurs-box">
+            <h3>Auf dem Stand der Normen</h3>
+            <ul>
+              <li>IPv6 nach RFC 8200, Adressen nach RFC 4291 und RFC 5952</li>
+              <li>DHCPv6 nach RFC 9915 (löst RFC 8415 ab)</li>
+              <li>Interface-IDs nach RFC 8064 und RFC 7217, temporäre Adressen nach RFC 8981</li>
+              <li>Zweiter Dokumentationsbereich <code>3fff::/20</code> (RFC 9637)</li>
+            </ul>
+            <p style="margin:0.8rem 0 0;color:var(--muted);font-size:0.9rem">leyoNET prüft jede Woche automatisch, ob eine zitierte Norm abgelöst wurde.</p>
+          </div>
+        </div>
+        <ol class="kurs-map" aria-label="Die sieben Einheiten">
+          <li><a href="#einheit-1"><span class="lern-no">1</span><b>Aufbau einer IPv6-Adresse</b><small><!-- dauer 1 -->3:23 · <!-- /dauer 1 -->Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-2"><span class="lern-no">2</span><b>Adresstypen und Gültigkeitsbereich</b><small><!-- dauer 2 -->2:46 · <!-- /dauer 2 -->Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-3"><span class="lern-no">3</span><b>ICMPv6</b><small><!-- dauer 3 -->3:09 · <!-- /dauer 3 -->Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-4"><span class="lern-no">4</span><b>Neighbor Discovery und SLAAC</b><small><!-- dauer 4 -->3:00 · <!-- /dauer 4 -->Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-5"><span class="lern-no">5</span><b>DHCPv6 und DNS</b><small><!-- dauer 5 -->2:42 · <!-- /dauer 5 -->Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-6"><span class="lern-no">6</span><b>Laborarbeit: Meine erste IPv6-Umgebung</b><small><!-- dauer 6 -->2:00 · <!-- /dauer 6 -->Video · Labor ★★★★</small></a></li>
+          <li><a href="#einheit-7"><span class="lern-no">7</span><b>Dual Stack und Ausblick</b><small><!-- dauer 7 -->2:26 · <!-- /dauer 7 -->Video · Labor ★★★ · Abschlusstest</small></a></li>
+        </ol>
+      </div>
+    </section>
+
+    <nav class="kurs-nav" aria-label="Einheiten">
+      <ol class="wrap">
+        <li><a href="#einheit-1"><span>1</span> Adresse</a></li>
+        <li><a href="#einheit-2"><span>2</span> Adresstypen</a></li>
+        <li><a href="#einheit-3"><span>3</span> ICMPv6</a></li>
+        <li><a href="#einheit-4"><span>4</span> NDP und SLAAC</a></li>
+        <li><a href="#einheit-5"><span>5</span> DHCPv6</a></li>
+        <li><a href="#einheit-6"><span>6</span> Labor</a></li>
+        <li><a href="#einheit-7"><span>7</span> Dual Stack</a></li>
+        <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+      </ol>
+    </nav>
+
+    <!-- ============================== Einheit 1 ============================== -->
+    <section id="einheit-1" class="kurs-unit" aria-labelledby="e1-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">1</span>
+          <p class="kicker">Einheit 1 von 7</p>
+          <h2 id="e1-titel">Aufbau einer IPv6-Adresse</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, warum es IPv6 braucht.</li>
+          <li>Du liest eine IPv6-Adresse, kürzt sie nach RFC 5952 und schreibst sie wieder aus.</li>
+          <li>Du unterscheidest Präfix und Interface-ID und bestimmst das Präfix einer Adresse.</li>
+          <li>Du gibst einem Gerät von Hand eine IPv6-Adresse und testest sie mit ping.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie viele Bit hat eine IPv4-Adresse?</legend>
+                <label><input type="radio" name="e1q1"> 16</label>
+                <label><input type="radio" name="e1q1"> 32</label>
+                <label><input type="radio" name="e1q1"> 64</label>
+                <p class="quiz-why" hidden><b></b>IPv4 hat 32 Bit, also rund 4,3 Milliarden Adressen, weniger als Menschen auf der Erde.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>32 Bit.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Wie viele Bit stellt eine Hexadezimalziffer dar?</legend>
+                <label><input type="radio" name="e1q2"> 2</label>
+                <label><input type="radio" name="e1q2"> 8</label>
+                <label><input type="radio" name="e1q2"> 4</label>
+                <p class="quiz-why" hidden><b></b>0 bis f sind 16 Werte, also 4 Bit. Zwei Hexziffern sind ein Byte.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>4 Bit (16 Werte, 0 bis f).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Was macht NAT in einem IPv4-Heimnetz?</legend>
+                <label><input type="radio" name="e1q3"> Viele private Adressen teilen sich eine öffentliche Adresse.</label>
+                <label><input type="radio" name="e1q3"> Es verschlüsselt den Verkehr ins Internet.</label>
+                <label><input type="radio" name="e1q3"> Es vergibt Adressen an die Geräte.</label>
+                <p class="quiz-why" hidden><b></b>NAT ist die Notlösung für den Adressmangel von IPv4. Mit IPv6 bekommt jedes Gerät wieder eine eigene globale Adresse.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Viele private Adressen teilen sich eine öffentliche.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <!-- video 1 -->
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-1.webp" aria-label="Video 1: Aufbau einer IPv6-Adresse">
+                <source src="video/ipv6-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-1.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-1.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Aufbau einer IPv6-Adresse <span class="lern-len">3:23</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum IPv6?</button></li>
+                <li><button type="button" data-t="42"><span>0:42</span> Schreibweise</button></li>
+                <li><button type="button" data-t="64"><span>1:04</span> Kürzen nach RFC 5952</button></li>
+                <li><button type="button" data-t="103"><span>1:43</span> Präfix und Interface-ID</button></li>
+                <li><button type="button" data-t="148"><span>2:28</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
+          <div class="kurs-theory">
+            <h4>Warum IPv6?</h4>
+            <p>IPv4 hat 32 Bit, also rund 4,3 Milliarden Adressen. Der zentrale Vorrat der IANA war 2011 leer, die europäische Vergabestelle RIPE NCC hat 2019 ihre letzten IPv4-Blöcke verteilt. NAT hat das Problem nur verschoben: Geräte hinter NAT sind von aussen nicht direkt erreichbar, und Provider müssen sogar eine Adresse auf viele Kundinnen und Kunden verteilen (Carrier-Grade NAT).</p>
+            <p>IPv6 hat 128 Bit. Das sind rund 3,4 · 10<sup>38</sup> Adressen, genug, damit jedes Gerät wieder eine eigene, weltweit eindeutige Adresse bekommt. Der Standard ist RFC 8200 (2017, er löste RFC 2460 von 1998 ab).</p>
+            <h4>Schreibweise</h4>
+            <p>Die 128 Bit werden in acht Blöcke zu 16 Bit geteilt. Jeder Block steht als vier Hexadezimalziffern, getrennt durch Doppelpunkte:</p>
+            <pre class="kurs-term">2001:0db8:acad:0001:0000:0000:0000:0010</pre>
+            <p>So lang schreibt das niemand. RFC 5952 legt fest, wie man eine Adresse kürzt, damit alle dieselbe Kurzform verwenden:</p>
+            <ol>
+              <li>In jedem Block die <b>führenden Nullen weglassen</b>: <code>0db8</code> → <code>db8</code>, <code>0000</code> → <code>0</code>.</li>
+              <li>Die <b>längste Folge von Null-Blöcken</b> (mindestens zwei) <b>einmal</b> durch <code>::</code> ersetzen. Bei Gleichstand die erste.</li>
+              <li>Ein einzelner Null-Block bleibt <code>0</code>.</li>
+              <li><b>Kleinbuchstaben</b> verwenden.</li>
+            </ol>
+            <pre class="kurs-term">2001:0db8:acad:0001:0000:0000:0000:0010
+<b>→</b> 2001:db8:acad:1:0:0:0:10
+<b>→</b> 2001:db8:acad:1::10</pre>
+            <div class="merke" data-label="Merke"><p><code>::</code> darf nur einmal vorkommen. Sonst wüsste niemand, wie viele Null-Blöcke an welcher Stelle fehlen.</p></div>
+            <h4>Präfix und Interface-ID</h4>
+            <p>Wie bei IPv4 besteht eine Adresse aus einem Netzteil und einem Geräteteil. Statt einer Subnetzmaske schreibt man bei IPv6 nur die <b>Präfixlänge</b>, z.B. <code>/64</code>.</p>
+            <ul>
+              <li>Die ersten <b>64 Bit</b> sind das <b>Präfix</b>. Eine Firma erhält vom Provider meist ein <code>/48</code>, Privatkunden oft ein <code>/56</code>. Die Bits bis 64 sind die <b>Subnetz-ID</b>: Aus einem /48 entstehen 2<sup>16</sup> = 65 536 Subnetze.</li>
+              <li>Die letzten <b>64 Bit</b> sind die <b>Interface-ID</b> des Geräts.</li>
+            </ul>
+            <p>Ein LAN ist bei IPv6 praktisch immer ein <code>/64</code> (RFC 7421 erklärt, warum). Die automatische Adressvergabe (Einheit 4) setzt das voraus. Subnetting rechnet man darum nicht mehr mit Hosts pro Netz, sondern zählt Subnetze.</p>
+            <p>Das Präfix einer Adresse bestimmst du, indem du die Bits nach der Präfixlänge auf Null setzt: Aus <code>2001:db8:acad:1:20c:29ff:fe12:3456/64</code> wird <code>2001:db8:acad:1::/64</code>.</p>
+            <div class="norm-note"><p><b>Keine Broadcast-Adresse.</b> In IPv4 berechnet man Netz- und Broadcast-Adresse. In IPv6 gibt es keinen Broadcast mehr (Einheit 2), und alle Adressen eines /64 sind nutzbar. Gerechnet wird nur noch das Präfix.</p></div>
+            <h4>Der IPv6-Kopf</h4>
+            <p>Der Kopf ist immer 40 Byte lang und einfacher als bei IPv4: Version, Traffic Class, Flow Label, Payload Length, Next Header, <b>Hop Limit</b> (statt TTL), Absender und Ziel. Es gibt keine Prüfsumme im Kopf, und Router zerlegen keine Pakete mehr. Zusätzliches steht in Erweiterungs-Headern, auf die Next Header zeigt.</p>
+            <h4>Dokumentationsadressen</h4>
+            <p>Für Beispiele und Übungen gibt es reservierte Bereiche, die nie im Internet vorkommen: <code>2001:db8::/32</code> (RFC 3849) und seit 2024 zusätzlich <code>3fff::/20</code> (RFC 9637). Dieser Kurs verwendet <code>2001:db8:acad::/48</code>.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Kürze nach RFC 5952: <code>2001:0db8:0000:0000:0001:0000:0000:00ab</code></p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>2001:db8::1:0:0:ab</code>. Es gibt zwei Folgen mit je zwei Null-Blöcken. Bei Gleichstand wird die erste zu <code>::</code>, die zweite bleibt <code>0:0</code>.</p></div></details></li>
+            <li><p>Kürze: <code>fe80:0000:0000:0000:0a00:27ff:fe4e:66a1</code></p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>fe80::a00:27ff:fe4e:66a1</code></p></div></details></li>
+            <li><p>Kürze: <code>2001:0DB8:0000:00AB:0000:0000:0000:0001</code></p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>2001:db8:0:ab::1</code>. Die längste Null-Folge (drei Blöcke) wird zu <code>::</code>, der einzelne Null-Block bleibt <code>0</code>, Kleinbuchstaben.</p></div></details></li>
+            <li><p>Schreibe vollständig aus: <code>2001:db8:acad::1</code> und <code>::1</code></p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>2001:0db8:acad:0000:0000:0000:0000:0001</code> und <code>0000:0000:0000:0000:0000:0000:0000:0001</code> (die Loopback-Adresse).</p></div></details></li>
+            <li><p>Ist <code>2001:db8::abcd::1</code> eine gültige Adresse?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Nein. <code>::</code> kommt zweimal vor. Man könnte nicht entscheiden, ob z.B. <code>2001:db8:0:abcd:0:0:0:1</code> oder <code>2001:db8:0:0:0:abcd:0:1</code> gemeint ist.</p></div></details></li>
+            <li><p>Wie lautet das Präfix von <code>2001:db8:acad:1:20c:29ff:fe12:3456/64</code>? Und von <code>2001:db8:acad:1234::1/56</code>?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>2001:db8:acad:1::/64</code>. Beim /56 bleiben vom vierten Block nur die ersten 8 Bit: <code>12</code>34 → <code>1200</code>, also <code>2001:db8:acad:1200::/56</code>.</p></div></details></li>
+            <li><p>Deine Firma erhält <code>2001:db8:acad::/48</code>. Wie viele /64-Subnetze kannst du bilden? Wie heisst das erste und das letzte?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>64 − 48 = 16 Bit Subnetz-ID, also 65 536 Subnetze, von <code>2001:db8:acad:0::/64</code> bis <code>2001:db8:acad:ffff::/64</code>.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 1: Aufbau einer IPv6-Adresse»</p>
+              <p>Beantworte die Fragen im Aufgabenfenster, gib PC 1 und PC 2 eine feste Adresse im Netz <code>2001:db8:acad:1::/64</code> und teste mit <code>ping</code>. «Prüfen» zeigt, was schon stimmt.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-1">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-1.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Erkläre in zwei Sätzen einer Person ohne Informatikwissen, warum es IPv6 braucht.</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Zum Beispiel: «Jedes Gerät im Internet braucht eine Adresse, wie ein Haus eine Postadresse. Die alten Adressen sind aufgebraucht, IPv6 hat so viele, dass sie nie mehr ausgehen.»</p></div></details></li>
+            <li><p>Warum hat man festgelegt, wie eine Adresse gekürzt wird (RFC 5952), obwohl alle Schreibweisen dieselbe Adresse meinen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Menschen und Programme vergleichen Adressen oft als Text, z.B. in Logs, Firewall-Regeln oder bei der Fehlersuche. Gibt es nur eine Kurzform, findet man eine Adresse zuverlässig wieder.</p></div></details></li>
+            <li><p>Blitzlicht: Was war heute neu für dich, und was ist noch unklar?</p>
+              <details class="loesung"><summary>Tipp</summary><div><p>Schreib dir die unklaren Punkte auf. Das Quiz der nächsten Einheit beginnt mit genau diesem Stoff.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-2">Weiter: Einheit 2</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 2 ============================== -->
+    <section id="einheit-2" class="kurs-unit" aria-labelledby="e2-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">2</span>
+          <p class="kicker">Einheit 2 von 7</p>
+          <h2 id="e2-titel">Adresstypen und Gültigkeitsbereich</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du unterscheidest Unicast, Multicast und Anycast.</li>
+          <li>Du erkennst Global Unicast, Link-Local, Unique Local, Loopback und Multicast an ihrem Präfix.</li>
+          <li>Du erklärst, warum IPv6 keinen Broadcast braucht.</li>
+          <li>Du verbindest ein globales und ein privates IPv6-Netz über einen Router.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="3"><legend>Wie lautet <code>2001:0db8:0000:0000:0000:0000:0000:0001</code> gekürzt?</legend>
+                <label><input type="radio" name="e2q1"> <code>2001:db8:0::1</code></label>
+                <label><input type="radio" name="e2q1"> <code>2001:db8::0001</code></label>
+                <label><input type="radio" name="e2q1"> <code>2001:db8::1</code></label>
+                <p class="quiz-why" hidden><b></b>Führende Nullen weg, die längste Null-Folge wird zu <code>::</code>.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p><code>2001:db8::1</code></p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Wohin geht ein IPv4-Paket an 255.255.255.255?</legend>
+                <label><input type="radio" name="e2q2"> An alle Geräte im eigenen Netz</label>
+                <label><input type="radio" name="e2q2"> An den Standardrouter</label>
+                <label><input type="radio" name="e2q2"> An alle Geräte im Internet</label>
+                <p class="quiz-why" hidden><b></b>Ein Broadcast erreicht alle im eigenen Netz, auch die, die ihn gar nicht brauchen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>An alle Geräte im eigenen Netz.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welcher IPv4-Bereich ist privat (RFC 1918)?</legend>
+                <label><input type="radio" name="e2q3"> <code>203.0.113.0/24</code></label>
+                <label><input type="radio" name="e2q3"> <code>192.168.0.0/16</code></label>
+                <label><input type="radio" name="e2q3"> <code>8.8.8.0/24</code></label>
+                <p class="quiz-why" hidden><b></b>10/8, 172.16/12 und 192.168/16 sind privat. 203.0.113.0/24 ist ein Dokumentationsbereich.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p><code>192.168.0.0/16</code></p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <!-- video 2 -->
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-2.webp" aria-label="Video 2: Adresstypen und Gültigkeitsbereich">
+                <source src="video/ipv6-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-2.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-2.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Adresstypen und Gültigkeitsbereich <span class="lern-len">2:46</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Drei Arten von Adressen</button></li>
+                <li><button type="button" data-t="40"><span>0:40</span> Die wichtigsten Bereiche</button></li>
+                <li><button type="button" data-t="88"><span>1:28</span> Unique Local und Scope</button></li>
+                <li><button type="button" data-t="126"><span>2:06</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
+          <div class="kurs-theory">
+            <h4>Drei Arten von Adressen</h4>
+            <ul>
+              <li><b>Unicast:</b> genau ein Interface.</li>
+              <li><b>Multicast:</b> eine Gruppe von Interfaces. Wer zur Gruppe gehört, nimmt das Paket an.</li>
+              <li><b>Anycast:</b> dieselbe Adresse auf mehreren Geräten; das nächste antwortet. So arbeiten z.B. die DNS-Root-Server.</li>
+            </ul>
+            <p>Broadcast gibt es nicht mehr. Wo IPv4 «an alle» sendet, nimmt IPv6 eine passende Multicast-Gruppe. So stört ein Paket nur die Geräte, die es brauchen.</p>
+            <h4>Die wichtigsten Bereiche (RFC 4291)</h4>
+            <div class="table-scroll">
+              <table class="kurs-table">
+                <thead><tr><th>Typ</th><th>Präfix</th><th>Gültig</th><th>Wofür</th></tr></thead>
+                <tbody>
+                  <tr><td>Global Unicast</td><td><code>2000::/3</code></td><td>weltweit</td><td>öffentliche Adressen, im Internet geroutet</td></tr>
+                  <tr><td>Link-Local</td><td><code>fe80::/10</code></td><td>nur im eigenen Link</td><td>jedes Interface hat eine, ohne Router, ohne Konfiguration; Neighbor Discovery und Routing-Protokolle nutzen sie</td></tr>
+                  <tr><td>Unique Local (ULA)</td><td><code>fc00::/7</code>, genutzt <code>fd00::/8</code></td><td>im eigenen Netz</td><td>private Adressen (RFC 4193), im Firmennetz geroutet, nie im Internet</td></tr>
+                  <tr><td>Multicast</td><td><code>ff00::/8</code></td><td>je nach Scope</td><td>Gruppen, z.B. <code>ff02::1</code> alle Knoten im Link, <code>ff02::2</code> alle Router</td></tr>
+                  <tr><td>Loopback</td><td><code>::1/128</code></td><td>nur das Gerät selbst</td><td>wie 127.0.0.1</td></tr>
+                  <tr><td>Unspezifiziert</td><td><code>::/128</code></td><td>–</td><td>«noch keine Adresse», z.B. als Absender beim Start</td></tr>
+                  <tr><td>Dokumentation</td><td><code>2001:db8::/32</code>, <code>3fff::/20</code></td><td>nie geroutet</td><td>Beispiele und Übungen (RFC 3849, RFC 9637)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Ein Interface hat bei IPv6 immer <b>mehrere Adressen</b>: mindestens eine Link-Local, dazu meist eine oder mehrere globale. Welche Absenderadresse ein Gerät wählt, regelt RFC 6724.</p>
+            <h4>Unique Local Addresses</h4>
+            <p>Eine ULA beginnt mit <code>fd</code>, danach folgt eine zufällige <b>Global ID</b> von 40 Bit, dann 16 Bit Subnetz und 64 Bit Interface-ID, z.B. <code>fd3c:7a91:52e0:b::1/64</code>. Der Zufall sorgt dafür, dass sich zwei Firmen bei einer Fusion kaum in die Quere kommen. Die früheren Site-Local-Adressen <code>fec0::/10</code> sind seit RFC 3879 abgeschafft.</p>
+            <h4>Multicast und Scope</h4>
+            <p>Die vierte Hexziffer einer Multicast-Adresse ist der <b>Scope</b>, also wie weit die Gruppe reicht: <code>ff02::</code> nur im Link, <code>ff05::</code> am Standort, <code>ff0e::</code> weltweit. Router leiten <code>ff02::</code>-Pakete nie weiter.</p>
+            <div class="merke" data-label="Merke"><p>fe80 = nur hier · fd = bei uns · 2 oder 3 vorne = weltweit · ff = Gruppe. Und: kein Broadcast.</p></div>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Bestimme den Typ: <code>fe80::1</code>, <code>2a02:1205:5000::7</code>, <code>fd12:3456:789a::25</code>, <code>ff02::2</code>, <code>::1</code>, <code>ff05::1:3</code></p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Link-Local · Global Unicast · Unique Local · Multicast (alle Router im Link) · Loopback · Multicast mit Scope Standort (alle DHCPv6-Server am Standort).</p></div></details></li>
+            <li><p>Ein PC zeigt drei Adressen an: <code>fe80::21a:2bff:fe3c:4d5e</code>, <code>2001:db8:acad:a:21a:2bff:fe3c:4d5e</code> und <code>2001:db8:acad:a:9d3e:1c47:8b20:6f11</code>. Ist das ein Fehler?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Nein. Die erste ist die Link-Local-Adresse, die zweite eine globale Adresse mit stabiler Interface-ID, die dritte eine temporäre Adresse für ausgehende Verbindungen (Privacy Extensions, RFC 8981). Mehrere Adressen pro Interface sind bei IPv6 normal.</p></div></details></li>
+            <li><p>Deine Firma wählt die ULA-Global-ID <code>3c:7a91:52e0</code>. Wie lautet das Präfix für Subnetz 11 (hexadezimal b)?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>fd3c:7a91:52e0:b::/64</code></p></div></details></li>
+            <li><p>Warum kann man <code>fe80::1</code> nicht über einen Router hinweg anpingen?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Link-Local-Adressen gelten nur im eigenen Link, Router leiten sie nie weiter. Jeder Link hat sein eigenes <code>fe80::/64</code>, darum muss man beim Ping auch das Interface angeben, z.B. <code>ping fe80::1%eth0</code>.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 2: Adresstypen und Gültigkeitsbereich»</p>
+              <p>Der Router verbindet ein globales Netz (Büro) und ein Unique-Local-Netz (Labor). Gib ihm die Adressen, beobachte, wie die PCs ihre Adressen bilden, und beantworte die Fragen.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-2">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-2.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Wozu braucht jedes Interface eine Link-Local-Adresse, auch wenn es eine globale hat?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Sie funktioniert sofort und ohne Router. Neighbor Discovery, Router Advertisements und Routing-Protokolle wie OSPFv3 sprechen über Link-Local. Auch wenn sich das globale Präfix ändert (neuer Provider), bleiben die Nachbarn erreichbar.</p></div></details></li>
+            <li><p>Braucht man private Adressen (ULA), wenn es genug globale gibt? Nenne ein Argument dafür und eines dagegen.</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Dafür: interne Dienste behalten ihre Adressen, auch wenn der Provider wechselt; Netze ohne Internet (Labor, Produktion). Dagegen: zusätzliche Adressen und Regeln machen das Netz komplizierter, und Sicherheit kommt von der Firewall, nicht von privaten Adressen.</p></div></details></li>
+            <li><p>Blitzlicht: Welcher Adresstyp ist dir noch nicht ganz klar?</p>
+              <details class="loesung"><summary>Tipp</summary><div><p>Öffne in leyoNET ein Gerät in der Simulation: <code>ipconfig</code> zeigt alle seine IPv6-Adressen mit Typ.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-3">Weiter: Einheit 3</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 3 ============================== -->
+    <section id="einheit-3" class="kurs-unit" aria-labelledby="e3-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">3</span>
+          <p class="kicker">Einheit 3 von 7</p>
+          <h2 id="e3-titel">ICMPv6: Ping, Traceroute und Fehlermeldungen</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, wofür ICMPv6 da ist und warum IPv6 ohne ICMPv6 nicht funktioniert.</li>
+          <li>Du kennst die wichtigsten Nachrichtentypen und ihre Nummern.</li>
+          <li>Du suchst mit ping und traceroute einen Fehler in einem IPv6-Netz und behebst ihn.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welche Adresse hat jedes IPv6-Interface, auch ohne Router?</legend>
+                <label><input type="radio" name="e3q1"> eine Unique Local Address</label>
+                <label><input type="radio" name="e3q1"> eine Link-Local-Adresse <code>fe80::</code></label>
+                <label><input type="radio" name="e3q1"> eine Global-Unicast-Adresse</label>
+                <p class="quiz-why" hidden><b></b>Die Link-Local-Adresse bildet jedes Interface selbst, sobald IPv6 eingeschaltet ist.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Link-Local.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Was passiert in IPv4, wenn die TTL eines Pakets auf 0 fällt?</legend>
+                <label><input type="radio" name="e3q2"> Der Router leitet es trotzdem weiter.</label>
+                <label><input type="radio" name="e3q2"> Der Router schickt es zurück.</label>
+                <label><input type="radio" name="e3q2"> Der Router verwirft es und meldet «Time Exceeded».</label>
+                <p class="quiz-why" hidden><b></b>Genau darauf beruht traceroute. In IPv6 heisst das Feld Hop Limit.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Verwerfen und «Time Exceeded» melden.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Wohin geht ein Paket an <code>ff02::1</code>?</legend>
+                <label><input type="radio" name="e3q3"> An alle IPv6-Knoten im eigenen Link</label>
+                <label><input type="radio" name="e3q3"> An alle Router im Internet</label>
+                <label><input type="radio" name="e3q3"> Nirgends hin, das ist die Loopback-Adresse</label>
+                <p class="quiz-why" hidden><b></b>ff02 = Multicast mit Scope Link, ::1 = alle Knoten.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>An alle Knoten im Link.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <!-- video 3 -->
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-3.webp" aria-label="Video 3: ICMPv6">
+                <source src="video/ipv6-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-3.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-3.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>ICMPv6 <span class="lern-len">3:09</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Wofür ICMPv6?</button></li>
+                <li><button type="button" data-t="39"><span>0:39</span> Die wichtigsten Typen</button></li>
+                <li><button type="button" data-t="75"><span>1:15</span> Packet Too Big</button></li>
+                <li><button type="button" data-t="112"><span>1:52</span> Traceroute</button></li>
+                <li><button type="button" data-t="134"><span>2:14</span> Fehlersuche in leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
+          <div class="kurs-theory">
+            <h4>Mehr als nur ping</h4>
+            <p>ICMPv6 (RFC 4443) meldet Fehler und dient der Diagnose, wie ICMP bei IPv4. Bei IPv6 ist es aber viel wichtiger: Neighbor Discovery (statt ARP), Router Advertisements und die Verwaltung der Multicast-Gruppen laufen alle über ICMPv6. Ohne ICMPv6 findet ein Gerät weder seine Nachbarn noch seinen Router.</p>
+            <p>Jede Nachricht hat einen <b>Typ</b>, einen <b>Code</b> (Untertyp) und eine Prüfsumme. Typen 0 bis 127 sind Fehlermeldungen, 128 bis 255 Informationen.</p>
+            <div class="table-scroll">
+              <table class="kurs-table">
+                <thead><tr><th>Typ</th><th>Name</th><th>Wann</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Destination Unreachable</td><td>Ziel nicht erreichbar, z.B. keine Route (Code 0) oder Adresse antwortet nicht (Code 3)</td></tr>
+                  <tr><td>2</td><td>Packet Too Big</td><td>Paket grösser als die MTU der nächsten Leitung</td></tr>
+                  <tr><td>3</td><td>Time Exceeded</td><td>Hop Limit auf 0 gefallen (traceroute)</td></tr>
+                  <tr><td>4</td><td>Parameter Problem</td><td>Fehler im Kopf</td></tr>
+                  <tr><td>128 / 129</td><td>Echo Request / Echo Reply</td><td>ping</td></tr>
+                  <tr><td>133–137</td><td>Neighbor Discovery</td><td>Router Solicitation und Advertisement, Neighbor Solicitation und Advertisement, Redirect (Einheit 4)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h4>Packet Too Big und die Mindest-MTU</h4>
+            <p>Router zerlegen IPv6-Pakete nicht. Ist ein Paket zu gross, verwirft der Router es und schickt «Packet Too Big» mit der passenden MTU zurück. Der Absender verkleinert dann seine Pakete (Path MTU Discovery). Jede IPv6-Leitung muss mindestens <b>1280&nbsp;Byte</b> übertragen.</p>
+            <h4>Traceroute</h4>
+            <p>traceroute sendet Pakete mit Hop Limit 1, 2, 3 … Jeder Router auf dem Weg verwirft «sein» Paket und meldet sich mit Time Exceeded. So entsteht die Liste der Stationen. Fehlt die Antwort eines Routers, liegt der Fehler oft dort oder auf dem Rückweg.</p>
+            <div class="kurs-term"><b>PC A&gt;</b> traceroute 2001:db8:acad:2::10
+ 1  2001:db8:acad:1::1   1 ms
+ 2  * * *
+ 3  * * *</div>
+            <p>Hier antwortet R1, R2 aber nicht. R2 bekommt das Paket, kennt aber keinen Weg zurück zu PC A: Die Rückroute fehlt.</p>
+            <div class="merke" data-label="Merke"><p>ICMPv6 nie pauschal sperren. RFC 4890 empfiehlt, welche Typen eine Firewall durchlassen muss: mindestens Packet Too Big, Time Exceeded, Destination Unreachable, Parameter Problem und im eigenen Link die Neighbor Discovery.</p></div>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Ordne zu: Typ 128, Typ 129, Typ 3, Typ 2.</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>128 Echo Request · 129 Echo Reply · 3 Time Exceeded · 2 Packet Too Big</p></div></details></li>
+            <li><p>Ein Server schickt Pakete von 1500&nbsp;Byte. Auf dem Weg liegt eine Leitung mit MTU 1400. Was passiert?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Der Router vor dieser Leitung verwirft das Paket und sendet ICMPv6 Packet Too Big mit MTU 1400 an den Server. Der Server schickt danach kleinere Pakete. Sperrt eine Firewall diese Meldung, bleiben Verbindungen hängen (z.B. Webseiten laden nicht fertig).</p></div></details></li>
+            <li><p>Ping von PC A an PC B meldet «Destination Unreachable, Code 0 (no route)» vom Router R1. Wo suchst du?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>In der Routingtabelle von R1: Ihm fehlt eine Route ins Netz von PC B.</p></div></details></li>
+            <li><p>Eine Firewall-Regel sperrt «ICMPv6 von überall». Welche Folgen hat das im eigenen LAN?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Neighbor Discovery funktioniert nicht mehr: Geräte finden ihre Nachbarn und den Router nicht, bekommen per SLAAC keine Adresse. Das Netz steht praktisch still.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 3: ICMPv6»</p>
+              <p>PC A erreicht PC B nicht. Suche den Fehler mit <code>ping</code>, <code>traceroute</code> und der Paketliste und behebe ihn mit einer statischen IPv6-Route.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-3">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-3.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Viele Admins haben bei IPv4 ICMP gesperrt, «damit man uns nicht anpingen kann». Warum ist das bei IPv6 keine gute Idee?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>IPv6 braucht ICMPv6 für den Betrieb: Neighbor Discovery und Path MTU Discovery. Ein Echo Request lässt sich gezielt filtern, ohne den Rest zu sperren. Unsichtbar wird ein Gerät durch Sperren ohnehin kaum.</p></div></details></li>
+            <li><p>Was hat dir bei der Fehlersuche im Labor am meisten geholfen: ping, traceroute oder die Paketliste? Warum?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Oft zeigt traceroute, wo es aufhört, und die Paketliste, warum: Das Paket kommt an, die Antwort aber nie zurück. Gute Fehlersuche kombiniert beides.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-4">Weiter: Einheit 4</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 4 ============================== -->
+    <section id="einheit-4" class="kurs-unit" aria-labelledby="e4-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">4</span>
+          <p class="kicker">Einheit 4 von 7</p>
+          <h2 id="e4-titel">Neighbor Discovery und SLAAC</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du nennst die fünf Nachrichten der Neighbor Discovery und ihre Aufgabe.</li>
+          <li>Du bildest die Solicited-Node-Multicast-Adresse zu einer Adresse.</li>
+          <li>Du erklärst Schritt für Schritt, wie ein Gerät per SLAAC eine Adresse bekommt.</li>
+          <li>Du kennst EUI-64 und weisst, warum man heute stabile, zufällige Interface-IDs empfiehlt.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="1"><legend>Welche ICMPv6-Typnummer hat Echo Request?</legend>
+                <label><input type="radio" name="e4q1"> 128</label>
+                <label><input type="radio" name="e4q1"> 8</label>
+                <label><input type="radio" name="e4q1"> 133</label>
+                <p class="quiz-why" hidden><b></b>128 Request, 129 Reply. 8 ist Echo Request bei ICMP für IPv4, 133 ist Router Solicitation.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>128.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie findet ein IPv4-PC die MAC-Adresse des Gateways?</legend>
+                <label><input type="radio" name="e4q2"> Per DNS</label>
+                <label><input type="radio" name="e4q2"> Mit einer ARP-Anfrage als Broadcast</label>
+                <label><input type="radio" name="e4q2"> Sie steht in der IP-Adresse</label>
+                <p class="quiz-why" hidden><b></b>ARP fragt alle: «Wer hat 192.168.1.1?». IPv6 löst das mit Neighbor Discovery und Multicast.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Mit ARP (Broadcast).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Wie viele Bit hat eine MAC-Adresse?</legend>
+                <label><input type="radio" name="e4q3"> 32</label>
+                <label><input type="radio" name="e4q3"> 64</label>
+                <label><input type="radio" name="e4q3"> 48</label>
+                <p class="quiz-why" hidden><b></b>48 Bit, z.B. 00:1a:2b:3c:4d:5e. Für eine 64-Bit-Interface-ID fehlen also 16 Bit.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>48 Bit.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <!-- video 4 -->
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-4.webp" aria-label="Video 4: Neighbor Discovery und SLAAC">
+                <source src="video/ipv6-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-4.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-4.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Neighbor Discovery und SLAAC <span class="lern-len">3:00</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Fünf Nachrichten</button></li>
+                <li><button type="button" data-t="46"><span>0:46</span> Solicited-Node-Multicast</button></li>
+                <li><button type="button" data-t="70"><span>1:10</span> SLAAC</button></li>
+                <li><button type="button" data-t="101"><span>1:41</span> Woher kommt die Interface-ID?</button></li>
+                <li><button type="button" data-t="142"><span>2:22</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
+          <div class="kurs-theory">
+            <h4>Neighbor Discovery (RFC 4861)</h4>
+            <p>NDP ersetzt ARP und vieles mehr. Es besteht aus fünf ICMPv6-Nachrichten:</p>
+            <div class="table-scroll">
+              <table class="kurs-table">
+                <thead><tr><th>Typ</th><th>Nachricht</th><th>Von → an</th><th>Zweck</th></tr></thead>
+                <tbody>
+                  <tr><td>133</td><td>Router Solicitation (RS)</td><td>Gerät → <code>ff02::2</code></td><td>«Gibt es hier einen Router?»</td></tr>
+                  <tr><td>134</td><td>Router Advertisement (RA)</td><td>Router → <code>ff02::1</code> oder Gerät</td><td>Präfix, Standardrouter, Flags M und O, DNS-Server</td></tr>
+                  <tr><td>135</td><td>Neighbor Solicitation (NS)</td><td>Gerät → Solicited-Node-Gruppe</td><td>«Welche MAC hat diese Adresse?» und Duplicate Address Detection</td></tr>
+                  <tr><td>136</td><td>Neighbor Advertisement (NA)</td><td>Gerät → Fragesteller</td><td>«Diese Adresse ist bei mir, meine MAC ist …»</td></tr>
+                  <tr><td>137</td><td>Redirect</td><td>Router → Gerät</td><td>«Für dieses Ziel gibt es einen besseren nächsten Router.»</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h4>Adressen auflösen ohne Broadcast</h4>
+            <p>Statt alle zu fragen, sendet ein Gerät die Neighbor Solicitation an die <b>Solicited-Node-Multicast-Adresse</b> des Ziels: <code>ff02::1:ff</code> plus die letzten 24 Bit der gesuchten Adresse. Zu <code>2001:db8:acad:10::5a</code> gehört <code>ff02::1:ff00:5a</code>. Nur Geräte, deren Adresse gleich endet, hören diese Gruppe ab, meist genau eines. Die Antworten landen im <b>Neighbor Cache</b>, der ARP-Tabelle von IPv6.</p>
+            <h4>SLAAC: Adressen ohne Server (RFC 4862)</h4>
+            <ol>
+              <li>Das Gerät bildet seine <b>Link-Local-Adresse</b> (<code>fe80::</code> + Interface-ID).</li>
+              <li><b>Duplicate Address Detection:</b> Es fragt per Neighbor Solicitation, ob die Adresse schon jemand hat. Antwortet niemand, gehört sie ihm.</li>
+              <li>Es sendet eine <b>Router Solicitation</b> an <code>ff02::2</code>.</li>
+              <li>Der Router antwortet mit einem <b>Router Advertisement</b>: Präfix, z.B. <code>2001:db8:acad:10::/64</code>, mit gesetztem A-Flag. Router senden RAs zudem regelmässig von selbst.</li>
+              <li>Das Gerät hängt seine Interface-ID an das Präfix, prüft die neue Adresse wieder mit DAD und nimmt den Router als <b>Standardgateway</b> (dessen Link-Local-Adresse).</li>
+            </ol>
+            <h4>Woher kommt die Interface-ID?</h4>
+            <p><b>EUI-64</b> (früher üblich): MAC in der Mitte teilen, <code>ff:fe</code> einfügen und im ersten Byte das siebte Bit umdrehen. Aus <code>00:1a:2b:3c:4d:5e</code> wird <code>021a:2bff:fe3c:4d5e</code>. Das ist leicht nachzuvollziehen, darum zeigt leyoNET diese Variante.</p>
+            <p>Heute empfiehlt <b>RFC 8064</b>, die MAC-Adresse nicht mehr zu verwenden: Sonst wäre ein Notebook in jedem Netz an derselben Interface-ID zu erkennen. Stattdessen bilden Geräte eine <b>stabile, zufällig wirkende ID</b> pro Netz (RFC 7217) und für ausgehende Verbindungen zusätzlich <b>temporäre Adressen</b>, die regelmässig wechseln (RFC 8981). Windows, macOS, Linux, Android und iOS machen das bereits so.</p>
+            <div class="merke" data-label="Merke"><p>Router Advertisement = Präfix und Gateway · Neighbor Solicitation/Advertisement = ARP-Ersatz und Doppelprüfung · alles per Multicast, nie per Broadcast.</p></div>
+            <div class="norm-note"><p><b>Sicherheit:</b> Jedes Gerät im LAN könnte gefälschte Router Advertisements senden und sich als Gateway ausgeben. Switches schützen davor mit <b>RA-Guard</b>: Router Advertisements sind nur an den Ports der echten Router erlaubt.</p></div>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Bilde die Solicited-Node-Multicast-Adresse zu <code>2001:db8:acad:10::5a</code> und zu <code>fe80::21a:2bff:fe3c:4d5e</code>.</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>ff02::1:ff00:5a</code> und <code>ff02::1:ff3c:4d5e</code> (die letzten 24 Bit: 00:005a bzw. 3c:4d5e).</p></div></details></li>
+            <li><p>Bilde die Interface-ID nach EUI-64 aus <code>00:1a:2b:3c:4d:5e</code> und aus <code>a4:83:e7:11:22:33</code>.</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>21a:2bff:fe3c:4d5e</code> und <code>a683:e7ff:fe11:2233</code> (a4 = 1010 0100, siebtes Bit umgedreht: 1010 0110 = a6).</p></div></details></li>
+            <li><p>Bringe in die richtige Reihenfolge: Router Advertisement · Link-Local bilden · Router Solicitation · globale Adresse bilden · DAD für die Link-Local-Adresse</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Link-Local bilden → DAD → Router Solicitation → Router Advertisement → globale Adresse bilden (und wieder DAD).</p></div></details></li>
+            <li><p>Ein Notebook erhält eine Neighbor Solicitation für seine eigene, gerade gewählte Adresse, Absender <code>::</code>. Was bedeutet das?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Ein anderes Gerät führt Duplicate Address Detection für dieselbe Adresse durch. Beide wollen sie gerade verwenden; die Adresse ist doppelt und darf nicht genutzt werden.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 4: Neighbor Discovery und SLAAC»</p>
+              <p>Gib dem Router eine Adresse und schau in der Paketliste zu, wie Router Advertisements, Neighbor Solicitations und Advertisements fliessen und die Geräte ihre Adressen bilden.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-4">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-4.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Vergleiche ARP und Neighbor Discovery: Was ist bei IPv6 besser gelöst?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Multicast statt Broadcast (nur betroffene Geräte werden gestört), eingebaute Prüfung auf doppelte Adressen, Router-Suche und Adressvergabe im selben Protokoll, und alles läuft über IP, nicht über ein eigenes Protokoll unter IP.</p></div></details></li>
+            <li><p>Welche Spuren hinterlässt ein Notebook mit EUI-64-Adressen, wenn es täglich zwischen Schule, Zuhause und Café wechselt? Wie lösen moderne Systeme das?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Die Interface-ID bliebe überall gleich, Webseiten könnten das Gerät über Netze hinweg wiedererkennen. Heute wechselt die ID je Netz (RFC 7217), und für ausgehende Verbindungen gibt es temporäre Adressen (RFC 8981).</p></div></details></li>
+            <li><p>Blitzlicht: Kannst du den SLAAC-Ablauf auswendig aufzählen?</p>
+              <details class="loesung"><summary>Tipp</summary><div><p>Zeichne ihn als Sequenzdiagramm mit drei Spalten: Notebook, Switch, Router. Danach vergleichst du ihn mit der Paketliste in leyoNET.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-5">Weiter: Einheit 5</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 5 ============================== -->
+    <section id="einheit-5" class="kurs-unit" aria-labelledby="e5-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">5</span>
+          <p class="kicker">Einheit 5 von 7</p>
+          <h2 id="e5-titel">DHCPv6 und DNS</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du unterscheidest SLAAC, zustandsloses und zustandsbehaftetes DHCPv6 und kennst die Flags M und O.</li>
+          <li>Du beschreibst den Ablauf Solicit, Advertise, Request, Reply.</li>
+          <li>Du richtest DHCPv6 und einen DNS-Server für ein IPv6-Netz ein und testest ihn mit einem AAAA-Eintrag.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welche Nachricht kündigt in IPv6 das Präfix und den Standardrouter an?</legend>
+                <label><input type="radio" name="e5q1"> Neighbor Advertisement</label>
+                <label><input type="radio" name="e5q1"> Router Advertisement</label>
+                <label><input type="radio" name="e5q1"> DHCPv6 Reply</label>
+                <p class="quiz-why" hidden><b></b>Das Router Advertisement (Typ 134). Es entscheidet auch, ob DHCPv6 nötig ist.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Router Advertisement.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>In welcher Reihenfolge läuft DHCP bei IPv4?</legend>
+                <label><input type="radio" name="e5q2"> Discover, Offer, Request, Acknowledge</label>
+                <label><input type="radio" name="e5q2"> Request, Offer, Discover, Acknowledge</label>
+                <label><input type="radio" name="e5q2"> Offer, Discover, Acknowledge, Request</label>
+                <p class="quiz-why" hidden><b></b>DORA. DHCPv6 hat dasselbe Muster mit anderen Namen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Discover, Offer, Request, Acknowledge (DORA).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Welcher DNS-Eintrag verweist auf eine IPv4-Adresse?</legend>
+                <label><input type="radio" name="e5q3"> MX</label>
+                <label><input type="radio" name="e5q3"> CNAME</label>
+                <label><input type="radio" name="e5q3"> A</label>
+                <p class="quiz-why" hidden><b></b>A für IPv4, AAAA («quad A») für IPv6.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>A.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <!-- video 5 -->
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-5.webp" aria-label="Video 5: DHCPv6 und DNS">
+                <source src="video/ipv6-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-5.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-5.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>DHCPv6 und DNS <span class="lern-len">2:42</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Drei Wege zur Adresse</button></li>
+                <li><button type="button" data-t="41"><span>0:41</span> Ablauf von DHCPv6</button></li>
+                <li><button type="button" data-t="95"><span>1:35</span> DNS mit AAAA</button></li>
+                <li><button type="button" data-t="117"><span>1:57</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
+          <div class="kurs-theory">
+            <h4>Drei Wege zur Adresse</h4>
+            <p>Das Router Advertisement entscheidet, wie ein Gerät seine Adresse bekommt:</p>
+            <div class="table-scroll">
+              <table class="kurs-table">
+                <thead><tr><th>Verfahren</th><th>RA-Flags</th><th>Adresse von</th><th>DNS-Server von</th></tr></thead>
+                <tbody>
+                  <tr><td>SLAAC</td><td>A=1, M=0, O=0</td><td>Gerät selbst</td><td>RA (RDNSS, RFC 8106)</td></tr>
+                  <tr><td>SLAAC + zustandsloses DHCPv6</td><td>A=1, O=1</td><td>Gerät selbst</td><td>DHCPv6 (und RA)</td></tr>
+                  <tr><td>Zustandsbehaftetes DHCPv6</td><td>M=1</td><td>DHCPv6-Server</td><td>DHCPv6 (und RA)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="merke" data-label="Merke"><p>Das Standardgateway kommt immer aus dem Router Advertisement. DHCPv6 kennt gar keine Gateway-Option.</p></div>
+            <h4>Ablauf (RFC 9915)</h4>
+            <ol>
+              <li><b>Solicit:</b> Der Client sucht Server, an die Multicast-Adresse <code>ff02::1:2</code>, UDP-Port 547.</li>
+              <li><b>Advertise:</b> Server bieten eine Adresse an (an Port 546 des Clients).</li>
+              <li><b>Request:</b> Der Client wählt ein Angebot.</li>
+              <li><b>Reply:</b> Der Server bestätigt, die Adresse gilt.</li>
+            </ol>
+            <p>Mit <b>Rapid Commit</b> genügen zwei Nachrichten (Solicit, Reply). Ein Client weist sich nicht mit der MAC-Adresse aus, sondern mit einer <b>DUID</b>. Provider nutzen DHCPv6 auch für <b>Prefix Delegation</b>: Die Internet-Box erhält z.B. ein /56 und verteilt daraus /64 an ihre Netze.</p>
+            <p>RFC 9915 ist seit Januar 2026 der gültige DHCPv6-Standard (Internet Standard) und löst RFC 8415 ab; am Ablauf hat sich für diesen Kurs nichts geändert.</p>
+            <h4>DNS mit IPv6</h4>
+            <p>Namen zeigen per <b>AAAA-Eintrag</b> auf IPv6-Adressen (RFC 3596), z.B. <code>www.kurs.example AAAA 2001:db8:acad:30::80</code>. Ein Gerät mit IPv4 und IPv6 fragt nach beiden Einträgen und bevorzugt meist IPv6. Den DNS-Server erfährt es per RDNSS im Router Advertisement oder per DHCPv6.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Welches Verfahren passt? a) Schulnetz, die Informatikabteilung will in den Logs jede Adresse einem Gerät zuordnen. b) Gäste-WLAN, nur Internet. c) Heimnetz.</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>a) Zustandsbehaftetes DHCPv6 (M=1), die Vergaben stehen im Server. b) SLAAC mit DNS per RDNSS, einfach und ohne Server. c) SLAAC, so machen es die Internet-Boxen.</p></div></details></li>
+            <li><p>Ein Router sendet RAs mit M=1. Im Netz gibt es aber keinen DHCPv6-Server. Was passiert?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die Geräte warten vergeblich auf eine Antwort auf ihr Solicit. Sie haben dann nur ihre Link-Local-Adresse (und eine SLAAC-Adresse, falls das Präfix zusätzlich das A-Flag trägt).</p></div></details></li>
+            <li><p>Schreibe den DNS-Eintrag, damit <code>intranet.kurs.example</code> auf <code>2001:db8:acad:30::10</code> zeigt.</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>intranet.kurs.example. AAAA 2001:db8:acad:30::10</code></p></div></details></li>
+            <li><p>Die Internet-Box erhält per Prefix Delegation <code>2001:db8:7c00::/56</code>. Wie viele /64-Netze kann sie bilden?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>2<sup>64−56</sup> = 2<sup>8</sup> = 256 Netze, von <code>2001:db8:7c00:0::/64</code> bis <code>2001:db8:7c00:ff::/64</code>.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 5: DHCPv6 und DNS»</p>
+              <p>Stelle das Netz von SLAAC auf DHCPv6 um, gib den PCs den DNS-Server mit und rufe <code>http://www.kurs.example/</code> auf. In der Paketliste siehst du Solicit, Advertise, Request und Reply.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-5">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-5.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Du richtest das Netz einer kleinen Firma ein. SLAAC oder DHCPv6? Begründe.</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>SLAAC ist einfacher und braucht keinen Server, die Adressen sind aber schwer einem Gerät zuzuordnen. DHCPv6 gibt Übersicht und Kontrolle (Logs, feste Vergaben), braucht aber einen Server und wird nicht von jedem Gerät unterstützt. Oft nimmt man SLAAC für Clients und feste Adressen für Server und Drucker.</p></div></details></li>
+            <li><p>Warum bekommt ein Gerät sein Gateway auch mit DHCPv6 aus dem Router Advertisement? Ist das ein Vor- oder ein Nachteil?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Der Router weiss am besten, ob er gerade als Gateway dient. Fällt er aus, endet seine Router Lifetime, und die Geräte nehmen einen anderen. Nachteil: Wer fremde Router Advertisements nicht verhindert (RA-Guard), kann Geräte umleiten.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-6">Weiter: Einheit 6</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 6 ============================== -->
+    <section id="einheit-6" class="kurs-unit" aria-labelledby="e6-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">6</span>
+          <p class="kicker">Einheit 6 von 7</p>
+          <h2 id="e6-titel">Laborarbeit: Meine erste IPv6-Umgebung</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du planst die Adressen für ein Firmennetz mit mehreren IPv6-Subnetzen.</li>
+          <li>Du richtest Router, Server und Clients ein: SLAAC, DHCPv6, statisches Routing und DNS.</li>
+          <li>Du prüfst dein Netz systematisch und findest Fehler selbst.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welches RA-Flag schickt die Geräte für ihre Adresse zum DHCPv6-Server?</legend>
+                <label><input type="radio" name="e6q1"> O (Other)</label>
+                <label><input type="radio" name="e6q1"> M (Managed)</label>
+                <label><input type="radio" name="e6q1"> A (Autonomous)</label>
+                <p class="quiz-why" hidden><b></b>M = Adresse per DHCPv6. O = nur weitere Angaben wie DNS per DHCPv6.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>M.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Auf welchem UDP-Port hört ein DHCPv6-Server?</legend>
+                <label><input type="radio" name="e6q2"> 547</label>
+                <label><input type="radio" name="e6q2"> 67</label>
+                <label><input type="radio" name="e6q2"> 546</label>
+                <p class="quiz-why" hidden><b></b>Server und Relays 547, Clients 546. 67/68 gehören zu DHCP für IPv4.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>547.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Woher kennt ein Gerät mit DHCPv6-Adresse sein Standardgateway?</legend>
+                <label><input type="radio" name="e6q3"> Aus dem DHCPv6 Reply</label>
+                <label><input type="radio" name="e6q3"> Von Hand eingetragen</label>
+                <label><input type="radio" name="e6q3"> Aus dem Router Advertisement</label>
+                <p class="quiz-why" hidden><b></b>Immer aus dem Router Advertisement.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Aus dem Router Advertisement.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Auftrag und Vorgehen</h3>
+          <!-- video 6 -->
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-6.webp" aria-label="Video 6: Laborarbeit: Meine erste IPv6-Umgebung">
+                <source src="video/ipv6-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-6.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-6.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Laborarbeit: Meine erste IPv6-Umgebung <span class="lern-len">2:00</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Der Auftrag</button></li>
+                <li><button type="button" data-t="43"><span>0:43</span> Vorgehen</button></li>
+                <li><button type="button" data-t="72"><span>1:12</span> Rundgang in leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
+          <div class="kurs-theory">
+            <h4>Der Auftrag</h4>
+            <p>Die Firma hat <code>2001:db8:acad::/48</code> erhalten. Baue in leyoNET das ganze Netz auf. Geräte und Kabel stehen bereit, konfiguriert ist nichts.</p>
+            <ul>
+              <li><b>Verwaltung</b> <code>2001:db8:acad:10::/64</code>: Adressen per SLAAC</li>
+              <li><b>Produktion</b> <code>2001:db8:acad:20::/64</code>: Adressen per DHCPv6</li>
+              <li><b>Server</b> <code>2001:db8:acad:30::/64</code>: Server fest mit <code>2001:db8:acad:30::10</code>, zugleich Web- und DNS-Server</li>
+              <li><b>Transfernetz</b> R1–R2: <code>2001:db8:acad:ff::/64</code></li>
+              <li>Routing statisch (oder mit OSPFv3, wenn du schon Erfahrung hast)</li>
+              <li><code>intranet.kurs.example</code> zeigt per AAAA auf den Server, beide LANs erhalten ihn als DNS-Server</li>
+            </ul>
+            <h4>Vorgehen</h4>
+            <ol>
+              <li><b>Planen:</b> Lege den Adressplan als Tabelle an (Gerät, Anschluss, Adresse, Gateway). Notiere ihn in leyoNET in einem Bereich oder auf dem Arbeitsblatt.</li>
+              <li><b>Router:</b> Adressen auf allen Anschlüssen, DHCPv6 und DNS-Server je LAN, Routen.</li>
+              <li><b>Server:</b> feste Adresse, Gateway, AAAA-Eintrag.</li>
+              <li><b>Prüfen:</b> In der Simulation <code>ipconfig</code>, <code>ping</code>, <code>traceroute</code> und den Browser verwenden, dann «Prüfen» im Aufgabenfenster.</li>
+            </ol>
+            <div class="merke" data-label="Fehlersuche"><p>Von unten nach oben: Kabel und Link-Local → Adresse und Präfix → Gateway (aus dem RA) → Routen auf beiden Routern, hin und zurück → DNS-Server und AAAA-Eintrag.</p></div>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Planung und Labor</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Erstelle den Adressplan für R1, R2 und den Server.</p>
+              <details class="loesung"><summary>Musterlösung anzeigen</summary><div>
+                <div class="table-scroll"><table class="kurs-table">
+                  <thead><tr><th>Gerät</th><th>Anschluss</th><th>Adresse</th><th>Bemerkung</th></tr></thead>
+                  <tbody>
+                    <tr><td>R1</td><td>eth0</td><td><code>2001:db8:acad:ff::1/64</code></td><td>Transfer zu R2</td></tr>
+                    <tr><td>R1</td><td>eth1</td><td><code>2001:db8:acad:10::1/64</code></td><td>Verwaltung, SLAAC, DNS <code>…:30::10</code></td></tr>
+                    <tr><td>R2</td><td>eth0</td><td><code>2001:db8:acad:ff::2/64</code></td><td>Transfer zu R1</td></tr>
+                    <tr><td>R2</td><td>eth1</td><td><code>2001:db8:acad:20::1/64</code></td><td>Produktion, DHCPv6, DNS <code>…:30::10</code></td></tr>
+                    <tr><td>R2</td><td>eth2</td><td><code>2001:db8:acad:30::1/64</code></td><td>Server</td></tr>
+                    <tr><td>Server</td><td>eth0</td><td><code>2001:db8:acad:30::10/64</code></td><td>Gateway <code>2001:db8:acad:30::1</code></td></tr>
+                  </tbody>
+                </table></div>
+              </div></details></li>
+            <li><p>Welche statischen Routen brauchen R1 und R2?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>R1: <code>2001:db8:acad:20::/64</code> und <code>2001:db8:acad:30::/64</code> über <code>2001:db8:acad:ff::2</code>. R2: <code>2001:db8:acad:10::/64</code> über <code>2001:db8:acad:ff::1</code>. Alternativ auf R1 eine Standardroute <code>::/0</code> über R2.</p></div></details></li>
+            <li><p>PC V1 erreicht PC P1 nicht, traceroute endet nach R1. Woran kann es liegen?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>R2 kennt den Rückweg ins Verwaltungsnetz nicht, oder R1 kennt den Weg in die Produktion nicht. Routen immer in beide Richtungen prüfen.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 6: Laborarbeit «Meine erste IPv6-Umgebung»»</p>
+              <p>Rechne mit ein bis zwei Lektionen. Am Schluss erreichen sich alle Netze, und beide PCs laden die Intranet-Seite über den Namen und über die Adresse.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-6">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-6.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Was war beim Aufbau schwieriger als gedacht, und wie hast du es gelöst?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Häufig: die Rückrouten, der DNS-Server je LAN und die lange Schreibweise der Adressen. Ein sauberer Adressplan vor dem Konfigurieren spart am meisten Zeit.</p></div></details></li>
+            <li><p>Was würdest du bei einem echten Firmennetz zusätzlich einplanen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Zum Beispiel: Firewall mit Regeln für IPv6 (inkl. ICMPv6 nach RFC 4890), RA-Guard auf den Switches, ein dynamisches Routing-Protokoll, Redundanz, Überwachung und eine Dokumentation, die auch die IPv6-Adressen enthält.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-7">Weiter: Einheit 7</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 7 ============================== -->
+    <section id="einheit-7" class="kurs-unit" aria-labelledby="e7-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">7</span>
+          <p class="kicker">Einheit 7 von 7</p>
+          <h2 id="e7-titel">Abschluss: Dual Stack und Ausblick</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst Dual Stack und ergänzt ein IPv4-Netz um IPv6, ohne IPv4 zu stören.</li>
+          <li>Du kennst die wichtigsten Übergangsverfahren: DS-Lite, NAT64 mit DNS64 und 464XLAT.</li>
+          <li>Du schätzt ein, was du im Kurs gelernt hast, und prüfst dein Wissen im Abschlusstest.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="3"><legend>Welcher DNS-Eintrag verweist auf eine IPv6-Adresse?</legend>
+                <label><input type="radio" name="e7q1"> A6</label>
+                <label><input type="radio" name="e7q1"> PTR</label>
+                <label><input type="radio" name="e7q1"> AAAA</label>
+                <p class="quiz-why" hidden><b></b>AAAA. Der ältere Typ A6 ist nicht mehr in Gebrauch.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>AAAA.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Wie schreibt man eine IPv6-Adresse in einer URL?</legend>
+                <label><input type="radio" name="e7q2"> <code>http://[2001:db8:acad:30::10]/</code></label>
+                <label><input type="radio" name="e7q2"> <code>http://2001:db8:acad:30::10/</code></label>
+                <label><input type="radio" name="e7q2"> <code>http://2001.db8.acad.30..10/</code></label>
+                <p class="quiz-why" hidden><b></b>In eckigen Klammern, weil der Doppelpunkt in URLs sonst den Port abtrennt.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>In eckigen Klammern.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was braucht ein Router, damit Geräte in einem neuen /64 per SLAAC Adressen bilden?</legend>
+                <label><input type="radio" name="e7q3"> Einen DHCPv6-Server</label>
+                <label><input type="radio" name="e7q3"> Eine Adresse in diesem /64, dann kündigt er das Präfix an</label>
+                <label><input type="radio" name="e7q3"> Eine Route ins Internet</label>
+                <p class="quiz-why" hidden><b></b>Mit einer Adresse im Netz sendet er Router Advertisements mit dem Präfix.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Eine Adresse im /64.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <!-- video 7 -->
+          <div class="kurs-video" id="video-7">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv6-7.webp" aria-label="Video 7: Dual Stack und Ausblick">
+                <source src="video/ipv6-7.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv6-7.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv6-7.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Dual Stack und Ausblick <span class="lern-len">2:26</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Dual Stack</button></li>
+                <li><button type="button" data-t="35"><span>0:35</span> Übergangsverfahren</button></li>
+                <li><button type="button" data-t="72"><span>1:12</span> In leyoNET</button></li>
+                <li><button type="button" data-t="112"><span>1:52</span> Rückblick</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 7 -->
+          <div class="kurs-theory">
+            <h4>Dual Stack</h4>
+            <p>Der übliche Weg zu IPv6: Jedes Gerät bekommt zusätzlich IPv6, IPv4 läuft unverändert weiter. Fragt ein Gerät nach einem Namen, erhält es A- und AAAA-Einträge und versucht meist zuerst IPv6. Klappt das nicht schnell genug, nimmt es IPv4 («Happy Eyeballs»). So kann man IPv6 Schritt für Schritt einführen.</p>
+            <p>Dual Stack heisst aber auch: zwei Adresspläne, zwei Firewalls, zwei Fehlerquellen. Das Ziel ist darum langfristig <b>IPv6-only</b>.</p>
+            <h4>Übergangsverfahren</h4>
+            <div class="table-scroll">
+              <table class="kurs-table">
+                <thead><tr><th>Verfahren</th><th>Situation</th><th>Wie es funktioniert</th></tr></thead>
+                <tbody>
+                  <tr><td>DS-Lite (RFC 6333)</td><td>Provider hat zu wenig IPv4, Kunde braucht IPv4 noch</td><td>Die Internet-Box verpackt IPv4 in IPv6 und schickt es zum AFTR des Providers; dort NAT auf eine geteilte öffentliche Adresse. In der Schweiz verbreitet.</td></tr>
+                  <tr><td>NAT64 + DNS64 (RFC 6146, RFC 6147)</td><td>Netz nur mit IPv6, Ziele teils nur mit IPv4</td><td>DNS64 erfindet für IPv4-Ziele eine AAAA-Antwort im Präfix <code>64:ff9b::/96</code>, NAT64 übersetzt die Pakete in IPv4.</td></tr>
+                  <tr><td>464XLAT (RFC 6877)</td><td>Mobilfunk mit IPv6-only</td><td>Das Smartphone übersetzt IPv4 von Apps lokal in IPv6, danach NAT64 beim Provider.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h4>Ausblick</h4>
+            <ul>
+              <li><b>Sicherheit:</b> Jedes Gerät hat eine globale Adresse, Schutz kommt von der Firewall (zustandsbehaftet, «von innen nach aussen erlaubt»), nicht von NAT. RA-Guard und ICMPv6-Filter nach RFC 4890 gehören dazu.</li>
+              <li><b>Migration:</b> Inventar, Adressplan, Dual Stack einführen, Dienste testen, schliesslich IPv4 abbauen.</li>
+              <li><b>Weiter lernen:</b> OSPFv3 und BGP mit IPv6 kannst du in leyoNET direkt ausprobieren. Im <a class="link" href="wiki/ipv6.html">Wiki</a> findest du die Theorie zum Nachschlagen.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Ein Webserver hat einen A- und einen AAAA-Eintrag. Der IPv6-Weg ist gestört, IPv4 funktioniert. Was merken die Benutzerinnen und Benutzer?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Dank Happy Eyeballs meist nur eine kleine Verzögerung: Der Browser versucht beide Wege kurz nacheinander und nimmt den, der zuerst antwortet. Fehlt dieser Mechanismus, laden Seiten sehr langsam oder gar nicht.</p></div></details></li>
+            <li><p>Dein Smartphone hat im Mobilfunknetz nur eine IPv6-Adresse. Trotzdem funktioniert eine App, die fest mit einer IPv4-Adresse arbeitet. Wie?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>464XLAT: Das Smartphone übersetzt das IPv4-Paket lokal in IPv6 (CLAT), der Provider übersetzt es per NAT64 zurück in IPv4.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv6 GK 7: Abschluss – Dual Stack und Ausblick»</p>
+              <p>Ergänze ein laufendes IPv4-Netz um IPv6. Die Webseite muss über beide Protokolle laden. Wer mehr will: Die Übung «DS-Lite» im Katalog zeigt den Tunnel zum Provider.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv6-gk-7">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv6-gk-7.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Auswerten</span> Abschlusstest</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie lautet <code>2001:0db8:0000:0001:0000:0000:0000:0001</code> nach RFC 5952?</legend>
+                <label><input type="radio" name="t1"> <code>2001:db8::1::1</code></label>
+                <label><input type="radio" name="t1"> <code>2001:db8:0:1::1</code></label>
+                <label><input type="radio" name="t1"> <code>2001:db8:0:1:0:0:0:1</code></label>
+                <p class="quiz-why" hidden><b></b>Nur die längste Null-Folge wird zu <code>::</code>, der einzelne Null-Block bleibt <code>0</code>.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p><code>2001:db8:0:1::1</code></p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Welche Adresse ist eine Unique Local Address?</legend>
+                <label><input type="radio" name="t2"> <code>fe80::1</code></label>
+                <label><input type="radio" name="t2"> <code>ff02::1</code></label>
+                <label><input type="radio" name="t2"> <code>fd3c:7a91:52e0::1</code></label>
+                <p class="quiz-why" hidden><b></b>ULAs beginnen mit fd.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p><code>fd3c:7a91:52e0::1</code></p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Was ersetzt in IPv6 die ARP-Anfrage?</legend>
+                <label><input type="radio" name="t3"> Neighbor Solicitation an die Solicited-Node-Multicast-Adresse</label>
+                <label><input type="radio" name="t3"> Ein Broadcast an <code>ff02::ff</code></label>
+                <label><input type="radio" name="t3"> Router Solicitation</label>
+                <p class="quiz-why" hidden><b></b>Neighbor Solicitation, Typ 135, an <code>ff02::1:ff</code> + letzte 24 Bit.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Neighbor Solicitation.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Ein Router verwirft ein zu grosses Paket. Was schickt er zurück?</legend>
+                <label><input type="radio" name="t4"> Time Exceeded</label>
+                <label><input type="radio" name="t4"> Packet Too Big</label>
+                <label><input type="radio" name="t4"> nichts, er zerlegt es</label>
+                <p class="quiz-why" hidden><b></b>IPv6-Router zerlegen nicht, sie melden Packet Too Big.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Packet Too Big.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Woher bekommt ein Gerät per SLAAC sein Präfix?</legend>
+                <label><input type="radio" name="t5"> vom DHCPv6-Server</label>
+                <label><input type="radio" name="t5"> aus seiner MAC-Adresse</label>
+                <label><input type="radio" name="t5"> aus dem Router Advertisement</label>
+                <p class="quiz-why" hidden><b></b>Das Präfix steht im Router Advertisement, die Interface-ID bildet das Gerät selbst.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Aus dem Router Advertisement.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Warum empfiehlt RFC 8064 keine Interface-IDs nach EUI-64 mehr?</legend>
+                <label><input type="radio" name="t6"> Datenschutz: Das Gerät wäre über Netze hinweg zu erkennen.</label>
+                <label><input type="radio" name="t6"> EUI-64 funktioniert nur mit WLAN.</label>
+                <label><input type="radio" name="t6"> EUI-64 ist zu langsam.</label>
+                <p class="quiz-why" hidden><b></b>Stabile, zufällig wirkende IDs (RFC 7217) und temporäre Adressen (RFC 8981) schützen die Privatsphäre.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Datenschutz.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was liefert DHCPv6 nie?</legend>
+                <label><input type="radio" name="t7"> den DNS-Server</label>
+                <label><input type="radio" name="t7"> das Standardgateway</label>
+                <label><input type="radio" name="t7"> eine Adresse</label>
+                <p class="quiz-why" hidden><b></b>Das Gateway kommt immer aus dem Router Advertisement.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Das Standardgateway.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Ein Netz hat nur IPv6, soll aber IPv4-Server erreichen. Was passt?</legend>
+                <label><input type="radio" name="t8"> Unique Local Addresses</label>
+                <label><input type="radio" name="t8"> Dual Stack auf den Servern</label>
+                <label><input type="radio" name="t8"> NAT64 mit DNS64</label>
+                <p class="quiz-why" hidden><b></b>NAT64 übersetzt, DNS64 liefert die passenden AAAA-Antworten.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>NAT64 mit DNS64.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Selbsteinschätzung und Rückblick</h3>
+          <p>Hake ab, was du dir zutraust. Nichts davon wird gespeichert oder übermittelt.</p>
+          <ul class="check-list">
+            <li><label><input type="checkbox"> Ich kann eine IPv6-Adresse kürzen, ausschreiben und ihr Präfix bestimmen.</label></li>
+            <li><label><input type="checkbox"> Ich erkenne die Adresstypen an ihrem Präfix.</label></li>
+            <li><label><input type="checkbox"> Ich kann einen Fehler mit ping, traceroute und der Paketliste eingrenzen.</label></li>
+            <li><label><input type="checkbox"> Ich kann den Ablauf von SLAAC und DHCPv6 erklären.</label></li>
+            <li><label><input type="checkbox"> Ich kann ein IPv6-Netz planen, einrichten und in Betrieb nehmen.</label></li>
+            <li><label><input type="checkbox"> Ich kann IPv6 einer Person ohne Fachwissen erklären.</label></li>
+          </ul>
+          <ol class="uebungen">
+            <li><p>Was nimmst du aus dem Kurs in deinen Berufsalltag mit?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Vielleicht: In der eigenen Firma nachschauen, ob IPv6 schon läuft (oft ist es an, ohne dass es jemand weiss), die Firewall-Regeln für IPv6 prüfen und IPv6 in die Netzwerkdokumentation aufnehmen.</p></div></details></li>
+            <li><p>Wie gut haben dir Videos, Theorie, Übungen und Labor geholfen? Was würdest du ändern?</p>
+              <details class="loesung"><summary>Rückmeldung geben</summary><div><p>Wir freuen uns über Rückmeldungen über die <a class="link" href="impressum.html#kontakt">Kontaktseite</a>. In einem Kurs mit Lehrperson gehört diese Frage in die Schlussrunde.</p></div></details></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Lehrpersonen ============================== -->
+    <section id="lehrpersonen" class="kurs-section alt" aria-labelledby="lp-titel">
+      <div class="wrap">
+        <h2 id="lp-titel">Für Lehrpersonen: den Kurs durchführen</h2>
+        <p class="section-lead">Der Kurs beruht auf einem Bildungskonzept für einen freiwilligen IPv6-Grundkurs an einer Berufsfachschule: sieben Kursabende zu je zwei Lektionen, hybrid (vor Ort und online). Die Seite funktioniert genauso im Selbststudium.</p>
+        <div class="table-scroll">
+          <table class="kurs-table">
+            <thead><tr><th>Zeit</th><th>Inhalt</th><th>Methode</th></tr></thead>
+            <tbody>
+              <tr><td>17:55–18:40</td><td>Ankommen, Quiz zum Einstieg, Video und Theorie, Übungen</td><td>Quiz im Plenum (Wettbewerb), Referat mit Video, Einzelarbeit</td></tr>
+              <tr><td>18:40–18:45</td><td>Pause, Fenster öffnen</td><td></td></tr>
+              <tr><td>18:45–19:30</td><td>Laborarbeit in leyoNET, Reflexion, Verabschiedung</td><td>Laborarbeit, Blitzlicht mit den Reflexionsfragen</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Was es braucht</h3>
+            <ul>
+              <li>Einen Browser pro Person, sonst nichts: leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a> oder offline als <a class="link" href="index.html#download">eine Datei</a>.</li>
+              <li>Mit einer <a class="link" href="wiki/webversion.html">Klasse in der Webversion</a> sehen Sie die Netze aller Lernenden live.</li>
+              <li>Ein eigenes Labornetz mit echter IPv6-Anbindung ist nicht nötig.</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Material</h3>
+            <ul>
+              <li>Sieben Laborübungen im Katalog, Reiter <b>IPv6 GK</b>, mit automatischer Prüfung</li>
+              <li>Arbeitsblätter als PDF: <a class="link" href="schulung.html#arbeitsblaetter">alle Arbeitsblätter</a></li>
+              <li>Musterlösungen auf Anfrage über die <a class="link" href="impressum.html#kontakt">Kontaktseite</a></li>
+              <li>Hintergrund im Wiki: <a class="link" href="wiki/ipv6-grundkurs.html">IPv6-Grundkurs</a></li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Leistungsnachweis</h3>
+            <ul>
+              <li>Die Laborarbeit der Einheit 6 eignet sich als Produktabnahme.</li>
+              <li>Mit «Abgaben auswerten …» in leyoNET erhalten Sie die erfüllten Lernziele aller Projektdateien als Tabelle.</li>
+              <li>Eigene IPv6-Aufgaben und Prüfungen erstellen Sie unter «Werkzeuge → Aufgabe erstellen».</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>leyoNET ist ein Projekt der Brüder Mark und Mika, entwickelt mit Hilfe von KI. Die Stimme in den Videos ist computererzeugt (Thorsten, CC0).</p>
+      <ul>
+        <li><a href="index.html">leyoNET</a></li>
+        <li><a href="wiki/">Wiki</a></li>
+        <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
+        <li><a href="impressum.html#kontakt">Kontakt</a></li>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

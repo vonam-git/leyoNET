@@ -51,3 +51,31 @@ export function takeExamLink(): boolean {
 export function examLink(origin: string): string {
   return `${origin.replace(/\/+$/, '')}/?${EXAM_PARAM}`;
 }
+
+/**
+ * Direktlink zu einer Übung aus dem Katalog, z.B. vom IPv6-Grundkurs auf leyonet.ch:
+ * «https://app.leyonet.ch/?uebung=ipv6-gk-1» öffnet den Katalog und startet die Übung (mit der
+ * üblichen Rückfrage, wenn schon ein Netz offen ist). Angenommen werden nur Kennungen aus dem
+ * Katalog; der Link kann sonst nichts auslösen.
+ */
+export const EXERCISE_PARAM = 'uebung';
+
+/** «?uebung=…» lesen und aus der Adresszeile entfernen; nur Kennungen, die `known` kennt. */
+export function takeExerciseLink(known: (id: string) => boolean): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get(EXERCISE_PARAM);
+    if (id === null) return null;
+    url.searchParams.delete(EXERCISE_PARAM);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    return /^[a-z0-9-]{1,60}$/.test(id) && known(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Link, der eine Übung aus dem Katalog startet. */
+export function exerciseLink(origin: string, id: string): string {
+  return `${origin.replace(/\/+$/, '')}/?${EXERCISE_PARAM}=${encodeURIComponent(id)}`;
+}

@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:04.070 --> 00:00:11.293
+To wrap up: how do you get from IPv4 to IPv6? The usual way is called dual stack.
+
+00:00:11.293 --> 00:00:18.181
+Every device gets IPv6 in addition. IPv4 keeps running unchanged.
+
+00:00:18.181 --> 00:00:28.154
+When a device looks up a name, it gets both addresses. It tries IPv6 first and falls back to IPv4 if that is not fast enough.
+
+00:00:28.154 --> 00:00:35.711
+But dual stack also means maintaining everything twice. In the long run, the goal is an IPv6-only network.
+
+00:00:35.711 --> 00:00:41.568
+There is not enough IPv4 everywhere. That is what transition mechanisms are for.
+
+00:00:41.568 --> 00:00:54.927
+With DS-Lite, the internet box wraps IPv4 in IPv6 and sends it to the provider. There many customers share one public address. This is common in Switzerland.
+
+00:00:54.927 --> 00:01:02.701
+NAT64 with DNS64 connects a pure IPv6 network to destinations that only have IPv4.
+
+00:01:02.701 --> 00:01:12.465
+And 464XLAT is in many smartphones: the mobile network speaks only IPv6, yet apps that expect IPv4 still work.
+
+00:01:12.465 --> 00:01:20.012
+In the lab you add IPv6 to a running IPv4 network. This is what the result looks like.
+
+00:01:20.012 --> 00:01:33.027
+The PC has an IPv4 address and, in addition, IPv6 addresses.
+
+00:01:33.027 --> 00:01:44.150
+In the web browser we load the web server page once over IPv4 …
+
+00:01:44.150 --> 00:01:52.118
+… and once over IPv6. The address goes in square brackets.
+
+00:01:52.118 --> 00:01:56.192
+With that you have completed the basics course. Let us look back.
+
+00:01:56.192 --> 00:02:04.596
+One more thought on security: with IPv6 every device has a global address. Protection comes from the firewall, not from NAT.
+
+00:02:04.596 --> 00:02:13.152
+And now the real test: explain IPv6 to someone who knows nothing about it. If you can, you have understood it.
+
+00:02:13.152 --> 00:02:19.763
+The final test is waiting on the course page. Good luck, and thanks for taking part!

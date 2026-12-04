@@ -5,7 +5,7 @@ reihenfolge: 31
 schicht: 3 (Tunnel)
 hilfe: [dsLite]
 demos: [dsLite]
-uebungen: [ds-lite]
+uebungen: [ds-lite, ipv6-gk-7]
 normen: [RFC 6333, RFC 2473]
 protokolle: [DS-Lite]
 verwandt: [ipv6, nat, internet-box]

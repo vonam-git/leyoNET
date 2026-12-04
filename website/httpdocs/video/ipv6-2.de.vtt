@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:04.050 --> 00:00:10.204
+In dieser Einheit lernst du die Adresstypen von IPv6 kennen und wie weit sie gelten.
+
+00:00:10.204 --> 00:00:14.213
+Eine Unicast-Adresse gehört zu genau einem Interface.
+
+00:00:14.213 --> 00:00:20.102
+Eine Multicast-Adresse steht für eine Gruppe. Jedes Gerät in der Gruppe nimmt das Paket an.
+
+00:00:20.102 --> 00:00:28.998
+Anycast heisst: Mehrere Geräte haben dieselbe Adresse, und das nächstgelegene antwortet. So arbeiten zum Beispiel die DNS-Root-Server.
+
+00:00:28.998 --> 00:00:40.113
+Und Broadcast? Den gibt es bei IPv6 nicht mehr. An seine Stelle tritt Multicast. So stört ein Paket nur die Geräte, die es wirklich brauchen.
+
+00:00:40.113 --> 00:00:47.910
+Global-Unicast-Adressen beginnen mit einer Zwei oder einer Drei. Sie sind öffentlich und werden im Internet geroutet.
+
+00:00:47.910 --> 00:00:58.655
+Link-Local-Adressen beginnen mit fe80. Jedes Interface bildet sich eine, sofort und ohne Router. Sie gelten aber nur im eigenen Link.
+
+00:00:58.655 --> 00:01:08.159
+Unique Local Addresses beginnen mit fd. Das sind die privaten Adressen von IPv6, im Firmennetz geroutet, aber nie im Internet.
+
+00:01:08.159 --> 00:01:11.104
+Multicast-Adressen beginnen mit ff.
+
+00:01:11.104 --> 00:01:18.528
+Dazu kommen die Loopback-Adresse, doppelter Doppelpunkt eins, und die unspezifizierte Adresse, nur zwei Doppelpunkte.
+
+00:01:18.528 --> 00:01:28.852
+Für Beispiele und Übungen sind zwei Bereiche reserviert, die nie im Internet vorkommen. Diesen Kurs schreiben wir mit 2001:db8.
+
+00:01:28.852 --> 00:01:36.422
+Schauen wir eine Unique Local Address genauer an. Nach fd folgen 40 zufällige Bit, die Global ID.
+
+00:01:36.422 --> 00:01:47.408
+Der Zufall sorgt dafür, dass sich zwei Firmen nicht in die Quere kommen, wenn ihre Netze einmal zusammenwachsen. Danach folgen Subnetz und Interface-ID, wie bei jeder Adresse.
+
+00:01:47.408 --> 00:01:56.269
+Die alten Site-Local-Adressen sind übrigens seit 2004 abgeschafft. Wer fec0 sieht, hat eine veraltete Anleitung vor sich.
+
+00:01:56.269 --> 00:02:06.239
+Bei Multicast sagt die vierte Hexziffer, wie weit die Gruppe reicht. Zwei heisst: nur im eigenen Link. Diese Pakete leitet kein Router weiter.
+
+00:02:06.239 --> 00:02:14.094
+In leyoNET verbindet ein Router ein globales und ein privates Netz. Die PCs holen sich ihre Adressen automatisch.
+
+00:02:14.094 --> 00:02:20.877
+Klicke PC Büro an. Rechts stehen alle seine IPv6-Adressen, jede mit ihrem Typ.
+
+00:02:20.877 --> 00:02:27.813
+Ein Interface hat bei IPv6 immer mehrere Adressen: mindestens eine Link-Local und dazu eine globale.
+
+00:02:27.813 --> 00:02:32.679
+PC Labor dagegen hat eine Unique Local Address mit fd vorne.
+
+00:02:32.679 --> 00:02:40.328
+Trotzdem erreichen sich die beiden über den Router. Probiere es im Labor selbst aus, dort baust du das Netz auf.

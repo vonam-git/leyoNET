@@ -204,16 +204,17 @@ function sheetOf(entry: CatalogEntry): Sheet {
   const level = entry.level ? `Profil ${entry.level}: ${t(`profile.${entry.level}`)}` : '';
   const file = entry.sheet ?? generalSheet(entry.id);
   const title = winAnsi(tasks.title);
+  const ipv6 = entry.series === 'ipv6';
   return {
-    module: 'Aufgaben-Katalog',
-    series: 'Alle',
+    module: ipv6 ? 'IPv6-Grundkurs' : 'Aufgaben-Katalog',
+    series: ipv6 ? 'IPv6 GK' : 'Alle',
     file,
     block: title,
     title,
     subtitle: [`Schwierigkeit ${entry.stars} von 5`, level].filter(Boolean).join(' · '),
     entries: [entry.id],
     projects: [file],
-    intro: [],
+    intro: ipv6 ? [{ tip: winAnsi(`Video, Theorie, Übungen mit Lösungen und Reflexionsfragen zu dieser Einheit: leyonet.ch/kurs-ipv6.html#einheit-${entry.id.slice(-1)}`) }] : [],
     sections: [
       {
         id: 'a1',
@@ -245,7 +246,7 @@ function sheetOf(entry: CatalogEntry): Sheet {
   };
 }
 
-/** Alle Übungen ohne Modulreihe, in Katalog-Reihenfolge. */
+/** Alle Übungen mit automatisch erzeugtem Blatt (ohne Modulreihe und IPv6-Grundkurs), in Katalog-Reihenfolge. */
 export function catalogSheets(): Sheet[] {
-  return CATALOG.filter((e) => !e.series).map(sheetOf);
+  return CATALOG.filter((e) => !e.series || e.sheet === generalSheet(e.id)).map(sheetOf);
 }

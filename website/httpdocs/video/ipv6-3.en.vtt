@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:04.190 --> 00:00:12.681
+ICMPv6 is the messenger of IPv6. It reports errors, for example when a destination cannot be reached.
+
+00:00:12.681 --> 00:00:17.378
+It is used for diagnostics: ping and traceroute run on it.
+
+00:00:17.378 --> 00:00:27.654
+And it is essential for operation. Finding neighbours, finding routers, building addresses: in IPv6 all of that runs over ICMPv6.
+
+00:00:27.654 --> 00:00:33.180
+Every message starts with a type, a code as subtype, and a checksum.
+
+00:00:33.180 --> 00:00:39.364
+Types up to 127 are error messages, from 128 on they are informational.
+
+00:00:39.364 --> 00:00:47.113
+Type one: destination unreachable. A router knows no way to the destination, or the address does not answer.
+
+00:00:47.113 --> 00:00:51.489
+Type two: packet too big. More on that in a moment.
+
+00:00:51.489 --> 00:00:57.457
+Type three: time exceeded. The hop limit of a packet has dropped to zero.
+
+00:00:57.457 --> 00:01:00.757
+Type four reports an error in the packet header.
+
+00:01:00.757 --> 00:01:07.260
+You know 128 and 129 from ping: echo request and echo reply.
+
+00:01:07.260 --> 00:01:15.963
+And 133 to 137 are the neighbor discovery messages. We look at them in the next unit.
+
+00:01:15.963 --> 00:01:24.618
+A server sends 1500-byte packets. But behind the router there is a line that only carries 1400 bytes.
+
+00:01:24.618 --> 00:01:35.807
+With IPv4 the router would fragment the packet. An IPv6 router never does that: it drops it and reports packet too big, with the right MTU.
+
+00:01:35.807 --> 00:01:43.705
+The server remembers the smaller size and sends smaller packets from then on. This is called path MTU discovery.
+
+00:01:43.705 --> 00:01:52.793
+So never block ICMPv6 across the board. Block packet too big and you get connections that simply hang.
+
+00:01:52.793 --> 00:02:01.744
+Traceroute makes clever use of time exceeded. The first packet has hop limit one. The first router drops it and reports back.
+
+00:02:01.744 --> 00:02:06.872
+The second packet has hop limit two, so the second router reports.
+
+00:02:06.872 --> 00:02:14.485
+And so on, until the destination replies. If an answer is missing, the problem is often right there or on the way back.
+
+00:02:14.485 --> 00:02:20.101
+In the lab, PC A cannot reach PC B. Let us find the fault.
+
+00:02:20.101 --> 00:02:30.387
+We start the simulation and open the desktop of PC A.
+
+00:02:30.387 --> 00:02:42.252
+A ping to PC B gets no reply.
+
+00:02:42.252 --> 00:02:50.303
+Traceroute shows: R1 answers, after that nothing comes back.
+
+00:02:50.303 --> 00:02:57.167
+The packet list tells more: the request reaches PC B, but the reply never gets back to PC A.
+
+00:02:57.167 --> 00:03:02.727
+Where exactly the way back is missing and how to fix it, you will find out in the lab.

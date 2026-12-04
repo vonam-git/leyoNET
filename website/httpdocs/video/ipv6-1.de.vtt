@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:04.048 --> 00:00:10.702
+Willkommen zur ersten Einheit des IPv6-Grundkurses. Heute geht es um die Adresse selbst.
+
+00:00:10.702 --> 00:00:17.815
+Eine IPv4-Adresse hat 32 Bit. Das ergibt gut vier Milliarden Adressen.
+
+00:00:17.815 --> 00:00:26.714
+Das reicht längst nicht mehr. 2011 war der zentrale Vorrat leer, 2019 hat auch Europa die letzten Blöcke verteilt.
+
+00:00:26.714 --> 00:00:36.140
+IPv6 hat 128 Bit. Das sind rund 340 Sextillionen Adressen, eine Zahl mit 39 Stellen.
+
+00:00:36.140 --> 00:00:42.206
+Damit bekommt jedes Gerät wieder eine eigene, weltweit eindeutige Adresse, ganz ohne NAT.
+
+00:00:42.206 --> 00:00:49.779
+128 Bit als Nullen und Einsen kann niemand lesen. Darum teilt man sie in acht Blöcke zu je 16 Bit.
+
+00:00:49.779 --> 00:00:57.913
+Jeder Block steht als vier Hexadezimalziffern, null bis neun und a bis f. Eine Hexziffer sind genau vier Bit.
+
+00:00:57.913 --> 00:01:04.435
+Die Blöcke trennt ein Doppelpunkt. So sieht eine vollständige IPv6-Adresse aus.
+
+00:01:04.435 --> 00:01:12.427
+Kürzen ist erlaubt, und RFC 5952 legt fest, wie. So schreiben alle dieselbe Adresse gleich.
+
+00:01:12.427 --> 00:01:16.339
+Erste Regel: In jedem Block fallen die führenden Nullen weg.
+
+00:01:16.339 --> 00:01:22.436
+Aus null d b acht wird d b acht, und ein Block aus vier Nullen wird zu einer einzelnen Null.
+
+00:01:22.436 --> 00:01:28.038
+Zweite Regel: Die längste Folge von Null-Blöcken wird einmal durch zwei Doppelpunkte ersetzt.
+
+00:01:28.038 --> 00:01:32.676
+Übrig bleibt eine kurze Adresse, die man gut lesen und abschreiben kann.
+
+00:01:32.676 --> 00:01:35.553
+Dritte Regel: Kleinbuchstaben.
+
+00:01:35.553 --> 00:01:43.798
+Und der Doppel-Doppelpunkt darf nur ein einziges Mal vorkommen. Sonst wüsste niemand, wie viele Nullen an welcher Stelle fehlen.
+
+00:01:43.798 --> 00:01:54.034
+Wie bei IPv4 hat jede Adresse einen Netzteil und einen Geräteteil. Statt einer Maske schreibt man nur die Präfixlänge, hier Schrägstrich 64.
+
+00:01:54.034 --> 00:01:58.218
+Die ersten 48 Bit bekommt eine Firma vom Provider.
+
+00:01:58.218 --> 00:02:04.818
+Die nächsten 16 Bit sind die Subnetz-ID. Daraus entstehen über 65 000 Subnetze.
+
+00:02:04.818 --> 00:02:15.311
+Die letzten 64 Bit sind die Interface-ID, also das Gerät. Ein LAN ist bei IPv6 praktisch immer ein Schrägstrich 64.
+
+00:02:15.311 --> 00:02:20.785
+Das Präfix einer Adresse findest du, indem du alles nach der Präfixlänge auf null setzt.
+
+00:02:20.785 --> 00:02:28.215
+Und Achtung: Eine Broadcast-Adresse gibt es bei IPv6 nicht mehr. Gerechnet wird nur noch das Präfix.
+
+00:02:28.215 --> 00:02:32.680
+Jetzt in leyoNET. Der Link auf der Kursseite öffnet die Laborübung direkt.
+
+00:02:32.680 --> 00:02:38.244
+Das Aufgabenfenster zeigt, was zu tun ist. Wir schliessen es und legen los.
+
+00:02:38.244 --> 00:02:45.338
+Klicke PC 1 an. Rechts im Bereich IPv6 trägst du die Adresse ein, mit Präfixlänge.
+
+00:02:45.338 --> 00:02:49.641
+PC 1 bekommt die Adresse mit der Interface-ID 10.
+
+00:02:49.641 --> 00:02:54.792
+PC 2 bekommt die 11. Gespeichert wird von selbst.
+
+00:02:54.792 --> 00:03:02.142
+In der Simulation öffnen wir den Desktop von PC 1 …
+
+00:03:02.142 --> 00:03:06.706
+… und pingen PC 2 über seine IPv6-Adresse.
+
+00:03:06.706 --> 00:03:11.894
+Antworten kommen zurück: Die beiden PCs sprechen IPv6 miteinander.
+
+00:03:11.894 --> 00:03:17.479
+Im Labor übst du dazu das Kürzen und das Präfix. Viel Erfolg!
