@@ -76,6 +76,11 @@ export type Check =
   | { type: 'failover'; from: string; to: string; a: string; b: string; within?: number; url?: string }
   /** Diese Switches haben Spanning Tree in der Variante RSTP. */
   | { type: 'rstp'; devices: string[] }
+  /**
+   * Nach einem Vorfall wieder in Betrieb (z.B. Backup zurückgespielt): Die Geräte sind da, verkabelt, haben
+   * eine Adresse (fest oder per DHCP) und sind, wenn `from` angegeben ist, von dort per Ping erreichbar.
+   */
+  | { type: 'restored'; devices: string[]; from?: string }
   /** Das Gerät ist für diese virtuelle Adresse VRRP-Master (bzw. mit `state` Backup). */
   | { type: 'vrrp'; device: string; ip: string; state?: 'master' | 'backup' }
   /** Das Gerät hat mindestens `min` (Standard 2) gleich gute Routen ins Netz (ECMP). */
@@ -159,6 +164,7 @@ export const CHECK_TYPES = [
   'budget',
   'failover',
   'rstp',
+  'restored',
   'vrrp',
   'ecmp',
   'balanced',
@@ -738,6 +744,32 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       }
       return { id, passed: true };
     }
+    case 'restored': {
+      const from = check.from === undefined ? undefined : need(check.from);
+      if (check.from !== undefined && !from) return missing(check.from);
+      const sim = readOnlyBoot(topology);
+      const targets: { name: string; ip: string }[] = [];
+      for (const name of check.devices) {
+        const device = need(name);
+        if (!device) return missing(name);
+        if (!cablesOf(topology, device.id).length) return fail(id, 'notCabled', { name: device.name });
+        const ip = staticIpv4(device) ?? sim.getDeviceState(device.id).address?.ip;
+        // Ein Switch oder Access Point ohne eigene Adresse arbeitet trotzdem: verkabelt genügt.
+        if (!ip && (isSwitchType(device.type) || device.type === 'accesspoint')) continue;
+        if (!ip) return fail(id, 'noAddress', { name: device.name });
+        targets.push({ name: device.name, ip });
+      }
+      if (from) {
+        for (const target of targets) {
+          if (from.name === target.name) continue;
+          const probe = bootedSimulation(topology);
+          probe.ping(from.id, target.ip);
+          probe.runUntil(BOOT_MS + ACTION_MS);
+          if (!probe.getDeviceState(from.id).console.some((l) => l.code === 'ping.reply')) return fail(id, 'pingFailed', { from: from.name, to: target.name, detail: '' });
+        }
+      }
+      return { id, passed: true };
+    }
     case 'vrrp': {
       const device = need(check.device);
       if (!device) return missing(check.device);
@@ -1137,6 +1169,11 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'rstp':
           check = { type, devices: names(c.devices, `${cp}.devices`) };
           break;
+        case 'restored': {
+          const from = optStr(c.from, `${cp}.from`);
+          check = { type, devices: names(c.devices, `${cp}.devices`), ...(from ? { from } : {}) };
+          break;
+        }
         case 'vrrp': {
           if (c.state !== undefined && c.state !== 'master' && c.state !== 'backup') invalid(`${cp}.state`);
           check = { type, device: str(c.device, `${cp}.device`), ip: str(c.ip, `${cp}.ip`), ...(c.state ? { state: c.state as 'master' | 'backup' } : {}) };

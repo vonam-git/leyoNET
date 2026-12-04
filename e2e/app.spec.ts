@@ -315,3 +315,39 @@ test('Abwehr-Training: Einsatzkarte führt durch Erkennen, Eindämmen und Berich
   await card.locator('.actions').getByRole('button', { name: 'Schliessen' }).click();
   await expect(card).toHaveCount(0);
 });
+
+test('Physischer Vorfall: Karte führt durch Erkennen, Wiederherstellen (Backup) und Bericht', async ({ page }) => {
+  await page.getByRole('button', { name: 'P2' }).click();
+  await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
+  await page.keyboard.press('Escape');
+  await openProject(page, example('dnat'));
+  // Backup: Snapshot vor dem Vorfall.
+  await menu(page, 'Datei', 'Snapshots …');
+  const snaps = page.getByRole('dialog', { name: 'Snapshots' });
+  await snaps.getByLabel('Name des Snapshots').fill('Backup');
+  await snaps.getByRole('button', { name: 'Snapshot erstellen' }).click();
+  await page.keyboard.press('Escape');
+  page.once('dialog', (d) => d.accept());
+  await menu(page, 'Werkzeuge', 'Physischen Vorfall üben …');
+  const card = page.getByRole('complementary', { name: 'Abwehr-Einsatz' });
+  const step = card.locator('.steps li.now');
+  await expect(step).toContainText('Erkennen');
+  // Erkennen: genau ein Gerät ist betroffen; der Reihe nach probieren.
+  const options = card.locator('.choices button');
+  const confirm = card.getByRole('button', { name: 'Schaden melden' });
+  for (let i = 0; i < (await options.count()) && (await step.textContent())?.includes('Erkennen'); i++) {
+    await options.nth(i).click();
+    await confirm.click();
+    if ((await step.textContent())?.includes('Erkennen')) await options.nth(i).click();
+  }
+  // Wiederherstellen: Backup zurückspielen bringt das Gerät samt Konfiguration zurück.
+  await expect(step).toContainText('Wiederherstellen');
+  await card.getByRole('button', { name: 'Backup zurückspielen' }).click();
+  await expect(step).toContainText('Bericht');
+  await expect(card.locator('.feedback')).toContainText('Backup «Backup»');
+  const stride = card.locator('.choices button');
+  for (let i = 0; i < 6 && !(await card.locator('.score').count()); i++) await stride.nth(i).click();
+  await expect(card.locator('.score')).toContainText('Punkte');
+  await card.locator('.actions').getByRole('button', { name: 'Schliessen' }).click();
+  await expect(card).toHaveCount(0);
+});

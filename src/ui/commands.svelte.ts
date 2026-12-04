@@ -468,7 +468,11 @@ function incidentDrill() {
   if (!confirm(t('incident.drill.confirm'))) return;
   const random = crypto.getRandomValues(new Uint32Array(2));
   const kind = INCIDENT_KINDS[random[0]! % INCIDENT_KINDS.length]!;
-  const { topology, victims } = applyIncident(editor.topology, kind, 1, (random[1]! % 2 ** 31) || 1);
+  const before = editor.topology;
+  const { topology, victims } = applyIncident(before, kind, 1, (random[1]! % 2 ** 31) || 1);
   if (victims.length) editor.replace(topology, { undoable: false, tasks: editor.tasks, snapshots: editor.snapshots });
-  session.incident = { id: -Date.now(), kind, victims };
+  const id = -Date.now();
+  session.incident = { id, kind, victims };
+  // Mit «Abwehr-Einsatz»: Karte zum Wiederherstellen (Backup oder von Hand), sonst nur die Meldung.
+  if (ui.has('tool.response')) drill.startIncident('training', id, kind, victims, before);
 }

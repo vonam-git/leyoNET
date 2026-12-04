@@ -387,7 +387,8 @@ export class Ip6Stack {
   #deliver(index: number, packet: Ipv6Packet, srcMac: string, multicast: boolean) {
     const payload = packet.payload;
     const application = payload.kind === 'tcp' || (payload.kind === 'udp' && payload.payload.kind !== 'dhcpv6');
-    if (application && srcMac && this.host.filter6 && !this.host.filter6(packet, index, false)) return;
+    const echo = payload.kind === 'icmpv6' && payload.type === 'echoRequest' && !multicast;
+    if ((application || echo) && srcMac && this.host.filter6 && !this.host.filter6(packet, index, false)) return;
     if (payload.kind === 'icmpv6') return this.#onIcmp(index, packet, payload, srcMac, multicast);
     if (payload.kind === 'udp') {
       if (payload.payload.kind === 'dhcpv6') return this.#onDhcp(index, packet, payload.payload, srcMac);

@@ -20,6 +20,10 @@ Rules apply **from top to bottom**; the first match decides. If none matches, th
 
 A **stateful** firewall remembers allowed connections. Replies to them come back without a rule of their own, as do related ICMP error messages. A stateless firewall needs a rule for each direction; replies from web servers then come back e.g. from port 80 to a high port.
 
+## Packets to the router itself
+
+A router filters forwarded packets. Packets to the router itself (SSH, ping) are only checked by a rule that explicitly names one of its addresses as destination, e.g. `Deny TCP any → 203.0.113.2 port 22` or for IPv6 `Deny TCP any → 2001:db8:a::1 port 22`. This blocks SSH from the internet without locking out the LAN. Replies to the router's own connections always pass.
+
 ## Example: DMZ
 
 | # | Action | Protocol | Source | Destination | Port |

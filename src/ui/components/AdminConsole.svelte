@@ -103,7 +103,7 @@
     help?: number | null;
     teacher?: boolean;
     attack?: { kind: AttackKind; effect: AttackEffect | null; response?: { score: number; ms: number } } | null;
-    incident?: { kind: IncidentKind; count: number; state: 'pending' | 'done' | 'missed'; hit?: number | null } | null;
+    incident?: { kind: IncidentKind; count: number; state: 'pending' | 'done' | 'missed'; hit?: number | null; response?: { score: number; ms: number } } | null;
   }
   interface CheckResult {
     id: string;
@@ -418,6 +418,7 @@
   const attacked = $derived(classSessions.filter((s) => s.attack));
   const defended = $derived(attacked.filter((s) => s.attack?.effect === 'blocked').length);
   /** Abgeschlossene Abwehr-Einsätze für die Rangliste (Platzname oder Session-Code). */
+  const incidentResponses = $derived(classSessions.flatMap((s) => (s.incident?.response ? [{ name: s.site ? siteName(s.site.seat, s.site.label) : s.code, ...s.incident.response }] : [])));
   const responses = $derived(classSessions.flatMap((s) => (s.attack?.response ? [{ name: s.site ? siteName(s.site.seat, s.site.label) : s.code, ...s.attack.response }] : [])));
   let reviews = $state<Record<string, SubmissionReview>>({});
   let dashboard = $state<ClassInfo | null>(null);
@@ -1127,7 +1128,7 @@
                           <span class="state-pill sp-{st}" title={t(`classLive.stateHint.${st}`)}>{t(`classLive.stateName.${st}`)}</span>
                           {#if s.help}<button class="primary help-done" onclick={() => signal(s, 'help')}>{t('classLive.help.done')}</button>{/if}
                           {#if s.attack}<span class="pill attack-{s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{#if s.attack.response}<span class="pill attack-blocked" title={t('attack.admin.responseHint')}>🚨 {t('attack.admin.response', { n: s.attack.response.score, time: mmss(s.attack.response.ms) })}</span>{/if}{/if}
-                          {#if s.incident}<span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{/if}
+                          {#if s.incident}<span class="pill incident-{s.incident.state}" title={t(`incident.${s.incident.kind}.name`)}>{INCIDENT_ICONS[s.incident.kind]} {t(`incident.admin.state.${s.incident.state}`, { n: s.incident.hit ?? s.incident.count })}</span>{#if s.incident.response}<span class="pill attack-blocked" title={t('incident.admin.responseHint')}>🛠 {t('attack.admin.response', { n: s.incident.response.score, time: mmss(s.incident.response.ms) })}</span>{/if}{/if}
                           {#if s.teacher}<span class="pill warn" title={t('classLive.edit.title', { code: '' })}>✏️</span>{/if}
                         </span>
                       </td>
@@ -1197,6 +1198,7 @@
               <IncidentPicker busy={attackBusy || classSessions.length === 0} label={t('attack.admin.all', { n: classSessions.length })} onfire={(kind, count) => strike(classSessions, kind, count)} />
               <p class="muted small full">{t('incident.admin.hint')}</p>
             </div>
+            <ResponseRanking entries={incidentResponses} title={t('response.ranking.incidentTitle')} />
           {:else if classTab === 'invite'}
             <section class="panel">
               <h3 class="with-icon"><Icon name="globe" size={18} />{t('classLive.invite.title')}</h3>

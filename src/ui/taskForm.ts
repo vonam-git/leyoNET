@@ -116,6 +116,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'url', kind: 'text', optional: true },
   ],
   rstp: [{ key: 'devices', kind: 'devices' }],
+  restored: [
+    { key: 'devices', kind: 'devices' },
+    { key: 'from', kind: 'device', optional: true },
+  ],
   vrrp: [
     { key: 'device', kind: 'device' },
     { key: 'ip', kind: 'text', label: 'virtualIp' },

@@ -34,12 +34,23 @@ export function setupClassLive() {
 
   // Physischer Vorfall der Lehrperson: Geräte entfernen bzw. zurücksetzen. Nicht rückgängig zu machen
   // (wie im echten Leben); ein Snapshot (Backup) hilft. Beim Zusehen und in Prüfungen nie.
-  session.onIncident = (kind, count, seed) => {
+  // Mit der Funktion «Abwehr-Einsatz» öffnet sich die Karte zum Wiederherstellen.
+  session.onIncident = (kind, count, seed, id) => {
     if (session.watching || examMode.active || showcase.active) return [];
-    const { topology, victims } = applyIncident(editor.topology, kind, count, seed);
+    const before = editor.topology;
+    const { topology, victims } = applyIncident(before, kind, count, seed);
     if (victims.length) editor.replace(topology, { undoable: false, tasks: editor.tasks, snapshots: editor.snapshots });
+    if (victims.length && ui.has('tool.response') && !(drill.active && drill.mode === 'attack' && drill.phase !== 'done')) drill.startIncident('class', id, kind, victims, before);
     return victims;
   };
+
+  // Vorfall: kurz nach jeder Änderung prüfen, ob die Geräte wieder so da sind wie vorher.
+  $effect(() => {
+    const { topology } = editor;
+    if (drill.mode !== 'incident' || drill.phase !== 'contain') return;
+    const timer = setTimeout(() => drill.noticeTopology(topology), 800);
+    return () => clearTimeout(timer);
+  });
 
   // Lehrperson bearbeitet: Lernende sehen nur zu (nicht beim eigenen Ansehen oder in einer Vorführung).
   $effect(() => {

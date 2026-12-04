@@ -149,6 +149,8 @@ export interface IncidentView {
   count: number;
   state: 'pending' | 'done' | 'missed';
   hit?: number | null;
+  /** Abwehr-Einsatz zum Vorfall abgeschlossen: Punkte und Dauer. */
+  response?: { score: number; ms: number };
 }
 
 /** Vom Server: Sichtbarkeit der Aufgaben (global oder je Klasse). */
@@ -186,7 +188,9 @@ export class SessionStore {
   /** Physischer Vorfall der Lehrperson (Brand usw.): was es getroffen hat, für die Meldung oben. */
   incident = $state<{ id: number; kind: IncidentKind; victims: string[] } | null>(null);
   /** Wendet den Vorfall auf das Netz an und gibt die Namen der getroffenen Geräte zurück (von classLive gesetzt). */
-  onIncident: ((kind: IncidentKind, count: number, seed: number) => string[]) | null = null;
+  onIncident: ((kind: IncidentKind, count: number, seed: number, id: number) => string[]) | null = null;
+  /** Ergebnis des Abwehr-Einsatzes zum Vorfall (Punkte, Dauer); geht mit dem nächsten Ping. */
+  incidentResponse: { id: number; score: number; ms: number } | null = null;
   /** Noch nicht gemeldet: wie viele Geräte der Vorfall getroffen hat. */
   #incidentHit: { id: number; hit: number } | null = null;
   /** Hilfe bei der Lehrperson angefordert (Klasse). */
@@ -263,7 +267,8 @@ export class SessionStore {
       const sent = this.attack && this.attackResponse?.id === this.attack.id ? this.attackResponse : null;
       const effect = this.attack && (this.attackEffect || sent) ? { attack: { id: this.attack.id, ...(this.attackEffect ? { effect: this.attackEffect } : {}), ...(sent ? { score: sent.score, ms: sent.ms } : {}) } } : {};
       const hit = this.#incidentHit;
-      const body = this.classCode ? { ...(this.progress ? { progress: this.progress } : {}), ...(change !== null ? { help: change } : {}), ...effect, ...(hit ? { incident: hit } : {}) } : undefined;
+      const done = this.incidentResponse;
+      const body = this.classCode ? { ...(this.progress ? { progress: this.progress } : {}), ...(change !== null ? { help: change } : {}), ...effect, ...(hit ? { incident: hit } : {}), ...(done ? { incidentResponse: done } : {}) } : undefined;
       const data = await api<{ locked: boolean; help?: boolean; identify?: boolean | number; teacher?: boolean; updated?: number; attack?: { id: number; kind: string } | null; incident?: { id: number; kind: string; count: number; seed?: number; victims?: unknown } }>('POST', `sessions/${code}/ping`, body, undefined, this.#headers());
       if (code !== this.code) return;
       this.locked = data.locked;
@@ -279,6 +284,7 @@ export class SessionStore {
         this.attackEffect = null;
       }
       if (hit && this.#incidentHit === hit) this.#incidentHit = null;
+      if (done && this.incidentResponse === done) this.incidentResponse = null;
       if (sent && this.attackResponse === sent) this.attackResponse = null;
       // Physischer Vorfall: kommt nur einmal, gleich anwenden (nicht beim Zusehen oder solange die Lehrperson bearbeitet).
       const inc = data.incident;
@@ -287,7 +293,7 @@ export class SessionStore {
         // Die Lehrperson hat den Vorfall beim Bearbeiten schon angewendet (ihr Stand kommt gleich): nur melden.
         this.incident = { id: inc.id, kind: inc.kind, victims: named };
       } else if (inc && isIncidentKind(inc.kind) && Number.isInteger(inc.id) && Number.isInteger(inc.count) && Number.isInteger(inc.seed) && !data.teacher && this.onIncident) {
-        const victims = this.onIncident(inc.kind, inc.count, inc.seed!);
+        const victims = this.onIncident(inc.kind, inc.count, inc.seed!, inc.id);
         this.incident = { id: inc.id, kind: inc.kind, victims };
         this.#incidentHit = { id: inc.id, hit: victims.length };
       }

@@ -10,7 +10,8 @@
   const shown = $derived(!!session.attack && !session.watching && !examMode.active && !(drill.active && drill.source === 'class' && !drill.minimized));
   const effect = $derived(session.attackEffect);
   /** Physischer Vorfall (Brand usw.): bleibt stehen, bis die Lernenden ihn wegklicken. */
-  const incident = $derived(!session.watching && !examMode.active ? session.incident : null);
+  // Läuft der Einsatz zum Vorfall, übernimmt die Karte (sie nennt die Geräte erst nach dem Erkennen).
+  const incident = $derived(!session.watching && !examMode.active && !(drill.active && drill.mode === 'incident') ? session.incident : null);
   const names = $derived(incident ? incident.victims.join(', ') : '');
 </script>
 
