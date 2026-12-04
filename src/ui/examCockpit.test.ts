@@ -41,4 +41,11 @@ describe('Prüfung im Cockpit erstellen', () => {
     expect(r.variants.every((v) => v.topology.devices.length === 0)).toBe(true);
     expect(JSON.stringify(r.learner)).not.toMatch(/"check"/);
   });
+
+  it('mehr als 60 Plätze: höchstens 60 Varianten (der Server verteilt sie reihum)', async () => {
+    const r = await cockpitExam({ template: 'build', title: 'LB3', seats: 75, minutes: 80, code: 'ABCD12', seed: 1 });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.variants).toHaveLength(60);
+    expect(cockpitVariants({ template: 'faults', title: 'FS', seats: 75, minutes: 30, code: 'ABCD12', seed: 4711, count: 3 }).variants).toHaveLength(60);
+  });
 });

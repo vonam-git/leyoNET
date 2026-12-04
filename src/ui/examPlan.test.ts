@@ -61,6 +61,8 @@ describe('Fehlermeldungen der Prüfungsverwaltung', () => {
     expect(examErrorText({ code: 'notFound' }, t)).toBe('admin.exams.error.notFound');
     expect(examErrorText({ code: 'storageFull' }, t)).toBe('admin.exams.error.otherCode:{"code":"storageFull"}');
     expect(examErrorText({ code: '<b>' }, t)).toBe('admin.exams.error.other');
-    expect(examErrorText(new Error('x'), t)).toBe('admin.exams.error.other');
+    expect(examErrorText(new Error('variants'), t)).toBe('admin.exams.error.otherCode:{"code":"variants"}');
+    expect(examErrorText(new Error('a long sentence with spaces'), t)).toBe('admin.exams.error.other');
+    expect(examErrorText(null, t)).toBe('admin.exams.error.other');
   });
 });
