@@ -7,20 +7,27 @@
   /**
    * Prüfung im Safe Exam Browser: SEB-Datei mit Start-Adresse (Schlüssel der Prüfung), drei
    * Passwörtern und den wichtigsten SEB-Einstellungen erzeugen. Die Passwörter entstehen hier im
-   * Browser, werden nirgends gespeichert und stehen nur in der Datei (Admin und Beenden nur als
-   * Hash). Statt eines Passworts lässt sich ein vorhandener SHA-256-Hash eintragen (z.B. das
+   * Browser und stehen in der Datei (Admin und Beenden nur als Hash). Beim Herunterladen gehen
+   * sie verschlüsselt an den eigenen Server, damit die Lehrperson sie im Cockpit wieder sieht
+   * und dieselben Passwörter beim nächsten Mal wieder vorgeschlagen werden. Statt eines Passworts lässt sich ein vorhandener SHA-256-Hash eintragen (z.B. das
    * Admin-Passwort der Schule). Die übrigen Einstellungen merkt sich dieser Browser.
    */
   let {
     exam,
     onchange,
     onquitlink,
+    stored = null,
+    onsave,
   }: {
     exam: { id: string; label: string; state: 'ready' | 'running' | 'ended'; seb: { key: string | null; quitLink?: boolean } | null };
     /** Server: SEB verlangen (neuer Schlüssel) oder nicht mehr. */
     onchange: (on: boolean, confirmText?: string) => void;
     /** Server: nach der Abgabe den Knopf «Safe Exam Browser beenden» zeigen. */
     onquitlink?: (on: boolean) => void;
+    /** Passwörter der zuletzt verteilten SEB-Datei (vom Server), sonst null. */
+    stored?: { settings: string; admin: string; quit: string } | null;
+    /** Passwörter der Datei auf dem Server sichern; false = nicht gespeichert. */
+    onsave?: (secrets: { settings: string; admin: string; quit: string }) => Promise<boolean>;
   } = $props();
 
   const STORE = 'netzwerk-simulator.seb';
@@ -35,6 +42,16 @@
   let settingsPw = $state(randomPassword());
   let admin = $state(randomPassword());
   let quit = $state(randomPassword());
+  // Gespeicherte Passwörter übernehmen (einmal je Prüfung), damit eine neue Datei dieselben hat.
+  let took = '';
+  $effect(() => {
+    if (stored && took !== exam.id) {
+      took = exam.id;
+      settingsPw = stored.settings;
+      admin = stored.admin;
+      quit = stored.quit;
+    }
+  });
   const initial = loadSettings();
   let options = $state<SebSettings>(initial);
   let hostsText = $state(initial.extraHosts.join('\n'));
@@ -75,6 +92,11 @@
       const startUrl = `${location.origin}${location.pathname}?seb=${exam.seb.key}`;
       const settings = { ...$state.snapshot(options), quitLink: !!exam.seb.quitLink, extraHosts: hosts };
       const bytes = await sebFile({ startUrl, settingsPassword: settingsPw.trim() || undefined, adminPassword: admin.trim() || undefined, quitPassword: quit.trim() || undefined, settings });
+      // Erst sichern, dann verteilen: Sonst gäbe es eine Datei, deren Passwörter das Cockpit nicht kennt.
+      if (onsave && !(await onsave({ settings: settingsPw.trim(), admin: admin.trim(), quit: quit.trim() }))) {
+        error = t('seb.saveFailed');
+        return;
+      }
       downloadText(`leyonet-${slug(exam.label)}.seb`, bytes, 'application/seb');
     } catch {
       error = t('seb.error');
