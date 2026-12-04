@@ -7,6 +7,7 @@ hilfe: [osi]
 demos: [gateway]
 uebungen: [m129-lab-a3]
 verwandt: [rahmen-und-pakete, ethernet-mac, ipv4, tcp]
+stichworte: [OSI, Schichtenmodell, Kapselung, Encapsulation, PDU, Bitübertragung, Sicherung, Vermittlung, Transport, Anwendung]
 ---
 ## Die sieben Schichten
 

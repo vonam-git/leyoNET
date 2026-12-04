@@ -7,6 +7,7 @@ hilfe: [scanner]
 normen: [RFC 6335, RFC 9293, RFC 768]
 uebungen: [m129-lab-a3, m129-lab-a4, m129-lab-a5]
 verwandt: [tcp, udp, nat, paketfilter]
+stichworte: [Port, Portnummer, Socket, Well-known Ports, dynamische Ports, netstat, Dienst, Portscan, nmap]
 ---
 ## Adresse plus Port
 
@@ -40,6 +41,10 @@ RFC 6335 teilt die Ports ein; die IANA führt das Register:
 | 179 | TCP | BGP |
 | 500 | UDP | IKE (IPsec) |
 | 5060 | UDP und TCP | SIP (IP-Telefonie) |
+
+## Socket: Adresse, Port, Protokoll
+
+Ein **Socket** ist der Endpunkt einer Verbindung: IP-Adresse, Port und Protokoll, z.B. `192.168.1.10:51234/TCP`. Eine TCP-Verbindung ist durch **beide** Sockets eindeutig bestimmt, also durch vier Werte (Absender-Adresse und -Port, Ziel-Adresse und -Port). Darum kann ein Webserver auf Port 80 gleichzeitig mit vielen Browsern sprechen: Jeder Browser verwendet einen anderen Absender-Port aus dem dynamischen Bereich. `netstat` zeigt genau diese Paare.
 
 ## In leyoNET
 

@@ -8,7 +8,8 @@ demos: [rip, ripng]
 uebungen: [rip-chain]
 normen: [RFC 2453, RFC 2080]
 protokolle: [RIP v2; RIPng]
-verwandt: [ospf, statisches-routing, udp]
+verwandt: [ospf, statisches-routing, udp, routenwahl]
+stichworte: [RIP, RIPng, Distanzvektor, Distance Vector, Hop Count, Metrik, Split Horizon, Poison Reverse, Count to Infinity, Triggered Update, Konvergenz]
 ---
 ## Die Idee
 
@@ -17,6 +18,14 @@ Beim Routing Information Protocol schickt jeder Router regelmässig seine ganze 
 ## Split Horizon
 
 Ein Router meldet eine Route nicht an den Nachbarn zurück, von dem er sie gelernt hat. Sonst könnten zwei Router sich nach einem Ausfall gegenseitig eine Route vorgaukeln, die es nicht mehr gibt, und die Hops zählen langsam bis 16 hoch.
+
+## Count to Infinity
+
+Fällt ein Netz weg, kann es passieren, dass sich zwei Router die alte Route gegenseitig zurückmelden und die Metrik bei jedem Austausch um 1 erhöhen: 2, 3, 4 … Erst bei **16** gilt das Netz als unerreichbar. Das heisst **Count to Infinity** (RFC 2453, Abschnitt 3.4.2). Darum ist 16 so klein gewählt, und darum gibt es Gegenmittel:
+
+- **Split Horizon** (siehe oben): eine Route nicht dorthin zurückmelden, woher sie kam.
+- **Poison Reverse**: sie doch zurückmelden, aber mit Metrik 16 («über mich nicht»).
+- **Triggered Updates**: Änderungen sofort senden, nicht erst nach 30 Sekunden (RFC 2453, Abschnitt 3.4.4).
 
 ## Einrichten
 

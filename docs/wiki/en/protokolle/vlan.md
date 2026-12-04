@@ -1,6 +1,7 @@
 ---
 titel: VLANs and trunks
 kurz: One switch, several separate networks: access ports, trunks with 802.1Q tag, native VLAN and routing between VLANs.
+stichworte: [VLAN, 802.1Q, trunk, access port, native VLAN, tag, inter-VLAN routing, router on a stick, SVI, broadcast domain]
 ---
 ## What for
 

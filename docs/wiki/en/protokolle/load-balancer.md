@@ -1,6 +1,7 @@
 ---
 titel: Load balancer
 kurz: A load balancer spreads the clients' connections over several identical servers and takes failed ones out of the game.
+stichworte: [load balancer, load balancing, round robin, least connections, health check, reverse proxy, web farm]
 ---
 ## What for?
 

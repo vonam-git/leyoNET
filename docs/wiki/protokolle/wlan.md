@@ -9,6 +9,7 @@ uebungen: [wlan]
 normen: [IEEE 802.11, IEEE 802.1X]
 protokolle: [802.11 Management, EAPOL]
 verwandt: [access-point, ethernet-mac, rahmen-und-pakete]
+stichworte: [WLAN, WiFi, 802.11, SSID, WPA2, WPA3, EAPOL, Roaming, Kanal, CSMA/CA, Access Point]
 ---
 ## Wie ein Gerät ins WLAN kommt
 

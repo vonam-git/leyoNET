@@ -1,6 +1,7 @@
 ---
 titel: DNS
 kurz: Translating names into addresses: zones, records (A, AAAA, CNAME, MX, PTR …), forwarding, cache and nslookup.
+stichworte: [name resolution, resolver, recursive, iterative, forwarder, A record, AAAA, CNAME, MX, PTR, TTL, nslookup, zone]
 ---
 ## What for
 
@@ -28,6 +29,12 @@ Every record has a **TTL**: a client may keep the answer in its cache for that l
 4. If the server does not know the zone, it **forwards** to another DNS server (e.g. the provider’s) and answers “non-authoritative”.
 
 Example names end in `.example`, a domain that according to RFC 2606 is never assigned.
+
+## Recursive and iterative
+
+A PC asks its DNS server **recursively**: “Give me the finished answer.” The server (resolver) then continues **iteratively** itself: first a root server, which refers to the servers of the top-level domain, these refer to the responsible server of the domain, and only that one answers with the address (RFC 1034, Section 4.3.1). Every answer has a **TTL**; it may be cached for that long, and the next question is answered faster.
+
+In leyoNET a DNS server can **forward** queries it cannot answer itself to another server (forwarder). That corresponds to the resolver that keeps asking on behalf of its clients.
 
 ## In leyoNET
 

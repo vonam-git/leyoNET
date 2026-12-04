@@ -111,6 +111,10 @@ Das **Wiki** (`/wiki/`) besteht ebenfalls nur aus statischen Seiten. Die Suche l
 
 Das **Schaufenster** der App (`?schaufenster`) speichert nichts: weder im Browser noch auf dem Server, und ein vorhandener eigener Stand bleibt unberührt.
 
+**Lehrmaterial für Lehrpersonen:** `lehrmaterial.html` schickt nur den gemeinsamen Zugangscode an `app.leyonet.ch/api/lehrmaterial/zugang` und erhält ein Token (6 Stunden) und die Videoliste; Videos, Untertitel und Bilder lädt der Browser mit dem Token direkt vom Server. Kein Konto, kein Cookie, nichts im Browser gespeichert; der Server zählt nichts und speichert nicht, wer was ansieht (nur die gehashten Zähler der Ratenbegrenzung im Arbeitsspeicher). Die Videos liegen nur in `DATA_DIR/lehrmaterial/`, nicht im Repository. In der Datenschutzerklärung im Abschnitt «Lehrmaterial für Lehrpersonen».
+
+**IPv6-Kurs:** Häkchen «Erledigt» und der offene Reiter bleiben nur im `localStorage` des eigenen Browsers (`leyonet.kurs.ipv6`), erst wenn etwas abgehakt ist; nichts geht an einen Server.
+
 ## Prüfung bei jedem Release
 
 `npm run release` führt `scripts/release-checks.mjs` aus und bricht bei einem Fehler ab. Das Ergebnis steht in `release/checks.json` und in der Webversion unter **Admin-Konsole → Systemprüfung**. Geprüft wird automatisch:

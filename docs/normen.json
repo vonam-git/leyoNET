@@ -1,5 +1,5 @@
 {
-  "hinweis": "Verzeichnis aller Normen, die leyoNET in Code, Texten oder Doku nennt. Pflege und Ablauf: docs/normen.md. Jede neu zitierte Norm muss hier stehen, sonst schlägt npm run release fehl.",
+  "hinweis": "Verzeichnis aller Normen, die leyoNET in Code, Texten oder Doku nennt. Pflege und Ablauf: docs/normen.md. Jede neu zitierte Norm muss hier stehen, sonst schlägt npm run release fehl. «link» zeigt auf den Normtext bzw. die offizielle Bezugsquelle (IEEE 802 kostenlos über das GET-Programm, ITU-T frei, ISO 7498-1 frei bei ITTF); RFCs verlinkt das Wiki von selbst.",
   "pruefintervallMonate": 12,
   "rfc": {
     "768": {
@@ -45,6 +45,10 @@
     "1123": {
       "titel": "Requirements for Internet Hosts – Application and Support",
       "verwendung": "Hostnamen"
+    },
+    "1191": {
+      "titel": "Path MTU Discovery",
+      "verwendung": "Wiki: Path MTU Discovery bei IPv4 (DF-Bit, Fragmentation Needed)"
     },
     "1332": {
       "titel": "The PPP Internet Protocol Control Protocol (IPCP)",
@@ -274,6 +278,10 @@
       "titel": "A Recommendation for IPv6 Address Text Representation",
       "verwendung": "Schreibweise von IPv6-Adressen"
     },
+    "6105": {
+      "titel": "IPv6 Router Advertisement Guard",
+      "verwendung": "Wiki: Schutz vor falschen Router Advertisements am Switch (NDP)"
+    },
     "6146": {
       "titel": "Stateful NAT64: Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers",
       "verwendung": "IPv6-Grundkurs: Ausblick Übergangsverfahren"
@@ -350,6 +358,14 @@
       "titel": "Internet Protocol, Version 6 (IPv6) Specification",
       "verwendung": "IPv6-Kopf, Hop Limit, Pseudo-Header für Prüfsummen"
     },
+    "8201": {
+      "titel": "Path MTU Discovery for IP version 6",
+      "verwendung": "Wiki: Path MTU Discovery bei IPv6 (Packet Too Big)"
+    },
+    "8446": {
+      "titel": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "verwendung": "Wiki: HTTPS und TLS (in leyoNET nicht simuliert)"
+    },
     "8866": {
       "titel": "SDP: Session Description Protocol",
       "verwendung": "Adresse, Port und Codec der Sprache im INVITE und im 200 OK"
@@ -361,6 +377,10 @@
     "9051": {
       "titel": "Internet Message Access Protocol (IMAP) – Version 4rev2",
       "verwendung": "IMAP im Mailserver"
+    },
+    "9110": {
+      "titel": "HTTP Semantics",
+      "verwendung": "Wiki: HTTP-Methoden, Statuscodes und Schema https"
     },
     "9112": {
       "titel": "HTTP/1.1",
@@ -402,7 +422,8 @@
       "aktuell": "IEEE 802.3-2022",
       "bemerkung": "802.3ab und 802.3z sind Ergänzungen, die in der Gesamtausgabe enthalten sind. Die Bezeichnungen 1000BASE-T/-SX/-LX gelten unverändert. 802.3af, 802.3at und 802.3bt (PoE) sind ebenfalls in IEEE 802.3-2022 enthalten (Klausel 33 und 145).",
       "geprueft": "2026-10-30",
-      "titel": "IEEE Standard for Ethernet"
+      "titel": "IEEE Standard for Ethernet",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "IEEE 802.1Q",
@@ -415,7 +436,8 @@
         "IEEE 802.1p",
         "IEEE 802.1w"
       ],
-      "bemerkung": " 802.1p (Prioritäten, PCP) ist seit 1998 Teil von 802.1D/802.1Q. RSTP (früher 802.1w) steht seit 802.1D-2004 in der Norm, heute in 802.1Q-2022 Klausel 13 (Ablauf) und 14 (RST BPDU, Version 2)."
+      "bemerkung": " 802.1p (Prioritäten, PCP) ist seit 1998 Teil von 802.1D/802.1Q. RSTP (früher 802.1w) steht seit 802.1D-2004 in der Norm, heute in 802.1Q-2022 Klausel 13 (Ablauf) und 14 (RST BPDU, Version 2).",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "IEEE 802.2",
@@ -424,7 +446,8 @@
       "aktuell": "ISO/IEC 8802-2:1998 (IEEE 802.2-1998)",
       "bemerkung": "IEEE hat 802.2 2010 zurückgezogen und verweist auf ISO/IEC 8802-2, das stabilisiert ist (gültig, ohne Überarbeitung). Das LLC-Format gilt unverändert.",
       "geprueft": "2026-11-13",
-      "titel": "Logical Link Control (ISO/IEC 8802-2)"
+      "titel": "Logical Link Control (ISO/IEC 8802-2)",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "IEEE 802.1D",
@@ -433,7 +456,8 @@
       "aktuell": "IEEE 802.1D-2004",
       "bemerkung": "Bridging und Spanning Tree sind seit 802.1Q-2014 auch in 802.1Q beschrieben. Das BPDU-Format von STP (Version 0) ist unverändert.",
       "geprueft": "2026-10-30",
-      "titel": "Media Access Control (MAC) Bridges"
+      "titel": "Media Access Control (MAC) Bridges",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "IEEE 802.1AX",
@@ -445,7 +469,8 @@
       "aktuell": "IEEE 802.1AX-2020",
       "bemerkung": "LACP stand früher als Klausel 43 in IEEE 802.3ad; seit 2008 eigene Norm 802.1AX. LACPDU-Format (Version 1) unverändert.",
       "geprueft": "2026-11-06",
-      "titel": "Link Aggregation"
+      "titel": "Link Aggregation",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "IEEE 802.1X",
@@ -453,7 +478,8 @@
       "verwendung": "EAPOL (EtherType 0x888e) beim WLAN-Handshake",
       "aktuell": "IEEE 802.1X-2020",
       "geprueft": "2026-10-30",
-      "titel": "Port-Based Network Access Control"
+      "titel": "Port-Based Network Access Control",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "IEEE 802.11",
@@ -466,7 +492,8 @@
       "aktuell": "IEEE 802.11-2024",
       "bemerkung": "802.11i (Sicherheit) und 802.11ac (Wi-Fi 5) sind in der Gesamtausgabe enthalten. Neuere Generationen (Wi-Fi 6/7) simuliert leyoNET nicht.",
       "geprueft": "2026-10-30",
-      "titel": "Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications"
+      "titel": "Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
       "id": "ITU-T G.984",
@@ -475,7 +502,8 @@
       "aktuell": "ITU-T G.984-Reihe",
       "bemerkung": "Neuere Glasfasernetze nutzen auch XGS-PON (G.9807.1); GPON ist weiterhin gültig und verbreitet.",
       "geprueft": "2026-10-30",
-      "titel": "Gigabit-capable passive optical networks (GPON)"
+      "titel": "Gigabit-capable passive optical networks (GPON)",
+      "link": "https://www.itu.int/rec/T-REC-G.984.1"
     },
     {
       "id": "ITU-T G.992.5",
@@ -483,7 +511,8 @@
       "verwendung": "ADSL2+",
       "aktuell": "ITU-T G.992.5",
       "geprueft": "2026-10-30",
-      "titel": "Asymmetric digital subscriber line 2 transceivers – Extended bandwidth ADSL2 (ADSL2plus)"
+      "titel": "Asymmetric digital subscriber line 2 transceivers – Extended bandwidth ADSL2 (ADSL2plus)",
+      "link": "https://www.itu.int/rec/T-REC-G.992.5"
     },
     {
       "id": "ITU-T G.993.2",
@@ -491,7 +520,8 @@
       "verwendung": "VDSL2, Profil 17a, Vectoring",
       "aktuell": "ITU-T G.993.2",
       "geprueft": "2026-10-30",
-      "titel": "Very high speed digital subscriber line transceivers 2 (VDSL2)"
+      "titel": "Very high speed digital subscriber line transceivers 2 (VDSL2)",
+      "link": "https://www.itu.int/rec/T-REC-G.993.2"
     },
     {
       "id": "ITU-T G.994.1",
@@ -499,7 +529,8 @@
       "verwendung": "DSL-Handshake (G.hs)",
       "aktuell": "ITU-T G.994.1",
       "geprueft": "2026-10-30",
-      "titel": "Handshake procedures for digital subscriber line transceivers"
+      "titel": "Handshake procedures for digital subscriber line transceivers",
+      "link": "https://www.itu.int/rec/T-REC-G.994.1"
     },
     {
       "id": "DOCSIS 3.1",
@@ -517,7 +548,8 @@
       "verwendung": "OSI-Referenzmodell mit sieben Schichten (Grundlagen im Wiki)",
       "aktuell": "ISO/IEC 7498-1:1994",
       "bemerkung": "Gleich lautend ITU-T X.200; seither unverändert bestätigt.",
-      "geprueft": "2026-11-16"
+      "geprueft": "2026-11-16",
+      "link": "https://standards.iso.org/ittf/PubliclyAvailableStandards/"
     },
     {
       "id": "ISO/IEC 11801-1",
@@ -526,7 +558,8 @@
       "verwendung": "Strukturierte Verkabelung: Kategorien, Klassen, Linklänge (Grundlagen im Wiki)",
       "aktuell": "ISO/IEC 11801-1:2017 mit Amd 1:2025",
       "bemerkung": "In Europa als EN 50173-1 übernommen.",
-      "geprueft": "2026-11-16"
+      "geprueft": "2026-11-16",
+      "link": "https://www.iso.org/standard/66182.html"
     },
     {
       "id": "ITU-T G.711",
@@ -535,7 +568,8 @@
       "aktuell": "ITU-T G.711 (11/1988) mit Ergänzungen",
       "bemerkung": "Weiterhin gültig und in der Telefonie Standard.",
       "geprueft": "2026-11-16",
-      "titel": "Pulse code modulation (PCM) of voice frequencies"
+      "titel": "Pulse code modulation (PCM) of voice frequencies",
+      "link": "https://www.itu.int/rec/T-REC-G.711"
     },
     {
       "id": "ITU-T G.114",
@@ -544,7 +578,8 @@
       "aktuell": "ITU-T G.114 (05/2003)",
       "bemerkung": "Gültig; die Bewertung in leyoNET lehnt sich an die 150-ms-Grenze an.",
       "geprueft": "2026-11-16",
-      "titel": "One-way transmission time"
+      "titel": "One-way transmission time",
+      "link": "https://www.itu.int/rec/T-REC-G.114"
     },
     {
       "id": "ITU-T E.164",
@@ -553,7 +588,8 @@
       "aktuell": "ITU-T E.164 (11/2010)",
       "bemerkung": "Gültig.",
       "geprueft": "2026-11-16",
-      "titel": "The international public telecommunication numbering plan"
+      "titel": "The international public telecommunication numbering plan",
+      "link": "https://www.itu.int/rec/T-REC-E.164"
     }
   ]
 }

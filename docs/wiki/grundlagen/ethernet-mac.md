@@ -9,6 +9,7 @@ uebungen: [switch-lan, sniff-arp]
 normen: [IEEE 802.3]
 protokolle: [Ethernet II, 802.1Q]
 verwandt: [rahmen-und-pakete, switch, arp, vlan]
+stichworte: [Ethernet, MAC-Adresse, MAC-Tabelle, SAT, Flooding, Rahmen, Frame, FCS, OUI, MAC Flapping]
 ---
 ## Der Ethernet-Rahmen
 

@@ -1,7 +1,22 @@
 ---
 titel: Network design: core, distribution, access
 kurz: Why large networks are built in layers, when a collapsed core is enough and what a data centre with leaf-spine looks like.
+stichworte: [topology, star, bus, ring, mesh, three-tier, core, distribution, access, collapsed core, leaf-spine, redundancy, single point of failure]
 ---
+## Topologies
+
+The **physical topology** describes how cables are laid, the **logical** one how data flows.
+
+| Topology | Structure | Strength | Weakness |
+|---|---|---|---|
+| **Star** | everything on one central switch | simple, a broken cable affects only one device | the switch is a single point of failure |
+| **Extended star** (tree) | stars behind stars | the usual LAN in buildings | uplinks need enough bandwidth |
+| **Bus** | everything on one cable (early Ethernet) | little cable | one break brings everything down, collisions |
+| **Ring** | everyone with two neighbours | two paths while the ring stays closed | one fault affects many |
+| **Mesh** | many or all connected directly | very resilient | expensive, many ports; loops need [[stp]] or routing |
+
+In practice they are combined: a star for the end devices, partially or fully meshed above it for redundancy, as in the models below.
+
 ## The three-tier model
 
 In company and campus networks a structure with three layers has proven itself:

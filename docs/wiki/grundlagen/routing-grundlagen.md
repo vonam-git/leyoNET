@@ -6,7 +6,8 @@ schicht: 3 (Vermittlung)
 hilfe: [autoRouting]
 demos: [gateway, autoRouting]
 uebungen: [two-subnets, auto-routing, m117-ue04-a1]
-verwandt: [statisches-routing, ospf, router]
+verwandt: [statisches-routing, ospf, router, routenwahl]
+stichworte: [Standardgateway, Default Gateway, Routingtabelle, Longest Prefix Match, Administrative Distanz, Transitnetz, dynamisches Routing]
 ---
 ## Im eigenen Netz oder nicht?
 

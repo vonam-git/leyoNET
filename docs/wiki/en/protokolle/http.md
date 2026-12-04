@@ -1,6 +1,7 @@
 ---
 titel: HTTP
 kurz: How the browser fetches a web page: URL, DNS, TCP connection, GET request, status code and response – byte by byte.
+stichworte: [HTTP, HTTPS, TLS, SSL, certificate, status code, 404, GET, web server, browser, port 80, port 443]
 ---
 ## Fetching a page
 
@@ -34,6 +35,16 @@ Content-Length: 412
 | 500 | error on the server |
 
 `Content-Length` counts **bytes**, not characters: a “ü” needs two bytes in UTF-8.
+
+## HTTPS and TLS
+
+**HTTPS** is HTTP inside a **TLS** connection (today TLS 1.3, RFC 8446), usually on port 443 (scheme `https`, RFC 9110, Section 4.2.2). TLS provides three things:
+
+- **Confidentiality**: the content is encrypted; only addresses, ports and the server name remain visible.
+- **Integrity**: changes on the way are noticed.
+- **Authenticity**: the server identifies itself with a **certificate** signed by a certificate authority (CA). The browser checks whether name and signature match.
+
+Before the first HTTP packet, browser and server negotiate methods and keys in the **handshake**. leyoNET does not simulate TLS: web pages run over HTTP so that every header and every content can be read in the packet list. That shows exactly why HTTPS is needed in a real network.
 
 ## In leyoNET
 

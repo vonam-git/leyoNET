@@ -9,6 +9,7 @@ uebungen: [m145-x3]
 normen: [IEEE 802.1AX]
 protokolle: [LACP]
 verwandt: [stp, switch]
+stichworte: [LACP, Link Aggregation, EtherChannel, Port-Channel, Bündelung, 802.3ad, 802.1AX]
 ---
 ## Wozu
 

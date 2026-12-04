@@ -1,6 +1,7 @@
 ---
 titel: Special address ranges
 kurz: Private networks, loopback, link-local, CGNAT and documentation addresses: which IPv4 and IPv6 ranges are reserved and what for, according to RFC 6890.
+stichworte: [private addresses, RFC 1918, APIPA, link-local, loopback, 127.0.0.1, CGNAT, documentation addresses, anycast, multicast, unicast, ULA]
 ---
 ## Why there are reserved ranges
 
@@ -30,6 +31,19 @@ In addition, every subnet has its **network address** (all host bits 0) and its 
 | ff00::/8 | multicast, e.g. ff02::1 all nodes on the link | RFC 4291 |
 | 2001:db8::/32 | for documentation only | RFC 3849 |
 | 2000::/3 | global unicast, routable on the internet | RFC 4291 |
+
+## Self-assigned addresses (APIPA)
+
+If no DHCP server answers, a device picks an address from `169.254.1.0` to `169.254.254.255` itself according to RFC 3927 and checks via ARP whether it is free (RFC 3927, Section 2.1). Windows calls this **APIPA**. It only reaches devices on the same link, with no gateway and no internet. A `169.254` address is therefore mainly a **hint when troubleshooting**: the DHCP server could not be reached. leyoNET does not assign such an address; `ipconfig` shows “No address received from the DHCP server yet” instead (see [[fehlersuche]]).
+
+## Unicast, multicast, anycast
+
+- **Unicast**: exactly one receiver.
+- **Multicast**: a group; IPv4 `224.0.0.0/4`, IPv6 `ff00::/8`. Examples: `224.0.0.5` and `ff02::5` (all OSPF routers).
+- **Broadcast**: everyone in the network, IPv4 only. IPv6 replaces it with multicast ([[ndp]]).
+- **Anycast**: the same address on several devices; routing leads to the **nearest** one. The DNS root servers work this way worldwide, for example. IPv6 defines anycast explicitly (RFC 4291, Section 2.6).
+
+For documentation and examples in IPv6 there is, besides `2001:db8::/32`, also `3fff::/20` since 2024 (RFC 9637), big enough for examples with entire provider networks.
 
 ## In leyoNET
 

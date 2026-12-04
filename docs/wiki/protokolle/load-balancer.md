@@ -9,6 +9,7 @@ uebungen: [lb-webfarm]
 normen: [RFC 9293]
 protokolle: [Load Balancer]
 verwandt: [server, http, tcp, ecmp, vrrp]
+stichworte: [Load Balancer, Lastverteilung, Round Robin, Least Connections, Health Check, Reverse Proxy, Webfarm]
 ---
 ## Wozu?
 

@@ -8,6 +8,7 @@ demos: [firewall, firewallZones]
 uebungen: [firewall-dmz, buero-einrichten]
 protokolle: [Firewall (Paketfilter)]
 verwandt: [firewall, acl, nat]
+stichworte: [Firewall, Paketfilter, Regel, zustandsbehaftet, Stateful, Stateless, DMZ, Default Deny, Zone]
 ---
 ## Eine Regel
 

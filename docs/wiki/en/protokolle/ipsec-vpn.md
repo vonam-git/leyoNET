@@ -1,6 +1,7 @@
 ---
 titel: IPsec VPN
 kurz: Connecting two sites securely over the internet: IKEv2 negotiates the tunnel, ESP wraps the packets.
+stichworte: [VPN, IPsec, IKEv2, ESP, tunnel, site-to-site, pre-shared key, encryption]
 ---
 ## What for
 

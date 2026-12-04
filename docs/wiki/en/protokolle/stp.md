@@ -1,6 +1,7 @@
 ---
 titel: Spanning tree (STP)
 kurz: Redundant cables without a broadcast storm: root bridge, port roles, blocked ports and what happens without STP.
+stichworte: [STP, spanning tree, root bridge, bridge ID, BPDU, loop, broadcast storm, blocking, root port, designated port]
 ---
 ## The problem: loops
 

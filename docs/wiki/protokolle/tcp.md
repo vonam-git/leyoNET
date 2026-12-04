@@ -8,6 +8,7 @@ uebungen: [m129-lab-a3, web-dns]
 normen: [RFC 9293]
 protokolle: [TCP]
 verwandt: [udp, http, osi-modell, rahmen-und-pakete]
+stichworte: [TCP, Drei-Wege-Handshake, Three-Way-Handshake, SYN, ACK, FIN, Sequenznummer, Fenster, Window, Flusskontrolle, Überlastkontrolle, verbindungsorientiert, Port]
 ---
 ## Ports
 
@@ -30,6 +31,10 @@ Ohne Optionen 20 Byte. Im ersten Segment (SYN) steht meist die Option MSS, dann 
 ## Zuverlässigkeit
 
 Jedes Byte hat eine **Sequenznummer**. Der Empfänger bestätigt mit der **ACK-Nummer**, welches Byte er als Nächstes erwartet. Fehlt die Bestätigung, sendet der Absender erneut. Grosse Daten werden in **Segmente** geteilt (MSS 1460 Byte bei Ethernet). Den Abbau leitet ein **FIN** ein, jede Seite bestätigt; ein **RST** bricht sofort ab, z.B. wenn auf dem Port niemand wartet.
+
+## Fenster und Flusskontrolle
+
+Im TCP-Kopf steht das **Fenster** (Window): wie viele Byte der Empfänger noch aufnehmen kann, ohne dass jedes Segment einzeln bestätigt sein muss. Der Sender darf höchstens so viel unbestätigt unterwegs haben (RFC 9293, Abschnitt 3.8.6). Ist der Empfänger überlastet, meldet er ein kleineres Fenster, bis hin zu 0: Der Sender wartet. So passt sich TCP an langsame Empfänger an (**Flusskontrolle**). Gegen ein überlastetes Netz unterwegs hilft zusätzlich die **Überlastkontrolle** (Congestion Control): Gehen Segmente verloren, sendet TCP langsamer.
 
 ## In leyoNET
 

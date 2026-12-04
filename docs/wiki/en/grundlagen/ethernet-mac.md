@@ -1,6 +1,7 @@
 ---
 titel: Ethernet and MAC addresses
 kurz: How frames are addressed in the local network, how a switch learns where to send them, and what happens when a MAC address appears twice.
+stichworte: [Ethernet, MAC address, MAC table, SAT, flooding, frame, FCS, OUI, MAC flapping]
 ---
 ## The Ethernet frame
 

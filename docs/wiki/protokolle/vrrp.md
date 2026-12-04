@@ -9,6 +9,7 @@ uebungen: [vrrp-gateway]
 normen: [RFC 9568, RFC 826]
 protokolle: [VRRP]
 verwandt: [router, layer3-switch, arp, ecmp]
+stichworte: [VRRP, First Hop Redundancy, FHRP, HSRP, virtuelle IP, Gateway-Redundanz, Preempt, Tracking, Master, Backup]
 ---
 ## Das Problem: ein einziges Gateway
 

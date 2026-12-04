@@ -262,27 +262,7 @@
         for (const other of document.querySelectorAll('.kurs-video video')) if (other !== v) other.pause();
       });
     }
-    // Kursnavigation: aktuelle Einheit hervorheben.
-    const navLinks = [...document.querySelectorAll('.kurs-nav a')];
-    const units = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-    if ('IntersectionObserver' in window && units.length) {
-      const visible = new Map();
-      const mark = () => {
-        const top = units.find((u) => visible.get(u));
-        for (const a of navLinks) {
-          if (top && a.getAttribute('href') === `#${top.id}`) a.setAttribute('aria-current', 'true');
-          else a.removeAttribute('aria-current');
-        }
-      };
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) visible.set(e.target, e.isIntersecting);
-          mark();
-        },
-        { rootMargin: '-120px 0px -55% 0px' },
-      );
-      for (const u of units) io.observe(u);
-    }
+    // Kursnavigation (Reiter, Erledigt, Fortschritt): js/kurs.js.
   }
 
   /* --- Hero: Ping über einen Router, wie in der Simulation ------------------------- */

@@ -3,9 +3,10 @@ titel: Besondere Adressbereiche
 kurz: Private Netze, Loopback, Link-Local, CGNAT und Dokumentationsadressen: welche IPv4- und IPv6-Bereiche reserviert sind und wofür, nach RFC 6890.
 reihenfolge: 4.5
 schicht: 3 (Vermittlung)
-normen: [RFC 6890, RFC 1918, RFC 1122, RFC 3927, RFC 6598, RFC 5737, RFC 4291, RFC 4193, RFC 3849]
+normen: [RFC 6890, RFC 1918, RFC 1122, RFC 3927, RFC 6598, RFC 5737, RFC 4291, RFC 4193, RFC 3849, RFC 9637]
 uebungen: [m129-routing-a2]
 verwandt: [subnetting, nat, ipv4, ipv6]
+stichworte: [private Adressen, RFC 1918, APIPA, Link-Local, Loopback, 127.0.0.1, CGNAT, Dokumentationsadressen, Anycast, Multicast, Unicast, ULA]
 ---
 ## Warum es reservierte Bereiche gibt
 
@@ -35,6 +36,19 @@ Dazu kommt in jedem Subnetz die **Netzadresse** (alle Host-Bits 0) und die **Bro
 | ff00::/8 | Multicast, z.B. ff02::1 alle Knoten im Link | RFC 4291 |
 | 2001:db8::/32 | nur für Dokumentation | RFC 3849 |
 | 2000::/3 | Global Unicast, im Internet routbar | RFC 4291 |
+
+## Selbst vergebene Adressen (APIPA)
+
+Antwortet kein DHCP-Server, wählt ein Gerät nach RFC 3927 selbst eine Adresse aus `169.254.1.0` bis `169.254.254.255` und prüft per ARP, ob sie frei ist (RFC 3927, Abschnitt 2.1). Windows nennt das **APIPA**. Damit erreicht man nur Geräte im selben Link, ohne Gateway und ohne Internet. Eine `169.254`-Adresse ist deshalb vor allem ein **Hinweis bei der Fehlersuche**: Der DHCP-Server war nicht erreichbar. leyoNET vergibt keine solche Adresse, sondern zeigt bei `ipconfig` «Noch keine Adresse vom DHCP-Server erhalten» (siehe [[fehlersuche]]).
+
+## Unicast, Multicast, Anycast
+
+- **Unicast**: genau ein Empfänger.
+- **Multicast**: eine Gruppe; IPv4 `224.0.0.0/4`, IPv6 `ff00::/8`. Beispiele: `224.0.0.5` und `ff02::5` (alle OSPF-Router).
+- **Broadcast**: alle im Netz, nur bei IPv4. IPv6 ersetzt ihn durch Multicast ([[ndp]]).
+- **Anycast**: dieselbe Adresse auf mehreren Geräten; das Routing führt zum **nächsten**. So arbeiten z.B. die DNS-Rootserver weltweit. IPv6 kennt Anycast ausdrücklich (RFC 4291, Abschnitt 2.6).
+
+Für Dokumentation und Beispiele in IPv6 gibt es neben `2001:db8::/32` seit 2024 auch `3fff::/20` (RFC 9637), gross genug für Beispiele mit ganzen Provider-Netzen.
 
 ## In leyoNET
 

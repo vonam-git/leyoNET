@@ -1,6 +1,7 @@
 ---
 titel: Static routing
 kurz: Entering routes by hand: destination network, mask and next hop, default route, outbound and return path and the most common mistakes.
+stichworte: [metric, administrative distance, default route, floating static route, backup route, next hop, return route, ip route]
 ---
 ## A route
 
@@ -39,3 +40,7 @@ Static routes are clear, secure and need no computing power. But they hardly rea
 ## Backup route (floating static route)
 
 Every route has an **administrative distance**, static routes normally 1. If you enter the same destination a second time with a larger distance (e.g. 200, on the command line `ip route 0.0.0.0/0 10.0.1.2 200`), the second one is only used when the first disappears: if its interface has no link any more, the router removes it from the table (RFC 1812). The routing table shows `[distance/metric]` for every route.
+
+## Distance and metric in the table
+
+`show ip route` shows `[distance/metric]` for every route, for static routes usually `[1/0]`: distance 1, metric 0. The **metric** hardly matters for static routes, because the path is fixed. The **distance**, on the other hand, decides whether a static route wins against an OSPF or RIP route to the same network (static 1 beats OSPF 110). Important: both only count when the prefix length is equal. The whole order is explained in [[routenwahl]].

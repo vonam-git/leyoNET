@@ -8,7 +8,8 @@ demos: [ospf, ospfv3]
 uebungen: [ospf-triangle, loopback-ospf, m145-ue10]
 normen: [RFC 2328, RFC 5340]
 protokolle: [OSPFv2; OSPFv3]
-verwandt: [rip, statisches-routing, routing-grundlagen, router]
+verwandt: [rip, statisches-routing, routing-grundlagen, router, routenwahl]
+stichworte: [OSPF, OSPFv3, Link State, Kosten, Cost, Metrik, Hello, Dead-Intervall, Area, Backbone, Nachbar, LSA, Router-ID, Dijkstra, SPF, Konvergenz]
 ---
 ## Die Idee
 
@@ -35,6 +36,14 @@ Router# show ip route
 ```
 
 **OSPFv3** macht dasselbe für IPv6: Nachbarn über Link-Local-Adressen, Konfiguration je Anschluss statt mit `network`.
+
+## Kosten, Hello und Dead
+
+**Kosten (Cost)** sind die Metrik von OSPF: Jeder ausgehende Anschluss hat einen Wert, die Kosten eines Weges sind die Summe (RFC 2328, Abschnitt 16). In leyoNET hat jeder Anschluss die Kosten 10; `ip ospf cost <1–65535>` ändert sie, um einen Weg zu bevorzugen oder zu meiden. `show ip route` zeigt sie als zweite Zahl, z.B. `[110/20]`. Mehr zur Auswahl: [[routenwahl]].
+
+**Hello und Dead**: Nachbarn schicken sich regelmässig Hellos an `224.0.0.5` (IPv6: `ff02::5`). Bleiben sie für das **Dead-Intervall** aus (meist das Vierfache des Hello-Intervalls), gilt der Nachbar als verloren, und alle Router rechnen neu. Nachbarn werden nur, wer dieselbe Area, dasselbe Netz und dieselben Zeiten hat; `show ip ospf neighbor` zeigt, ob es geklappt hat (Zustand `Full`).
+
+**Areas** teilen grosse Netze in Bereiche; alle hängen an der **Backbone-Area 0**. Für den Unterricht genügt meist eine einzige Area 0.
 
 ## OSPF oder RIP?
 

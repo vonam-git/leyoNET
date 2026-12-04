@@ -6,8 +6,9 @@ schicht: 3 (Vermittlung)
 hilfe: [routing]
 demos: [static]
 uebungen: [static-routes, m117-ue04-a2, m117-ue05, m129-routing-a1, serial-wan]
-verwandt: [routing-grundlagen, router, ospf]
+verwandt: [routing-grundlagen, router, ospf, routenwahl]
 normen: [RFC 1812]
+stichworte: [Metrik, Administrative Distanz, Standardroute, Default Route, Floating Static Route, Reserve-Route, Next Hop, Rückroute, ip route]
 ---
 ## Eine Route
 
@@ -46,3 +47,7 @@ Statische Routen sind übersichtlich, sicher und brauchen keine Rechenleistung. 
 Jede Route hat eine **administrative Distanz**, statische normalerweise 1. Trägt man dasselbe Ziel ein zweites Mal mit grösserer Distanz ein (z.B. 200, auf der Befehlszeile `ip route 0.0.0.0/0 10.0.1.2 200`), gilt die zweite erst, wenn die erste wegfällt: Hat ihr Anschluss keine Verbindung mehr, nimmt der Router sie aus der Tabelle (RFC 1812). Die Routingtabelle zeigt bei jeder Route `[Distanz/Metrik]`.
 
 > Fehlersuche mit `tracert`: Wo hört die Liste auf? Der letzte Router, der antwortet, kennt den nächsten Schritt nicht.
+
+## Distanz und Metrik in der Tabelle
+
+`show ip route` zeigt bei jeder Route `[Distanz/Metrik]`, bei statischen Routen meist `[1/0]`: Distanz 1, Metrik 0. Die **Metrik** spielt bei statischen Routen kaum eine Rolle, denn der Weg ist fest vorgegeben. Die **Distanz** dagegen entscheidet, ob eine statische Route gegen eine OSPF- oder RIP-Route zum selben Netz gewinnt (statisch 1 schlägt OSPF 110). Wichtig: Beide zählen erst, wenn das Präfix gleich lang ist. Die ganze Reihenfolge erklärt [[routenwahl]].

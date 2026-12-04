@@ -1,6 +1,7 @@
 ---
 titel: OSI model and encapsulation
 kurz: Seven layers that describe every network connection, and why a packet is built like a Russian doll.
+stichworte: [OSI, layer model, encapsulation, PDU, physical, data link, network, transport, application]
 ---
 ## The seven layers
 

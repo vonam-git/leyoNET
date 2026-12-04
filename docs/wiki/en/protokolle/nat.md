@@ -1,6 +1,7 @@
 ---
 titel: NAT and PAT
 kurz: Bringing private networks to the internet: port address translation (PAT), port forwarding, static SNAT and DNAT, 1:1 NAT and CGNAT at the provider.
+stichworte: [NAT, PAT, masquerading, port forwarding, DNAT, SNAT, static NAT, CGNAT, public address]
 ---
 ## Why NAT
 

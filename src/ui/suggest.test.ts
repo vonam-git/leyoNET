@@ -25,6 +25,8 @@ describe('Lernziele aus einem fertigen Netz', () => {
     const failed = evaluateTasks(topology, r.tasks).filter((x) => !x.passed);
     expect(failed).toEqual([]);
     expect(new Set(r.tasks.goals.map((g) => g.section)).size).toBeGreaterThanOrEqual(4);
+    // Abschnitte sind übersetzt (kein roher Schlüssel «suggest.section.…» in Auswertung und Bericht).
+    for (const g of r.tasks.goals) expect(g.section ?? '').not.toMatch(/^suggest\./);
     expect(evaluateTasks(emptyTopology(), r.tasks).every((x) => !x.passed)).toBe(true);
   });
 

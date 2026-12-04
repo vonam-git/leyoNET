@@ -5,7 +5,22 @@ reihenfolge: 6
 demos: [rzVerbund, datacenter]
 uebungen: [m145-ue10, m145-ue11, datacenter, l3-campus]
 verwandt: [layer3-switch, vlan, stp, dokumentieren]
+stichworte: [Topologie, Stern, Bus, Ring, Mesh, vermascht, Three-Tier, Core, Distribution, Access, Collapsed Core, Leaf-Spine, Redundanz, Single Point of Failure]
 ---
+## Topologien
+
+Die **physische Topologie** beschreibt, wie Kabel verlegt sind, die **logische**, wie Daten fliessen.
+
+| Topologie | Aufbau | Stärke | Schwäche |
+|---|---|---|---|
+| **Stern** | alle an einem zentralen Switch | einfach, ein Kabelbruch trifft nur ein Gerät | Switch ist Single Point of Failure |
+| **Erweiterter Stern** (Baum) | Sterne hinter Sternen | das übliche LAN in Gebäuden | Uplinks müssen genug Bandbreite haben |
+| **Bus** | alle an einem Kabel (frühes Ethernet) | wenig Kabel | ein Bruch legt alles lahm, Kollisionen |
+| **Ring** | jeder mit zwei Nachbarn | zwei Wege, wenn der Ring geschlossen bleibt | eine Störung trifft viele |
+| **Vermascht** (Mesh) | viele oder alle direkt verbunden | sehr ausfallsicher | teuer, viele Anschlüsse; Schleifen brauchen [[stp]] oder Routing |
+
+In der Praxis kombiniert man: ein Stern für die Endgeräte, darüber teil- oder vollvermascht für die Redundanz, wie in den Modellen unten.
+
 ## Das dreistufige Modell
 
 In Firmen- und Campusnetzen hat sich ein Aufbau in drei Schichten bewährt:

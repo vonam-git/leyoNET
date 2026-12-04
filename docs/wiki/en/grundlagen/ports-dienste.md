@@ -1,6 +1,7 @@
 ---
 titel: Ports and services
 kurz: How ports distinguish programs on a device, which ranges exist according to RFC 6335 and which port numbers you should know.
+stichworte: [port, port number, socket, well-known ports, dynamic ports, netstat, service, port scan, nmap]
 ---
 ## Address plus port
 
@@ -34,6 +35,10 @@ RFC 6335 divides the ports; IANA keeps the registry:
 | 179 | TCP | BGP |
 | 500 | UDP | IKE (IPsec) |
 | 5060 | UDP and TCP | SIP (IP telephony) |
+
+## Socket: address, port, protocol
+
+A **socket** is the endpoint of a connection: IP address, port and protocol, e.g. `192.168.1.10:51234/TCP`. A TCP connection is uniquely identified by **both** sockets, i.e. by four values (source address and port, destination address and port). That is why a web server on port 80 can talk to many browsers at the same time: every browser uses a different source port from the dynamic range. `netstat` shows exactly these pairs.
 
 ## In leyoNET
 
