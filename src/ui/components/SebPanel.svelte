@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { downloadText } from '../persist/files';
+  import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash, randomPassword, sebFile, validSebHost, type SebSettings } from '../seb';
 
   /**
@@ -89,7 +90,7 @@
     busy = true;
     error = null;
     try {
-      const startUrl = `${location.origin}${location.pathname}?seb=${exam.seb.key}`;
+      const startUrl = `${appUrl()}?seb=${exam.seb.key}`;
       const settings = { ...$state.snapshot(options), quitLink: !!exam.seb.quitLink, extraHosts: hosts };
       const bytes = await sebFile({ startUrl, settingsPassword: settingsPw.trim() || undefined, adminPassword: admin.trim() || undefined, quitPassword: quit.trim() || undefined, settings });
       // Erst sichern, dann verteilen: Sonst gäbe es eine Datei, deren Passwörter das Cockpit nicht kennt.

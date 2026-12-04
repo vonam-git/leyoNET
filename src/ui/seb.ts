@@ -32,7 +32,9 @@ export function takeSebKey(): string | null {
     if (key === null && !quit) return null;
     url.searchParams.delete('seb');
     url.searchParams.delete(SEB_QUIT_PARAM);
-    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    // Ältere Dateien starteten auf «/admin»: auf die App umschreiben, damit Neuladen nicht dort landet.
+    const path = /^\/admin\/?$/.test(url.pathname) ? '/' : url.pathname;
+    window.history.replaceState(null, '', path + url.search + url.hash);
     return key !== null && SEB_KEY.test(key) ? key : null;
   } catch {
     return null;
@@ -178,6 +180,8 @@ export interface SebOptions {
 /** Einstellungen als Property-List: nur die Webversion erlaubt, keine Downloads, kein Zurück. */
 export async function sebPlist(o: SebOptions): Promise<string> {
   const url = new URL(o.startUrl);
+  // Nie die Admin-Seite starten (dort käme die Anmeldung der Admin-Konsole).
+  if (/^\/admin\/?$/.test(url.pathname)) url.pathname = '/';
   const c = cleanSebSettings({ ...SEB_DEFAULTS, ...o.settings });
   // Beenden-Link: dieselbe Seite mit «?seb-ende» (gehört zum eigenen Server, der Filter lässt ihn zu).
   const quit = new URL(url.origin + url.pathname);

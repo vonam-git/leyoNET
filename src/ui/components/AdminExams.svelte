@@ -9,6 +9,7 @@
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examLink } from '../invite';
+  import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
@@ -338,7 +339,7 @@
     const list = group ? seatList.filter((s) => s.group === group.id) : seatList;
     const label = group ? `${open.label} – ${group.name}` : open.label;
     // Platzkarte: Arbeitszeit des Platzes (Faktor eingerechnet), Minuten Nachteilsausgleich wie bisher.
-    const html = seatCardsHtml({ title: open.title, label, minutes: open.minutes, seats: list.map((s) => ({ id: s.id, code: s.code, extra: (s.minutes ?? open!.minutes) - open!.minutes })), url: location.origin + location.pathname });
+    const html = seatCardsHtml({ title: open.title, label, minutes: open.minutes, seats: list.map((s) => ({ id: s.id, code: s.code, extra: (s.minutes ?? open!.minutes) - open!.minutes })), url: appUrl() });
     downloadText(`platzkarten-${label.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.html`, html, 'text/html');
   }
 

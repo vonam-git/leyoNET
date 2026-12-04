@@ -5,7 +5,20 @@
  */
 export function isAdminPage(): boolean {
   if (typeof location === 'undefined') return false;
-  return /^\/admin\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('admin');
+  const params = new URLSearchParams(location.search);
+  // Start aus dem Safe Exam Browser ist nie die Admin-Seite (ältere .seb-Dateien zeigten auf «/admin?seb=…»).
+  if (params.has('seb') || params.has('seb-ende')) return false;
+  return /^\/admin\/?$/.test(location.pathname) || params.has('admin');
+}
+
+/** Pfad der App für Lernende: «/admin» wird zu «/», «dev.html» bleibt. */
+export function appPath(pathname: string): string {
+  return /^\/admin\/?$/.test(pathname) ? '/' : pathname;
+}
+
+/** Adresse der App für Lernende (für SEB-Datei und Platzkarten), auch wenn die Admin-Seite offen ist. */
+export function appUrl(): string {
+  return location.origin + appPath(location.pathname);
 }
 
 export function adminUrl(): string {
