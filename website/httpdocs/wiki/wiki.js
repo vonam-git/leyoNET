@@ -7,21 +7,67 @@
   if (!form) return;
   const input = form.querySelector('input');
   const list = form.querySelector('.wiki-hits');
-  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const index = data.map((d) => ({ ...d, n: norm(`${d.t} ${d.k} ${d.x}`), nt: norm(d.t) }));
+  // Klein, ohne Akzente; Bindestrich und Schrägstrich wie Leerzeichen («Root-Bridge» = «Root Bridge»).
+  const norm = (s) =>
+    (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[-/]+/g, ' ')
+      .replace(/\s+/g, ' ');
+  const index = data.map((d) => ({ ...d, nt: norm(d.t), ns: norm(d.s), nw: norm(d.w), nk: norm(d.k), nx: norm(d.x) }));
+  const count = (text, w) => {
+    let n = 0;
+    for (let i = text.indexOf(w); i >= 0 && n < 6; i = text.indexOf(w, i + w.length)) n++;
+    return n;
+  };
+  // Wertung: Seitentitel und Stichwörter vor Abschnittstitel vor Text; Wortanfang zählt mehr.
+  const score = (d, words) =>
+    words.reduce((sum, w) => {
+      const start = new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+      return (
+        sum +
+        (d.ns ? 0 : (d.nt.includes(w) ? 12 : 0) + (start.test(d.nt) ? 6 : 0)) +
+        (d.nw.includes(w) ? 14 : 0) +
+        (d.ns.includes(w) ? 10 : 0) +
+        (start.test(d.ns) ? 4 : 0) +
+        (d.nk.includes(w) ? 2 : 0) +
+        count(d.nx, w)
+      );
+    }, 0);
+  // Ausschnitt um den ersten Treffer im Text.
+  const snippet = (d, words) => {
+    const w = words.find((x) => d.nx.includes(x));
+    if (!w) return d.k;
+    const at = d.nx.indexOf(w);
+    const from = Math.max(0, d.x.lastIndexOf(' ', Math.max(0, at - 50)));
+    const text = d.x.slice(from, from + 130).trim();
+    return `${from > 0 ? '… ' : ''}${text}${from + 130 < d.x.length ? ' …' : ''}`;
+  };
 
   const show = (q) => {
     list.textContent = '';
-    const words = norm(q).split(/\s+/).filter(Boolean);
+    const words = norm(q).split(' ').filter(Boolean);
     if (!words.length) {
       list.hidden = true;
       return;
     }
-    const hits = index
-      .filter((d) => words.every((w) => d.n.includes(w)))
-      .map((d) => ({ d, score: words.reduce((s, w) => s + (d.nt.includes(w) ? 10 : 0) + (d.nt.startsWith(w) ? 5 : 0), 0) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8);
+    const all = (d) => words.every((w) => d.nt.includes(w) || d.ns.includes(w) || d.nw.includes(w) || d.nk.includes(w) || d.nx.includes(w));
+    const ranked = index
+      .filter(all)
+      .map((d) => ({ d, score: score(d, words) }))
+      .sort((a, b) => b.score - a.score);
+    // Höchstens zwei Treffer je Seite, damit verschiedene Seiten sichtbar bleiben.
+    const perPage = new Map();
+    const hits = [];
+    for (const h of ranked) {
+      const page = h.d.u.split('#')[0];
+      const n = perPage.get(page) || 0;
+      if (n >= 2) continue;
+      perPage.set(page, n + 1);
+      hits.push(h);
+      if (hits.length >= 8) break;
+    }
     if (!hits.length) {
       const li = document.createElement('li');
       li.textContent = EN ? 'Nothing found.' : 'Nichts gefunden.';
@@ -32,9 +78,9 @@
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.href = d.u;
-      a.textContent = d.t;
+      a.textContent = d.s ? `${d.t} › ${d.s}` : d.t;
       const small = document.createElement('small');
-      small.textContent = `${d.a} · ${d.k}`;
+      small.textContent = `${d.a} · ${snippet(d, words)}`;
       a.append(small);
       li.append(a);
       list.append(li);

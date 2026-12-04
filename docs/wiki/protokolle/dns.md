@@ -9,6 +9,7 @@ uebungen: [web-dns, m117-m07b, m129-lab-a3]
 normen: [RFC 1034, RFC 1035, RFC 3596, RFC 2606]
 protokolle: [DNS]
 verwandt: [http, e-mail, server]
+stichworte: [Namensauflösung, Resolver, rekursiv, iterativ, Forwarder, Weiterleitung, A-Record, AAAA, CNAME, MX, PTR, TTL, nslookup, Zone]
 ---
 ## Wozu
 
@@ -36,6 +37,12 @@ Jeder Eintrag hat eine **TTL**: So lange darf ein Client die Antwort im Cache be
 4. Kennt der Server die Zone nicht, **leitet er weiter** an einen anderen DNS-Server (z.B. den des Providers) und antwortet «nicht autorisierend».
 
 Beispielnamen enden auf `.example`, einer Domain, die nach RFC 2606 nie vergeben wird.
+
+## Rekursiv und iterativ
+
+Ein PC fragt seinen DNS-Server **rekursiv**: «Gib mir die fertige Antwort.» Der Server (Resolver) fragt dann selbst **iterativ** weiter: zuerst einen Root-Server, der auf die Server der Top-Level-Domain verweist, diese verweisen auf den zuständigen Server der Domain, und erst der antwortet mit der Adresse (RFC 1034, Abschnitt 4.3.1). Jede Antwort hat eine **TTL**; so lange darf sie zwischengespeichert werden, und die nächste Frage geht schneller.
+
+In leyoNET kann ein DNS-Server Anfragen, die er nicht selbst beantworten kann, an einen anderen Server **weiterleiten** (Forwarder). Das entspricht dem Resolver, der für seine Clients weiterfragt.
 
 ## In leyoNET
 

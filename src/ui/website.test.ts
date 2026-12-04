@@ -124,6 +124,18 @@ describe('Website leyonet.ch', () => {
     for (const loc of ['schulung.html', 'en/schulung.html']) expect(read('sitemap.xml')).toContain(`<loc>https://leyonet.ch/${loc}</loc>`);
   });
 
+  it('IPv6-Kurs: Fortschritt nur im eigenen Browser, ein fester Schlüssel, keine Verbindung, kein HTML aus Daten', () => {
+    const js = read('js/kurs.js');
+    expect(js).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|sessionStorage|indexedDB|innerHTML|insertAdjacentHTML|eval\(|https?:\/\//);
+    // Nur der Schlüssel «leyonet.kurs.ipv6», gelesene Werte werden geprüft (Muster, Höchstzahl).
+    expect([...js.matchAll(/localStorage\.(\w+)\(([^,)]*)/g)].map((m) => `${m[1]}(${m[2]})`).sort()).toEqual(['getItem(KEY)', 'removeItem(KEY)', 'setItem(KEY)'].sort());
+    expect(js).toContain("const KEY = 'leyonet.kurs.ipv6';");
+    expect(js).toMatch(/\.filter\(\(x\) => typeof x === 'string' && ID\.test\(x\)\)\.slice\(0, 300\)/);
+    // Nur die Kursseiten laden kurs.js; die Datenschutzerklärung nennt den Eintrag.
+    for (const page of pages) expect(read(page).includes('js/kurs.js'), page).toBe(page === 'kurs-ipv6.html' || page === 'en/kurs-ipv6.html');
+    expect(read('datenschutz.vorlage.html')).toContain('leyonet.kurs.ipv6');
+  });
+
   it('IPv6-Kurs: sieben Einheiten mit Video, Quiz, Lösungen und Labor; de und en gleich aufgebaut', () => {
     const de = read('kurs-ipv6.html');
     const en = read('en/kurs-ipv6.html');

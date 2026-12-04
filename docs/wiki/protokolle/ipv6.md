@@ -8,7 +8,8 @@ demos: [ipv6, ipv6Services]
 uebungen: [ipv6-router, ipv6-gk-1, ipv6-gk-2, ipv6-gk-3, ipv6-gk-4, ipv6-gk-6]
 normen: [RFC 8200, RFC 4291, RFC 5952, RFC 4861, RFC 4862, RFC 3849]
 protokolle: [IPv6; ICMPv6, Neighbor Discovery; SLAAC]
-verwandt: [rahmen-und-pakete, dhcpv6, ds-lite, ipv4, icmp]
+verwandt: [rahmen-und-pakete, dhcpv6, ds-lite, ipv4, icmp, ndp]
+stichworte: [IPv6, Adresse kürzen, Präfix, Link-Local, Global Unicast, ULA, Interface-ID, SLAAC, Neighbor Discovery, Dual Stack, RFC 5952]
 ---
 ## Adressen
 

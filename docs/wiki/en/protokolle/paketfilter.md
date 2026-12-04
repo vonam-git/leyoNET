@@ -1,6 +1,7 @@
 ---
 titel: Firewall rules (packet filter)
 kurz: Rules from top to bottom, default rule, stateful or stateless – how a router or firewall decides what may pass.
+stichworte: [firewall, packet filter, rule, stateful, stateless, DMZ, default deny, zone]
 ---
 ## A rule
 

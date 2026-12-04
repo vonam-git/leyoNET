@@ -9,6 +9,7 @@ uebungen: [internet-nat, port-forward, static-nat-dmz, snat-mail, dnat-web, m129
 normen: [RFC 3022, RFC 5508, RFC 6598, RFC 1918]
 protokolle: [NAT: PAT, statisches SNAT, DNAT (Portweiterleitung, statisch), 1:1-NAT, CGNAT]
 verwandt: [provider, internet-box, paketfilter, ipv4]
+stichworte: [NAT, PAT, Masquerading, Portweiterleitung, Port Forwarding, DNAT, SNAT, statisches NAT, CGNAT, öffentliche Adresse]
 ---
 ## Warum NAT
 

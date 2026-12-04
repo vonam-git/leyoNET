@@ -6,8 +6,21 @@ schicht: 2 bis 7
 hilfe: [attacks, response, l2security, syslog]
 normen: [RFC 826, RFC 4987, RFC 7513, RFC 5424, RFC 5426]
 uebungen: [sec-arp-spoof, sec-syn-flood, sec-ssh, sec-dhcp, sec-syslog, sec-build, verbund-angriff]
-verwandt: [arp, tcp, ports-dienste, paketfilter, ssh]
+verwandt: [arp, tcp, ports-dienste, paketfilter, ssh, switch-sicherheit]
+stichworte: [Schutzziele, CIA, Vertraulichkeit, Integrität, Verfügbarkeit, STRIDE, Angriff, Bedrohung, Backup, Spoofing, Denial of Service]
 ---
+## Die drei Schutzziele
+
+Informationssicherheit schützt drei Dinge, kurz **CIA** (Confidentiality, Integrity, Availability):
+
+| Schutzziel | Bedeutung | Beispiel für einen Angriff | Gegenmassnahme |
+|---|---|---|---|
+| **Vertraulichkeit** | nur Berechtigte lesen mit | MAC-Flooding, Mitlesen im WLAN | Verschlüsselung (VPN, WPA, SSH), Port-Sicherheit |
+| **Integrität** | Daten werden nicht unbemerkt verändert | falscher DHCP-Server, ARP-Spoofing | DHCP-Snooping, ARP-Schutz, Prüfsummen und Signaturen |
+| **Verfügbarkeit** | Dienste sind erreichbar, wenn man sie braucht | SYN-Flood, Brand im Serverraum | SYN-Cookies, Redundanz ([[vrrp]]), Backup |
+
+Oft kommen **Authentizität** (ist der Absender echt?) und **Nachvollziehbarkeit** (wer hat was getan? siehe Syslog weiter unten) dazu. STRIDE ordnet die Angriffe genau diesen Zielen zu.
+
 ## Bedrohungen ordnen: STRIDE
 
 | Buchstabe | Bedrohung | Frage |

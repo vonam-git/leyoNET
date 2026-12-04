@@ -1,7 +1,20 @@
 ---
 titel: IT security: attacks and defence
 kurz: Sort threats with STRIDE and recognise and fend off typical attacks in the simulation: ARP spoofing, rogue DHCP server, SYN flood, port scan, guessing passwords; proof with syslog.
+stichworte: [protection goals, CIA, confidentiality, integrity, availability, STRIDE, attack, threat, backup, spoofing, denial of service]
 ---
+## The three protection goals
+
+Information security protects three things, **CIA** for short (confidentiality, integrity, availability):
+
+| Goal | Meaning | Example of an attack | Countermeasure |
+|---|---|---|---|
+| **Confidentiality** | only authorised people can read | MAC flooding, eavesdropping on Wi-Fi | encryption (VPN, WPA, SSH), port security |
+| **Integrity** | data is not changed unnoticed | rogue DHCP server, ARP spoofing | DHCP snooping, ARP guard, checksums and signatures |
+| **Availability** | services are reachable when needed | SYN flood, fire in the server room | SYN cookies, redundancy ([[vrrp]]), backup |
+
+Often **authenticity** (is the sender genuine?) and **accountability** (who did what? see syslog below) are added. STRIDE maps attacks to exactly these goals.
+
 ## Sorting threats: STRIDE
 
 | Letter | Threat | Question |

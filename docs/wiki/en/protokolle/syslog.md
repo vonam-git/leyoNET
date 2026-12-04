@@ -1,6 +1,7 @@
 ---
 titel: Syslog
 kurz: Devices report events to a central syslog server: format following RFC 5424, transport over UDP 514. This makes it possible to prove later what happened when and where.
+stichworte: [syslog, severity, facility, PRI, logging, evidence, repudiation, show logging]
 ---
 ## Why a log?
 
@@ -24,6 +25,23 @@ A router remembers little, and whoever attacks it can delete their traces there.
 | rest | text of the message |
 
 Severities: 0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notice, 6 informational, 7 debug.
+
+## Severity levels
+
+Every message has a **severity** from 0 to 7, smaller is more urgent (RFC 5424, Section 6.2.1):
+
+| Value | Name | Meaning |
+|---|---|---|
+| 0 | Emergency | system unusable |
+| 1 | Alert | act immediately |
+| 2 | Critical | critical condition |
+| 3 | Error | error |
+| 4 | Warning | warning, e.g. port security violation |
+| 5 | Notice | normal but significant, e.g. interface up again |
+| 6 | Informational | information |
+| 7 | Debug | troubleshooting, very many messages |
+
+Together with the **facility** (source, e.g. kernel or local application) it gives the **PRI** value at the start of every message: facility × 8 + severity. A server can, for example, keep only messages up to “warning”.
 
 ## In leyoNET
 

@@ -1,6 +1,7 @@
 ---
 titel: TCP
 kurz: Reliable connections between programs: ports, three-way handshake, sequence and acknowledgement numbers, retransmission and teardown.
+stichworte: [TCP, three-way handshake, SYN, ACK, FIN, sequence number, window, flow control, congestion control, connection-oriented, port]
 ---
 ## Ports
 
@@ -23,6 +24,10 @@ Without options 20 bytes. The first segment (SYN) usually carries the MSS option
 ## Reliability
 
 Every byte has a **sequence number**. The receiver acknowledges with the **ACK number** which byte it expects next. If the acknowledgement is missing, the sender retransmits. Large data is split into **segments** (MSS 1460 bytes on Ethernet). Teardown starts with a **FIN**, each side acknowledges; an **RST** aborts immediately, e.g. if nobody is waiting on the port.
+
+## Window and flow control
+
+The TCP header contains the **window**: how many bytes the receiver can still take without every segment having to be acknowledged individually. The sender may have at most that much unacknowledged data on the way (RFC 9293, Section 3.8.6). If the receiver is overloaded, it reports a smaller window, down to 0: the sender waits. That is how TCP adapts to slow receivers (**flow control**). Against an overloaded network on the way, **congestion control** helps as well: if segments get lost, TCP sends more slowly.
 
 ## In leyoNET
 

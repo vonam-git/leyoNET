@@ -1,6 +1,7 @@
 ---
 titel: OSPF
 kurz: Link-state routing: neighbours via hello, a database of all links, shortest paths by Dijkstra – for IPv4 (OSPFv2) and IPv6 (OSPFv3).
+stichworte: [OSPF, OSPFv3, link state, cost, metric, hello, dead interval, area, backbone, neighbour, LSA, router ID, Dijkstra, SPF, convergence]
 ---
 ## The idea
 
@@ -27,6 +28,14 @@ Router# show ip route
 ```
 
 **OSPFv3** does the same for IPv6: neighbours via link-local addresses, configuration per interface instead of with `network`.
+
+## Cost, hello and dead
+
+**Cost** is the metric of OSPF: every outgoing interface has a value, the cost of a path is the sum (RFC 2328, Section 16). In leyoNET every interface has a cost of 10; `ip ospf cost <1–65535>` changes it to prefer or avoid a path. `show ip route` shows it as the second number, e.g. `[110/20]`. More on selection: [[routenwahl]].
+
+**Hello and dead**: neighbours regularly send each other hellos to `224.0.0.5` (IPv6: `ff02::5`). If they stay away for the **dead interval** (usually four times the hello interval), the neighbour counts as lost and all routers recalculate. Only routers with the same area, the same network and the same timers become neighbours; `show ip ospf neighbor` shows whether it worked (state `Full`).
+
+**Areas** split large networks into parts; all of them attach to the **backbone area 0**. For teaching, a single area 0 is usually enough.
 
 ## OSPF or RIP?
 

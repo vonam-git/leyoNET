@@ -1,6 +1,7 @@
 ---
 titel: IPv6
 kurz: 128-bit addresses, prefixes, link-local, neighbor discovery instead of ARP and automatic addresses with SLAAC.
+stichworte: [IPv6, shortening addresses, prefix, link-local, global unicast, ULA, interface ID, SLAAC, neighbor discovery, dual stack, RFC 5952]
 ---
 ## Addresses
 

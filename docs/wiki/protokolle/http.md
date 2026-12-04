@@ -6,9 +6,10 @@ schicht: 7 (Anwendung, über TCP 80)
 hilfe: [web]
 demos: [web]
 uebungen: [web-dns, static-nat-dmz, port-forward]
-normen: [RFC 9112, RFC 3986]
+normen: [RFC 9112, RFC 3986, RFC 9110, RFC 8446]
 protokolle: [HTTP/1.1]
 verwandt: [tcp, dns, nat]
+stichworte: [HTTP, HTTPS, TLS, SSL, Zertifikat, Statuscode, 404, GET, Webserver, Browser, Port 80, Port 443]
 ---
 ## Eine Seite abrufen
 
@@ -42,6 +43,16 @@ Content-Length: 412
 | 500 | Fehler auf dem Server |
 
 `Content-Length` zählt **Bytes**, nicht Zeichen: Ein «ü» braucht in UTF-8 zwei Byte.
+
+## HTTPS und TLS
+
+**HTTPS** ist HTTP in einer **TLS**-Verbindung (heute TLS 1.3, RFC 8446), meist auf Port 443 (Schema `https`, RFC 9110, Abschnitt 4.2.2). TLS sorgt für drei Dinge:
+
+- **Vertraulichkeit**: Der Inhalt ist verschlüsselt; mitlesen kann man nur noch Adressen, Ports und den Servernamen.
+- **Integrität**: Veränderungen unterwegs fallen auf.
+- **Authentizität**: Der Server weist sich mit einem **Zertifikat** aus, das eine Zertifizierungsstelle (CA) unterschrieben hat. Der Browser prüft, ob Name und Unterschrift passen.
+
+Vor dem ersten HTTP-Paket handeln Browser und Server im **Handshake** Verfahren und Schlüssel aus. leyoNET simuliert TLS nicht: Webseiten laufen über HTTP, damit man jeden Kopf und Inhalt in der Paketliste lesen kann. Genau das zeigt, warum man im echten Netz HTTPS braucht.
 
 ## In leyoNET
 

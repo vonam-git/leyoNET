@@ -1,6 +1,7 @@
 ---
 titel: Port channel and LACP
 kurz: Bundling several cables into one logical link: more bandwidth, resilience and no blocked port.
+stichworte: [LACP, link aggregation, EtherChannel, port channel, bundling, 802.3ad, 802.1AX]
 ---
 ## What for
 

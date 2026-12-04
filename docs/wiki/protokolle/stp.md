@@ -9,6 +9,7 @@ uebungen: [stp-loop, m145-ue11]
 normen: [IEEE 802.1D, IEEE 802.3, IEEE 802.2]
 protokolle: [STP]
 verwandt: [switch, vlan, lacp, rstp]
+stichworte: [STP, Spanning Tree, Root Bridge, Bridge ID, BPDU, Schleife, Broadcast-Sturm, Blocking, Root Port, Designated Port]
 ---
 ## Das Problem: Schleifen
 

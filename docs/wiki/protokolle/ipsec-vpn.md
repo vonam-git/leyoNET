@@ -9,6 +9,7 @@ uebungen: [vpn-sites]
 normen: [RFC 4301, RFC 4303, RFC 7296]
 protokolle: [IPsec ESP (Tunnelmodus); IKEv2]
 verwandt: [nat, paketfilter, netzwerkdesign]
+stichworte: [VPN, IPsec, IKEv2, ESP, Tunnel, Site-to-Site, Pre-Shared Key, Verschlüsselung]
 ---
 ## Wozu
 

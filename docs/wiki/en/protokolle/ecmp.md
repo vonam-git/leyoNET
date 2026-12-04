@@ -1,6 +1,7 @@
 ---
 titel: ECMP (equal-cost paths)
 kurz: If several paths with the same cost lead to the destination, the router uses all of them. It does not spread each packet but each flow.
+stichworte: [ECMP, equal cost multipath, load sharing, metric, hash, flow]
 ---
 ## Two paths, equally good
 

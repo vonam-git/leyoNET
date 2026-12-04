@@ -1,6 +1,7 @@
 ---
 titel: VRRP (redundant gateway)
 kurz: Two routers share a virtual gateway address. If the master fails, the backup takes over, and the computers notice nothing.
+stichworte: [VRRP, first hop redundancy, FHRP, HSRP, virtual IP, gateway redundancy, preempt, tracking, master, backup]
 ---
 ## The problem: a single gateway
 

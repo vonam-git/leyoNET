@@ -1,6 +1,7 @@
 ---
 titel: Wi-Fi
 kurz: Wireless networks according to 802.11: SSID, joining with authentication, association and 4-way handshake, signal strength, roaming and mesh.
+stichworte: [Wi-Fi, WLAN, 802.11, SSID, WPA2, WPA3, EAPOL, roaming, channel, CSMA/CA, access point]
 ---
 ## How a device joins the Wi-Fi
 

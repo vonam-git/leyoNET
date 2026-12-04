@@ -1,6 +1,7 @@
 ---
 titel: RIP and RIPng
 kurz: Distance vector routing: routers tell their neighbours which networks they reach in how many hops – simple, but with limits.
+stichworte: [RIP, RIPng, distance vector, hop count, metric, split horizon, poison reverse, count to infinity, triggered update, convergence]
 ---
 ## The idea
 
@@ -9,6 +10,14 @@ With the Routing Information Protocol every router regularly sends its whole tab
 ## Split horizon
 
 A router does not report a route back to the neighbour it learned it from. Otherwise, after a failure, two routers could fool each other with a route that no longer exists, slowly counting the hops up to 16.
+
+## Count to infinity
+
+If a network disappears, two routers may report the old route back to each other and increase the metric by 1 with every exchange: 2, 3, 4 … Only at **16** is the network considered unreachable. This is called **count to infinity** (RFC 2453, Section 3.4.2). That is why 16 was chosen so small, and why there are remedies:
+
+- **Split horizon** (see above): do not report a route back to where it came from.
+- **Poison reverse**: report it back after all, but with metric 16 (“not via me”).
+- **Triggered updates**: send changes immediately, not only after 30 seconds (RFC 2453, Section 3.4.4).
 
 ## Setting up
 

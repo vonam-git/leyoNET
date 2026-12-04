@@ -25,7 +25,7 @@ import { DEMOS } from '../ui/demos';
 import { iconSvg } from '../ui/deviceIcons';
 import { frameExample, type ExampleId } from '../ui/frameExamples';
 import { HELP_GROUPS, HELP_TOPICS, parseHelp, type HelpPart } from '../ui/help';
-import { escapeHtml, render, type Heading, type LinkResolver } from './markdown';
+import { escapeHtml, render, slugify, type Heading, type LinkResolver } from './markdown';
 
 export type Lang = 'de' | 'en';
 export const LANGS: Lang[] = ['de', 'en'];
@@ -83,6 +83,8 @@ export interface WikiPage {
   normen: string[];
   protokolle: string[];
   verwandt: string[];
+  /** Stichwörter und Synonyme für die Suche (z.B. «Metrik, Kosten, Cost»), je Sprache. */
+  stichworte: string[];
   body: string;
   file: string;
 }
@@ -232,6 +234,7 @@ export function loadPages(root: string, lang: Lang = 'de', missing: string[] = [
         normen: list('normen'),
         protokolle: list('protokolle'),
         verwandt: list('verwandt'),
+        stichworte: Array.isArray(own.data.stichworte) ? (own.data.stichworte as string[]) : own.data.stichworte ? [own.data.stichworte as string] : [],
         body: own.body,
         file: own.file,
       });
@@ -263,12 +266,12 @@ interface Norm {
 function loadNorms(root: string): Map<string, Norm> {
   const registry = JSON.parse(readFileSync(join(root, 'docs/normen.json'), 'utf8')) as {
     rfc: Record<string, { titel: string; verwendung?: string }>;
-    weitere: { id: string; titel?: string; aktuell?: string; verwendung: string; auch?: string[] }[];
+    weitere: { id: string; titel?: string; aktuell?: string; verwendung: string; auch?: string[]; link?: string }[];
   };
   const norms = new Map<string, Norm>();
   for (const [n, r] of Object.entries(registry.rfc)) norms.set(`RFC ${n}`, { id: `RFC ${n}`, title: r.titel, use: r.verwendung ?? '', href: `https://www.rfc-editor.org/rfc/rfc${n}` });
   for (const w of registry.weitere) {
-    const norm: Norm = { id: w.id, title: w.titel ?? w.verwendung, use: w.verwendung, ...(w.aktuell ? { current: w.aktuell } : {}) };
+    const norm: Norm = { id: w.id, title: w.titel ?? w.verwendung, use: w.verwendung, ...(w.aktuell ? { current: w.aktuell } : {}), ...(w.link ? { href: w.link } : {}) };
     norms.set(w.id, norm);
     for (const alias of w.auch ?? []) norms.set(alias, { ...norm, id: alias });
   }
@@ -396,6 +399,7 @@ export function buildWiki(root: string, version: string): WikiBuild {
         return p ? { title: p.title, href: `${p.slug}.html` } : null;
       },
       error: (message) => errors.push(`${file}: ${message}`),
+      norm: (id) => norms.get(id)?.href ?? null,
     });
 
     // --- Hilfe-Text der App als HTML --------------------------------------------------
@@ -731,7 +735,36 @@ ${sections.map((s) => `<section aria-labelledby="${s.id}"><h2 id="${s.id}">${esc
         .replace(/[#*`|>_-]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-    const search = pages.map((p) => ({ t: p.title, u: `${p.slug}.html`, a: AREAS.find((a) => a.id === p.area)!.title[lang], k: p.kurz, x: plain(p.body).slice(0, 1200) }));
+    // Je Seite ein Eintrag (Titel, Kurztext, Stichwörter, Einleitung) und je Abschnitt (## und ###) einer
+    // mit Sprungmarke, damit z.B. «Metrik» direkt zum passenden Abschnitt führt. Ganzer Text, nicht gekürzt.
+    const search = pages.flatMap((p) => {
+      const area = AREAS.find((a) => a.id === p.area)!.title[lang];
+      const parts: { title: string; id: string; md: string[] }[] = [{ title: '', id: '', md: [] }];
+      const used = new Set<string>();
+      let fence = false;
+      for (const line of p.body.split('\n')) {
+        if (line.startsWith('```')) fence = !fence;
+        const h = fence ? null : /^#{2,3} (.+)$/.exec(line);
+        if (h) {
+          let id = slugify(h[1]!);
+          while (used.has(id)) id += '-2';
+          used.add(id);
+          parts.push({ title: plain(h[1]!), id, md: [] });
+        } else parts.at(-1)!.md.push(line);
+      }
+      return parts
+        .map((part) => ({ ...part, text: plain(part.md.join('\n')) }))
+        .filter((part, i) => i === 0 || part.text)
+        .map((part) => ({
+          t: p.title,
+          ...(part.id ? { s: part.title } : {}),
+          u: `${p.slug}.html${part.id ? `#${part.id}` : ''}`,
+          a: area,
+          k: p.kurz,
+          ...(!part.id && p.stichworte.length ? { w: p.stichworte.join(' ') } : {}),
+          x: part.text,
+        }));
+    });
     files.set(`${prefix}suche.js`, `/* Suchdaten des Wikis, erzeugt von src/wiki/build.ts – nicht von Hand ändern. */\nwindow.LEYONET_WIKI = ${JSON.stringify(search)};\n`);
   }
   setLocale('de');

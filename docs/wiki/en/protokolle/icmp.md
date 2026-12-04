@@ -1,6 +1,7 @@
 ---
 titel: ICMP, ping and traceroute
 kurz: Echo request and reply, “destination unreachable” and “TTL expired”: how ping and traceroute work.
+stichworte: [ICMP, ICMPv6, ping, echo request, echo reply, traceroute, tracert, TTL, hop limit, time exceeded, destination unreachable, MTU, path MTU, packet too big, fragmentation, DF bit]
 ---
 ## Messages
 
@@ -46,3 +47,12 @@ C:\> tracert 192.168.3.10
 ```
 
 For IPv6 there is ICMPv6 with the same tasks plus neighbor discovery ([[ipv6]]).
+
+## MTU and path MTU discovery
+
+Every link has an **MTU** (maximum transmission unit), 1500 bytes for the IP packet on Ethernet. If a packet is larger than the MTU of the next link, there are two ways:
+
+- **IPv4** may **fragment** on the way, unless the **DF** bit (don't fragment) is set. Then the router drops the packet and reports *destination unreachable, fragmentation needed* with the right MTU back (RFC 1191).
+- **IPv6** **never** fragments on the way. The router reports **packet too big** (ICMPv6 type 2, RFC 4443), and the sender makes its packets smaller (path MTU discovery, RFC 8201). Every IPv6 link must carry at least **1280 bytes** (RFC 8200, Section 5).
+
+If a firewall blocks these ICMP messages, large packets simply get stuck while small ones (like a ping) get through: a hard-to-find fault. That is why ICMP should never be blocked across the board.

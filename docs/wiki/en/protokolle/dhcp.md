@@ -1,6 +1,7 @@
 ---
 titel: DHCP
 kurz: Handing out addresses automatically: discover, offer, request, ack, lease time, fixed assignments and DHCP relay across routers.
+stichworte: [DHCP, DORA, discover, offer, request, ack, lease, pool, relay, ip helper-address, reservation]
 ---
 ## What for
 

@@ -1,6 +1,7 @@
 ---
 titel: How routing works
 kurz: Default gateway, routing table, longest prefix and administrative distance – and when to route statically, automatically or dynamically.
+stichworte: [default gateway, routing table, longest prefix match, administrative distance, transit network, dynamic routing]
 ---
 ## In my own network or not?
 

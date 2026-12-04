@@ -13,6 +13,26 @@ export interface LinkResolver {
   error(message: string): void;
   /** Bild aus wiki/bilder als HTML (hell und dunkel), oder null, wenn es fehlt. */
   image?(name: string, alt: string): string | null;
+  /** Adresse des Normtexts (z.B. «RFC 1812» → rfc-editor.org), oder null, wenn die Norm unbekannt ist. */
+  norm?(id: string): string | null;
+}
+
+/** «RFC 1812», auch mit Abschnitt («RFC 1812, Abschnitt 5.3.1» bzw. «RFC 1812, Section 5.3.1»). */
+const RFC_REF = /\bRFC (\d{3,5})(?:,? (?:Abschnitt|Section|section) (\d+(?:\.\d+)*))?/g;
+
+/** Text maskieren und zitierte RFCs auf den Normtext verlinken (mit Abschnitt als Anker). */
+function textWithNorms(text: string, links: LinkResolver, autolink: boolean): string {
+  if (!autolink || !links.norm) return escapeHtml(text);
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(RFC_REF)) {
+    const href = links.norm(`RFC ${m[1]}`);
+    if (!href) continue;
+    out += escapeHtml(text.slice(last, m.index));
+    out += `<a class="norm-ref" href="${escapeHtml(href + (m[2] ? `#section-${m[2]}` : ''))}">${escapeHtml(m[0])}</a>`;
+    last = m.index! + m[0].length;
+  }
+  return out + escapeHtml(text.slice(last));
 }
 
 export const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -32,15 +52,15 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
-export function inline(text: string, links: LinkResolver): string {
+export function inline(text: string, links: LinkResolver, autolink = true): string {
   const out: string[] = [];
   const re = /`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*|\[\[([\w-]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
   for (let m = re.exec(text); m; m = re.exec(text)) {
-    out.push(escapeHtml(text.slice(last, m.index)));
+    out.push(textWithNorms(text.slice(last, m.index), links, autolink));
     if (m[1] !== undefined) out.push(`<code>${escapeHtml(m[1])}</code>`);
-    else if (m[2] !== undefined) out.push(`<strong>${inline(m[2], links)}</strong>`);
-    else if (m[3] !== undefined) out.push(`<em>${inline(m[3], links)}</em>`);
+    else if (m[2] !== undefined) out.push(`<strong>${inline(m[2], links, autolink)}</strong>`);
+    else if (m[3] !== undefined) out.push(`<em>${inline(m[3], links, autolink)}</em>`);
     else if (m[4] !== undefined) {
       const target = links.wiki(m[4]);
       if (!target) links.error(`Unbekannter Wiki-Verweis [[${m[4]}]]`);
@@ -48,11 +68,11 @@ export function inline(text: string, links: LinkResolver): string {
     } else {
       const href = m[7]!;
       if (!safeHref(href)) links.error(`Adresse nicht erlaubt: ${href}`);
-      out.push(`<a href="${escapeHtml(href)}">${inline(m[6]!, links)}</a>`);
+      out.push(`<a href="${escapeHtml(href)}">${inline(m[6]!, links, false)}</a>`);
     }
     last = m.index + m[0].length;
   }
-  out.push(escapeHtml(text.slice(last)));
+  out.push(textWithNorms(text.slice(last), links, autolink));
   return out.join('');
 }
 
@@ -83,7 +103,7 @@ export function render(markdown: string, links: LinkResolver): { html: string; h
       while (used.has(id)) id += '-2';
       used.add(id);
       headings.push({ level, text: h[2]!, id });
-      html.push(`<h${level} id="${id}">${inline(h[2]!, links)}</h${level}>`);
+      html.push(`<h${level} id="${id}">${inline(h[2]!, links, false)}</h${level}>`);
       i++;
       continue;
     }

@@ -9,6 +9,7 @@ uebungen: [dhcp, m117-m07a, m145-ue08, m145-ue09, m129-lab-a2]
 normen: [RFC 2131, RFC 2132, RFC 1542]
 protokolle: [DHCP]
 verwandt: [server, layer3-switch, dhcpv6, client-gruppe]
+stichworte: [DHCP, DORA, Discover, Offer, Request, Ack, Lease, Pool, Relay, ip helper-address, Reservierung]
 ---
 ## Wozu
 

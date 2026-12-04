@@ -9,6 +9,7 @@ uebungen: [vlans, vlan-colors, router-on-a-stick, m145-ue03, m145-ue04, m145-x2,
 normen: [IEEE 802.1Q, IEEE 802.3]
 protokolle: [Ethernet II, 802.1Q]
 verwandt: [switch, layer3-switch, stp, netzwerkdesign, rahmen-und-pakete]
+stichworte: [VLAN, 802.1Q, Trunk, Access-Port, Native VLAN, Tag, Inter-VLAN-Routing, Router-on-a-Stick, SVI, Broadcastdomäne]
 ---
 ## Wozu
 

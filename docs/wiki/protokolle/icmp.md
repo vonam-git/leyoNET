@@ -5,9 +5,10 @@ reihenfolge: 11
 schicht: 3 (Vermittlung)
 demos: [arpPing, gateway]
 uebungen: [m129-lab-a1, two-subnets]
-normen: [RFC 792, RFC 4443]
+normen: [RFC 792, RFC 4443, RFC 1191, RFC 8201, RFC 8200]
 protokolle: [ICMP; ICMPv6, Neighbor Discovery]
 verwandt: [ipv4, routing-grundlagen, arp]
+stichworte: [ICMP, ICMPv6, ping, Echo Request, Echo Reply, traceroute, tracert, TTL, Hop Limit, Time Exceeded, Destination Unreachable, MTU, Path MTU, Packet Too Big, Fragmentierung, DF-Bit]
 ---
 ## Meldungen
 
@@ -53,3 +54,12 @@ C:\> tracert 192.168.3.10
 ```
 
 Für IPv6 gibt es ICMPv6 mit denselben Aufgaben und zusätzlich der Neighbor Discovery ([[ipv6]]).
+
+## MTU und Path MTU Discovery
+
+Jede Leitung hat eine **MTU** (Maximum Transmission Unit), bei Ethernet 1500 Byte für das IP-Paket. Ist ein Paket grösser als die MTU der nächsten Leitung, gibt es zwei Wege:
+
+- **IPv4** darf unterwegs **fragmentieren**, es sei denn, das Bit **DF** (Don't Fragment) ist gesetzt. Dann verwirft der Router das Paket und meldet *Destination Unreachable, Fragmentation Needed* mit der passenden MTU zurück (RFC 1191).
+- **IPv6** fragmentiert unterwegs **nie**. Der Router meldet **Packet Too Big** (ICMPv6 Typ 2, RFC 4443), und der Absender verkleinert seine Pakete (Path MTU Discovery, RFC 8201). Jede IPv6-Leitung muss mindestens **1280 Byte** tragen (RFC 8200, Abschnitt 5).
+
+Blockiert eine Firewall diese ICMP-Meldungen, bleiben grosse Pakete einfach stecken, kleine (wie ein Ping) gehen aber: ein schwer zu findender Fehler. Darum ICMP nie pauschal sperren.

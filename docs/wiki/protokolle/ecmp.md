@@ -9,6 +9,7 @@ uebungen: [ecmp-ospf]
 normen: [RFC 2992, RFC 2328]
 protokolle: [ECMP (gleich gute Wege)]
 verwandt: [statisches-routing, ospf, load-balancer]
+stichworte: [ECMP, Equal Cost Multipath, Lastverteilung, Metrik, Hash, Datenfluss]
 ---
 ## Zwei Wege, gleich gut
 
