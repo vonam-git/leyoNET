@@ -1029,3 +1029,36 @@ test('Prüfung im Zeitfenster: Lernende beginnen, wann sie wollen; Fenster nacht
   await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
   await call('DELETE', `/api/admin/exams/${plain.id}`, null, token);
 });
+
+test('Prüfung mit SEB: Passwörter der SEB-Datei verschlüsselt gespeichert, nur für die Lehrperson', async () => {
+  const token = await freshToken('192.0.2.83');
+  const learner = { ...project(0), tasks: { title: 'SEB-PW', goals: [], exam: { id: 'P-SEBPW', variant: '1' } } };
+  const plain = (await call('POST', '/api/admin/exams', { label: 'Ohne SEB', learner, seats: 1, minutes: 30 }, token)).data;
+  assert.equal((await call('POST', `/api/admin/exams/${plain.id}/seb/secrets`, { admin: 'x' }, token)).data.error, 'sebOff');
+  const exam = (await call('POST', '/api/admin/exams', { label: 'Mit SEB', learner, seats: 1, minutes: 30, seb: true }, token)).data;
+  assert.equal(exam.seb.secrets, false);
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}/sheet`, null, token)).data.seb, null);
+  // Ungültige Werte (Steuerzeichen, zu lang, kein Text) werden abgewiesen.
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb/secrets`, { admin: 'a\nb' }, token)).status, 400);
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb/secrets`, { quit: 'x'.repeat(129) }, token)).status, 400);
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb/secrets`, { settings: 42 }, token)).status, 400);
+  // Ohne Anmeldung nichts.
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb/secrets`, { admin: 'x' })).status, 401);
+  const saved = (await call('POST', `/api/admin/exams/${exam.id}/seb/secrets`, { settings: 'START-1234', admin: 'ADMIN-5678', quit: 'a'.repeat(64) }, token)).data;
+  assert.equal(saved.seb.secrets, true);
+  // Klartext steht nicht in der Datei auf dem Server.
+  const raw = fs.readFileSync(path.join(dataDir, 'exams', `${exam.id}.json`), 'utf8');
+  assert.doesNotMatch(raw, /START-1234|ADMIN-5678/);
+  const sheet = (await call('GET', `/api/admin/exams/${exam.id}/sheet`, null, token)).data;
+  assert.deepEqual({ ...sheet.seb, saved: 0 }, { settings: 'START-1234', admin: 'ADMIN-5678', quit: 'a'.repeat(64), saved: 0 });
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}/sheet`)).status, 401);
+  // Lernende sehen die Passwörter nicht (weder beim Beitreten noch in der Übersicht ohne Anmeldung).
+  const join = await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code });
+  assert.doesNotMatch(JSON.stringify(join.data), /START-1234|ADMIN-5678/);
+  // SEB ausschalten löscht die Passwörter.
+  const off = (await call('POST', `/api/admin/exams/${exam.id}/seb`, { on: false }, token)).data;
+  assert.equal(off.seb, null);
+  assert.doesNotMatch(fs.readFileSync(path.join(dataDir, 'exams', `${exam.id}.json`), 'utf8'), /sebSecrets/);
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+  await call('DELETE', `/api/admin/exams/${plain.id}`, null, token);
+});

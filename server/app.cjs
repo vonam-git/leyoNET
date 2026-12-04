@@ -139,6 +139,8 @@ const MAX_GROUP_NAME = 40;
 const MIN_TIME_FACTOR = 1;
 const MAX_TIME_FACTOR = 3;
 const MAX_WINDOW_DAYS = 60;
+/** Passwort der SEB-Datei (oder SHA-256-Hash), höchstens so viele Zeichen. */
+const MAX_SEB_SECRET = 128;
 /** Code zum Beenden des Prüfungsmodus: Versuche, danach Sperre (0 Minuten = bis die Lehrperson freigibt). */
 const UNLOCK_DEFAULT = { attempts: 5, lockMinutes: 10 };
 const MAX_UNLOCK_ATTEMPTS = 20;
@@ -953,7 +955,7 @@ function examSummary(exam, withSeats = false) {
     created: exam.created,
     expires: exam.expires,
     hasKey: !!exam.key,
-    seb: exam.seb ? { key: exam.seb.key || null, quitLink: !!exam.seb.quitLink } : null,
+    seb: exam.seb ? { key: exam.seb.key || null, quitLink: !!exam.seb.quitLink, secrets: !!exam.sebSecrets } : null,
     unlock: unlockPolicy(exam),
     seats: withSeats
       ? exam.seats.map((s) => {
@@ -2232,8 +2234,22 @@ async function adminExams(req, res, parts, method, who) {
     if (body.on === undefined) {
       if (!exam.seb || !exam.seb.key) return fail(res, 409, 'sebOff');
       exam.seb = { key: exam.seb.key, ...(body.quitLink ? { quitLink: true } : {}) };
-    } else if (body.on === false) delete exam.seb;
+    } else if (body.on === false) {
+      delete exam.seb;
+      delete exam.sebSecrets;
+    }
     else exam.seb = { key: newSebKey(), ...(exam.seb && exam.seb.quitLink ? { quitLink: true } : {}) };
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
+  // Passwörter der verteilten SEB-Datei (Start, Admin, Beenden), damit die Lehrperson sie im Cockpit
+  // wieder sieht. Verschlüsselt wie der Schlüssel; ausgegeben nur über «sheet» (angemeldet, eigene Prüfung).
+  if (parts[1] === 'seb' && parts[2] === 'secrets' && parts.length === 3 && method === 'POST') {
+    if (!exam.seb) return fail(res, 409, 'sebOff');
+    const clean = (v) => (v === undefined || v === null || v === '' ? '' : typeof v === 'string' && v.length <= MAX_SEB_SECRET && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
+    const secrets = { settings: clean(body.settings), admin: clean(body.admin), quit: clean(body.quit) };
+    if (Object.values(secrets).some((v) => v === null)) return fail(res, 400, 'badRequest');
+    exam.sebSecrets = encryptKey({ ...secrets, saved: now });
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
@@ -2482,8 +2498,10 @@ async function adminExams(req, res, parts, method, who) {
     const variants = tasks && tasks.exam && Array.isArray(tasks.exam.variants) ? tasks.exam.variants : [];
     const sheetOf = (v) => ({ title: text(v.title, 160) || exam.title, description: text(v.description, 20000) || '', goals: goals(v.goals), raster: raster(v.raster) });
     const base = tasks ? sheetOf({ title: tasks.title, description: tasks.description, goals: tasks.goals, raster: tasks.exam && tasks.exam.raster }) : null;
+    const sebSecrets = exam.seb && exam.sebSecrets ? decryptKey(exam.sebSecrets) : null;
     return json(res, 200, {
       code: key && key.key && typeof key.key.code === 'string' ? key.key.code : null,
+      seb: sebSecrets ? { settings: sebSecrets.settings || '', admin: sebSecrets.admin || '', quit: sebSecrets.quit || '', saved: sebSecrets.saved || null } : null,
       seats: exam.seats.map((s) => {
         const v = s.variant ? variants.find((x) => String(x.id) === s.variant) : null;
         return { id: s.id, code: s.code, group: s.group, extra: s.extra || 0, minutes: seatMinutes(exam, s), sheet: v ? sheetOf(v) : base };

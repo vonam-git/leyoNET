@@ -9,7 +9,7 @@
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examLink } from '../invite';
-  import { SEB_DEFAULTS, cleanSebSettings } from '../seb';
+  import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
@@ -86,7 +86,7 @@
     expires: number;
     hasKey: boolean;
     /** Nur im Safe Exam Browser; key fehlt, sobald die Prüfung beendet ist. */
-    seb: { key: string | null; quitLink?: boolean } | null;
+    seb: { key: string | null; quitLink?: boolean; secrets?: boolean } | null;
     /** Code zum Beenden: erlaubte Versuche und Sperre in Minuten (0 = bis zur Freigabe). */
     unlock?: { attempts: number; lockMinutes: number };
     seats: Seat[] | number;
@@ -343,11 +343,42 @@
   }
 
   /** Code zum Beenden des Prüfungsmodus (aus dem Schlüssel), erst auf Klick geladen. */
-  let unlock = $state<{ exam: string; code: string | null } | null>(null);
+  interface SebSecrets {
+    settings: string;
+    admin: string;
+    quit: string;
+    saved?: number | null;
+  }
+  /** Codes und Passwörter der Prüfung (auf Klick geladen): Code zum Beenden und Passwörter der SEB-Datei. */
+  let unlock = $state<{ exam: string; code: string | null; seb: SebSecrets | null } | null>(null);
+  /** Passwörter der verteilten SEB-Datei für den SEB-Bereich (damit eine neue Datei dieselben hat). */
+  let sebStored = $state<{ exam: string; seb: SebSecrets | null } | null>(null);
+  $effect(() => {
+    const id = open?.id;
+    if (!id || !open?.seb?.secrets || sebStored?.exam === id) return;
+    sebStored = { exam: id, seb: null };
+    void sheet()
+      .then((d) => {
+        if (open?.id === id) sebStored = { exam: id, seb: d.seb ?? null };
+      })
+      .catch(() => undefined);
+  });
+  async function saveSebSecrets(secrets: SebSecrets): Promise<boolean> {
+    if (!open) return false;
+    try {
+      open = await call<Exam>('POST', `exams/${open.id}/seb/secrets`, secrets);
+      sebStored = { exam: open.id, seb: secrets };
+      if (unlock?.exam === open.id) unlock = { ...unlock, seb: { ...secrets, saved: Date.now() } };
+      return true;
+    } catch (error) {
+      notify('error', errorText(error));
+      return false;
+    }
+  }
   const slug = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
 
   async function sheet() {
-    return call<{ code: string | null; seats: SheetSeat[] }>('GET', `exams/${open!.id}/sheet`);
+    return call<{ code: string | null; seb?: SebSecrets | null; seats: SheetSeat[] }>('GET', `exams/${open!.id}/sheet`);
   }
 
   // --- Prüfungsblätter als PDF, Eigenständigkeitserklärung, Text für die Klasse ---------------
@@ -521,7 +552,8 @@
   async function showUnlock() {
     if (!open) return;
     try {
-      unlock = { exam: open.id, code: (await sheet()).code };
+      const data = await sheet();
+      unlock = { exam: open.id, code: data.code, seb: data.seb ?? null };
     } catch {
       notify('error', t('admin.exams.sheetError'));
     }
@@ -630,10 +662,24 @@
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if unlock && unlock.exam === open.id}
-    <p class="unlock" role="status">
-      {#if unlock.code}{t('admin.exams.unlockIs')} <code>{unlock.code}</code>{:else}{t('admin.exams.unlockMissing')}{/if}
+    <div class="unlock" role="status">
+      <dl>
+        <dt>{t('admin.exams.unlockIs')}</dt>
+        <dd>{#if unlock.code}<code>{unlock.code}</code>{:else}<span class="muted">{t('admin.exams.unlockMissing')}</span>{/if}</dd>
+        {#if open.seb}
+          {#if unlock.seb}
+            {#each [['settings', 'seb.settings'], ['admin', 'seb.admin'], ['quit', 'seb.quit']] as const as [k, label] (k)}
+              <dt>{t(label)} <span class="muted small">(SEB)</span></dt>
+              <dd>{#if !unlock.seb[k]}<span class="muted">{t('admin.access.none')}</span>{:else if isSebHash(unlock.seb[k])}<span class="muted">{t('seb.hashGiven')}</span>{:else}<code>{unlock.seb[k]}</code>{/if}</dd>
+            {/each}
+            {#if unlock.seb.saved}<dd class="muted small full">{t('admin.access.saved', { time: when(unlock.seb.saved) })}</dd>{/if}
+          {:else}
+            <dd class="muted small full">{t('admin.access.noSebFile')}</dd>
+          {/if}
+        {/if}
+      </dl>
       <button class="ghost" onclick={() => (unlock = null)} aria-label={t('about.close')}><Icon name="close" size={16} /></button>
-    </p>
+    </div>
   {/if}
   <p class="muted">{t(open.mode === 'window' ? `admin.exams.help.window.${open.state}` : `admin.exams.help.${open.state}`, { from: when(open.opensAt ?? null), to: when(open.closesAt ?? null) })}</p>
   <details class="panel settings" data-help="webExam">
@@ -658,7 +704,7 @@
       <p class="muted small">{t('admin.settings.hint')}</p>
     </form>
   </details>
-  <SebPanel exam={open} onchange={(on, text) => act('seb', { on }, text)} onquitlink={(on) => act('seb', { quitLink: on })} />
+  <SebPanel exam={open} stored={sebStored?.exam === open.id ? sebStored.seb : null} onsave={saveSebSecrets} onchange={(on, text) => act('seb', { on }, text)} onquitlink={(on) => act('seb', { quitLink: on })} />
   <form class="unlock-rule" onsubmit={(e) => (e.preventDefault(), void act('unlock', $state.snapshot(policy)).then((ok) => ok && notify('ok', t('admin.unlock.saved'))))}>
     <strong>{t('admin.unlock.title')}</strong>
     <label>{t('admin.unlock.attempts')}<input type="number" min="1" max="20" bind:value={policy.attempts} /></label>
@@ -934,10 +980,31 @@
     border-radius: 6px;
     background: var(--panel-2, #f1f5f9);
   }
-  .unlock code {
-    font-size: 1.3rem;
-    letter-spacing: 0.12em;
+  .unlock {
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .unlock dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 14px;
+    align-items: center;
+    margin: 4px 0;
+  }
+  .unlock dt {
     font-weight: 600;
+  }
+  .unlock dd {
+    margin: 0;
+  }
+  .unlock dd.full {
+    grid-column: 1 / -1;
+  }
+  .unlock code {
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    user-select: all;
   }
   .check {
     display: flex;
