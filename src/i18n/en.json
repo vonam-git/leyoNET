@@ -1987,7 +1987,7 @@
   "catalog.secBackup.title": "After the fire: restore the backup",
   "catalog.secBackup.description": "Over the weekend an overheated power supply caught fire in the equipment room. The switch and the web server are destroyed, the PCs cannot reach anything. Luckily someone made a backup on Friday: the snapshot «Backup Friday». Get the network running again as it was before.",
   "catalog.secBackup.snapshot": "Backup Friday",
-  "catalog.secBackup.goal1": "Switch and web server are back in operation (cabled, with an address) and reachable from PC 1.",
+  "catalog.secBackup.goal1": "Switch and web server are connected again, the web server has its address, and PC 1 reaches it.",
   "catalog.secBackup.goal2": "PC 2 loads the web server's page (http://192.168.10.80/).",
   "catalog.secBackup.goal3": "PC 1 reaches the router (192.168.10.1) with ping.",
   "catalog.secBackup.goal4": "Question: which STRIDE category (which security goal) does a fire that destroys devices hit?",

@@ -2032,7 +2032,7 @@
   "catalog.secBackup.title": "Nach dem Brand: Backup zurückspielen",
   "catalog.secBackup.description": "Über das Wochenende hat im Technikraum ein überhitztes Netzteil Feuer gefangen. Der Switch und der Webserver sind zerstört, die PCs erreichen nichts mehr. Zum Glück hat jemand am Freitag ein Backup gemacht: den Snapshot «Backup Freitag». Bring das Netz wieder in Betrieb, wie es vorher war.",
   "catalog.secBackup.snapshot": "Backup Freitag",
-  "catalog.secBackup.goal1": "Switch und Webserver sind wieder in Betrieb (verkabelt, mit Adresse) und von PC 1 aus erreichbar.",
+  "catalog.secBackup.goal1": "Switch und Webserver sind wieder angeschlossen, der Webserver hat seine Adresse, und PC 1 erreicht ihn.",
   "catalog.secBackup.goal2": "PC 2 ruft die Webseite des Webservers ab (http://192.168.10.80/).",
   "catalog.secBackup.goal3": "PC 1 erreicht den Router (192.168.10.1) per Ping.",
   "catalog.secBackup.goal4": "Frage: Welche STRIDE-Kategorie (welches Schutzziel) trifft ein Brand, der Geräte zerstört?",
