@@ -297,7 +297,8 @@ export interface BundleExam {
   started?: number | null;
   /** Zeitpunkt der Sicherung (ms). */
   saved?: number;
-  seats?: { id: string; submitted?: number | null; extra?: number }[];
+  /** Je Platz: Abgabezeit, Minuten Nachteilsausgleich, Gruppe (z.B. Klasse) und Zeitfaktor. */
+  seats?: { id: string; submitted?: number | null; extra?: number; group?: string; factor?: number }[];
 }
 
 export interface SubmissionBundle {
@@ -359,7 +360,13 @@ export function parseBundle(text: string, prefix: string): ParsedBundle | null {
                 seats: (e.seats as Record<string, unknown>[])
                   .filter((x) => x && typeof x.id === 'string' && /^[A-Za-z0-9-]{1,12}$/.test(x.id))
                   .slice(0, 200)
-                  .map((x) => ({ id: x.id as string, submitted: num(x.submitted) ?? null, extra: num(x.extra) ?? 0 })),
+                  .map((x) => ({
+                    id: x.id as string,
+                    submitted: num(x.submitted) ?? null,
+                    extra: num(x.extra) ?? 0,
+                    ...(typeof x.group === 'string' && x.group.trim() ? { group: x.group.trim().slice(0, 40) } : {}),
+                    ...(num(x.factor) !== undefined && num(x.factor)! >= 1 && num(x.factor)! <= 3 ? { factor: num(x.factor)! } : {}),
+                  })),
               }
             : {}),
         }

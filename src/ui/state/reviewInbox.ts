@@ -11,6 +11,8 @@ export interface ReviewInput {
   files: { name: string; text: string }[];
   /** Ganze Sammeldatei bzw. Sicherung: Korrektur übernehmen und mit Ergebnissen wieder sichern. */
   bundle?: ParsedBundle;
+  /** Abgabe eines Platzes ansehen und simulieren (Admin-Konsole, nur lesen); false, wenn nicht möglich. */
+  inspect?: (seat: string) => boolean;
 }
 
 export const reviewInbox: { value: ReviewInput | null } = { value: null };

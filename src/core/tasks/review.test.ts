@@ -147,6 +147,15 @@ describe('Abgaben einer Server-Prüfung', () => {
     expect(bad.exam).toEqual({ seats: [] });
   });
 
+  it('Sicherung: Gruppe (Klasse) und Zeitfaktor je Platz bleiben erhalten', () => {
+    const text = serializeBundle({ title: 'T', key: null, submissions: [{ seat: 'A01', updated: 1, project: JSON.parse(start) }], exam: { seats: [{ id: 'A01', group: 'ICT1b', factor: 1.5, extra: 10 }, { id: 'A02', group: ' ', factor: 9 }] } });
+    const b = parseBundle(text, 'Platz')!;
+    expect(b.exam?.seats).toEqual([
+      { id: 'A01', submitted: null, extra: 10, group: 'ICT1b', factor: 1.5 },
+      { id: 'A02', submitted: null, extra: 0 },
+    ]);
+  });
+
   it('Dateiname «Prüfungsname_Datum»', () => {
     const d = new Date(2026, 10, 30);
     expect(backupFilename('INF22a LB3 Übung', d)).toBe('INF22a-LB3-Uebung_2026-11-30.json');

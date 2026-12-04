@@ -894,3 +894,127 @@ test('Prüfung: Beenden-Code mit PBKDF2 (neues Format) und Deckel für die Runde
   const j2 = (await call('POST', '/api/exams/join', { seatCode: other.seats[0].code })).data;
   assert.equal((await call('POST', `/api/sessions/${j2.session}/unlock`, { code: 'K7Q2MXPA' })).status, 403);
 });
+
+/** Anmelden von eigener Adresse (das Login-Limit je Adresse ist durch die Tests davor ausgeschöpft). */
+async function freshToken(ip) {
+  const login = await fetch(`${base}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify({ password: 'test-admin-passwort' }) });
+  return (await login.json()).token;
+}
+
+test('Prüfung: Gruppen mit Zeitfaktor, je Gruppe starten, Eckdaten nachträglich ändern', async () => {
+  const token = await freshToken('192.0.2.81');
+  const learner = { ...project(0), tasks: { title: 'Gruppen', goals: [], exam: { id: 'P-GRP', variant: '1' } } };
+  // Ungültige Gruppen werden abgewiesen.
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'G', learner, minutes: 60, groups: [{ name: '', seats: 3 }] }, token)).data.error, 'badGroups');
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'G', learner, minutes: 60, groups: [{ name: 'X', seats: 3, factor: 5 }] }, token)).data.error, 'badGroups');
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'G', learner, minutes: 60, groups: [{ name: 'X', seats: 201 }] }, token)).data.error, 'badGroups');
+  const exam = (
+    await call('POST', '/api/admin/exams', { label: 'LB2 drei Klassen', learner, minutes: 60, groups: [{ name: 'INF1a', seats: 3 }, { name: 'ICT1b', seats: 2, factor: 1.5 }, { name: 'INF1c', seats: 2 }] }, token)
+  ).data;
+  assert.deepEqual(exam.seats.map((s) => s.id), ['A01', 'A02', 'A03', 'B01', 'B02', 'C01', 'C02']);
+  assert.deepEqual(exam.groups.map((g) => [g.name, g.factor, g.seats]), [['INF1a', 1, 3], ['ICT1b', 1.5, 2], ['INF1c', 1, 2]]);
+  const [a, b, c] = exam.groups;
+  // Faktor der Gruppe: 60 × 1.5 = 90 Minuten; Nachteilsausgleich je Platz als Faktor und in Minuten zusätzlich.
+  assert.equal(exam.seats.find((s) => s.id === 'B01').minutes, 90);
+  let d = (await call('POST', `/api/admin/exams/${exam.id}/seats/A02/factor`, { factor: 1.25 }, token)).data;
+  d = (await call('POST', `/api/admin/exams/${exam.id}/seats/A02/extra`, { minutes: 10 }, token)).data;
+  assert.equal(d.seats.find((s) => s.id === 'A02').minutes, 85);
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seats/A02/factor`, { factor: 0.5 }, token)).data.error, 'badFactor');
+
+  // Nur die erste Klasse startet; die anderen warten.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${a.id}/start`, {}, token)).data;
+  assert.equal(d.state, 'running');
+  assert.equal((await call('POST', '/api/exams/join', { seatCode: exam.seats.find((s) => s.id === 'B01').code })).data.exam.state, 'waiting');
+  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  assert.equal(join.exam.state, 'open');
+  const until = join.exam.until;
+  // Prüfungszeit nachträglich verlängern: gilt sofort für die laufenden Plätze.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/settings`, { minutes: 75, label: 'LB2 (neu)' }, token)).data;
+  assert.equal(d.label, 'LB2 (neu)');
+  assert.equal(d.minutes, 75);
+  assert.equal(d.seats[0].until - until, 15 * 60_000);
+  // Art lässt sich nach dem ersten Start nicht mehr ändern.
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/settings`, { mode: 'window' }, token)).data.error, 'alreadyStarted');
+  // Gruppe beenden: Speichern gesperrt; danach «bereit», weil andere Klassen noch nicht gestartet haben.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${a.id}/end`, {}, token)).data;
+  assert.equal(d.state, 'ready');
+  assert.equal(d.groups[0].state, 'ended');
+  assert.equal(d.seats[0].state, 'closed');
+  // Gruppe mit Abgaben lässt sich nicht löschen und nicht unter die benutzten Plätze verkleinern.
+  assert.equal((await call('DELETE', `/api/admin/exams/${exam.id}/groups/${a.id}`, null, token)).data.error, 'seatsInUse');
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/groups/${a.id}`, { seats: 0 }, token)).data.error, 'badSeats');
+  // Unbenutzte Gruppe: umbenennen, vergrössern, verkleinern, löschen.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${c.id}`, { name: 'INF1d', seats: 4 }, token)).data;
+  assert.deepEqual(d.seats.filter((s) => s.group === c.id).map((s) => s.id), ['C01', 'C02', 'C03', 'C04']);
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${c.id}`, { seats: 1 }, token)).data;
+  assert.equal(d.seats.filter((s) => s.group === c.id).length, 1);
+  const dropped = exam.seats.find((s) => s.id === 'C02').code;
+  assert.equal((await call('POST', '/api/exams/join', { seatCode: dropped })).status, 404);
+  d = (await call('DELETE', `/api/admin/exams/${exam.id}/groups/${c.id}`, null, token)).data;
+  assert.deepEqual(d.groups.map((g) => g.name), ['INF1a', 'ICT1b']);
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups`, { name: 'INF1e', seats: 2 }, token)).data;
+  assert.deepEqual(d.seats.filter((s) => s.group === d.groups[2].id).map((s) => s.id), ['C01', 'C02']);
+  // Faktor der Gruppe ändern: gilt für ihre Plätze.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${b.id}`, { factor: 2 }, token)).data;
+  assert.equal(d.seats.find((s) => s.id === 'B01').minutes, 150);
+  // Abgaben tragen den Gruppennamen und den Session-Code (Ansehen aus der Auswertung).
+  const subs = (await call('GET', `/api/admin/exams/${exam.id}/submissions`, null, token)).data;
+  assert.equal(subs.submissions[0].group, 'INF1a');
+  assert.equal(subs.submissions[0].session, join.session);
+  // Alle übrigen Gruppen auf einmal starten.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token)).data;
+  assert.ok(d.groups.every((g) => g.started));
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token)).data.error, 'alreadyStarted');
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+});
+
+test('Prüfung im Zeitfenster: Lernende beginnen, wann sie wollen; Fenster nachträglich ändern', async () => {
+  const token = await freshToken('192.0.2.82');
+  const learner = { ...project(0), tasks: { title: 'Fenster', goals: [], exam: { id: 'P-WIN', variant: '1' } } };
+  const now = Date.now();
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'W', learner, minutes: 45, seats: 2, mode: 'window', opensAt: now, closesAt: now - 1 }, token)).data.error, 'badWindow');
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'W', learner, minutes: 45, seats: 2, mode: 'window', opensAt: now, closesAt: now + 90 * 86_400_000 }, token)).data.error, 'badWindow');
+  const exam = (await call('POST', '/api/admin/exams', { label: 'Woche', learner, minutes: 45, seats: 2, mode: 'window', opensAt: now + 3_600_000, closesAt: now + 7 * 86_400_000 }, token)).data;
+  assert.equal(exam.mode, 'window');
+  assert.equal(exam.state, 'ready');
+  // Vor dem Öffnen: warten, mit Angabe, wann es öffnet.
+  const early = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  assert.equal(early.exam.state, 'waiting');
+  assert.equal(early.exam.opensAt, exam.opensAt);
+  // Fenster nachträglich vorverlegen: jetzt offen. Die Zeit beginnt erst beim Beitreten.
+  let d = (await call('POST', `/api/admin/exams/${exam.id}/settings`, { opensAt: now - 1000 }, token)).data;
+  assert.equal(d.state, 'running');
+  assert.equal(d.seats[0].start, null);
+  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  assert.equal(join.exam.state, 'open');
+  assert.ok(Math.abs(join.exam.until - Date.now() - 45 * 60_000) < 5000);
+  d = (await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data;
+  assert.ok(d.seats[0].start > 0);
+  assert.equal(d.seats[1].start, null);
+  // Ohne Zeitgrenze je Person: Zeit bis zum Fensterende.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/settings`, { minutes: 0 }, token)).data;
+  assert.equal(d.seats[0].until, d.closesAt);
+  // Gruppenstart gibt es im Zeitfenster nicht.
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/groups/${d.groups[0].id}/start`, {}, token)).data.error, 'windowMode');
+  // Abgabe: danach nimmt der Server nichts mehr an.
+  const sub = await call('POST', `/api/sessions/${join.session}/submit`, { project: learner });
+  assert.equal(sub.status, 200);
+  assert.equal((await call('PUT', `/api/sessions/${join.session}`, { project: learner })).status, 423);
+  // Beenden schliesst das Fenster: wer noch nicht begonnen hat, kommt nicht mehr hinein.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/end`, {}, token)).data;
+  assert.equal(d.state, 'ended');
+  assert.equal((await call('POST', '/api/exams/join', { seatCode: exam.seats[1].code })).data.exam.state, 'closed');
+  // Ältere Prüfungsdateien ohne Gruppen bleiben lesbar (eine Gruppe).
+  const plain = (await call('POST', '/api/admin/exams', { label: 'Alt', learner, minutes: 10, seats: 2 }, token)).data;
+  const file = path.join(dataDir, 'exams', `${plain.id}.json`);
+  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  delete stored.groups;
+  delete stored.mode;
+  for (const s of stored.seats) delete s.group;
+  fs.writeFileSync(file, JSON.stringify(stored));
+  const list = (await call('GET', '/api/admin/exams', null, token)).data;
+  assert.equal(list.find((e) => e.id === plain.id).groups.length, 1);
+  assert.equal((await call('POST', `/api/admin/exams/${plain.id}/start`, {}, token)).data.state, 'running');
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+  await call('DELETE', `/api/admin/exams/${plain.id}`, null, token);
+});

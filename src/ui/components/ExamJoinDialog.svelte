@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { codeInput } from '../codeInput';
-  import { t } from '../../i18n';
+  import { locale, t } from '../../i18n';
   import { applyExamJoin, ensureProjectFeatures } from '../actions';
   import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
@@ -16,7 +16,7 @@
   let { onclose }: { onclose: () => void } = $props();
   let code = $state('');
   let busy = $state(false);
-  let waiting = $state<string | null>(null);
+  let waiting = $state<{ title: string; opensAt?: number } | null>(null);
   let message = $state<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -30,7 +30,7 @@
     try {
       const data = await session.joinExam(code);
       if (data.exam.state === 'waiting') {
-        waiting = data.exam.title;
+        waiting = { title: data.exam.title, ...(data.exam.opensAt ? { opensAt: data.exam.opensAt } : {}) };
         // Alle 5 Sekunden nachfragen, bis die Lehrperson startet.
         timer = setTimeout(() => void join(), 5000);
         return;
@@ -60,7 +60,9 @@
     <label for="seat-code">{t('exam.join.code')}</label>
     <!-- svelte-ignore a11y_autofocus -->
     <input id="seat-code" bind:value={code} placeholder="ABCD-2345" maxlength="14" use:codeInput autocomplete="off" spellcheck="false" autofocus />
-    {#if waiting}<p class="wait" role="status"><Icon name="hourglass" size="1.1em" inline /> {t('exam.join.waiting', { title: waiting })}</p>{/if}
+    {#if waiting}<p class="wait" role="status"><Icon name="hourglass" size="1.1em" inline /> {waiting.opensAt
+      ? t('exam.join.waitingWindow', { title: waiting.title, time: new Date(waiting.opensAt).toLocaleString(locale() === 'en' ? 'en-GB' : 'de-CH', { dateStyle: 'short', timeStyle: 'short' }) })
+      : t('exam.join.waiting', { title: waiting.title })}</p>{/if}
     {#if message}<p class="error" role="alert">{message}</p>{/if}
   </form>
   {#snippet actions()}

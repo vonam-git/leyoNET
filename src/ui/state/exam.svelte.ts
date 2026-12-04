@@ -33,6 +33,9 @@ export interface SeatStatus {
   now: number;
   title: string;
   seat: string;
+  /** Zeitfenster: öffnet bzw. schliesst um (ms seit 1970); die Arbeitszeit beginnt beim Beitreten. */
+  opensAt?: number;
+  closesAt?: number;
   /** SEB-Datei mit Beenden-Link: nach der Abgabe «Safe Exam Browser beenden» zeigen. */
   sebQuit?: boolean;
   /** Code zum Beenden: noch erlaubte Versuche; gesperrt bis (0 = nicht gesperrt, -1 = bis zur Freigabe). */
