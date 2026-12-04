@@ -6077,6 +6077,7 @@
   "catalog.tag.vxlan": "VXLAN",
   "catalog.tag.cli": "CLI",
   "catalog.tag.ssh": "SSH",
+  "catalog.tag.syslog": "Syslog",
   "catalog.tag.wlan": "WLAN",
   "catalog.tag.glasfaser": "Fibre",
   "catalog.tag.internetzugang": "Internet access",
@@ -6278,5 +6279,10 @@
   "catalog.ipv6Gk7.q6.4": "Via NAT64 in the home network",
   "catalog.ipv6Gk7.hint3": "Router eth1 needs 2001:db8:acad:41::1/64. The web server needs address and gateway 2001:db8:acad:41::1.",
 
-  "catalog.linkHidden": "The exercise from the link is hidden in this class."
+  "catalog.linkHidden": "The exercise from the link is hidden in this class.",
+  "suggest.section.connections": "Connections",
+  "suggest.section.devices": "Devices",
+  "suggest.section.addresses": "Addresses",
+  "suggest.section.services": "Services",
+  "suggest.section.documentation": "Documentation"
 }

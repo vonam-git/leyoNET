@@ -6138,6 +6138,7 @@
   "catalog.tag.vxlan": "VXLAN",
   "catalog.tag.cli": "CLI",
   "catalog.tag.ssh": "SSH",
+  "catalog.tag.syslog": "Syslog",
   "catalog.tag.wlan": "WLAN",
   "catalog.tag.glasfaser": "Glasfaser",
   "catalog.tag.internetzugang": "Internetzugang",
@@ -6339,5 +6340,10 @@
   "catalog.ipv6Gk7.q6.4": "Über NAT64 im Heimnetz",
   "catalog.ipv6Gk7.hint3": "Router eth1 braucht 2001:db8:acad:41::1/64. Der Webserver braucht Adresse und Gateway 2001:db8:acad:41::1.",
 
-  "catalog.linkHidden": "Die Übung aus dem Link ist in dieser Klasse ausgeblendet."
+  "catalog.linkHidden": "Die Übung aus dem Link ist in dieser Klasse ausgeblendet.",
+  "suggest.section.connections": "Verbindungen",
+  "suggest.section.devices": "Geräte",
+  "suggest.section.addresses": "Adressen",
+  "suggest.section.services": "Dienste",
+  "suggest.section.documentation": "Dokumentation"
 }
