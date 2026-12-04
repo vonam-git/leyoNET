@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { loadFeatureFile, unlockFeatureFile, saveFeatureFile } from '../actions';
   import { FEATURES, FEATURE_GROUPS, PROFILE_LEVELS } from '../features';
@@ -19,7 +20,7 @@
   <p class="muted">{t('features.intro')}</p>
 
   {#if ui.locked}
-    <p class="locked">🔒 {t('features.locked', { title: ui.profileTitle ?? '' })}</p>
+    <p class="locked"><Icon name="lock" size="1.1em" inline /> {t('features.locked', { title: ui.profileTitle ?? '' })}</p>
   {/if}
 
   <div class="levels" role="radiogroup" aria-label={t('features.profile')}>

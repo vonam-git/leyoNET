@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { IDENTIFY_CHOICES, identify } from '../identify.svelte';
 
@@ -6,7 +7,7 @@
 </script>
 
 <label class="identify-seconds" title={t('classLive.identify.durationHint')}>
-  🔴 {t('classLive.identify.duration')}
+  <span class="rec"><Icon name="dot" filled size="1em" inline /></span> {t('classLive.identify.duration')}
   <select value={identify.seconds} onchange={(e) => identify.setSeconds(Number(e.currentTarget.value))}>
     {#each IDENTIFY_CHOICES as n (n)}
       <option value={n}>{t('classLive.identify.seconds', { n })}</option>
@@ -15,6 +16,9 @@
 </label>
 
 <style>
+  .rec {
+    color: #dc2626;
+  }
   .identify-seconds {
     display: inline-flex;
     align-items: center;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { setSipServer, setVoip, type Device } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
@@ -48,7 +49,7 @@
   {#if editor.acting && live?.voip}
     {@const v = live.voip}
     <p class="status">{v.number ? t(v.registered ? 'voip.state.registered' : 'voip.state.unregistered', { number: v.number, server: v.server ?? '' }) : t('voip.state.direct')}</p>
-    <button class="primary" type="button" onclick={() => openDesktop(device.id, 'phone')}>📞 {t('phone.open')}</button>
+    <button class="primary" type="button" onclick={() => openDesktop(device.id, 'phone')}><Icon name="phone" size="1.1em" inline /> {t('phone.open')}</button>
   {/if}
 {:else}
   <h3 data-help="voip">{t('voip.pbx')}</h3>

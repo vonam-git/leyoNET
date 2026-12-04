@@ -460,7 +460,7 @@ function report() {
   for (const target of [...new Set(results.map((r) => r.target))]) {
     const own = results.filter((r) => r.target === target);
     lines.push(`## ${target}`, '', '| | Stufe | Prüfung | Detail |', '|---|---|---|---|');
-    for (const r of own.sort((a, b) => Number(a.ok) - Number(b.ok))) lines.push(`| ${r.ok ? '✅' : r.level === 'hinweis' ? 'ℹ️' : '❌'} | ${r.level} | ${r.title} | ${String(r.detail).replace(/\|/g, '/').slice(0, 160)} |`);
+    for (const r of own.sort((a, b) => Number(a.ok) - Number(b.ok))) lines.push(`| ${r.ok ? 'ok' : r.level === 'hinweis' ? 'Hinweis' : '**Befund**'} | ${r.level} | ${r.title} | ${String(r.detail).replace(/\|/g, '/').slice(0, 160)} |`);
     lines.push('');
   }
   return { text: lines.join('\n'), serious };

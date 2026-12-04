@@ -231,7 +231,7 @@
     <text class="port" class:focus={focusEnd === 'b'} x={geometry.labels.b.x} y={geometry.labels.b.y} style:fill={focusEnd === 'b' ? undefined : endColor(b, cable.b.iface)}>{shortB}</text>
   {/if}
   {#if cable.loss}
-    <text class="loss" x={(pa.x + pb.x) / 2} y={(pa.y + pb.y) / 2 - 8}>⚡ {cable.loss} %</text>
+    <text class="loss" x={(pa.x + pb.x) / 2} y={(pa.y + pb.y) / 2 - 8}>↯ {cable.loss} %</text>
   {/if}
   {/if}
 </g>

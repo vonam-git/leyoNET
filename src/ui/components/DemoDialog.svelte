@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { openDemo } from '../demoRunner';
   import { tour } from '../state/tour.svelte';
@@ -30,7 +31,7 @@
   <div class="intro">
     <button class="avatar-btn" onclick={() => dialogs.show('avatar')} title={t('avatar.edit')} aria-label={t('avatar.edit')}><Avatar config={tour.avatar} size={64} /></button>
     <p class="muted">{t('demo.intro')} {t('demo.introTour')}</p>
-    {#if tour.canReopen}<button class="guide resume" onclick={() => { onclose(); tour.reopen(); }}>🧑‍🏫 {t('tour.show')}</button>{/if}
+    {#if tour.canReopen}<button class="guide resume" onclick={() => { onclose(); tour.reopen(); }}><Icon name="users" size="1.1em" inline /> {t('tour.show')}</button>{/if}
   </div>
   {#each DEMO_TOPICS as topic (topic)}
     <h3>{t(`demo.topic.${topic}`)}</h3>
@@ -43,11 +44,11 @@
               {#each demo.layers as n (n)}<span class="layer" style:background="var(--osi-{n})" title={t(`osi.${n}.name`)}>{n}</span>{/each}
             </span>
             <p class="muted">{t(`demo.${demo.id}.text`)}</p>
-            <p class="show">▶ {t(`demo.${demo.id}.show`)}</p>
+            <p class="show"><Icon name="play" size="1em" inline /> {t(`demo.${demo.id}.show`)}</p>
           </div>
           <div class="buttons">
-            {#if demo.tour}<button class="guide" onclick={() => guide(demo)}>🧑‍🏫 {t('demo.guide')}</button>{/if}
-            <button class="primary" onclick={() => choose(demo, true)}>▶ {t('demo.present')}</button>
+            {#if demo.tour}<button class="guide" onclick={() => guide(demo)}><Icon name="users" size="1.1em" inline /> {t('demo.guide')}</button>{/if}
+            <button class="primary" onclick={() => choose(demo, true)}><Icon name="play" size="1em" inline /> {t('demo.present')}</button>
             <button onclick={() => choose(demo, false)}>{t('demo.open')}</button>
           </div>
         </li>

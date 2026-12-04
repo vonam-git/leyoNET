@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { Simulation, probeSites, siteName } from '../../core';
   import { locale, t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
@@ -72,7 +73,7 @@
       <VerbundMap {sites} hubName={t('verbund.hub')} {flights} />
     </div>
     <aside>
-      <h3>✉ {t('verbund.msg.title')}</h3>
+      <h3><Icon name="mail" size="1.1em" inline /> {t('verbund.msg.title')}</h3>
       <form onsubmit={send}>
         <label>
           {t('verbund.msg.to')}

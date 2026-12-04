@@ -225,7 +225,7 @@
       <p class="error" role="alert">{ifaceError.text}</p>
     {:else if iface.ip}
       <p class="muted small">{#if ui.has('tool.addressBadges')}<ScopeBadge ip={iface.ip} /> {/if}{subnetSummary(iface.ip, iface.mask)}</p>
-      {#if duplicates.has(device.id, iface.ip)}<p class="error small" role="alert">❗ {t('canvas.duplicateIp', { ip: iface.ip })}</p>{/if}
+      {#if duplicates.has(device.id, iface.ip)}<p class="error small" role="alert"><Icon name="alert" size="1.1em" inline /> {t('canvas.duplicateIp', { ip: iface.ip })}</p>{/if}
     {/if}
   {/if}
 {/each}

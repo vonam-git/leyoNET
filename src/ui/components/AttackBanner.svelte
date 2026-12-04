@@ -1,5 +1,7 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
+  import { INCIDENT_ICONS } from '../../core';
   import { session } from '../state/session.svelte';
   import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
@@ -17,7 +19,7 @@
 
 {#if incident}
   <div class="attack incident" role="alert">
-    <strong>{t(`incident.${incident.kind}.title`)}</strong>
+    <strong><Icon name={INCIDENT_ICONS[incident.kind]} size="1.1em" inline /> {t(`incident.${incident.kind}.title`)}</strong>
     <span>{incident.victims.length ? t(`incident.${incident.kind}.text`, { names, n: incident.victims.length }) : t('incident.none')}</span>
     <button onclick={() => (session.incident = null)}>{t('incident.dismiss')}</button>
     {#if incident.victims.length}<span class="tip">{t(`incident.${incident.kind}.tip`)}</span>{/if}
@@ -26,7 +28,7 @@
 
 {#if shown}
   <div class="attack" class:done={effect === 'blocked'} role="status">
-    <strong>{t(effect === 'blocked' ? 'attack.banner.blocked' : effect === 'noTarget' ? 'attack.banner.noTarget' : 'attack.banner.running')}</strong>
+    <strong><Icon name={effect === 'blocked' ? 'shield' : 'warning'} size="1.1em" inline /> {t(effect === 'blocked' ? 'attack.banner.blocked' : effect === 'noTarget' ? 'attack.banner.noTarget' : 'attack.banner.running')}</strong>
     <span>{t(effect === 'blocked' ? 'attack.banner.blockedHint' : effect === 'noTarget' ? 'attack.banner.noTargetHint' : 'attack.banner.runningHint')}</span>
     {#if effect !== 'blocked' && editor.mode === 'design'}<button onclick={() => editor.setMode('simulation')}>{t('attack.banner.look')}</button>{/if}
   </div>

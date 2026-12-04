@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { codeInput } from '../codeInput';
   import { emptyTopology, serializeProject } from '../../core';
   import { locale, t } from '../../i18n';
@@ -35,11 +36,11 @@
   /** Was die Person tun will: grosse Knöpfe statt einer langen Liste (Klassencode nicht mit dem eigenen Code verwechseln). */
   type Choice = 'join' | 'resume' | 'new' | 'watch' | 'manage';
   const CHOICES: { id: Choice; icon: string }[] = [
-    { id: 'join', icon: '🏫' },
-    { id: 'resume', icon: '↩' },
-    { id: 'new', icon: '＋' },
-    { id: 'watch', icon: '👁' },
-    { id: 'manage', icon: '⚙' },
+    { id: 'join', icon: 'school' },
+    { id: 'resume', icon: 'undo' },
+    { id: 'new', icon: 'plus' },
+    { id: 'watch', icon: 'eye' },
+    { id: 'manage', icon: 'gear' },
   ];
   let choice = $state<Choice>(dialogs.sessionClassCode || !session.classCode ? 'join' : 'resume');
   dialogs.sessionClassCode = null;
@@ -180,7 +181,7 @@
   <div class="choices" role="tablist" aria-label={t('session.chooseTitle')}>
     {#each CHOICES as c (c.id)}
       <button role="tab" aria-selected={choice === c.id} class:active={choice === c.id} onclick={() => (choice = c.id)}>
-        <span class="icon" aria-hidden="true">{c.icon}</span>
+        <span class="icon" aria-hidden="true"><Icon name={c.icon} size={22} /></span>
         <span>{t(`session.choice.${c.id}`)}</span>
       </button>
     {/each}
@@ -192,7 +193,7 @@
       <p class="muted">{t('session.classHint')}</p>
       <form onsubmit={(e) => (e.preventDefault(), join())}>
         {#if pendingClass}
-          <p class="ok">🏫 «{pendingClass.label}»: {t('session.joinSeatHint')}</p>
+          <p class="ok"><Icon name="school" size="1.1em" inline /> «{pendingClass.label}»: {t('session.joinSeatHint')}</p>
           <input bind:value={seat} inputmode="numeric" pattern={"[0-9]{1,2}"} placeholder={t('verbund.seat')} aria-label={t('verbund.seatHint')} title={t('verbund.seatHint')} class="seat" autocomplete="off" />
           <input bind:value={group} maxlength="30" placeholder={t('verbund.group')} aria-label={t('verbund.groupHint')} title={t('verbund.groupHint')} class="group" autocomplete="off" />
           <button type="button" onclick={() => (pendingClass = null)}>{t('session.back')}</button>
@@ -241,7 +242,7 @@
       {#if session.code && !session.takenOver}
         <h3>{t('session.lockTitle')}</h3>
         {#if session.locked}
-          <p class="ok">🔒 {t('session.locked')}</p>
+          <p class="ok"><Icon name="lock" size="1.1em" inline /> {t('session.locked')}</p>
           <button onclick={unlock} disabled={busy}>{t('session.unlock')}</button>
         {:else}
           <p class="muted">{t('session.lockHint')}</p>

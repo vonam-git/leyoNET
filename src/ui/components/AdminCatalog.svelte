@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { CATALOG } from '../catalog';
   import { seriesShort } from '../catalogKit';
@@ -29,7 +30,7 @@
 </script>
 
 <p class="muted">{t(scope === 'global' ? 'admin.catalog.hintGlobal' : 'admin.catalog.hintClass')} <strong>{t('admin.catalog.count', { n: shownCount, total: CATALOG.length })}</strong></p>
-<label class="verbund"><input type="checkbox" checked={value.verbund} onchange={(e) => onchange({ ...value, verbund: e.currentTarget.checked })} /> 🌐 {t('admin.catalog.verbund')}</label>
+<label class="verbund"><input type="checkbox" checked={value.verbund} onchange={(e) => onchange({ ...value, verbund: e.currentTarget.checked })} /> <Icon name="globe" size="1.1em" inline /> {t('admin.catalog.verbund')}</label>
 {#each groups as [key, list] (key)}
   {@const isSeries = key !== '' && key !== '#verbund'}
   {@const off = isSeries && seriesHidden(key)}
@@ -38,7 +39,7 @@
       {#if isSeries}
         <input type="checkbox" checked={!off} onclick={(e) => e.stopPropagation()} onchange={(e) => toggleSeries(key, e.currentTarget.checked)} aria-label={t('admin.catalog.series', { id: seriesShort(key) })} />
       {/if}
-      <strong>{key === '' ? t('catalog.series.all') : key === '#verbund' ? t('admin.catalog.verbundGroup') : `${seriesShort(key)} – ${t(`catalog.series.${key}`)}`}</strong>
+      {#if key === '#verbund'}<Icon name="globe" size="1.1em" inline /> {/if}<strong>{key === '' ? t('catalog.series.all') : key === '#verbund' ? t('admin.catalog.verbundGroup') : `${seriesShort(key)} – ${t(`catalog.series.${key}`)}`}</strong>
       <span class="muted">({list.filter((x) => !value.hidden.includes(x.id)).length}/{list.length})</span>
     </summary>
     <div class="row">

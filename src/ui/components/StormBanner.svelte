@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { dialogs } from '../state/dialogs.svelte';
   import { editor } from '../state/editor.svelte';
@@ -11,7 +12,7 @@
 
 {#if storming.length}
   <div class="storm" role="alert">
-    <strong>⚠ {t('storm.title')}</strong>
+    <strong><Icon name="warning" size="1.1em" inline /> {t('storm.title')}</strong>
     <span>{t('storm.text', { names: names.join(', ') })}</span>
     <button onclick={() => dialogs.showHelp('stp')}>{t('storm.help')}</button>
   </div>

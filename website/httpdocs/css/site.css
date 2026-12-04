@@ -2918,3 +2918,15 @@ ol.uebungen > li.is-done {
   font: 0.9rem var(--mono);
   text-align: left;
 }
+
+/* Symbol in der Ereignisliste der Verbund-Animation */
+.ticker-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

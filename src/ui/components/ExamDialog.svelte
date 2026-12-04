@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { emptyTopology, randomCode, randomExamId, type TagColor } from '../../core';
   import { t } from '../../i18n';
   import { downloadKeyFile, downloadLearnerFile, prepareExam, type BuiltExam } from '../examFiles';
@@ -114,7 +115,7 @@
   <div class="row">
     <label class="short">{t('exam.seats')}<input type="number" min="1" max="40" bind:value={seats} /></label>
     <label class="short">{t('exam.seed')}<input type="number" bind:value={seed} onchange={() => (draft = toDraft(randomExam(seed, '1')))} /></label>
-    <button onclick={shuffle}>🎲 {t('exam.shuffle')}</button>
+    <button onclick={shuffle}><Icon name="dice" size="1.1em" inline /> {t('exam.shuffle')}</button>
     <label class="short">{t('exam.export.minutesRequired')}<input bind:value={minutes} inputmode="numeric" required aria-invalid={!minutesOk} /></label>
     <label class="short">{t('exam.export.code')}<input class="mono" bind:value={code} spellcheck="false" autocomplete="off" /></label>
     {#if seats <= 1}<label class="grow">{t('exam.company')}<input bind:value={draft.company} aria-invalid={invalid('company')} /></label>{/if}

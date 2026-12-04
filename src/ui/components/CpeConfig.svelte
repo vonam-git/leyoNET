@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { ACCESS_PROFILES, CPE_LAN, CPE_WAN, parseMask, type Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -94,7 +95,7 @@
 {#if error?.part === 'lan'}<p class="error" role="alert">{error.text}</p>{/if}
 {#if device.interfaces[CPE_LAN]?.ip}
   <p class="muted small">{subnetSummary(device.interfaces[CPE_LAN].ip, device.interfaces[CPE_LAN].mask)}</p>
-  {#if duplicates.has(device.id, device.interfaces[CPE_LAN].ip)}<p class="error small">❗ {t('canvas.duplicateIp', { ip: device.interfaces[CPE_LAN].ip })}</p>{/if}
+  {#if duplicates.has(device.id, device.interfaces[CPE_LAN].ip)}<p class="error small"><Icon name="alert" size="1.1em" inline /> {t('canvas.duplicateIp', { ip: device.interfaces[CPE_LAN].ip })}</p>{/if}
 {/if}
 
 <p class="dhcp">

@@ -276,7 +276,7 @@
                 {#if hasCli(device.type)}
                   <!-- Wie «copy running-config startup-config» auf der Befehlszeile, ohne Befehlszeile. -->
                   {@const saved = configSaved(device)}
-                  <button onclick={() => editor.apply(setStartupConfig(editor.topology, device.id, runningConfig(device).join('\n')))} disabled={saved} title={t('deviceDialog.saveConfigHint')}>💾 {t('deviceDialog.saveConfig')}</button>
+                  <button onclick={() => editor.apply(setStartupConfig(editor.topology, device.id, runningConfig(device).join('\n')))} disabled={saved} title={t('deviceDialog.saveConfigHint')}><Icon name="save" size="1.1em" inline /> {t('deviceDialog.saveConfig')}</button>
                   <span class="muted small" class:dirty={!saved}>{saved ? t('cli.saved') : device.startupConfig ? t('cli.changed') : t('cli.notSaved')}</span>
                 {/if}
               </div>

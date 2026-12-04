@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
 
   /**
@@ -108,7 +109,7 @@
     <circle class="ring r1" r="58" />
     <circle class="ring r2" r="58" />
     <circle r="52" fill="url(#vb-hub)" filter="url(#vb-glow)" />
-    <text class="hub-icon" y="-4">🌐</text>
+    <g class="hub-icon" transform="translate(-13 -30)"><Icon name="globe" size={26} /></g>
     <text class="hub-name" y="22">{hubName}</text>
     <text class="hub-count" y="-70">{t('verbund.map.count', { online, total: sites.length })}</text>
   </g>
@@ -136,7 +137,7 @@
       <circle class="led" cx="16" cy="18" r="6" />
       <text class="seat" x="148" y="20">{s.seat}</text>
       <text class="name" x="30" y="23">{s.name.length > 15 ? `${s.name.slice(0, 14)}…` : s.name}</text>
-      <text class="state" x="14" y="42">{#if s.help}🙋 {t('classLive.help.pill')}{:else}{t(`verbund.level.${s.level}`)}{/if}{#if s.present} · ●{/if}</text>
+      <text class="state" x="14" y="42">{#if s.help}<Icon name="hand" size="1.1em" inline /> {t('classLive.help.pill')}{:else}{t(`verbund.level.${s.level}`)}{/if}{#if s.present} · ●{/if}</text>
       {#if s.total}
         <rect class="bar" x="14" y="48" width="128" height="5" rx="2.5" />
         <rect class="bar-fill" x="14" y="48" width={128 * pct} height="5" rx="2.5" />
@@ -222,8 +223,7 @@
     }
   }
   .hub-icon {
-    font-size: 28px;
-    text-anchor: middle;
+    color: #f5f3ff;
   }
   .hub-name {
     fill: #f5f3ff;

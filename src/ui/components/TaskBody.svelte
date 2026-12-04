@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { FAULT_GOAL_PREFIX, pointsOf, scoreOf, siteName, swissGrade, verbundAddresses, type TaskSet } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
@@ -48,7 +49,7 @@
   {/if}
   {#if isVerbundTask}
     <section class="place" aria-label={t('verbund.place.title')}>
-      <h4>🌐 {t('verbund.place.title')}</h4>
+      <h4><Icon name="globe" size="1.1em" inline /> {t('verbund.place.title')}</h4>
       {#if place}
         <table>
           <tbody>
@@ -98,13 +99,13 @@
           {#if result && !result.passed}
             {#if goal.id.startsWith(FAULT_GOAL_PREFIX)}
               <!-- Fehlersuche: Der Grund nennt den richtigen Wert, darum hier nicht; den Tipp erst auf Klick. -->
-              {#if goal.hint}<details class="hint"><summary>💡 {t('tasks.hintShow')}</summary>{goal.hint}</details>{/if}
+              {#if goal.hint}<details class="hint"><summary><Icon name="bulb" size="1.1em" inline /> {t('tasks.hintShow')}</summary>{goal.hint}</details>{/if}
             {:else}
               {#if result.reason}
                 <span class="reason">{t(`tasks.reason.${result.reason.code}`, result.reason.params)}</span>
               {/if}
               {#if goal.hint}
-                <span class="hint">💡 {goal.hint}</span>
+                <span class="hint"><Icon name="bulb" size="1.1em" inline /> {goal.hint}</span>
               {/if}
             {/if}
           {/if}

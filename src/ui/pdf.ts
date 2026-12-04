@@ -16,7 +16,7 @@ const HELVB = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 
 /** Unicode → Windows-1252 für Zeichen ausserhalb von Latin-1. */
 const CP1252: Record<number, number> = { 0x20ac: 0x80, 0x201a: 0x82, 0x201e: 0x84, 0x2026: 0x85, 0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97 };
 /** Zeichen, die WinAnsi nicht kennt, sinngemäss ersetzen. */
-const REPLACE: Record<string, string> = { '→': '->', '←': '<-', '≤': '<=', '≥': '>=', '−': '-', '✓': 'ok', '✔': 'ok', '✗': 'x', '′': "'", '\t': '    ', ' ': ' ' };
+const REPLACE: Record<string, string> = { '→': '->', '←': '<-', '≤': '<=', '≥': '>=', '−': '-', '✓': 'ok', '✗': 'x', '′': "'", '\t': '    ', ' ': ' ' };
 /** Breite der Sonderzeichen (Helvetica, 1/1000 em); Umlaute haben die Breite ihres Grundbuchstabens. */
 const EXTRA: Record<number, number> = { 0x80: 556, 0x85: 1000, 0x91: 222, 0x92: 222, 0x93: 333, 0x94: 333, 0x95: 350, 0x96: 556, 0x97: 1000, 0xab: 556, 0xbb: 556, 0xb7: 278, 0xb0: 400, 0xd7: 584, 0xdf: 611 };
 

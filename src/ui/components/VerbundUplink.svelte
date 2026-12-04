@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { CPE_WAN, MODEM_WAN, siteName, verbundAddresses, type Device } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
@@ -55,13 +56,13 @@
   <section class="verbund" data-help="verbund">
     <label class="check">
       <input type="checkbox" checked={!!device.verbundProvider} disabled={!editor.editable} onchange={(e) => report(editor.setVerbundProvider(device.id, e.currentTarget.checked))} />
-      🌐 {t('verbund.provider')}
+      <Icon name="globe" size="1.1em" inline /> {t('verbund.provider')}
     </label>
     <p class="muted">{t('verbund.providerHint')}</p>
   </section>
 {:else if uplinkType && inClass}
   <section class="verbund" data-help="verbund">
-    <h3>🌐 {t('verbund.title')}</h3>
+    <h3><Icon name="globe" size="1.1em" inline /> {t('verbund.title')}</h3>
     <p class="site">
       {#if seat}<strong>{siteName(seat, session.viewSite?.label)}</strong> · {t('verbund.seatN', { seat })}{/if}
       {#if !session.watching && session.classSettings?.verbund.seatChoice}<button type="button" class="link" onclick={startEdit}>{t('verbund.changeSite')}</button>{/if}
@@ -98,7 +99,7 @@
       {/if}
       {#if !verbund.infra}<p class="muted">{t('verbund.noInfra')}</p>{/if}
     {/if}
-    {#if verbund.showMap}<button type="button" class="link" onclick={() => dialogs.show('verbundMap')}>🗺 {t('verbund.openMap')}</button>{/if}
+    {#if verbund.showMap}<button type="button" class="link" onclick={() => dialogs.show('verbundMap')}><Icon name="map" size="1.1em" inline /> {t('verbund.openMap')}</button>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
   </section>
 {/if}

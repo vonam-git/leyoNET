@@ -22,13 +22,13 @@ Diese Anleitung erklärt die Bedienung von leyoNET Schritt für Schritt. Im Prog
 
 | | Entwurf | Simulation |
 |---|---|---|
-| Geräte einfügen, löschen, verkabeln | ✔ | – |
-| Konfigurieren (IP, Dienste, VLANs …) | ✔ | ✔ (wirkt sofort) |
-| Dokumentieren (Bereiche, Farbtags, Beschreibungen) | ✔ | – |
-| Geräte verschieben | ✔ | ✔ (WLAN-Geräte wechseln dabei den Access Point) |
-| Ports ab- und einschalten | ✔ | ✔ |
-| Ping, Browser, Mail, Befehlszeile | – | ✔ |
-| Paketliste | – | ✔ |
+| Geräte einfügen, löschen, verkabeln | ja | – |
+| Konfigurieren (IP, Dienste, VLANs …) | ja | ja (wirkt sofort) |
+| Dokumentieren (Bereiche, Farbtags, Beschreibungen) | ja | – |
+| Geräte verschieben | ja | ja (WLAN-Geräte wechseln dabei den Access Point) |
+| Ports ab- und einschalten | ja | ja |
+| Ping, Browser, Mail, Befehlszeile | – | ja |
+| Paketliste | – | ja |
 
 Beim Start der Simulation wird automatisch ein Snapshot angelegt. Weitere entstehen alle fünf Minuten, wenn sich etwas geändert hat (**Datei → Snapshots**).
 
@@ -215,7 +215,7 @@ Zwei Kabel zwischen denselben Switches oder ein Ring bilden eine Schleife. Ohne 
 - **Maus darüber:** Geräte zeigen Adressen, MAC, Gateway und die Grösse ihrer Tabellen; Kabel ihren Zustand und den Verkehr; Pakete Protokoll, Quelle, Ziel und OSI-Schichten.
 - **Leuchten an den Kabeln:** grün verbunden, orange Daten unterwegs, rot keine Verbindung.
 - **Einzelschritt mit OSI-Schichten:** Angehalten (Leertaste) zeigt jedes Paket seine Schichten ineinander, jede in ihrer Farbe. **N** packt ein ankommendes Paket beim Empfänger Schicht für Schicht aus: Ein Switch bis Schicht 2 (MAC), ein Router bis Schicht 3 (IP), das Ziel ganz. Ein Rechner, für den das Paket nicht bestimmt ist, verwirft es auf Schicht 2.
-- **Schritt zurück und Zurücksetzen:** **Umschalt+N** (bzw. «⏮ Schritt zurück») geht ein Ereignis zurück, auch durch das Auspacken; leyoNET wiederholt dafür den Ablauf vom Start an exakt. «↺ Zurücksetzen» startet die Simulation neu bei Zeit 0, mit leeren Tabellen und leerer Paketliste; das Netz bleibt.
+- **Schritt zurück und Zurücksetzen:** **Umschalt+N** (bzw. «Schritt zurück») geht ein Ereignis zurück, auch durch das Auspacken; leyoNET wiederholt dafür den Ablauf vom Start an exakt. «↺ Zurücksetzen» startet die Simulation neu bei Zeit 0, mit leeren Tabellen und leerer Paketliste; das Netz bleibt.
 - **Bereiche anpassen:** Die Ränder der linken Leiste, der Eigenschaften, der Paketliste und der Paketdetails lassen sich mit der Maus ziehen (oder mit dem Griff im Fokus per Pfeiltasten). Doppelklick auf den Rand stellt die Standardgrösse wieder her; die Grössen bleiben gespeichert.
 
 ## Pakete mitschneiden

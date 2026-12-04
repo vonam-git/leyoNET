@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { ATTACK_KINDS, setAttack, STRIDE, type AttackKind, type Device } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
@@ -17,7 +18,7 @@
 </script>
 
 <section class="attacker" data-help="attacks">
-  <h3>⚠ {t('attack.title')}</h3>
+  <h3><Icon name="warning" size="1.1em" inline /> {t('attack.title')}</h3>
   <p class="muted">{t('attack.only')}</p>
   <label class="field">
     <span>{t('attack.kind')}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { DEVICE_SPECS, TUNNEL_IFACE, type Device, type FirewallConfig, type FirewallProtocol, type FirewallRule } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
@@ -60,7 +61,7 @@
   {#if !config}
     <p class="muted">{t('firewall.off')}</p>
     <div class="buttons">
-      <button disabled={!editor.editable} onclick={() => apply({ defaultAction: 'deny', rules: [] })}>🛡 {t('firewall.startDeny')}</button>
+      <button disabled={!editor.editable} onclick={() => apply({ defaultAction: 'deny', rules: [] })}><Icon name="shield" size="1.1em" inline /> {t('firewall.startDeny')}</button>
       <button disabled={!editor.editable} onclick={() => apply({ defaultAction: 'allow', rules: [] })}>{t('firewall.startAllow')}</button>
     </div>
   {:else}

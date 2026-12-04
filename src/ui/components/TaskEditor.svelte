@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { CHECK_TYPES, DEVICE_TYPES, readTasks, type Check, type TaskSet } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
@@ -241,7 +242,7 @@
       </ol>
       <div class="add-row">
         <button onclick={addGoal}>{t('taskForm.addGoal')}</button>
-        <button onclick={suggest} disabled={editor.topology.devices.length === 0} title={t('taskForm.suggestHint')}>✨ {t('taskForm.suggest')}</button>
+        <button onclick={suggest} disabled={editor.topology.devices.length === 0} title={t('taskForm.suggestHint')}><Icon name="sparkle" size="1.1em" inline /> {t('taskForm.suggest')}</button>
       </div>
     {:else}
       <p class="muted">{t('tasks.editorHelp')}</p>

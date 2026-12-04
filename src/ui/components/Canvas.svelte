@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { untrack } from 'svelte';
   import { getDevice, type Device, type DocArea, type Point, type TagColor } from '../../core';
   import { t } from '../../i18n';
@@ -508,15 +509,15 @@
   {/if}
   {#if editor.acting && simStore.paused}
     <div class="step-banner" role="status">
-      <strong>⏸ {t('canvas.stepMode')}</strong>
+      <strong><Icon name="pause" size="1.1em" inline /> {t('canvas.stepMode')}</strong>
       <span>{t('canvas.stepModeHint')}</span>
-      <button type="button" onclick={() => simStore.step()}>⏭ {t('sim.step')} (N)</button>
-      <button type="button" onclick={() => simStore.togglePause()}>▶ {t('sim.resume')}</button>
+      <button type="button" onclick={() => simStore.step()}><Icon name="step" size="1.1em" inline /> {t('sim.step')} (N)</button>
+      <button type="button" onclick={() => simStore.togglePause()}><Icon name="play" size="1em" inline /> {t('sim.resume')}</button>
     </div>
   {/if}
   {#if editor.tool === 'cable'}
     <div class="hint cable-hint">
-      <p class="mode-title"><span class="mode-badge">🔌 {t('canvas.cableMode')}</span> <button type="button" class="exit" onclick={() => editor.setTool('select')}>{t('canvas.cableExit')} (Esc)</button></p>
+      <p class="mode-title"><span class="mode-badge"><Icon name="plug" size="1.1em" inline /> {t('canvas.cableMode')}</span> <button type="button" class="exit" onclick={() => editor.setTool('select')}>{t('canvas.cableExit')} (Esc)</button></p>
       <p role="status">{source ? t('canvas.cableTarget', { name: source.name }) : t(`canvas.cableStart.${editor.medium}`)}</p>
       <fieldset class="choice">
         <legend>{t('portPicker.mode')}</legend>
