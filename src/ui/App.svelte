@@ -7,7 +7,8 @@
   import { showcase } from './state/showcase.svelte';
   import { verbund } from './state/verbund.svelte';
   import { setupClassLive } from './classLive.svelte';
-  import { takeExamLink, takeInvite } from './invite';
+  import { takeExamLink, takeExerciseLink, takeInvite } from './invite';
+  import { CATALOG } from './catalog';
   import AttackBanner from './components/AttackBanner.svelte';
   import ResponseCard from './components/ResponseCard.svelte';
   import IdentifyFlash from './components/IdentifyFlash.svelte';
@@ -174,6 +175,8 @@
       const invite = seb ? null : takeInvite();
       // Link zur Prüfung («?pruefung», z.B. aus Teams): gleich «Prüfung beitreten» öffnen.
       const examLinkUsed = takeExamLink();
+      // Direktlink zu einer Übung («?uebung=…», z.B. aus dem IPv6-Grundkurs auf leyonet.ch).
+      const exercise = takeExerciseLink(knownExercise);
       const config = await session.loadConfig();
       if (config) ui.setPolicy(normalizePolicy(config.policy));
       const remote = await session.restore();
@@ -187,9 +190,10 @@
       else if (invite && !examMode.active && session.classCode !== invite) {
         dialogs.sessionClassCode = invite;
         dialogs.show('session');
-      }
+      } else if (exercise && !examMode.active) startExercise(exercise);
       return;
     }
+    const exercise = takeExerciseLink(knownExercise);
     const text = await loadAutosave();
     const parsed = text ? parseProject(text) : null;
     if (parsed?.ok && (parsed.topology.devices.length > 0 || parsed.tasks || parsed.snapshots)) {
@@ -199,6 +203,14 @@
       ensureProjectFeatures();
     }
     restored = true;
+    if (exercise && !examMode.active) startExercise(exercise);
+  }
+
+  /** Übung aus dem Katalog, ob sie gezeigt werden darf (Freigaben der Lehrperson), prüft der Katalog selbst. */
+  const knownExercise = (id: string) => CATALOG.some((e) => e.id === id);
+  function startExercise(id: string) {
+    dialogs.catalogStart = id;
+    dialogs.show('catalog');
   }
 
   // Erst nach dem Wiederherstellen speichern, sonst überschreibt das leere Startprojekt den alten Stand.

@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:04.048 --> 00:00:10.702
+Welcome to the first unit of the IPv6 basics course. Today is all about the address itself.
+
+00:00:10.702 --> 00:00:17.815
+An IPv4 address has 32 bits. That gives just over four billion addresses.
+
+00:00:17.815 --> 00:00:26.714
+That has long been too few. The central pool ran out in 2011, and Europe handed out its last blocks in 2019.
+
+00:00:26.714 --> 00:00:36.140
+IPv6 has 128 bits. That is about 340 undecillion addresses, a number with 39 digits.
+
+00:00:36.140 --> 00:00:42.206
+So every device can once again have its own globally unique address, without NAT.
+
+00:00:42.206 --> 00:00:49.779
+Nobody can read 128 ones and zeros. So they are split into eight blocks of 16 bits each.
+
+00:00:49.779 --> 00:00:57.913
+Each block is written as four hexadecimal digits, zero to nine and a to f. One hex digit is exactly four bits.
+
+00:00:57.913 --> 00:01:04.435
+The blocks are separated by colons. This is what a full IPv6 address looks like.
+
+00:01:04.435 --> 00:01:12.427
+Shortening is allowed, and RFC 5952 defines how, so everyone writes the same address the same way.
+
+00:01:12.427 --> 00:01:16.339
+Rule one: drop the leading zeros in every block.
+
+00:01:16.339 --> 00:01:22.436
+Zero d b eight becomes d b eight, and a block of four zeros becomes a single zero.
+
+00:01:22.436 --> 00:01:28.038
+Rule two: the longest run of zero blocks is replaced once by a double colon.
+
+00:01:28.038 --> 00:01:32.676
+What is left is a short address that is easy to read and copy.
+
+00:01:32.676 --> 00:01:35.553
+Rule three: lower case.
+
+00:01:35.553 --> 00:01:43.798
+And the double colon may appear only once. Otherwise nobody could tell how many zeros are missing where.
+
+00:01:43.798 --> 00:01:54.034
+As with IPv4, every address has a network part and a device part. Instead of a mask you only write the prefix length, here slash 64.
+
+00:01:54.034 --> 00:01:58.218
+A company gets the first 48 bits from its provider.
+
+00:01:58.218 --> 00:02:04.818
+The next 16 bits are the subnet ID. That makes more than 65,000 subnets.
+
+00:02:04.818 --> 00:02:15.311
+The last 64 bits are the interface ID, that is, the device. An IPv6 LAN is practically always a slash 64.
+
+00:02:15.311 --> 00:02:20.785
+To find the prefix of an address, set everything after the prefix length to zero.
+
+00:02:20.785 --> 00:02:28.215
+And note: IPv6 has no broadcast address any more. The only thing to calculate is the prefix.
+
+00:02:28.215 --> 00:02:32.680
+Now in leyoNET. The link on the course page opens the lab exercise directly.
+
+00:02:32.680 --> 00:02:38.244
+The task window shows what to do. Let us close it and get started.
+
+00:02:38.244 --> 00:02:45.338
+Click PC 1. On the right, under IPv6, enter the address including the prefix length.
+
+00:02:45.338 --> 00:02:49.641
+PC 1 gets the address with interface ID 10.
+
+00:02:49.641 --> 00:02:54.792
+PC 2 gets 11. Saving happens automatically.
+
+00:02:54.792 --> 00:03:02.142
+In the simulation we open the desktop of PC 1 …
+
+00:03:02.142 --> 00:03:06.706
+… and ping PC 2 at its IPv6 address.
+
+00:03:06.706 --> 00:03:11.894
+Replies come back: the two PCs talk to each other over IPv6.
+
+00:03:11.894 --> 00:03:17.479
+In the lab you also practise shortening and finding the prefix. Good luck!

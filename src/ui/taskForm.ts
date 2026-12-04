@@ -1,7 +1,7 @@
 // Formular für Aufgaben: Lehrpersonen wählen Prüfbausteine aus einer Liste
 // und füllen nur deren Felder aus, statt JSON zu schreiben.
 
-import { ATTACK_KINDS, PORT_CHECK_STATES, readTasks, type Check, type TaskSet } from '../core';
+import { ADDRESS_ORIGINS, ATTACK_KINDS, PORT_CHECK_STATES, readTasks, type Check, type TaskSet } from '../core';
 import { t } from '../i18n';
 
 export type FieldKind = 'device' | 'devices' | 'text' | 'number' | 'deviceType' | 'protocol' | 'choice' | 'pairs' | 'values' | 'alternatives' | 'numbers';
@@ -168,6 +168,7 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   address: [
     { key: 'device', kind: 'device' },
     { key: 'address', kind: 'text', label: 'cidrAddress' },
+    { key: 'origin', kind: 'choice', optional: true, label: 'addressOrigin', options: ADDRESS_ORIGINS },
   ],
   dhcpServer: [
     { key: 'device', kind: 'device' },

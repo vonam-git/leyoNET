@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:04.052 --> 00:00:09.722
+Wie ein Gerät seine Adresse bekommt, entscheidet das Router Advertisement, mit ein paar Flags.
+
+00:00:09.722 --> 00:00:16.569
+Bei SLAAC bildet das Gerät seine Adresse selbst. Den DNS-Server kann der Router gleich mitteilen.
+
+00:00:16.569 --> 00:00:25.908
+Ist das O-Flag gesetzt, holt das Gerät weitere Angaben wie den DNS-Server per DHCPv6. Die Adresse bildet es trotzdem selbst.
+
+00:00:25.908 --> 00:00:34.695
+Ist das M-Flag gesetzt, kommt auch die Adresse vom DHCPv6-Server. Dann weiss der Server, wer welche Adresse hat.
+
+00:00:34.695 --> 00:00:41.017
+Wichtig: Das Standardgateway kommt immer aus dem Router Advertisement, auch mit DHCPv6.
+
+00:00:41.017 --> 00:00:47.321
+Der Ablauf erinnert an DHCP bei IPv4, nur heissen die Nachrichten anders.
+
+00:00:47.321 --> 00:00:59.892
+Der Client sucht mit Solicit nach Servern, an die Multicast-Adresse ff02 Doppelpunkt Doppelpunkt eins Doppelpunkt zwei. Clients nutzen Port 546, Server Port 547.
+
+00:00:59.892 --> 00:01:03.996
+Server antworten mit Advertise und bieten eine Adresse an.
+
+00:01:03.996 --> 00:01:09.141
+Mit Request wählt der Client ein Angebot, mit Reply bestätigt der Server.
+
+00:01:09.141 --> 00:01:12.550
+Mit Rapid Commit geht es sogar in zwei Schritten.
+
+00:01:12.550 --> 00:01:16.719
+Der Client weist sich mit einer DUID aus, nicht mit der MAC-Adresse.
+
+00:01:16.719 --> 00:01:25.947
+Und Provider verteilen per DHCPv6 ganze Präfixe: Die Internet-Box bekommt zum Beispiel ein Schrägstrich 56 und bildet daraus ihre Netze.
+
+00:01:25.947 --> 00:01:35.620
+Der gültige Standard ist seit Januar 2026 RFC 9915. Er löst RFC 8415 ab.
+
+00:01:35.620 --> 00:01:43.372
+Damit man sich keine langen Adressen merken muss, gibt es DNS. Für IPv6 heisst der Eintrag AAAA.
+
+00:01:43.372 --> 00:01:49.937
+Den DNS-Server erfährt ein Gerät aus dem Router Advertisement oder per DHCPv6.
+
+00:01:49.937 --> 00:01:57.713
+Hat ein Gerät IPv4 und IPv6, fragt es nach beiden Einträgen und nimmt meist IPv6.
+
+00:01:57.713 --> 00:02:05.087
+Im Labor bekommen die PCs ihre Adressen noch per SLAAC. Wir stellen auf DHCPv6 um.
+
+00:02:05.087 --> 00:02:11.610
+Router anklicken, Erweitert öffnen, Reiter Adressen.
+
+00:02:11.610 --> 00:02:19.601
+Hier setzen wir das Häkchen bei DHCPv6. Der Router setzt dann das M-Flag und vergibt die Adressen selbst.
+
+00:02:19.601 --> 00:02:24.742
+In der Simulation siehst du Solicit, Advertise, Request und Reply.
+
+00:02:24.742 --> 00:02:28.998
+PC 1 zeigt jetzt: Adresse per DHCPv6.
+
+00:02:28.998 --> 00:02:36.273
+Den DNS-Server trägst du im Labor selbst ein. Dann lädt die Webseite über ihren Namen.

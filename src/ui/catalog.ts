@@ -49,6 +49,7 @@ import { REDUNDANCY } from './catalogRedundancy';
 import { LINKS } from './catalogLinks';
 import { OFFICE } from './catalogOffice';
 import { M129_CASES } from './catalogM129Cases';
+import { IPV6_GK } from './catalogIpv6';
 import { VERBUND_HUB_IP, VERBUND_HUB_NAME } from './verbundTemplate';
 import { VERBUND_FAULT_ENTRIES } from './catalogVerbundFaults';
 
@@ -1190,6 +1191,7 @@ const ENTRIES: CatalogEntry[] = [
   ...M117,
   ...M129,
   ...M129_CASES,
+  ...IPV6_GK,
   ...M145,
 ];
 

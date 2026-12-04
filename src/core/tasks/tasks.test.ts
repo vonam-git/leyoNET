@@ -115,3 +115,69 @@ describe('Prüfbausteine', () => {
     });
   });
 });
+
+describe('Lernziel «Adresse» mit IPv6', async () => {
+  const { addDevice, connect, configureHost6, emptyTopology, setInterfaceDhcp6, setInterfaceIpv6, setIpMode } = await import('../model/topology');
+  const unwrap = <T>(r: { ok: true; value: T } | { ok: false; error: unknown }): T => {
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    return r.value;
+  };
+  const net = (dhcp6: boolean) => {
+    let t = unwrap(setIpMode(emptyTopology(), 'ipv6'));
+    const r = unwrap(addDevice(t, 'router', 'R', { x: 0, y: 0 }));
+    const pc = unwrap(addDevice(r.topology, 'pc', 'PC', { x: 200, y: 0 }));
+    t = unwrap(connect(pc.topology, r.id, pc.id, 'tp')).topology;
+    t = unwrap(setInterfaceIpv6(t, r.id, 0, '2001:db8:acad:10::1/64'));
+    if (dhcp6) t = unwrap(setInterfaceDhcp6(t, r.id, 0, true));
+    return unwrap(configureHost6(t, pc.id, { auto: true }));
+  };
+  const goal = (address: string, origin?: 'manual' | 'slaac' | 'dhcpv6', device = 'PC') => ({ id: 'a', text: '', check: { type: 'address' as const, device, address, ...(origin ? { origin } : {}) } });
+
+  it('erkennt feste Adressen unabhängig von der Schreibweise', () => {
+    const t = net(false);
+    expect(evaluateGoal(t, goal('2001:0DB8:ACAD:0010:0000:0000:0000:0001/64', undefined, 'R')).passed).toBe(true);
+    expect(evaluateGoal(t, goal('2001:db8:acad:10::1/64', 'manual', 'R')).passed).toBe(true);
+    expect(evaluateGoal(t, goal('2001:db8:acad:10::1/56', undefined, 'R')).reason?.code).toBe('addressMissing');
+    expect(evaluateGoal(t, goal('2001:db8:acad:10::5/64', 'manual')).reason?.code).toBe('addressMissing');
+  });
+
+  it('unterscheidet SLAAC und DHCPv6', () => {
+    const slaac = net(false);
+    expect(evaluateGoal(slaac, goal('2001:db8:acad:10::/64', 'slaac')).passed).toBe(true);
+    expect(evaluateGoal(slaac, goal('2001:db8:acad:10::/64', 'dhcpv6')).reason).toEqual({ code: 'addressNotLearned', params: { name: 'PC', network: '2001:db8:acad:10::/64', origin: 'DHCPv6' } });
+    expect(evaluateGoal(slaac, goal('2001:db8:acad:20::/64', 'slaac')).passed).toBe(false);
+    const dhcp = net(true);
+    expect(evaluateGoal(dhcp, goal('2001:db8:acad:10::/64', 'dhcpv6')).passed).toBe(true);
+  });
+
+  it('liest die Herkunft aus Aufgabendateien und lehnt Unbekanntes ab', () => {
+    const t = net(false);
+    const tasks: TaskSet = { title: 'x', goals: [goal('2001:db8:acad:10::/64', 'slaac')] };
+    const back = parseProject(serializeProject(t, tasks));
+    expect(back.ok && back.tasks?.goals[0]?.check).toEqual({ type: 'address', device: 'PC', address: '2001:db8:acad:10::/64', origin: 'slaac' });
+    const bad = JSON.parse(serializeProject(t, tasks));
+    bad.tasks.goals[0].check.origin = 'magic';
+    expect(parseProject(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe('Lernziel «selbst ausgelöstes Paket»', () => {
+  it('erkennt Protokolle mit Kleinbuchstaben im Namen (ICMPv6, DHCPv6)', async () => {
+    const { NetBuilder: Builder } = await import('../sim/testing');
+    const { configureHost6, setIpMode } = await import('../model/topology');
+    const net = new Builder();
+    const a = net.add('pc', 'A');
+    const b = net.add('pc', 'B');
+    net.link(a, b);
+    net.apply((t) => setIpMode(t, 'ipv6'));
+    net.apply((t) => configureHost6(t, a, { auto: false, address: '2001:db8::1/64' }));
+    net.apply((t) => configureHost6(t, b, { auto: false, address: '2001:db8::2/64' }));
+    const sim = new Simulation(net.topology);
+    sim.runUntil(2000);
+    sim.ping(a, '2001:db8::2');
+    sim.runUntil(sim.now + 5000);
+    for (const protocol of ['ICMPv6', 'icmpv6']) {
+      expect(evaluateGoal(net.topology, { id: 'p', text: '', check: { type: 'packetSeen', protocol, from: 'A' } }, sim.getPacketLog()).passed).toBe(true);
+    }
+  });
+});

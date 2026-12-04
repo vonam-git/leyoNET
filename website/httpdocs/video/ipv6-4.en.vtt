@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:04.058 --> 00:00:13.649
+Neighbor discovery, NDP for short, is the heart of an IPv6 network. It consists of five ICMPv6 messages.
+
+00:00:13.649 --> 00:00:18.283
+With a router solicitation, a device asks: is there a router here?
+
+00:00:18.283 --> 00:00:28.806
+The router answers with a router advertisement. It contains the prefix, flags and often the DNS server. Routers also send it regularly on their own.
+
+00:00:28.806 --> 00:00:36.038
+Neighbor solicitation and neighbor advertisement replace ARP: who has this address, and what is its MAC address?
+
+00:00:36.038 --> 00:00:40.854
+With a redirect, a router says: there is a better way to this destination.
+
+00:00:40.854 --> 00:00:46.713
+Everything runs as ICMPv6 and via multicast, never as broadcast.
+
+00:00:46.713 --> 00:00:51.862
+How does a device find a neighbour's MAC address without asking everyone?
+
+00:00:51.862 --> 00:01:02.080
+It sends the neighbor solicitation to a special multicast group: ff02::1:ff plus the last 24 bits of the address it is looking for.
+
+00:01:02.080 --> 00:01:10.474
+Only devices whose address ends the same listen to this group. Usually that is exactly one device. Everyone else stays undisturbed.
+
+00:01:10.474 --> 00:01:15.506
+Now the SLAAC process: automatic addressing without a server.
+
+00:01:15.506 --> 00:01:23.421
+First the device builds its link-local address and checks that it is free. This is called duplicate address detection.
+
+00:01:23.421 --> 00:01:27.377
+Then it asks all routers with a router solicitation.
+
+00:01:27.377 --> 00:01:32.438
+The router answers with a router advertisement and the network prefix.
+
+00:01:32.438 --> 00:01:41.899
+The device appends its interface ID, checks the new address again and uses the router as default gateway. Done, without any server.
+
+00:01:41.899 --> 00:01:48.995
+Where does the interface ID come from? It used to be built from the MAC address, using EUI-64.
+
+00:01:48.995 --> 00:01:52.944
+The MAC is split in the middle, ff fe goes in between …
+
+00:01:52.944 --> 00:01:59.692
+… and the seventh bit of the first byte is flipped. leyoNET shows this variant because it is easy to follow.
+
+00:01:59.692 --> 00:02:08.289
+Today RFC 8064 recommends not using the MAC any more. Otherwise a notebook could be recognised in every network.
+
+00:02:08.289 --> 00:02:16.084
+Modern systems build a stable, random-looking ID per network, plus temporary addresses that change regularly.
+
+00:02:16.084 --> 00:02:22.997
+And because anyone on the LAN could send router advertisements, RA guard on the switch protects against forgeries.
+
+00:02:22.997 --> 00:02:30.049
+In leyoNET the devices have no global address yet. A router announcing a prefix is missing.
+
+00:02:30.049 --> 00:02:36.223
+We give the router an address on eth0.
+
+00:02:36.223 --> 00:02:42.674
+In the simulation, the packet list shows the router advertisements and the duplicate address checks.
+
+00:02:42.674 --> 00:02:48.175
+Click PC 1: it now has a global address, built by itself using SLAAC.
+
+00:02:48.175 --> 00:02:53.993
+In the lab you watch the messages more closely and answer the questions about them.

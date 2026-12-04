@@ -166,6 +166,10 @@
       "titel": "IPv6 Address Prefix Reserved for Documentation",
       "verwendung": "Beispieladressen 2001:db8::/32"
     },
+    "3879": {
+      "titel": "Deprecating Site Local Addresses",
+      "verwendung": "IPv6-Grundkurs: Site-Local fec0::/10 ist abgeschafft"
+    },
     "3927": {
       "titel": "Dynamic Configuration of IPv4 Link-Local Addresses",
       "verwendung": "169.254.0.0/16 ohne DHCP (Grundlagen im Wiki)"
@@ -222,6 +226,10 @@
       "titel": "IPv6 Stateless Address Autoconfiguration",
       "verwendung": "SLAAC, Duplicate Address Detection"
     },
+    "4890": {
+      "titel": "Recommendations for Filtering ICMPv6 Messages in Firewalls",
+      "verwendung": "IPv6-Grundkurs: ICMPv6 nicht pauschal sperren"
+    },
     "4987": {
       "titel": "TCP SYN Flooding Attacks and Common Mitigations",
       "verwendung": "Sicherheits-Szenarien: SYN-Flood, SYN-Cookies"
@@ -266,6 +274,14 @@
       "titel": "A Recommendation for IPv6 Address Text Representation",
       "verwendung": "Schreibweise von IPv6-Adressen"
     },
+    "6146": {
+      "titel": "Stateful NAT64: Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers",
+      "verwendung": "IPv6-Grundkurs: Ausblick Übergangsverfahren"
+    },
+    "6147": {
+      "titel": "DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers",
+      "verwendung": "IPv6-Grundkurs: Ausblick Übergangsverfahren"
+    },
     "6238": {
       "titel": "TOTP: Time-Based One-Time Password Algorithm",
       "verwendung": "Zwei-Faktor-Anmeldung der Admin-Konsole mit Authenticator-App (30 Sekunden, 6 Ziffern)"
@@ -290,9 +306,17 @@
       "titel": "BGP Support for Four-Octet Autonomous System (AS) Number Space",
       "verwendung": "4-Byte-AS-Nummern"
     },
+    "6877": {
+      "titel": "464XLAT: Combination of Stateful and Stateless Translation",
+      "verwendung": "IPv6-Grundkurs: Ausblick Übergangsverfahren (Mobilfunk)"
+    },
     "6890": {
       "titel": "Special-Purpose IP Address Registries",
       "verwendung": "Besondere IPv4- und IPv6-Adressbereiche (Grundlagen im Wiki)"
+    },
+    "7217": {
+      "titel": "A Method for Generating Semantically Opaque Interface Identifiers with IPv6 Stateless Address Autoconfiguration (SLAAC)",
+      "verwendung": "IPv6-Grundkurs: stabile Interface-IDs statt EUI-64"
     },
     "7296": {
       "titel": "Internet Key Exchange Protocol Version 2 (IKEv2)",
@@ -302,6 +326,10 @@
       "titel": "Virtual eXtensible Local Area Network (VXLAN): A Framework for Overlaying Virtualized Layer 2 Networks over Layer 3 Networks",
       "verwendung": "VXLAN (VTEP, UDP 4789, VNI)"
     },
+    "7421": {
+      "titel": "Analysis of the 64-bit Boundary in IPv6 Addressing",
+      "verwendung": "IPv6-Grundkurs: warum Subnetze /64 sind"
+    },
     "7513": {
       "titel": "Source Address Validation Solution for DHCP (SAVI-DHCP)",
       "verwendung": "DHCP-Snooping am Switch (vertrauenswürdige Ports)"
@@ -309,6 +337,10 @@
     "8018": {
       "titel": "PKCS #5: Password-Based Cryptography Specification Version 2.1",
       "verwendung": "PBKDF2 für den Beenden-Code der Prüfung"
+    },
+    "8064": {
+      "titel": "Recommendation on Stable IPv6 Interface Identifiers",
+      "verwendung": "IPv6-Grundkurs: keine Interface-ID aus der MAC-Adresse"
     },
     "8106": {
       "titel": "IPv6 Router Advertisement Options for DNS Configuration",
@@ -321,6 +353,10 @@
     "8866": {
       "titel": "SDP: Session Description Protocol",
       "verwendung": "Adresse, Port und Codec der Sprache im INVITE und im 200 OK"
+    },
+    "8981": {
+      "titel": "Temporary Address Extensions for Stateless Address Autoconfiguration in IPv6",
+      "verwendung": "IPv6-Grundkurs: temporäre Adressen (Privacy Extensions)"
     },
     "9051": {
       "titel": "Internet Message Access Protocol (IMAP) – Version 4rev2",
@@ -341,6 +377,10 @@
     "9568": {
       "titel": "Virtual Router Redundancy Protocol (VRRP) Version 3 for IPv4 and IPv6",
       "verwendung": "VRRP: redundantes Gateway (Advertisements, virtuelle MAC, Master/Backup, Preempt, Accept Mode)"
+    },
+    "9637": {
+      "titel": "Expanding the IPv6 Documentation Space",
+      "verwendung": "IPv6-Grundkurs: zweiter Dokumentationsbereich 3fff::/20"
     },
     "9915": {
       "titel": "Dynamic Host Configuration Protocol for IPv6 (DHCPv6)",

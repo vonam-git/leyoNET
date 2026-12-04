@@ -84,7 +84,7 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `hostVlan` | `device`, `vlan` | das Endgerät an einem Access-Port in diesem VLAN hängt (VLAN auf dem Switch angelegt) |
 | `trunk` | `a`, `b`, optional `vlans` (Liste) | die Verbindung zwischen zwei Switches auf beiden Seiten ein Trunk ist und diese VLANs überträgt (bei einem Router: Subinterfaces mit diesen VLANs) |
 | `device` | `names` (Liste), `deviceType`? | Geräte mit diesen Namen vorhanden sind (optional alle vom Typ) |
-| `address` | `device`, `address` (z.B. `"10.33.0.1/22"`) | ein Anschluss des Geräts genau diese Adresse mit diesem Präfix hat |
+| `address` | `device`, `address` (z.B. `"10.33.0.1/22"` oder `"2001:db8:acad:1::10/64"`), `origin`? (`manual`, `slaac`, `dhcpv6`) | ein Anschluss des Geräts genau diese Adresse mit diesem Präfix hat. Bei IPv6 zählt die Schreibweise nicht (RFC 5952). Mit `origin` `slaac` oder `dhcpv6` ⚡ genügt das Netz (z.B. `"2001:db8:acad:10::/64"`): Das Gerät muss dort eine Adresse auf diesem Weg bezogen haben |
 | `dhcpServer` | `device`, `start`, `end`, `gateway`?, `dns`? | der DHCP-Server mit diesem Bereich (und optional diesen Optionen) eingerichtet ist |
 | `dnsRecord` | `device`, `name`, `value` | der DNS-Server einen A-Eintrag Name → Adresse hat |
 | `portForward` | `device`, `port`, `to` | der Router den TCP-Port an die interne Adresse weiterleitet (Konfiguration) |

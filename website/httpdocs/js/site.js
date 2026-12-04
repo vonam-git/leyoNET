@@ -181,6 +181,110 @@
     window.addEventListener('hashchange', () => fromHash() && select(fromHash(), false));
   }
 
+  /* --- IPv6-Grundkurs: Quiz mit sofortiger Rückmeldung, Lösungen, Videokapitel, Kursnavigation -----
+     Ohne Skript stehen die Auflösungen in aufklappbaren Feldern. Nichts wird gespeichert: Wer die
+     Seite neu lädt, beginnt das Quiz von vorn. */
+  const kurs = document.querySelector('.kurs-page');
+  if (kurs) {
+    document.body.classList.add('kurs-js');
+    // Quiz: Jede Frage nennt die richtige Antwort in data-right (Nummer der Auswahl, ab 1).
+    for (const quiz of document.querySelectorAll('.quiz')) {
+      const questions = [...quiz.querySelectorAll('.quiz-q')];
+      const score = quiz.parentElement.querySelector('.quiz-score');
+      const update = () => {
+        if (!score) return;
+        const answered = questions.filter((q) => q.dataset.answered);
+        const right = answered.filter((q) => q.dataset.answered === 'right').length;
+        score.hidden = answered.length === 0;
+        score.textContent = L(`${right} von ${questions.length} richtig`, `${right} of ${questions.length} correct`) + (answered.length === questions.length ? (right === questions.length ? L(' – stark!', ' – great!') : L(' – schau dir die Erklärungen an.', ' – read the explanations.')) : '');
+      };
+      for (const q of questions) {
+        const labels = [...q.querySelectorAll('label')];
+        const why = q.querySelector('.quiz-why');
+        q.addEventListener('change', (event) => {
+          const input = event.target;
+          if (!(input instanceof HTMLInputElement)) return;
+          const chosen = labels.findIndex((l) => l.contains(input)) + 1;
+          const ok = chosen === Number(q.dataset.right);
+          for (const [i, l] of labels.entries()) {
+            l.classList.toggle('right', i + 1 === Number(q.dataset.right) && ok);
+            l.classList.toggle('wrong', l.contains(input) && !ok);
+          }
+          if (why) {
+            why.hidden = false;
+            why.firstElementChild.textContent = ok ? L('Richtig. ', 'Correct. ') : L('Noch nicht. ', 'Not quite. ');
+          }
+          q.dataset.answered = ok ? 'right' : 'wrong';
+          update();
+        });
+      }
+      update();
+    }
+    // «Alle Lösungen einblenden» je Block.
+    for (const tool of document.querySelectorAll('.kurs-tools button')) {
+      const block = tool.closest('.kurs-step');
+      const set = (open) => {
+        for (const d of block.querySelectorAll('details.loesung')) d.open = open;
+        tool.dataset.open = open ? '1' : '';
+        tool.textContent = open ? L('Alle Lösungen ausblenden', 'Hide all solutions') : L('Alle Lösungen einblenden', 'Show all solutions');
+      };
+      tool.addEventListener('click', () => set(!tool.dataset.open));
+    }
+    // Videokapitel: anspringen und das laufende hervorheben.
+    const kursVideos = document.querySelectorAll('.kurs-video');
+    if (kursVideos.length) document.body.classList.add('lern-js');
+    for (const box of kursVideos) {
+      const v = box.querySelector('video');
+      const buttons = [...box.querySelectorAll('.lern-chapters button')];
+      for (const b of buttons) {
+        b.addEventListener('click', () => {
+          const go = () => {
+            v.currentTime = Number(b.dataset.t);
+            v.play().catch(() => {});
+          };
+          if (v.readyState > 0) go();
+          else {
+            v.addEventListener('loadedmetadata', go, { once: true });
+            v.load();
+          }
+        });
+      }
+      v.addEventListener('timeupdate', () => {
+        let current = null;
+        for (const b of buttons) if (v.currentTime >= Number(b.dataset.t)) current = b;
+        for (const b of buttons) {
+          if (b === current) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        }
+      });
+      // Nur ein Video gleichzeitig.
+      v.addEventListener('play', () => {
+        for (const other of document.querySelectorAll('.kurs-video video')) if (other !== v) other.pause();
+      });
+    }
+    // Kursnavigation: aktuelle Einheit hervorheben.
+    const navLinks = [...document.querySelectorAll('.kurs-nav a')];
+    const units = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    if ('IntersectionObserver' in window && units.length) {
+      const visible = new Map();
+      const mark = () => {
+        const top = units.find((u) => visible.get(u));
+        for (const a of navLinks) {
+          if (top && a.getAttribute('href') === `#${top.id}`) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        }
+      };
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) visible.set(e.target, e.isIntersecting);
+          mark();
+        },
+        { rootMargin: '-120px 0px -55% 0px' },
+      );
+      for (const u of units) io.observe(u);
+    }
+  }
+
   /* --- Hero: Ping über einen Router, wie in der Simulation ------------------------- */
   const X = { pc: 66, sw: 240, r: 410, srv: 551 };
   const FRAMES = [

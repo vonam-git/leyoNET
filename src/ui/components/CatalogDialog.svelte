@@ -3,12 +3,14 @@
   import { usedFeatures } from '../features';
   import { t } from '../../i18n';
   import { CATALOG, type CatalogEntry } from '../catalog';
+  import { seriesShort } from '../catalogKit';
   import { matchesSearch, tagsOf } from '../catalogTags';
   import { catalogVisible } from '../catalogVisibility';
   import { editor } from '../state/editor.svelte';
   import { progress } from '../state/progress.svelte';
   import { session } from '../state/session.svelte';
   import { ui } from '../state/ui.svelte';
+  import { dialogs } from '../state/dialogs.svelte';
   import Modal from './Modal.svelte';
   import Stars from './Stars.svelte';
 
@@ -75,6 +77,20 @@
     open(entry);
   }
 
+  // Direktlink («?uebung=…»): passenden Reiter zeigen und die Übung starten, falls sie freigegeben ist.
+  $effect(() => {
+    const wanted = dialogs.catalogStart;
+    if (!wanted) return;
+    dialogs.catalogStart = null;
+    const hit = entries.find((e) => e.entry.id === wanted);
+    if (!hit) {
+      editor.notify(t('catalog.linkHidden'));
+      return;
+    }
+    series = hit.entry.series ?? '';
+    start(hit.entry);
+  });
+
   function open(entry: CatalogEntry) {
     const { topology, tasks, snapshots } = entry.build(ctx);
     editor.setMode('design');
@@ -116,7 +132,7 @@
           title={id ? t(`catalog.series.${id}`) : t('catalog.series.all')}
           onclick={() => (series = id)}
         >
-          <span class="tab-name">{id ? id.toUpperCase() : t('catalog.series.allShort')}</span>
+          <span class="tab-name">{id ? seriesShort(id) : t('catalog.series.allShort')}</span>
           <span class="tab-count" class:complete={total > 0 && done === total}>{done}/{total}</span>
         </button>
       {/each}

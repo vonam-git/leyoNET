@@ -3,7 +3,7 @@ titel: DHCPv6
 kurz: Adressen für IPv6 vom Server: Solicit, Advertise, Request, Reply – wann man DHCPv6 statt SLAAC nimmt.
 reihenfolge: 21
 schicht: 7 (Anwendung, über UDP 546/547)
-uebungen: [ipv6-router]
+uebungen: [ipv6-router, ipv6-gk-5]
 normen: [RFC 9915, RFC 8106]
 protokolle: [DHCPv6]
 verwandt: [ipv6, dhcp]
