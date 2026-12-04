@@ -3680,6 +3680,8 @@
   "admin.exams.error.unknownExam": "This exam no longer exists.",
   "admin.exams.error.tooLarge": "The file is too large for the server.",
   "admin.exams.error.other": "That did not work.",
+  "admin.exams.error.notFound": "The server does not know this function yet. After an update, restart the Node.js app (in Plesk: Node.js → Restart App).",
+  "admin.exams.error.otherCode": "That did not work (error: {code}).",
   "admin.exams.error.quotaExceeded": "This account has reached the maximum number or storage for exams. Delete an old exam first.",
   "admin.tab.settings": "Settings",
   "admin.modesTitle": "Allowed modes",

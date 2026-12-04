@@ -4,7 +4,7 @@
   import { COCKPIT_FAULT_KINDS, cockpitExam } from '../examCockpit';
   import Icon from './Icon.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
-  import { defaultPlan, planBody, planProblem, totalSeats } from '../examPlan';
+  import { defaultPlan, examErrorText, planBody, planProblem, totalSeats } from '../examPlan';
 
   /**
    * Admin-Konsole, Prüfungen: eine Prüfung direkt hier erstellen, ohne Prüfungsdatei.
@@ -96,8 +96,7 @@
       plan = defaultPlan();
       oncreated(exam);
     } catch (error) {
-      const c = (error as { code?: string }).code ?? '';
-      notify('error', t(`admin.exams.error.${['labelRequired', 'badSeats', 'badMinutes', 'badWindow', 'badGroups', 'tooLarge', 'quotaExceeded'].includes(c) ? c : 'other'}`));
+      notify('error', examErrorText(error, t));
     } finally {
       busy = false;
     }
