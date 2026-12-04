@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { mmss, rankResponses, type RankEntry } from '../../core';
 
@@ -9,16 +10,15 @@
   let { entries, limit = 0, dark = false, title = '' }: { entries: RankEntry[]; limit?: number; dark?: boolean; title?: string } = $props();
   const ranked = $derived(rankResponses(entries));
   const shown = $derived(limit > 0 ? ranked.slice(0, limit) : ranked);
-  const medal = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`);
 </script>
 
 {#if ranked.length}
   <section class="ranking" class:dark aria-label={title || t('response.ranking.title')} data-help="response">
-    <h4>{title ? '🛠' : '🚨'} {title || t('response.ranking.title')} <span class="n">{t('response.ranking.count', { n: ranked.length })}</span></h4>
+    <h4><Icon name={title ? 'wrench' : 'alert'} size="1.1em" inline /> {title || t('response.ranking.title')} <span class="n">{t('response.ranking.count', { n: ranked.length })}</span></h4>
     <ol>
       {#each shown as e (e.name)}
         <li class:top={e.rank <= 3}>
-          <span class="rank">{medal(e.rank)}</span>
+          <span class="rank">{#if e.rank <= 3}<span class="medal m{e.rank}" title="{e.rank}."><Icon name="trophy" size="1.1em" inline /></span>{:else}{e.rank}.{/if}</span>
           <span class="name">{e.name}</span>
           <span class="score">{t('response.ranking.points', { n: e.score })}</span>
           <span class="time">{mmss(e.ms)}</span>
@@ -86,5 +86,14 @@
     margin: 4px 0 0;
     font-size: 0.8rem;
     opacity: 0.7;
+  }
+  .medal.m1 {
+    color: #d4a106;
+  }
+  .medal.m2 {
+    color: #8a96a3;
+  }
+  .medal.m3 {
+    color: #b0703a;
   }
 </style>

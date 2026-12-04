@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { DEVICE_SPECS, cablesOf, getCable, getDevice, linkStatus, mediumOf, otherEnd, parseMask } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel, typeLabel } from '../labels';
@@ -102,7 +103,7 @@
   <div class="hover-card" style:left="{left}px" style:top="{y + 14}px" role="tooltip">
     <strong>{card.title}</strong>
     {#if card.subtitle}<span class="sub">{card.subtitle}</span>{/if}
-    {#if card.warning}<p class="warn">❗ {card.warning}</p>{/if}
+    {#if card.warning}<p class="warn"><Icon name="alert" size="1.1em" inline /> {card.warning}</p>{/if}
     <dl>
       {#each card.rows as [k, v], i (i)}
         <dt>{k}</dt>

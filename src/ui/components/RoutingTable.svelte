@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { buildRoutes, formatIp, maskToText, type Device, type Route } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
@@ -43,7 +44,7 @@
   </table>
 {/if}
 {#if configured.unusable.length > 0}
-  <p class="warning" role="note">⚠ {t('routing.unusable', { n: configured.unusable.length })}</p>
+  <p class="warning" role="note"><Icon name="warning" size="1.1em" inline /> {t('routing.unusable', { n: configured.unusable.length })}</p>
 {/if}
 
 <style>

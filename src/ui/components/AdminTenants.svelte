@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
 
   /**
@@ -131,7 +132,7 @@
           <td class="actions">
             {#if x.mfa}<button onclick={() => resetMfa(x)} title={t('admin.tenants.mfaResetHint')}>{t('admin.tenants.mfaReset')}</button>{/if}
             <button onclick={() => rename(x)}>{t('admin.tenants.renameShort')}</button>
-            <button onclick={() => newKey(x)}>🔑 {t('admin.tenants.newKey')}</button>
+            <button onclick={() => newKey(x)}><Icon name="key" size="1.1em" inline /> {t('admin.tenants.newKey')}</button>
             <button class="danger" onclick={() => remove(x)}>{t('admin.tenants.remove')}</button>
           </td>
         </tr>

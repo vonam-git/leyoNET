@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { drill, STRIDE_OPTIONS } from '../state/drill.svelte';
   import { editor } from '../state/editor.svelte';
@@ -40,7 +41,7 @@
 {#if shown}
   <aside class="card" class:min={drill.minimized} class:done={drill.phase === 'done'} aria-label={t('response.title')}>
     <header>
-      <strong>🚨 {t('response.title')}</strong>
+      <strong><Icon name="alert" size="1.1em" inline /> {t('response.title')}</strong>
       {#if drill.phase !== 'waiting'}<span class="clock" aria-label={t('response.time')}>{clock(elapsed)}</span>{/if}
       <button class="icon" onclick={() => (drill.minimized = !drill.minimized)} aria-label={t(drill.minimized ? 'response.expand' : 'response.minimize')} title={t(drill.minimized ? 'response.expand' : 'response.minimize')}>{drill.minimized ? '▢' : '–'}</button>
       {#if drill.source === 'training' || drill.phase === 'done' || drill.phase === 'waiting'}<button class="icon" onclick={() => drill.close()} aria-label={t('response.close')} title={t('response.close')}>✕</button>{/if}
@@ -80,7 +81,7 @@
         <h4>{t('response.evidence')}</h4>
         <ul class="evidence">
           {#each drill.drill.evidence as e, i (i)}
-            <li>{#if e.device}<b>{e.device}</b> <span class="time">{(e.time / 1000).toFixed(1)} s</span> {:else}💬&nbsp;{/if}{text(e)}</li>
+            <li>{#if e.device}<b>{e.device}</b> <span class="time">{(e.time / 1000).toFixed(1)} s</span> {:else}<Icon name="message" size="1.1em" inline /> {/if}{text(e)}</li>
           {/each}
         </ul>
         <p class="tip">{t('response.lookYourself')}{#if editor.mode === 'design'} <button class="link" onclick={() => editor.setMode('simulation')}>{t('response.toSimulation')}</button>{/if}</p>

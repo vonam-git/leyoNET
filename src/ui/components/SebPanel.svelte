@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { downloadText } from '../persist/files';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash, randomPassword, sebFile, validSebHost, type SebSettings } from '../seb';
@@ -165,9 +166,9 @@
     </details>
 
     <div class="row">
-      <button onclick={regenerate} title={t('seb.regenerateHint')}>🎲 {t('seb.regenerate')}</button>
+      <button onclick={regenerate} title={t('seb.regenerateHint')}><Icon name="dice" size="1.1em" inline /> {t('seb.regenerate')}</button>
       <button class="primary" disabled={busy || !!badHost} onclick={download}>{t('seb.download')}</button>
-      <button onclick={notes}>📝 {t('seb.notes')}</button>
+      <button onclick={notes}><Icon name="edit" size="1.1em" inline /> {t('seb.notes')}</button>
       <button disabled={exam.state === 'ended'} onclick={() => onchange(true, t('seb.newKeyConfirm'))} title={t('seb.newKeyHint')}>{t('seb.newKey')}</button>
       <button disabled={exam.state !== 'ready'} onclick={() => onchange(false, t('seb.disableConfirm'))}>{t('seb.disable')}</button>
     </div>

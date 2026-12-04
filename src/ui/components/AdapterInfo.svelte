@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { cableAt, getDevice, otherEnd, type Device } from '../../core';
   import { t } from '../../i18n';
   import { duplicates } from '../state/duplicates.svelte';
@@ -88,7 +89,7 @@
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if editing}<p class="muted small">{t('adapter.macHint')} <button type="button" class="link" onmousedown={(e) => e.preventDefault()} onclick={reset}>{t('adapter.reset')}</button></p>{/if}
-    {#if duplicate}<p class="warning" role="alert">❗ {t('adapter.duplicateMac', { mac: iface.mac })}</p>{/if}
+    {#if duplicate}<p class="warning" role="alert"><Icon name="alert" size="1.1em" inline /> {t('adapter.duplicateMac', { mac: iface.mac })}</p>{/if}
   </div>
 {/if}
 

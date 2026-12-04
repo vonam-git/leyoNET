@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { cableAt, findSwitchLoop, formatVlanList, getDevice, otherEnd, parseVlanList, vlanColor, vlanExists, vlanLabel, vlansOf, type Device } from '../../core';
   import { TAG_HEX } from '../tags';
   import { t } from '../../i18n';
@@ -74,7 +75,7 @@
 </script>
 
 {#if loop}
-  <p class="warn" role="alert">⚠ {t('stp.loopWarning')}</p>
+  <p class="warn" role="alert"><Icon name="warning" size="1.1em" inline /> {t('stp.loopWarning')}</p>
 {/if}
 {#if !ui.has('net.stp') && !ui.has('net.vlan')}
 <p class="muted">{t('switch.basicHint')}</p>

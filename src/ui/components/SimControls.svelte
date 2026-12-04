@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { desktops } from '../state/desktop.svelte';
   import DesktopTaskbar from './DesktopTaskbar.svelte';
   import { t } from '../../i18n';
@@ -12,10 +13,10 @@
 
 <div class="controls" class:stepping={simStore.paused} role="toolbar" aria-label={t('sim.controls')}>
   <button onclick={() => simStore.togglePause()} aria-pressed={simStore.paused}>
-    {simStore.paused ? `▶ ${t('sim.resume')}` : `⏸ ${t('sim.pause')}`}
+    <Icon name={simStore.paused ? 'play' : 'pause'} size="1.1em" inline /> {simStore.paused ? t('sim.resume') : t('sim.pause')}
   </button>
-  <button onclick={() => simStore.stepBack()} disabled={!simStore.canStepBack} title={t('sim.stepBackHint')}>⏮ {t('sim.stepBack')}</button>
-  <button class="step" onclick={() => simStore.step()} title={t('sim.stepHint')}>⏭ {t('sim.step')}</button>
+  <button onclick={() => simStore.stepBack()} disabled={!simStore.canStepBack} title={t('sim.stepBackHint')}><Icon name="stepBack" size="1.1em" inline /> {t('sim.stepBack')}</button>
+  <button class="step" onclick={() => simStore.step()} title={t('sim.stepHint')}><Icon name="step" size="1.1em" inline /> {t('sim.step')}</button>
   <button onclick={() => simStore.reset(editor.topology)} title={t('sim.resetHint')}>↺ {t('sim.reset')}</button>
   {#if simStore.paused}<span class="badge">{t('canvas.stepMode')}</span>{/if}
   <label>

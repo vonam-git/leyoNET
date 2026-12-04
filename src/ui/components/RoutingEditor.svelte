@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { autoRoutes, buildRoutes, routingModeOf, formatIp, logicalInterfaces, maskToText, parseIp, parseMask, type Device, type Route, type StaticRoute } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
@@ -168,7 +169,7 @@
           </td>
         </tr>
         {#if row.unusable}
-          <tr class="reason"><td></td><td colspan="5">⚠ {t('router.routeUnusable')}</td></tr>
+          <tr class="reason"><td></td><td colspan="5"><Icon name="warning" size="1.1em" inline /> {t('router.routeUnusable')}</td></tr>
         {/if}
       {/each}
       {#if editor.editable && ui.has('routing.static') && !auto}

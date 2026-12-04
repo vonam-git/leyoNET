@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { emptyTopology, pointsOf, randomCode, randomExamId, type ExamBuildVariant } from '../../core';
   import { t } from '../../i18n';
   import { downloadKeyFile, downloadLearnerFile, faultVariants, prepareExam, stripConfiguration, type BuiltExam } from '../examFiles';
@@ -66,7 +67,7 @@
   <div class="grid">
     <label class="wide">{t('exam.export.name')}<input bind:value={title} maxlength="120" /></label>
     <label>{t('exam.export.minutesRequired')}<input bind:value={minutes} inputmode="numeric" required /></label>
-    <label>{t('exam.export.code')}<span class="code"><input bind:value={code} spellcheck="false" autocomplete="off" /><button type="button" onclick={() => (code = randomCode())} title={t('exam.export.newCode')}>🎲</button></span></label>
+    <label>{t('exam.export.code')}<span class="code"><input bind:value={code} spellcheck="false" autocomplete="off" /><button type="button" onclick={() => (code = randomCode())} title={t('exam.export.newCode')} aria-label={t('exam.export.newCode')}><Icon name="dice" size={16} /></button></span></label>
   </div>
   <fieldset>
     <legend>{t('exam.export.start')}</legend>

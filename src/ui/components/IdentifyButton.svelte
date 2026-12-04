@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { identify } from '../identify.svelte';
 
@@ -28,17 +29,20 @@
   aria-live="polite"
 >
   {#if run?.phase === 'pending'}
-    ⏳ {t('classLive.identify.pending')}
+    <Icon name="hourglass" size="1.1em" inline /> {t('classLive.identify.pending')}
   {:else if run?.phase === 'shown'}
-    🔴 {t('classLive.identify.left', { n: run.left })}
+    <span class="rec"><Icon name="dot" filled size="1em" inline /></span> {t('classLive.identify.left', { n: run.left })}
   {:else if run?.phase === 'missed'}
-    ⚠️ {t('classLive.identify.missed')}
+    <Icon name="warning" size="1.1em" inline /> {t('classLive.identify.missed')}
   {:else}
-    🔴 {t('classLive.identify.button')}
+    <span class="rec"><Icon name="dot" filled size="1em" inline /></span> {t('classLive.identify.button')}
   {/if}
 </button>
 
 <style>
+  .rec {
+    color: #dc2626;
+  }
   .identify {
     font-variant-numeric: tabular-nums;
   }

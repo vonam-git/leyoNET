@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { dialogs } from '../state/dialogs.svelte';
   import { examMode } from '../state/exam.svelte';
@@ -37,7 +38,7 @@
 
 {#if exam}
   <div class="exam-banner" role="status">
-    <strong>🔒 {t('exam.mode.title')}</strong>
+    <strong><Icon name="lock" size="1.1em" inline /> {t('exam.mode.title')}</strong>
     <span class="title">{exam.title}</span>
     {#if exam.variant}<span>{t('exam.mode.seat', { seat: exam.variant })}</span>{/if}
     {#if server?.state === 'closed'}
@@ -50,7 +51,7 @@
         <button onclick={() => (examMode.leaveClosed(), session.detach())}>{t('exam.mode.leave')}</button>
       {/if}
     {:else}
-      <span class="clock" class:over={clock.over} title={t(exam.minutes || server?.until ? 'exam.mode.left' : 'exam.mode.elapsed')}>⏱ {clock.text}</span>
+      <span class="clock" class:over={clock.over} title={t(exam.minutes || server?.until ? 'exam.mode.left' : 'exam.mode.elapsed')}><Icon name="clock" size="1.1em" inline /> {clock.text}</span>
       {#if server}
         <span class="muted" class:error={session.status === 'error'}>{session.status === 'error' ? t('exam.mode.saveError') : savedAgo !== null ? t('exam.mode.savedAgo', { s: savedAgo }) : t('exam.mode.notSaved')}</span>
       {:else}
@@ -62,7 +63,7 @@
           <button class="submit" onclick={submit} disabled={busy}>{t('exam.mode.submitYes')}</button>
           <button class="plain" onclick={() => (confirming = false)} disabled={busy}>{t('exam.mode.submitNo')}</button>
         {:else}
-          <button class="submit" onclick={() => (confirming = true)}>📤 {t('exam.mode.submit')}</button>
+          <button class="submit" onclick={() => (confirming = true)}><Icon name="send" size="1.1em" inline /> {t('exam.mode.submit')}</button>
         {/if}
         {#if failed}<span class="error" role="alert">{t('exam.mode.submitFailed')}</span>{/if}
       {/if}

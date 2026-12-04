@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import type { Device } from '../../core';
   import { t } from '../../i18n';
   import { simStore } from '../state/sim.svelte';
@@ -77,7 +78,7 @@
   </div>
 
   <div class="actions">
-    <button type="button" class="call" onclick={() => start()} disabled={busy || !dial.trim()}>📞 {t('voip.call')}</button>
+    <button type="button" class="call" onclick={() => start()} disabled={busy || !dial.trim()}><Icon name="phone" size="1.1em" inline /> {t('voip.call')}</button>
     <button type="button" class="end" onclick={hangup} disabled={!busy}>{t('voip.hangup')}</button>
   </div>
   <p class="muted hint">{t('phone.hint')}</p>

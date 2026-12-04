@@ -141,10 +141,10 @@
     <p class="muted">{t('config.none')}</p>
   {/if}
   {#if duplicate}
-    <p class="warning dup" role="alert">❗ {t('canvas.duplicateIp', { ip: saved.ip })}</p>
+    <p class="warning dup" role="alert"><Icon name="alert" size="1.1em" inline /> {t('canvas.duplicateIp', { ip: saved.ip })}</p>
   {/if}
   {#each warnings as warning (warning.code)}
-    <p class="warning" role="note">⚠ {t(`warning.${warning.code}`, warning.params)}</p>
+    <p class="warning" role="note"><Icon name="warning" size="1.1em" inline /> {t(`warning.${warning.code}`, warning.params)}</p>
   {/each}
 </form>
 

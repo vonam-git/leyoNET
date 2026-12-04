@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './components/Icon.svelte';
   /** Titel aus dev.html, wie Suchmaschinen ihn sehen. */
   const START_TITLE = document.title;
   import Splitter from './components/Splitter.svelte';
@@ -303,7 +304,7 @@
   {/if}
   {#if adminPage}
     <div class="admin-strip" role="note">
-      <span>{session.watching?.edit ? '✏️' : '🔒'} {t(session.watching?.edit ? 'admin.page.editorNoteEdit' : 'admin.page.editorNote')}</span>
+      <span><Icon name={session.watching?.edit ? 'edit' : 'lock'} size="1.1em" inline /> {t(session.watching?.edit ? 'admin.page.editorNoteEdit' : 'admin.page.editorNote')}</span>
       <button onclick={() => adminView.show()}>← {t('admin.page.back')}</button>
     </div>
   {/if}

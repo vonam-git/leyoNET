@@ -48,7 +48,7 @@ Auf oberster Ebene gibt es zusätzlich `difficulty` (1–5 Sterne), `grading: tr
 
 ## Prüfbausteine
 
-Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen (⚡) starten im Hintergrund eine eigene Simulation des aktuellen Netzes, warten 10 s virtuelle Zeit (z.B. für DHCP) und führen dann die Aktion aus. Sie sind deshalb unabhängig davon, was die Lernenden in der Simulation getan haben.
+Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen (in der Tabelle «(sim.)», im Aufgaben-Formular «(simuliert)») starten im Hintergrund eine eigene Simulation des aktuellen Netzes, warten 10 s virtuelle Zeit (z.B. für DHCP) und führen dann die Aktion aus. Sie sind deshalb unabhängig davon, was die Lernenden in der Simulation getan haben.
 
 | `type` | Felder | Erfüllt, wenn … |
 |---|---|---|
@@ -58,48 +58,48 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `sameNetwork` | `devices` (Liste) | alle Geräte im selben Netz liegen |
 | `differentNetworks` | `devices` (Liste) | alle Geräte in verschiedenen Netzen liegen |
 | `gateway` | `device`, `gateway`? | ein Standardgateway eingetragen ist (optional: genau dieses; `@router` = ein Router im eigenen Netz, damit Folgefehler nur einmal zählen) |
-| `ping` ⚡ | `from`, `to` (Gerätename, IP oder DNS-Name) | mindestens eine Echo-Antwort ankommt |
-| `http` ⚡ | `from`, `url`, `status`? (Standard 200) | der Webbrowser die Seite mit diesem Status erhält |
-| `dhcpLease` ⚡ | `device`, `ip`?, `dns`? | das Gerät per DHCP eine Adresse erhält (optional genau diese, z.B. bei einer festen Zuweisung, und optional mit diesem DNS-Server) |
-| `mail` ⚡ | `from` (Gerät mit E-Mail-Konto), `to` (Adresse) | der Mailserver eine Nachricht an diese Adresse annimmt |
-| `noPing` ⚡ | `from`, `to` | **keine** Echo-Antwort ankommt (Netze getrennt) |
-| `routeLearned` ⚡ | `device`, `network` (z.B. `"10.2.0.0/16"`), `protocol`? (`ospf`, `rip`, `bgp`) | der Router nach 25 s virtueller Zeit (Zeit für das Routingprotokoll) eine Route in dieses Netz kennt (optional: gelernt über dieses Protokoll) |
+| `ping` (sim.) | `from`, `to` (Gerätename, IP oder DNS-Name) | mindestens eine Echo-Antwort ankommt |
+| `http` (sim.) | `from`, `url`, `status`? (Standard 200) | der Webbrowser die Seite mit diesem Status erhält |
+| `dhcpLease` (sim.) | `device`, `ip`?, `dns`? | das Gerät per DHCP eine Adresse erhält (optional genau diese, z.B. bei einer festen Zuweisung, und optional mit diesem DNS-Server) |
+| `mail` (sim.) | `from` (Gerät mit E-Mail-Konto), `to` (Adresse) | der Mailserver eine Nachricht an diese Adresse annimmt |
+| `noPing` (sim.) | `from`, `to` | **keine** Echo-Antwort ankommt (Netze getrennt) |
+| `routeLearned` (sim.) | `device`, `network` (z.B. `"10.2.0.0/16"`), `protocol`? (`ospf`, `rip`, `bgp`) | der Router nach 25 s virtueller Zeit (Zeit für das Routingprotokoll) eine Route in dieses Netz kennt (optional: gelernt über dieses Protokoll) |
 | `configSaved` | `device` | die Konfiguration des Routers gespeichert ist und der laufenden entspricht (`copy running-config startup-config` bzw. `write memory`, danach keine Änderung mehr) |
-| `neighbors` ⚡ | `device`, `protocol` (`ospf` oder `bgp`), `min`? (Standard 1) | nach 25 s mindestens so viele OSPF-Nachbarn im Zustand *Full* bzw. BGP-Sitzungen *Established* bestehen |
-| `noStorm` ⚡ | – | kurz nach dem Start kein Switch einen Broadcast-Sturm meldet |
-| `noDuplicateIp` ⚡ | – | keine IP-Adresse im selben Netz doppelt vergeben ist (auch per DHCP bezogene) |
-| `seenAs` ⚡ | `from`, `to`, `address` | ein Ping von `from` bei `to` mit der Absenderadresse `address` ankommt (prüft NAT: PAT, SNAT, 1:1) |
-| `modemOnline` ⚡ | `device` | das Modem seine Zugangsleitung aufgebaut hat |
-| `call` ⚡ | `from` (IP-Telefon), `to` (Telefon, Rufnummer oder IP), `loadFrom`?, `loadTo`?, `loadKbps`?, `maxLoss`? (Standard 5) | ein Gespräch zustande kommt und höchstens `maxLoss` % Sprachpakete verliert, auf Wunsch während `loadFrom` mit `loadKbps` kbit/s an `loadTo` sendet (iperf) |
+| `neighbors` (sim.) | `device`, `protocol` (`ospf` oder `bgp`), `min`? (Standard 1) | nach 25 s mindestens so viele OSPF-Nachbarn im Zustand *Full* bzw. BGP-Sitzungen *Established* bestehen |
+| `noStorm` (sim.) | – | kurz nach dem Start kein Switch einen Broadcast-Sturm meldet |
+| `noDuplicateIp` (sim.) | – | keine IP-Adresse im selben Netz doppelt vergeben ist (auch per DHCP bezogene) |
+| `seenAs` (sim.) | `from`, `to`, `address` | ein Ping von `from` bei `to` mit der Absenderadresse `address` ankommt (prüft NAT: PAT, SNAT, 1:1) |
+| `modemOnline` (sim.) | `device` | das Modem seine Zugangsleitung aufgebaut hat |
+| `call` (sim.) | `from` (IP-Telefon), `to` (Telefon, Rufnummer oder IP), `loadFrom`?, `loadTo`?, `loadKbps`?, `maxLoss`? (Standard 5) | ein Gespräch zustande kommt und höchstens `maxLoss` % Sprachpakete verliert, auf Wunsch während `loadFrom` mit `loadKbps` kbit/s an `loadTo` sendet (iperf) |
 | `poePowered` | `device` | das Gerät (IP-Telefon, Kamera, Access Point) per PoE Strom bekommt: PoE am Switch eingeschaltet, Klasse passt zum Typ, Budget reicht |
-| `groupLeases` ⚡ | `device` (Client-Gruppe), `min`? (Standard: alle) | so viele Mitglieder der Gruppe eine Adresse per DHCP haben |
+| `groupLeases` (sim.) | `device` (Client-Gruppe), `min`? (Standard: alle) | so viele Mitglieder der Gruppe eine Adresse per DHCP haben |
 | `budget` | `max` (CHF) | die Richtpreise aller Geräte, Kabel und Module zusammen höchstens `max` ergeben |
-| `failover` ⚡ | `from`, `to`, `a`, `b`, `within`? (ms, Standard 5000), `url`? | der Ping (mit `url`: die Webseite) klappt, dann alle Kabel zwischen `a` und `b` ausfallen und es nach `within` ms wieder klappt (STP, RSTP, VRRP, ECMP, Load Balancer) |
+| `failover` (sim.) | `from`, `to`, `a`, `b`, `within`? (ms, Standard 5000), `url`? | der Ping (mit `url`: die Webseite) klappt, dann alle Kabel zwischen `a` und `b` ausfallen und es nach `within` ms wieder klappt (STP, RSTP, VRRP, ECMP, Load Balancer) |
 | `rstp` | `devices` | diese Switches Spanning Tree in der Variante RSTP haben |
-| `vrrp` ⚡ | `device`, `ip` (virtuelle Adresse), `state`? (`master` Standard, `backup`) | das Gerät nach dem Start für diese virtuelle Adresse Master (bzw. Backup) ist |
-| `ecmp` ⚡ | `device`, `network`, `min`? (Standard 2) | nach 25 s mindestens so viele gleich gute Routen ins Netz bestehen |
-| `balanced` ⚡ | `from`, `to` (Load Balancer), `min`? (Standard 2) | mehrere Aufrufe von `from` beim Load Balancer auf mindestens so viele Server verteilt werden |
+| `vrrp` (sim.) | `device`, `ip` (virtuelle Adresse), `state`? (`master` Standard, `backup`) | das Gerät nach dem Start für diese virtuelle Adresse Master (bzw. Backup) ist |
+| `ecmp` (sim.) | `device`, `network`, `min`? (Standard 2) | nach 25 s mindestens so viele gleich gute Routen ins Netz bestehen |
+| `balanced` (sim.) | `from`, `to` (Load Balancer), `min`? (Standard 2) | mehrere Aufrufe von `from` beim Load Balancer auf mindestens so viele Server verteilt werden |
 | `linkUp` | `a`, `b`, `medium`? (`tp`, `fiber`, `wireless`, `serial`, `coax`, `dsl`, `cellular`) | die beiden Geräte direkt verbunden sind, die Verbindung aktiv ist (keine abgeschalteten Ports, passende Kapselung …) und optional die Art stimmt |
 | `vlanDocumented` | `vlan` (Nummer) | das VLAN unter **Werkzeuge → VLANs** einen Namen und eine Farbe hat |
 | `hostVlan` | `device`, `vlan` | das Endgerät an einem Access-Port in diesem VLAN hängt (VLAN auf dem Switch angelegt) |
 | `trunk` | `a`, `b`, optional `vlans` (Liste) | die Verbindung zwischen zwei Switches auf beiden Seiten ein Trunk ist und diese VLANs überträgt (bei einem Router: Subinterfaces mit diesen VLANs) |
 | `device` | `names` (Liste), `deviceType`? | Geräte mit diesen Namen vorhanden sind (optional alle vom Typ) |
-| `address` | `device`, `address` (z.B. `"10.33.0.1/22"` oder `"2001:db8:acad:1::10/64"`), `origin`? (`manual`, `slaac`, `dhcpv6`) | ein Anschluss des Geräts genau diese Adresse mit diesem Präfix hat. Bei IPv6 zählt die Schreibweise nicht (RFC 5952). Mit `origin` `slaac` oder `dhcpv6` ⚡ genügt das Netz (z.B. `"2001:db8:acad:10::/64"`): Das Gerät muss dort eine Adresse auf diesem Weg bezogen haben |
+| `address` | `device`, `address` (z.B. `"10.33.0.1/22"` oder `"2001:db8:acad:1::10/64"`), `origin`? (`manual`, `slaac`, `dhcpv6`) | ein Anschluss des Geräts genau diese Adresse mit diesem Präfix hat. Bei IPv6 zählt die Schreibweise nicht (RFC 5952). Mit `origin` `slaac` oder `dhcpv6` (sim.) genügt das Netz (z.B. `"2001:db8:acad:10::/64"`): Das Gerät muss dort eine Adresse auf diesem Weg bezogen haben |
 | `dhcpServer` | `device`, `start`, `end`, `gateway`?, `dns`? | der DHCP-Server mit diesem Bereich (und optional diesen Optionen) eingerichtet ist |
 | `dnsRecord` | `device`, `name`, `value` | der DNS-Server einen A-Eintrag Name → Adresse hat |
 | `portForward` | `device`, `port`, `to` | der Router den TCP-Port an die interne Adresse weiterleitet (Konfiguration) |
 | `defaultRoute` | `device`, `gateway` | der Router eine Standardroute 0.0.0.0/0 über das Gateway hat (Konfiguration) |
 | `area` | `title`, `color`?, `network`? | ein Bereich auf der Zeichenfläche existiert, dessen Titel den Text enthält (optional mit Farbe und Netz) |
-| `pings` ⚡ | `pairs` (Liste von Paaren `["PC 1", "PC 2"]`) | alle Pings ankommen; Teilpunkte je erfolgreichem Paar |
+| `pings` (sim.) | `pairs` (Liste von Paaren `["PC 1", "PC 2"]`) | alle Pings ankommen; Teilpunkte je erfolgreichem Paar |
 | `areaNote` | `title`, `values` (Liste) | die Notiz eines Bereichs (Titel enthält den Text) alle Werte enthält, z.B. Netz, Maske, Broadcast; Teilpunkte je Wert |
 | `answer` | `kind`? (`"choice"`), `options`? (Auswahl), `accept`? (richtige Antworten) | die Antwort der Lernenden (`tasks.answers`) einer der richtigen entspricht; ohne `accept` (Prüfungsdatei) wertet erst der Schlüssel aus |
 | `manual` | – | nie automatisch: Die Lehrperson vergibt die Punkte bei der Nachkorrektur |
-| `port` ⚡ | `from`, `to` (Gerätename oder IP), `port`, `state`? (`open` Standard, `closed`, `filtered`, `blocked` = nicht offen) | der TCP-Port, von `from` aus gesehen, in diesem Zustand ist (SYN-Scan: SYN/ACK, RST oder keine Antwort) |
-| `resist` ⚡ | `attack` (`arpSpoof`, `synFlood`, `portScan`, `sshGuess`, `dhcpRogue`, `macFlood`) | ein virtueller Angreifer, der nur für die Prüfung angeschlossen wird, keinen Schaden anrichtet; der angegriffene Dienst muss laufen (siehe [verbund.md](verbund.md#sicherheits-szenarien)) |
-| `logged` ⚡ | `attack` (wie bei `resist`) | derselbe virtuelle Angreifer erscheint beim Syslog-Server im Netz (Meldung von Wächter, Switch oder Router, RFC 5424) |
-| `restored` ⚡ | `devices`, `from`? | nach einem Vorfall: Die Geräte sind da, verkabelt und haben eine Adresse (fest oder per DHCP; Switches und Access Points ohne Adresse genügt verkabelt); mit `from` sind sie von dort per Ping erreichbar |
-| `verbundWeb` ⚡ | `from` | im Klassen-Verbund: `from` ruft die Webseite eines anderen Standorts über dessen WAN-Adresse ab |
-| `verbundVpn` ⚡ | `from` | im Klassen-Verbund: Der Anschluss-Router hat einen IPsec-Tunnel zur WAN-Adresse eines anderen Standorts, und `from` erreicht ein Gerät im privaten Netz dahinter |
+| `port` (sim.) | `from`, `to` (Gerätename oder IP), `port`, `state`? (`open` Standard, `closed`, `filtered`, `blocked` = nicht offen) | der TCP-Port, von `from` aus gesehen, in diesem Zustand ist (SYN-Scan: SYN/ACK, RST oder keine Antwort) |
+| `resist` (sim.) | `attack` (`arpSpoof`, `synFlood`, `portScan`, `sshGuess`, `dhcpRogue`, `macFlood`) | ein virtueller Angreifer, der nur für die Prüfung angeschlossen wird, keinen Schaden anrichtet; der angegriffene Dienst muss laufen (siehe [verbund.md](verbund.md#sicherheits-szenarien)) |
+| `logged` (sim.) | `attack` (wie bei `resist`) | derselbe virtuelle Angreifer erscheint beim Syslog-Server im Netz (Meldung von Wächter, Switch oder Router, RFC 5424) |
+| `restored` (sim.) | `devices`, `from`? | nach einem Vorfall: Die Geräte sind da, verkabelt und haben eine Adresse (fest oder per DHCP; Switches und Access Points ohne Adresse genügt verkabelt); mit `from` sind sie von dort per Ping erreichbar |
+| `verbundWeb` (sim.) | `from` | im Klassen-Verbund: `from` ruft die Webseite eines anderen Standorts über dessen WAN-Adresse ab |
+| `verbundVpn` (sim.) | `from` | im Klassen-Verbund: Der Anschluss-Router hat einen IPsec-Tunnel zur WAN-Adresse eines anderen Standorts, und `from` erreicht ein Gerät im privaten Netz dahinter |
 | `packetSeen` | `protocol` (z.B. `"DNS"`, `"ICMP"`, `"HTTP"`), `from`?, `to`? | in der Simulation bereits ein solches Paket gesendet wurde |
 
 `packetSeen` ist die einzige Prüfung, die auf das Handeln der Lernenden schaut. Beispiel: «Du hast selbst eine DNS-Anfrage ausgelöst» → `{ "type": "packetSeen", "protocol": "DNS" }`.

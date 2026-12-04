@@ -53,19 +53,44 @@
     edit: 'M4 20h4L19 9l-4-4L4 16v4z M13 7l4 4',
     printer: 'M7 9V3h10v6 M5 9h14v8h-3 M8 17H5 M8 14h8v7H8z',
     external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
+    // Ersatz für frühere Emojis (eigene Zeichnungen).
+    hand: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11 M11 10V4.5a1.5 1.5 0 0 1 3 0V11 M14 10V5.5a1.5 1.5 0 0 1 3 0V13c0 4.5-2.5 8-6.5 8-2.5 0-4-1.3-5.2-3.4L4 14.8a1.4 1.4 0 0 1 2.3-1.6L8 15',
+    warning: 'M12 4 2.5 20h19z M12 10v4.5 M12 17.5h.01',
+    alert: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7.5v5.5 M12 16.5h.01',
+    flame: 'M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.3 3.5-8.3 1.6 1.2 2.4 2.8 2.4 4.5C13 9.5 14 7.5 13.5 3c3.4 2.4 5 6.2 5 10.3 0 4.6-2.8 7.7-6.5 7.7z',
+    bolt: 'M13 3 5 13.5h6L10 21l8.5-10.5h-6z',
+    theft: 'M3 9c3-1.5 6-1.5 9 0 3-1.5 6-1.5 9 0v2c0 3-2.5 5-5 5-1.8 0-3-1.2-4-2.5-1 1.3-2.2 2.5-4 2.5-2.5 0-5-2-5-5z M7 11.5h2.5 M14.5 11.5H17',
+    usb: 'M8 3h8v6H8z M10 5.5h.01 M14 5.5h.01 M6 9h12v8a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z',
+    bulb: 'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z',
+    mail: 'M3 6h18v12H3z M3 6.5l9 6.5 9-6.5',
+    map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
+    phone: 'M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5L16 14l4 1.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z',
+    dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M8.5 8.5h.01 M15.5 8.5h.01 M12 12h.01 M8.5 15.5h.01 M15.5 15.5h.01',
+    record: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+    plug: 'M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4',
+    trophy: 'M8 4h8v6a4 4 0 0 1-8 0z M8 6H4.5c0 3 1.5 4.5 3.7 4.8 M16 6h3.5c0 3-1.5 4.5-3.7 4.8 M12 14v3.5 M8 20.5h8 M9.5 17.5h5v3h-5z',
+    send: 'M21 3 3 10.5l7 2.5 2.5 7z M21 3 10 13',
+    wrench: 'M15 4a5 5 0 0 0-4.6 6.9L4 17.3V20h2.7l6.4-6.4A5 5 0 0 0 20 9l-3 1-3-3 1-3z',
+    stepBack: 'M19 4l-9 8 9 8z M7 4H5v16h2z',
+    school: 'M3 10l9-5 9 5-9 5z M7 12.3V17c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8v-4.7 M21 10v5',
+    save: 'M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6',
+    hourglass: 'M7 3h10 M7 21h10 M8 3c0 4.5 4 6 4 9s-4 4.5-4 9 M16 3c0 4.5-4 6-4 9s4 4.5 4 9',
+    dot: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
   };
 </script>
 
 <script lang="ts">
-  let { name, size = 18, title }: { name: keyof typeof PATHS | string; size?: number; title?: string } = $props();
+  let { name, size = 18, title, filled = false, inline = false }: { name: keyof typeof PATHS | string; size?: number | string; title?: string; filled?: boolean; inline?: boolean } = $props();
 </script>
 
 <svg
   class="icon"
+  class:inline
   viewBox="0 0 24 24"
   width={size}
   height={size}
-  fill="none"
+  fill={filled ? 'currentColor' : 'none'}
   stroke="currentColor"
   stroke-width="1.8"
   stroke-linecap="round"
@@ -81,5 +106,10 @@
   .icon {
     flex: none;
     display: block;
+  }
+  /* Im Fliesstext (Titel, Pillen, Hinweise): auf der Grundlinie mitlaufen. */
+  .inline {
+    display: inline-block;
+    vertical-align: -0.15em;
   }
 </style>

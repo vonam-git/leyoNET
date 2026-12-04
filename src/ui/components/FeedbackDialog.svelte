@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { serializeProject } from '../../core';
   import { locale, t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
@@ -53,7 +54,7 @@
         <span>{t('feedback.text')}</span>
         <textarea bind:value={text} rows="6" maxlength="2000" required></textarea>
       </label>
-      <p class="warn">⚠ {t('feedback.noPersonalData')}</p>
+      <p class="warn"><Icon name="warning" size="1.1em" inline /> {t('feedback.noPersonalData')}</p>
       <label class="check"><input type="checkbox" bind:checked={attach} /> {t('feedback.attach')}</label>
       {#if phase === 'error'}<p class="error" role="alert">{t(errorCode === 'rateLimited' ? 'feedback.rateLimited' : 'feedback.failed')}</p>{/if}
       <button type="submit" disabled={phase === 'sending' || !text.trim()}>{t('feedback.send')}</button>

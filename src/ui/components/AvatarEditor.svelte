@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { BEARDS, DEFAULT_AVATAR, EXTRAS, GLASSES, HAIR_COLORS, HAIR_STYLES, SHIRTS, SKINS, randomAvatar } from '../avatar';
   import { tour } from '../state/tour.svelte';
@@ -60,7 +61,7 @@
   </div>
   <p class="muted">{t('avatar.privacy')}</p>
   {#snippet actions()}
-    <button onclick={() => tour.setAvatar(randomAvatar())}>🎲 {t('avatar.random')}</button>
+    <button onclick={() => tour.setAvatar(randomAvatar())}><Icon name="dice" size="1.1em" inline /> {t('avatar.random')}</button>
     <button onclick={() => tour.setAvatar(DEFAULT_AVATAR)}>{t('avatar.reset')}</button>
   {/snippet}
 </Modal>

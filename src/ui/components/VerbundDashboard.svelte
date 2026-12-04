@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { Simulation, federate, mmss, parseProject, probeSites, siteName, type AttackEffect, type AttackKind, type Topology } from '../../core';
   import ResponseRanking from './ResponseRanking.svelte';
   import { locale, t } from '../../i18n';
@@ -201,7 +202,7 @@
 <div class="dash" bind:this={root} role="dialog" aria-modal="true" aria-label={t('verbund.dash.title', { label })}>
   <header>
     <div class="title">
-      <span class="logo">🌐</span>
+      <span class="logo"><Icon name="globe" size={30} /></span>
       <div>
         <h2>{t('verbund.dash.title', { label })}</h2>
         <p>{t('verbund.dash.sub', { code: classCode })} · {time(now)}</p>
@@ -241,7 +242,7 @@
           <button class="tile {s.level}" class:help={s.help} onclick={() => watch(s.seat)} title={t('verbund.dash.watchHint')}>
             <span class="tile-seat">{s.seat}</span>
             <span class="tile-name">{s.name}</span>
-            <span class="tile-state"><i></i>{#if s.help}🙋 {t('classLive.help.pill')}{:else}{t(`verbund.level.${s.level}`)}{/if}</span>
+            <span class="tile-state"><i></i>{#if s.help}<Icon name="hand" size="1.1em" inline /> {t('classLive.help.pill')}{:else}{t(`verbund.level.${s.level}`)}{/if}</span>
             {#if s.faults}
               <span class="tile-faults" class:all={s.faults.fixed === s.faults.total} title={t('verbund.faults', { n: s.faults.fixed, total: s.faults.total })}>
                 <span class="sr">{t('verbund.faults', { n: s.faults.fixed, total: s.faults.total })}</span>
@@ -249,8 +250,8 @@
                 <b aria-hidden="true">{s.faults.fixed}/{s.faults.total}</b>
               </span>
             {:else if s.total}<span class="tile-goals">{t('verbund.goals', { n: s.goals ?? 0, total: s.total })}</span>{/if}
-            {#if s.attack}<span class="tile-attack {s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}>{s.attack.effect === 'blocked' ? '🛡' : '⚠'} {t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}
-            {#if s.attack?.response}<span class="tile-attack blocked" title={t('attack.admin.responseHint')}>🚨 {t('attack.admin.response', { n: s.attack.response.score, time: mmss(s.attack.response.ms) })}</span>{/if}
+            {#if s.attack}<span class="tile-attack {s.attack.effect ?? 'pending'}" title={t(`attack.kind.${s.attack.kind}`)}><Icon name={s.attack.effect === 'blocked' ? 'shield' : 'warning'} size="1em" inline /> {t(`attack.admin.state.${s.attack.effect ?? 'pending'}`)}</span>{/if}
+            {#if s.attack?.response}<span class="tile-attack blocked" title={t('attack.admin.responseHint')}><Icon name="alert" size="1.1em" inline /> {t('attack.admin.response', { n: s.attack.response.score, time: mmss(s.attack.response.ms) })}</span>{/if}
             {#if s.present}<span class="tile-present" title={t('verbund.dash.present')}>●</span>{/if}
           </button>
         {:else}
@@ -265,7 +266,7 @@
   <footer>
     <ol class="ticker" aria-live="polite">
       {#each events.slice(0, 6) as e (e.id)}
-        <li class={e.kind}><time>{time(e.time)}</time> {e.text}</li>
+        <li class={e.kind}><time>{time(e.time)}</time> {#if e.kind === 'message'}<Icon name="mail" size="1em" inline /> {/if}{e.text}</li>
       {/each}
     </ol>
     <span class="meta">{lastRun ? t('verbund.dash.lastRun', { time: time(lastRun), ms: duration }) : t('verbund.dash.checking')}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import Ipv6StateView from './Ipv6StateView.svelte';
   import { isRouterLike, isRouterType, isSwitchType, type Device, type OspfState } from '../../core';
   import { t } from '../../i18n';
@@ -38,7 +39,7 @@
 
 <Ipv6StateView {device} state={deviceState?.ipv6} />
 {#if deviceState?.storm}
-  <p class="alert" role="alert">⚠ {t('storm.device', { rate: deviceState.storm.rate })}</p>
+  <p class="alert" role="alert"><Icon name="warning" size="1.1em" inline /> {t('storm.device', { rate: deviceState.storm.rate })}</p>
 {/if}
 {#if isSwitchType(device.type) || device.type === 'accesspoint'}
   <p class="muted">{t(device.type === 'accesspoint' ? 'ap.explain' : 'switch.explain')}</p>

@@ -433,9 +433,22 @@
       sites[seat - 1].querySelector('.vb-state').textContent = LEVELS[level];
       counter.textContent = String(sites.filter((s) => /online|services|done/.test(s.getAttribute('class'))).length);
     };
-    const note = (text) => {
+    // Briefumschlag als eigenes Linien-Symbol (keine Emojis).
+    const mailIcon = () => {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('class', 'ticker-icon');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', 'M3 6h18v12H3z M3 6.5l9 6.5 9-6.5');
+      svg.append(path);
+      return svg;
+    };
+    const note = (text, mail = false) => {
       const li = document.createElement('li');
-      li.textContent = text;
+      if (mail) li.append(mailIcon(), ' ');
+      li.append(text);
       ticker.prepend(li);
       while (ticker.children.length > 3) ticker.lastElementChild.remove();
     };
@@ -486,7 +499,7 @@
             await wait(at - now);
             now = at;
             if (level === 'msg') {
-              note(`✉ ${nameOf(seat)} → ${target(to)}`);
+              note(`${nameOf(seat)} → ${target(to)}`, true);
               void fly(seat, to);
             } else {
               set(seat, level);

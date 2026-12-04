@@ -373,7 +373,7 @@
                       onclick={() => ((selected = { file: review.name, goal: goal.id }), showGoal(goal.id))}
                       title={m?.skipped ? t('review.skipped') : m && !m.skipped && m.check && !own ? `${t('review.checkHint')}: ${t(`review.check.${m.check.code}`, m.check.params)}` : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
                     >
-                      {#if !m}{''}{:else if m.skipped}–{:else if m.check && !own}{m.manual ? '✎' : '?'}{:else if withPoints && g}{fmt(p ?? 0)}{:else if g && p !== null}{p >= pointsOf(g) ? '✓' : p > 0 ? '◐' : '✗'}{:else}{m.passed ? '✓' : '✗'}{/if}{own && m && !m.skipped && m.check ? '✔' : own || c?.notes?.[goal.id] ? '*' : ''}
+                      {#if !m}{''}{:else if m.skipped}–{:else if m.check && !own}{m.manual ? '✎' : '?'}{:else if withPoints && g}{fmt(p ?? 0)}{:else if g && p !== null}{p >= pointsOf(g) ? '✓' : p > 0 ? '◐' : '✗'}{:else}{m.passed ? '✓' : '✗'}{/if}{#if own && m && !m.skipped && m.check}<Icon name="check" size="0.9em" inline />{:else if own || c?.notes?.[goal.id]}*{/if}
                     </button>
                   </td>
                 {/each}
@@ -392,7 +392,7 @@
       <li><span class="swatch failed"></span>{t('review.color.none')}</li>
       <li><span class="swatch check"></span>{t('review.color.check')}</li>
       <li><span class="swatch"></span>{t('review.color.skipped')}</li>
-      <li>✔ {t('review.color.checked')} · * {t('review.color.own')}</li>
+      <li><Icon name="check" size="0.9em" inline /> {t('review.color.checked')} · * {t('review.color.own')}</li>
     </ul>
 
     {#if selected && selectedReview}
@@ -417,7 +417,7 @@
                   <button class="quiet" onclick={nextOpen}>{t('review.nextOpen')}</button>
                 </div>
               {:else}
-                <span class="checked">{own === auto ? t('review.checked') : t('review.checkedOther', { own: fmt(own), auto: fmt(auto) })}</span>
+                <span class="checked"><Icon name="check" size="0.9em" inline /> {own === auto ? t('review.checked') : t('review.checkedOther', { own: fmt(own), auto: fmt(auto) })}</span>
                 <button class="quiet" onclick={() => settle(selectedReview.name, goalId, null)} title={t('review.reopenHint')}>{t('review.reopen')}</button>
                 {#if summary?.open}<button class="quiet" onclick={nextOpen}>{t('review.nextOpen')}</button>{/if}
               {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { applyIncident, INCIDENT_ICONS, serializeProject, type IncidentKind } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
@@ -107,7 +108,7 @@
 {#if showcase.active && showcase.demo}
   {@const demo = showcase.demo}
   <div class="banner showcase" role="status">
-    <strong>✨ {t('showcase.title', { title: t(`demo.${demo.id}.title`) })}</strong>
+    <strong><Icon name="sparkle" size="1.1em" inline /> {t('showcase.title', { title: t(`demo.${demo.id}.title`) })}</strong>
     <span>{t('showcase.text')}</span>
     {#if demo.tour?.length}<button onclick={() => tour.start(demo)}>{t('showcase.tour')}</button>{/if}
     <button class="primary" onclick={() => showcase.leave()}>{t('showcase.leave')}</button>
@@ -115,9 +116,9 @@
 {:else if session.watching}
   {@const w = session.watching}
   <div class="banner watch" class:edit={w.edit} role="status">
-    <strong>{w.edit ? '✏️' : '👁'} {t(w.edit ? 'classLive.edit.title' : 'watch.title', { code: w.label ?? w.code })}</strong>
+    <strong><Icon name={w.edit ? 'edit' : 'eye'} size="1.1em" inline /> {t(w.edit ? 'classLive.edit.title' : 'watch.title', { code: w.label ?? w.code })}</strong>
     <span>{t(w.edit ? 'classLive.edit.text' : 'watch.readOnly')}</span>
-    {#if w.help}<span class="help-pill">🙋 {t('classLive.help.pill')}</span><button onclick={() => signal('help')}>{t('classLive.help.done')}</button>{/if}
+    {#if w.help}<span class="help-pill"><Icon name="hand" size="1.1em" inline /> {t('classLive.help.pill')}</span><button onclick={() => signal('help')}>{t('classLive.help.done')}</button>{/if}
     {#if w.admin && w.classCode}
       <IdentifyButton admin={w.admin} code={w.code} onerror={() => editor.notify(t('session.error.other'), 'error')} />
       <button onclick={() => switchMode(!w.edit)} disabled={busy} title={t(w.edit ? 'classLive.edit.toViewHint' : 'classLive.edit.toEditHint')}>{t(w.edit ? 'classLive.edit.toView' : 'classLive.edit.toEdit')}</button>
@@ -125,7 +126,7 @@
         <strong>{t('incident.admin.title')}</strong>
         <IncidentPicker compact {busy} onfire={fireIncident} />
         {#if w.incident}
-          <span class="incident-state {w.incident.state}" title={t(`incident.${w.incident.kind}.name`)}>{INCIDENT_ICONS[w.incident.kind]} {t(`incident.admin.state.${w.incident.state}`, { n: w.incident.hit ?? w.incident.count })}</span>
+          <span class="incident-state {w.incident.state}" title={t(`incident.${w.incident.kind}.name`)}><Icon name={INCIDENT_ICONS[w.incident.kind]} size="1em" inline /> {t(`incident.admin.state.${w.incident.state}`, { n: w.incident.hit ?? w.incident.count })}</span>
           {#if w.incident.state === 'pending'}<span class="muted">{t(w.connected ? 'incident.watch.pendingHint' : 'incident.watch.offlineHint')}</span>{/if}
         {:else}
           <span class="muted">{t(w.edit ? 'incident.watch.editHint' : 'incident.watch.viewHint')}</span>
@@ -139,7 +140,7 @@
   </div>
 {:else if session.teacherEditing}
   <div class="banner teacher" role="alert">
-    <strong>✏️ {t('classLive.teacher.title')}</strong>
+    <strong><Icon name="edit" size="1.1em" inline /> {t('classLive.teacher.title')}</strong>
     <span>{t('classLive.teacher.text')}</span>
   </div>
 {:else if session.takenOver}
