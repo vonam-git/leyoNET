@@ -131,8 +131,14 @@ const PIN_WINDOW_MS = 10 * 60_000;
 /** Ein Klassencode gilt höchstens so lange (beim Anlegen und beim Verlängern, ab heute gerechnet). */
 const MAX_CLASS_DAYS = 180;
 const validDays = (v) => Number.isInteger(v) && v >= 1 && v <= MAX_CLASS_DAYS;
-const MAX_EXAM_SEATS = 60;
+const MAX_EXAM_SEATS = 200;
 const MAX_EXAM_MINUTES = 600;
+/** Gruppen einer Prüfung (z.B. Klassen), Zeitfaktor (z.B. 1.5 für Fachleute ICT) und längstes Zeitfenster. */
+const MAX_EXAM_GROUPS = 12;
+const MAX_GROUP_NAME = 40;
+const MIN_TIME_FACTOR = 1;
+const MAX_TIME_FACTOR = 3;
+const MAX_WINDOW_DAYS = 60;
 /** Code zum Beenden des Prüfungsmodus: Versuche, danach Sperre (0 Minuten = bis die Lehrperson freigibt). */
 const UNLOCK_DEFAULT = { attempts: 5, lockMinutes: 10 };
 const MAX_UNLOCK_ATTEMPTS = 20;
@@ -754,8 +760,19 @@ function loadExam(id) {
     while (examCache.size > MAX_EXAM_CACHE) examCache.delete(examCache.keys().next().value);
   }
   // Kopie der veränderlichen Teile: Aufrufer ändern Plätze und Eckdaten und speichern danach.
-  const exam = hit.exam;
-  return exam.expires > Date.now() ? { ...exam, seats: exam.seats.map((s) => ({ ...s })), ...(exam.seb ? { seb: { ...exam.seb } } : {}) } : null;
+  return hit.exam.expires > Date.now() ? normalizeExam(hit.exam) : null;
+}
+
+/** Arbeitskopie einer gespeicherten Prüfung. Ältere ohne Gruppen: eine Gruppe mit allen Plätzen, Start der Prüfung als Start der Gruppe. */
+function normalizeExam(exam) {
+  const groups = Array.isArray(exam.groups) && exam.groups.length ? exam.groups.map((g) => ({ ...g })) : [{ id: 'g1', name: '', prefix: '', started: exam.started || 0 }];
+  return {
+    ...exam,
+    mode: exam.mode === 'window' ? 'window' : 'together',
+    groups,
+    seats: exam.seats.map((s) => ({ ...s, group: groups.some((g) => g.id === s.group) ? s.group : groups[0].id })),
+    ...(exam.seb ? { seb: { ...exam.seb } } : {}),
+  };
 }
 
 function saveExam(exam) {
@@ -791,16 +808,71 @@ function findSeat(seatCode) {
   return { exam, seat };
 }
 
+/** Zeitfaktor eines Platzes: eigener Nachteilsausgleich (Faktor), sonst der seiner Gruppe, sonst 1. */
+function cleanFactor(v) {
+  if (v === null) return 1;
+  return typeof v === 'number' && Number.isFinite(v) && v >= MIN_TIME_FACTOR && v <= MAX_TIME_FACTOR ? Math.round(v * 100) / 100 : null;
+}
+const groupOf = (exam, seat) => exam.groups.find((g) => g.id === seat.group) || exam.groups[0];
+const seatFactor = (exam, seat) => seat.factor || groupOf(exam, seat).factor || 1;
+/** Arbeitszeit eines Platzes in Minuten: Prüfungszeit × Faktor (gerundet) + Minuten Nachteilsausgleich. 0 = ohne Grenze (nur Zeitfenster). */
+function seatMinutes(exam, seat) {
+  if (!exam.minutes) return 0;
+  return Math.round(exam.minutes * seatFactor(exam, seat)) + (seat.extra || 0);
+}
+/** Beginn der Arbeitszeit eines Platzes: gemeinsamer Start der Gruppe bzw. (Zeitfenster) erstes Beitreten. 0 = noch nicht. */
+function seatStart(exam, seat) {
+  return exam.mode === 'window' ? seat.started || 0 : groupOf(exam, seat).started || 0;
+}
+/** Regulärer Schluss eines Platzes ab seinem Beginn; im Zeitfenster höchstens bis zum Ende des Fensters. */
+function plannedUntil(exam, seat, start) {
+  if (exam.mode !== 'window') return start + seatMinutes(exam, seat) * 60_000;
+  const min = seatMinutes(exam, seat);
+  return min ? Math.min(start + min * 60_000, exam.closesAt) : exam.closesAt;
+}
+/**
+ * Nach geänderter Zeit, Faktor oder Zeitfenster: Schluss aller Plätze neu rechnen, die gerade
+ * arbeiten. Abgegebene und abgelaufene Plätze bleiben, wie sie sind (dafür gibt es «+ Minuten»).
+ */
+function retime(exam, now, only = null) {
+  for (const s of exam.seats) {
+    if (only && !only(s)) continue;
+    const start = seatStart(exam, s);
+    if (!start || s.submitted || s.until < now) continue;
+    s.until = plannedUntil(exam, s, start);
+  }
+}
+
 /** Zustand eines Platzes: wartet (nicht gestartet), offen (Zeit läuft) oder abgegeben. */
 function seatState(exam, seat, now = Date.now()) {
-  if (!exam.started) return 'waiting';
+  const start = seatStart(exam, seat);
+  if (exam.mode === 'window' && !start) {
+    // Zeitfenster: Wer noch nicht begonnen hat, beginnt beim Beitreten (solange das Fenster offen ist).
+    if (seat.submitted) return 'closed';
+    return now < exam.opensAt ? 'waiting' : now < exam.closesAt ? 'open' : 'closed';
+  }
+  if (!start) return 'waiting';
   if (seat.submitted) return 'closed';
   return now <= seat.until ? 'open' : 'closed';
 }
 
+/** Zustand einer Gruppe (gemeinsamer Start): bereit, läuft oder beendet. */
+function groupState(exam, group, now = Date.now()) {
+  const seats = exam.seats.filter((s) => s.group === group.id);
+  if (exam.mode === 'window') return examState(exam, now);
+  if (!group.started) return 'ready';
+  return seats.some((s) => !s.submitted && now <= s.until) ? 'running' : 'ended';
+}
+
 function examState(exam, now = Date.now()) {
-  if (!exam.started) return 'ready';
-  return exam.seats.some((s) => !s.submitted && now <= s.until) ? 'running' : 'ended';
+  const working = exam.seats.some((s) => seatStart(exam, s) && !s.submitted && now <= s.until);
+  if (exam.mode === 'window') {
+    if (working || (now >= exam.opensAt && now < exam.closesAt)) return 'running';
+    return now < exam.opensAt ? 'ready' : 'ended';
+  }
+  if (working) return 'running';
+  // Gruppen nacheinander (z.B. Klassen an verschiedenen Tagen): bereit, solange eine noch nicht gestartet ist.
+  return exam.groups.some((g) => !g.started) ? 'ready' : 'ended';
 }
 
 /** Regel für den Code zum Beenden (Versuche, Sperre) aus dem Formular; ungültig: null. */
@@ -857,6 +929,7 @@ function seatStatus(exam, seat) {
     now,
     title: exam.title,
     seat: seat.id,
+    ...(exam.mode === 'window' ? { opensAt: exam.opensAt, closesAt: exam.closesAt } : {}),
     ...(exam.seb && exam.seb.quitLink ? { sebQuit: true } : {}),
     unlock: { left: lock.left, lockedUntil: lock.lockedUntil },
   };
@@ -871,8 +944,12 @@ function examSummary(exam, withSeats = false) {
     label: exam.label,
     title: exam.title,
     minutes: exam.minutes,
+    mode: exam.mode,
+    opensAt: exam.mode === 'window' ? exam.opensAt : null,
+    closesAt: exam.mode === 'window' ? exam.closesAt : null,
     state: examState(exam, now),
     started: exam.started || null,
+    groups: exam.groups.map((g) => ({ id: g.id, name: g.name, factor: g.factor || 1, started: g.started || null, ended: g.ended || null, state: groupState(exam, g, now), seats: exam.seats.filter((s) => s.group === g.id).length })),
     created: exam.created,
     expires: exam.expires,
     hasKey: !!exam.key,
@@ -885,7 +962,11 @@ function examSummary(exam, withSeats = false) {
           return {
             id: s.id,
             code: s.code,
+            group: s.group,
             extra: s.extra || 0,
+            factor: s.factor || null,
+            minutes: seatMinutes(exam, s),
+            start: seatStart(exam, s) || null,
             until: s.until || null,
             submitted: s.submitted || null,
             state: seatState(exam, s, now),
@@ -1190,7 +1271,7 @@ async function api(req, res, url) {
       if (!sebAllowed(req, exam, req.headers['x-leyonet-seb'])) return fail(res, 403, 'sebRequired');
       if (seat.submitted) return json(res, 200, { exam: seatStatus(exam, seat) });
       const now = Date.now();
-      if (!exam.started || now > seat.until + EXAM_GRACE_MS) return json(res, 423, { error: 'examClosed', exam: seatStatus(exam, seat) });
+      if (!seatStart(exam, seat) || now > seat.until + EXAM_GRACE_MS) return json(res, 423, { error: 'examClosed', exam: seatStatus(exam, seat) });
       if (body.project !== undefined && !validProject(body.project)) return fail(res, 400, 'invalidProject');
       seat.submitted = now;
       seat.until = Math.min(seat.until, now);
@@ -1272,7 +1353,7 @@ async function api(req, res, url) {
         const exam = loadExam(item.exam.id);
         const seat = exam && exam.seats.find((s) => s.id === item.exam.seat);
         if (!exam || !seat) return fail(res, 404, 'unknownSession');
-        if (!exam.started || seat.submitted || now > seat.until + EXAM_GRACE_MS) return json(res, 423, { error: 'examClosed', exam: seatStatus(exam, seat) });
+        if (!seatStart(exam, seat) || seat.submitted || now > seat.until + EXAM_GRACE_MS) return json(res, 423, { error: 'examClosed', exam: seatStatus(exam, seat) });
         if (!sebAllowed(req, exam, req.headers['x-leyonet-seb'])) return fail(res, 403, 'sebRequired');
         store('sessions', code, { ...item, project: body.project, updated: now });
         return json(res, 200, { code, expires: item.expires, exam: seatStatus(exam, seat), ...(writer ? { writer } : {}) });
@@ -1312,6 +1393,14 @@ async function api(req, res, url) {
     }
     const { exam, seat } = found;
     if (!sebAllowed(req, exam, body.sebKey)) return fail(res, 403, 'sebRequired');
+    // Zeitfenster: Die Arbeitszeit beginnt beim ersten Beitreten (nicht schon beim blossen Nachschauen, ob es offen ist).
+    if (exam.mode === 'window' && !seat.started && !seat.submitted && seatState(exam, seat) === 'open') {
+      const now = Date.now();
+      seat.started = now;
+      seat.until = plannedUntil(exam, seat, now);
+      if (!exam.started) exam.started = now;
+      saveExam(exam);
+    }
     const status = seatStatus(exam, seat);
     if (status.state === 'waiting') return json(res, 200, { exam: status });
     // Weiterarbeiten: vorhandene Session des Platzes; sonst neue mit der Prüfungsdatei.
@@ -1977,9 +2066,75 @@ async function admin(req, res, parts, method) {
   return fail(res, 404, 'notFound');
 }
 
+/** Zeitfenster (ms seit 1970): öffnet vor dem Schluss, Schluss höchstens MAX_WINDOW_DAYS ab heute. */
+function cleanWindow(opensAt, closesAt, now) {
+  if (!Number.isInteger(opensAt) || !Number.isInteger(closesAt) || opensAt < 0 || closesAt <= opensAt) return null;
+  if (closesAt > now + MAX_WINDOW_DAYS * 86_400_000) return null;
+  return { opensAt, closesAt };
+}
+
+/** Neuer Platz-Code, der in keiner Prüfung vorkommt. */
+function uniqueSeatCode() {
+  const used = seatCodes();
+  let code = newCode();
+  while (used.has(code)) code = newCode();
+  used.set(code, '');
+  return code;
+}
+
+/** Plätze an eine Gruppe anhängen: Nummern ab der höchsten der Gruppe, Varianten reihum über die Prüfung. */
+function addSeats(exam, group, count, variants) {
+  const mine = exam.seats.filter((s) => s.group === group.id);
+  let n = mine.reduce((max, s) => Math.max(max, Number(/(\d+)$/.exec(s.id)?.[1] || 0)), 0);
+  const ids = new Set(exam.seats.map((s) => s.id));
+  for (let i = 0; i < count; i++) {
+    let id;
+    do id = `${group.prefix || ''}${String(++n).padStart(2, '0')}`;
+    while (ids.has(id));
+    ids.add(id);
+    // Reihum über die ganze Prüfung: Nachbarn haben verschiedene Varianten, auch über Gruppen hinweg.
+    const variant = variants && variants.length ? variants[exam.seats.length % variants.length] : null;
+    exam.seats.push({ id, variant, code: uniqueSeatCode(), group: group.id, extra: 0, until: 0 });
+  }
+}
+
+/** Variantenkennungen der Prüfungsdatei (Plätze bekommen sie reihum), sonst null. */
+function variantIds(exam) {
+  const info = exam.learner && exam.learner.tasks && exam.learner.tasks.exam;
+  return info && Array.isArray(info.variants) && info.variants.length ? info.variants.map((v) => String(v.id)) : null;
+}
+
+/** Aufbewahrung verlängern (längeres Zeitfenster): Prüfung und schon vorhandene Abgaben. */
+function extendExam(exam, until) {
+  if (until <= exam.expires) return;
+  exam.expires = until;
+  for (const m of entries('sessions')) {
+    if (!m.exam || m.exam.id !== exam.id) continue;
+    const item = loadSession(m.code);
+    if (item && item.expires < until) store('sessions', item.code, { ...item, expires: until });
+  }
+}
+
+/** Sessions eines Platzes (Abgabe). */
+const seatSession = (exam, seat) => entries('sessions').find((x) => x.exam && x.exam.id === exam.id && x.exam.seat === seat.id);
+
+/** Gruppe starten (gemeinsamer Start): Uhr für alle ihre Plätze. */
+function startGroup(exam, group, now) {
+  group.started = now;
+  delete group.ended;
+  if (!exam.started) exam.started = now;
+  for (const s of exam.seats) if (s.group === group.id) s.until = plannedUntil(exam, s, now);
+}
+
+/** Gruppe beenden: laufende Plätze schliessen (eine Millisekunde zurück, siehe «end»). */
+function endGroup(exam, group, now) {
+  group.ended = now;
+  for (const s of exam.seats) if (s.group === group.id && seatStart(exam, s)) s.until = Math.min(s.until, now - 1);
+}
+
 async function adminExams(req, res, parts, method, who) {
   if (parts.length === 0 && method === 'GET') {
-    return json(res, 200, list(dirs.exams).filter((e) => canSee(who, e.owner)).sort((a, b) => b.created - a.created).map((e) => examSummary(e)));
+    return json(res, 200, list(dirs.exams).filter((e) => canSee(who, e.owner)).sort((a, b) => b.created - a.created).map((e) => examSummary(normalizeExam(e))));
   }
   if (parts.length === 0 && method === 'POST') {
     const body = await readBody(req, MAX_EXAM_BODY);
@@ -1993,43 +2148,64 @@ async function adminExams(req, res, parts, method, who) {
       const bytes = own.reduce((sum, e) => sum + Buffer.byteLength(JSON.stringify(e)), 0) + Buffer.byteLength(JSON.stringify(learner));
       if (own.length >= MAX_EXAMS_PER_TENANT || bytes > MAX_EXAM_MB_PER_TENANT * 1024 * 1024) return fail(res, 507, 'quotaExceeded');
     }
-    // Plätze: je Variante einer, bei nur einer Variante so viele wie gewünscht.
-    const variants = Array.isArray(info.variants) ? info.variants.map((v) => String(v.id)) : null;
-    const count = variants ? variants.length : Number.isInteger(body.seats) && body.seats >= 1 && body.seats <= MAX_EXAM_SEATS ? body.seats : 0;
-    if (!count || count > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
     let key = null;
     if (body.key !== undefined && body.key !== null) {
       if (!body.key.meta || body.key.meta.format !== 'netzwerk-simulator-pruefungsschluessel' || !body.key.key || body.key.key.id !== info.id) return fail(res, 400, 'keyMismatch');
       key = encryptKey(body.key);
     }
-    // Die Prüfungszeit muss angegeben sein (Formular der Admin-Konsole oder Prüfungsdatei).
-    const valid = (m) => Number.isInteger(m) && m > 0 && m <= MAX_EXAM_MINUTES;
-    const minutes = valid(body.minutes) ? body.minutes : valid(info.minutes) ? info.minutes : 0;
-    if (!minutes) return fail(res, 400, 'badMinutes');
-    const used = new Set(seatCodes().keys());
-    const seats = Array.from({ length: count }, (_, i) => {
-      let code = newCode();
-      while (used.has(code)) code = newCode();
-      used.add(code);
-      return { id: variants ? variants[i] : String(i + 1).padStart(2, '0'), variant: variants ? variants[i] : null, code, extra: 0, until: 0 };
-    });
     const now = Date.now();
+    const mode = body.mode === 'window' ? 'window' : 'together';
+    // Die Prüfungszeit muss angegeben sein (Formular oder Prüfungsdatei). Im Zeitfenster darf sie 0 sein: Zeit bis zum Ende des Fensters.
+    const valid = (m) => Number.isInteger(m) && m > 0 && m <= MAX_EXAM_MINUTES;
+    const minutes = valid(body.minutes) ? body.minutes : mode === 'window' && body.minutes === 0 ? 0 : valid(info.minutes) ? info.minutes : 0;
+    if (!minutes && mode !== 'window') return fail(res, 400, 'badMinutes');
+    const window = mode === 'window' ? cleanWindow(body.opensAt, body.closesAt, now) : null;
+    if (mode === 'window' && !window) return fail(res, 400, 'badWindow');
+    const variants = Array.isArray(info.variants) ? info.variants.map((v) => String(v.id)) : null;
+    // Gruppen (z.B. Klassen) mit je eigener Platzzahl und Zeitfaktor; ohne Angabe eine Gruppe.
+    let plan;
+    if (Array.isArray(body.groups) && body.groups.length) {
+      if (body.groups.length > MAX_EXAM_GROUPS) return fail(res, 400, 'badGroups');
+      plan = [];
+      for (const g of body.groups) {
+        const name = g && typeof g.name === 'string' ? g.name.trim().slice(0, MAX_GROUP_NAME) : '';
+        const count = g && Number.isInteger(g.seats) && g.seats >= 1 && g.seats <= MAX_EXAM_SEATS ? g.seats : 0;
+        const factor = cleanFactor(g && g.factor !== undefined ? g.factor : null);
+        if (!name || !count || factor === null) return fail(res, 400, 'badGroups');
+        plan.push({ name, count, factor });
+      }
+    } else {
+      // Bisher: je Variante ein Platz, bei nur einer Variante so viele wie gewünscht.
+      const count = variants ? variants.length : Number.isInteger(body.seats) && body.seats >= 1 && body.seats <= MAX_EXAM_SEATS ? body.seats : 0;
+      plan = [{ name: '', count, factor: 1, legacy: !!variants }];
+    }
+    const total = plan.reduce((n, g) => n + g.count, 0);
+    if (!total || total > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
     const exam = {
       id: crypto.randomBytes(8).toString('hex'),
       examId: info.id,
       label,
       title: typeof learner.tasks.title === 'string' ? learner.tasks.title.slice(0, 160) : label,
       minutes,
+      mode,
+      ...(window || {}),
       created: now,
       started: 0,
-      expires: now + EXAM_DAYS * 86_400_000,
+      expires: Math.max(now + EXAM_DAYS * 86_400_000, window ? window.closesAt + EXAM_DAYS * 86_400_000 : 0),
       learner,
       key,
-      seats,
+      groups: [],
+      seats: [],
       owner: ownerOf(who),
       ...(body.seb === true ? { seb: { key: newSebKey(), ...(body.sebQuitLink === true ? { quitLink: true } : {}) } } : {}),
       ...(cleanUnlockPolicy(body.unlock) ? { unlockPolicy: cleanUnlockPolicy(body.unlock) } : {}),
     };
+    plan.forEach((g, i) => {
+      const group = { id: `g${i + 1}`, name: g.name, prefix: plan.length > 1 ? String.fromCharCode(65 + i) : '', started: 0, ...(g.factor !== 1 ? { factor: g.factor } : {}) };
+      exam.groups.push(group);
+      if (g.legacy) for (const v of variants) exam.seats.push({ id: v, variant: v, code: uniqueSeatCode(), group: group.id, extra: 0, until: 0 });
+      else addSeats(exam, group, g.count, variants);
+    });
     saveExam(exam);
     return json(res, 201, examSummary(exam, true));
   }
@@ -2075,20 +2251,162 @@ async function adminExams(req, res, parts, method, who) {
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
+  // Starten: gemeinsamer Start aller noch nicht gestarteten Gruppen; im Zeitfenster «jetzt öffnen».
   if (parts[1] === 'start' && parts.length === 2 && method === 'POST') {
-    if (exam.started) return fail(res, 409, 'alreadyStarted');
-    exam.started = now;
-    for (const s of exam.seats) s.until = now + (exam.minutes + (s.extra || 0)) * 60_000;
+    if (exam.mode === 'window') {
+      if (now >= exam.opensAt) return fail(res, 409, 'alreadyStarted');
+      exam.opensAt = now;
+    } else {
+      const waiting = exam.groups.filter((g) => !g.started);
+      if (!waiting.length) return fail(res, 409, 'alreadyStarted');
+      for (const g of waiting) startGroup(exam, g, now);
+    }
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
   if (parts[1] === 'end' && parts.length === 2 && method === 'POST') {
-    if (!exam.started) return fail(res, 409, 'notStarted');
+    if (!exam.started && exam.mode !== 'window') return fail(res, 409, 'notStarted');
     // Eine Millisekunde zurück: «läuft» gilt bis einschliesslich `until`; sonst liefe die Prüfung für
     // Anfragen in derselben Millisekunde noch (z.B. das Abschalten von SEB direkt nach dem Beenden).
-    for (const s of exam.seats) s.until = Math.min(s.until, now - 1);
+    if (exam.mode === 'window') {
+      exam.closesAt = Math.max(exam.opensAt + 1, Math.min(exam.closesAt, now - 1));
+      exam.opensAt = Math.min(exam.opensAt, exam.closesAt - 1);
+      for (const s of exam.seats) if (seatStart(exam, s)) s.until = Math.min(s.until, now - 1);
+    } else for (const g of exam.groups) if (g.started) endGroup(exam, g, now);
     // Der SEB-Schlüssel gilt nur, solange die Prüfung läuft.
-    if (exam.seb) exam.seb = { key: null };
+    if (exam.seb && examState(exam, now) === 'ended') exam.seb = { key: null };
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
+  // Eckdaten nachträglich ändern: Bezeichnung, Prüfungszeit, Art (vor dem ersten Start) und Zeitfenster.
+  // Geänderte Zeiten gelten sofort für alle Plätze, die gerade arbeiten.
+  if (parts[1] === 'settings' && parts.length === 2 && method === 'POST') {
+    if (body.label !== undefined) {
+      const label = typeof body.label === 'string' ? body.label.trim().slice(0, 60) : '';
+      if (!label) return fail(res, 400, 'labelRequired');
+      exam.label = label;
+    }
+    if (body.mode !== undefined && body.mode !== exam.mode) {
+      if (body.mode !== 'window' && body.mode !== 'together') return fail(res, 400, 'badRequest');
+      if (exam.started) return fail(res, 409, 'alreadyStarted');
+      exam.mode = body.mode;
+      if (exam.mode === 'together') {
+        delete exam.opensAt;
+        delete exam.closesAt;
+        for (const g of exam.groups) g.started = 0;
+      }
+    }
+    if (exam.mode === 'window' && (body.opensAt !== undefined || body.closesAt !== undefined || !exam.closesAt)) {
+      const w = cleanWindow(body.opensAt !== undefined ? body.opensAt : exam.opensAt, body.closesAt !== undefined ? body.closesAt : exam.closesAt, now);
+      if (!w) return fail(res, 400, 'badWindow');
+      exam.opensAt = w.opensAt;
+      exam.closesAt = w.closesAt;
+    }
+    if (body.minutes !== undefined) {
+      const ok = Number.isInteger(body.minutes) && body.minutes >= (exam.mode === 'window' ? 0 : 1) && body.minutes <= MAX_EXAM_MINUTES;
+      if (!ok) return fail(res, 400, 'badMinutes');
+      exam.minutes = body.minutes;
+    }
+    if (exam.mode === 'together' && !exam.minutes) return fail(res, 400, 'badMinutes');
+    retime(exam, now);
+    // Abgaben bleiben mindestens so lange wie die Prüfung offen ist und danach die übliche Frist.
+    if (exam.mode === 'window') extendExam(exam, exam.closesAt + EXAM_DAYS * 86_400_000);
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
+  // Gruppen: neu anlegen, ändern (Name, Plätze, Zeitfaktor), starten, beenden, löschen.
+  if (parts[1] === 'groups' && parts.length === 2 && method === 'POST') {
+    if (exam.groups.length >= MAX_EXAM_GROUPS) return fail(res, 400, 'badGroups');
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_GROUP_NAME) : '';
+    const count = Number.isInteger(body.seats) && body.seats >= 1 ? body.seats : 0;
+    const factor = cleanFactor(body.factor === undefined ? null : body.factor);
+    if (!name || factor === null) return fail(res, 400, 'badGroups');
+    if (!count || exam.seats.length + count > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
+    // Die erste Gruppe bekommt einen Buchstaben erst, wenn sie Plätze dazubekommt; bestehende Plätze behalten ihre Nummer.
+    const letters = new Set(exam.groups.map((g) => g.prefix));
+    // Buchstabe nach Reihenfolge (2. Gruppe B, 3. C …), sonst der nächste freie.
+    let i = exam.groups.length;
+    while (letters.has(String.fromCharCode(65 + (i % 26))) && i < exam.groups.length + 26) i++;
+    const prefix = String.fromCharCode(65 + (i % 26));
+    let id = exam.groups.length + 1;
+    while (exam.groups.some((g) => g.id === `g${id}`)) id++;
+    const group = { id: `g${id}`, name, prefix, started: 0, ...(factor !== 1 ? { factor } : {}) };
+    exam.groups.push(group);
+    addSeats(exam, group, count, variantIds(exam));
+    saveExam(exam);
+    return json(res, 201, examSummary(exam, true));
+  }
+  if (parts[1] === 'groups' && (parts.length === 3 || parts.length === 4)) {
+    const group = exam.groups.find((g) => g.id === parts[2]);
+    if (!group) return fail(res, 404, 'unknownGroup');
+    const mine = exam.seats.filter((s) => s.group === group.id);
+    const used = (s) => !!seatSession(exam, s) || !!seatStart(exam, s) || !!s.submitted;
+    if (parts.length === 3 && method === 'DELETE') {
+      if (exam.groups.length === 1) return fail(res, 409, 'lastGroup');
+      if (mine.some(used)) return fail(res, 409, 'seatsInUse');
+      for (const s of mine) seatIndex && seatIndex.delete(s.code);
+      exam.seats = exam.seats.filter((s) => s.group !== group.id);
+      exam.groups = exam.groups.filter((g) => g.id !== group.id);
+      saveExam(exam);
+      return json(res, 200, examSummary(exam, true));
+    }
+    if (parts.length === 3 && method === 'POST') {
+      if (body.name !== undefined) {
+        const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_GROUP_NAME) : '';
+        if (!name) return fail(res, 400, 'badGroups');
+        group.name = name;
+      }
+      if (body.factor !== undefined) {
+        const factor = cleanFactor(body.factor);
+        if (factor === null) return fail(res, 400, 'badFactor');
+        if (factor === 1) delete group.factor;
+        else group.factor = factor;
+        retime(exam, now, (s) => s.group === group.id && !s.factor);
+      }
+      if (body.seats !== undefined) {
+        const count = Number.isInteger(body.seats) && body.seats >= 1 ? body.seats : 0;
+        if (!count || exam.seats.length - mine.length + count > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
+        if (count > mine.length) {
+          addSeats(exam, group, count - mine.length, variantIds(exam));
+          // Schon gestartete Gruppe: neue Plätze bekommen ihre Zeit ab dem Start der Gruppe.
+          if (exam.mode !== 'window' && group.started) for (const s of exam.seats) if (s.group === group.id && !s.until) s.until = plannedUntil(exam, s, group.started);
+        } else if (count < mine.length) {
+          // Nur unbenutzte Plätze am Ende wegnehmen (wer schon arbeitet oder abgegeben hat, bleibt).
+          const drop = mine.slice(count);
+          if (drop.some(used)) return fail(res, 409, 'seatsInUse');
+          for (const s of drop) seatIndex && seatIndex.delete(s.code);
+          exam.seats = exam.seats.filter((s) => !drop.includes(s));
+        }
+      }
+      saveExam(exam);
+      return json(res, 200, examSummary(exam, true));
+    }
+    if (parts.length === 4 && parts[3] === 'start' && method === 'POST') {
+      if (exam.mode === 'window') return fail(res, 409, 'windowMode');
+      if (group.started) return fail(res, 409, 'alreadyStarted');
+      startGroup(exam, group, now);
+      saveExam(exam);
+      return json(res, 200, examSummary(exam, true));
+    }
+    if (parts.length === 4 && parts[3] === 'end' && method === 'POST') {
+      if (exam.mode === 'window') return fail(res, 409, 'windowMode');
+      if (!group.started) return fail(res, 409, 'notStarted');
+      endGroup(exam, group, now);
+      if (exam.seb && examState(exam, now) === 'ended') exam.seb = { key: null };
+      saveExam(exam);
+      return json(res, 200, examSummary(exam, true));
+    }
+    return fail(res, 404, 'notFound');
+  }
+  // Nachteilsausgleich als Faktor für einen Platz (null = wie die Gruppe).
+  if (parts[1] === 'seats' && parts[3] === 'factor' && parts.length === 4 && method === 'POST') {
+    const seat = exam.seats.find((s) => s.id === parts[2]);
+    if (!seat) return fail(res, 404, 'unknownSeat');
+    const factor = body.factor === null ? null : cleanFactor(body.factor);
+    if (body.factor !== null && factor === null) return fail(res, 400, 'badFactor');
+    if (factor === null) delete seat.factor;
+    else seat.factor = factor;
+    retime(exam, now, (s) => s === seat);
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
@@ -2109,7 +2427,8 @@ async function adminExams(req, res, parts, method, who) {
         store('sessions', item.code, rest);
       }
     }
-    if (exam.started) seat.until = minutes > 0 ? Math.max(seat.until, now) + minutes * 60_000 : Math.max(exam.started, seat.until + minutes * 60_000);
+    const start = seatStart(exam, seat);
+    if (start) seat.until = minutes > 0 ? Math.max(seat.until, now) + minutes * 60_000 : Math.max(start, seat.until + minutes * 60_000);
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
@@ -2119,8 +2438,9 @@ async function adminExams(req, res, parts, method, who) {
   if (parts[1] === 'seats' && parts[3] === 'reopen' && parts.length === 4 && method === 'POST') {
     const seat = exam.seats.find((s) => s.id === parts[2]);
     if (!seat) return fail(res, 404, 'unknownSeat');
-    if (!exam.started || !seat.submitted) return fail(res, 409, 'notSubmitted');
-    const regular = exam.started + (exam.minutes + (seat.extra || 0)) * 60_000;
+    const start = seatStart(exam, seat);
+    if (!start || !seat.submitted) return fail(res, 409, 'notSubmitted');
+    const regular = plannedUntil(exam, seat, start);
     if (regular <= now + 30_000) return fail(res, 409, 'timeOver');
     delete seat.submitted;
     seat.until = regular;
@@ -2163,7 +2483,7 @@ async function adminExams(req, res, parts, method, who) {
       code: key && key.key && typeof key.key.code === 'string' ? key.key.code : null,
       seats: exam.seats.map((s) => {
         const v = s.variant ? variants.find((x) => String(x.id) === s.variant) : null;
-        return { id: s.id, code: s.code, extra: s.extra || 0, sheet: v ? sheetOf(v) : base };
+        return { id: s.id, code: s.code, group: s.group, extra: s.extra || 0, minutes: seatMinutes(exam, s), sheet: v ? sheetOf(v) : base };
       }),
     });
   }
@@ -2174,7 +2494,11 @@ async function adminExams(req, res, parts, method, who) {
       .map((m) => loadSession(m.code))
       .filter(Boolean)
       .sort((a, b) => a.exam.seat.localeCompare(b.exam.seat))
-      .map((s) => ({ seat: s.exam.seat, code: exam.seats.find((x) => x.id === s.exam.seat)?.code || '', updated: s.updated, submitted: s.submitted || null, project: s.project }));
+      .map((s) => {
+        const seat = exam.seats.find((x) => x.id === s.exam.seat);
+        const group = seat ? groupOf(exam, seat) : null;
+        return { seat: s.exam.seat, code: seat ? seat.code : '', group: group ? group.name : '', session: s.code, updated: s.updated, submitted: s.submitted || null, project: s.project };
+      });
     return json(res, 200, { id: exam.id, examId: exam.examId, title: exam.title, label: exam.label, key, keyError: exam.key && !key ? 'unreadable' : null, submissions });
   }
   return fail(res, 404, 'notFound');

@@ -3,6 +3,8 @@
   import { t } from '../../i18n';
   import { COCKPIT_FAULT_KINDS, cockpitExam } from '../examCockpit';
   import Icon from './Icon.svelte';
+  import ExamPlanFields from './ExamPlanFields.svelte';
+  import { defaultPlan, planBody, planProblem, totalSeats } from '../examPlan';
 
   /**
    * Admin-Konsole, Prüfungen: eine Prüfung direkt hier erstellen, ohne Prüfungsdatei.
@@ -38,17 +40,18 @@
   let lockMinutes = $state(10);
   let busy = $state(false);
   let created = $state<{ code: string; notes: number } | null>(null);
+  /** Art (gemeinsamer Start oder Zeitfenster) und Gruppen. */
+  let plan = $state(defaultPlan());
+  const total = $derived(totalSeats(plan, seats));
 
   /** Was noch fehlt (erster Grund), damit der Knopf nicht ohne Erklärung gesperrt ist. */
   const inRange = (v: number | null, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
   const problem = $derived(
     !label.trim()
       ? 'label'
-      : !inRange(seats, 1, 60)
-        ? 'seats'
-        : !inRange(minutes, 1, 600)
-          ? 'minutes'
-          : !/^[A-Za-z0-9]{6,12}$/.test(code.trim())
+      : planProblem(plan, seats, minutes)
+        ? planProblem(plan, seats, minutes)!
+        : !/^[A-Za-z0-9]{6,12}$/.test(code.trim())
             ? 'code'
             : !inRange(attempts, 1, 20)
               ? 'attempts'
@@ -79,20 +82,22 @@
     try {
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       const title = label.trim();
-      const result = await cockpitExam({ template, title, seats, minutes, code: code.trim().toUpperCase(), seed, count, kinds, hideHints });
+      // Je Platz eine eigene Variante, über alle Gruppen.
+      const result = await cockpitExam({ template, title, seats: total, minutes, code: code.trim().toUpperCase(), seed, count, kinds, hideHints });
       if (!result.ok) {
         notify('error', t('exam.export.fewFaults', { found: result.found, wanted: result.wanted }));
         return;
       }
-      const exam = await call<unknown>('POST', 'exams', { label: title.slice(0, 60), learner: result.learner, key: result.key, seats, minutes, seb, sebQuitLink: seb && sebQuitLink, unlock: { attempts, lockMinutes } });
+      const exam = await call<unknown>('POST', 'exams', { label: title.slice(0, 60), learner: result.learner, key: result.key, ...planBody($state.snapshot(plan), seats), minutes, seb, sebQuitLink: seb && sebQuitLink, unlock: { attempts, lockMinutes } });
       created = { code: code.trim().toUpperCase(), notes: result.variants.length };
       notify('ok', t('admin.exams.created', { label: title }));
       label = '';
       code = randomCode(8);
+      plan = defaultPlan();
       oncreated(exam);
     } catch (error) {
       const c = (error as { code?: string }).code ?? '';
-      notify('error', t(`admin.exams.error.${['labelRequired', 'badSeats', 'badMinutes', 'tooLarge', 'quotaExceeded'].includes(c) ? c : 'other'}`));
+      notify('error', t(`admin.exams.error.${['labelRequired', 'badSeats', 'badMinutes', 'badWindow', 'badGroups', 'tooLarge', 'quotaExceeded'].includes(c) ? c : 'other'}`));
     } finally {
       busy = false;
     }
@@ -115,8 +120,8 @@
 
   <div class="fields">
     <label class="wide">{t('admin.exams.label')}<input bind:value={label} maxlength="60" required placeholder={t(`admin.build.${template}Placeholder`)} /></label>
-    <label>{t('exam.seats')}<input type="number" min="1" max="60" bind:value={seats} required /></label>
-    <label>{t('admin.exams.minutesRequired')}<input type="number" min="1" max="600" bind:value={minutes} required /></label>
+    {#if !plan.groups.length}<label>{t('exam.seats')}<input type="number" min="1" max="200" bind:value={seats} required /></label>{/if}
+    <label title={plan.mode === 'window' ? t('admin.plan.minutesWindowHint') : undefined}>{t('admin.exams.minutesRequired')}<input type="number" min={plan.mode === 'window' ? 0 : 1} max="600" bind:value={minutes} required /></label>
     <label>
       {t('exam.export.code')}
       <span class="code"><input bind:value={code} maxlength="12" spellcheck="false" autocomplete="off" required /><button type="button" class="quiet" onclick={() => (code = randomCode(8))} title={t('exam.export.newCode')} aria-label={t('exam.export.newCode')}><Icon name="refresh" size={16} /></button></span>
@@ -137,6 +142,8 @@
       </div>
     </fieldset>
   {/if}
+
+  <ExamPlanFields bind:plan {seats} {minutes} />
 
   <fieldset>
     <legend>{t('admin.build.security')}</legend>

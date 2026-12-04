@@ -12,6 +12,8 @@
   import { SEB_DEFAULTS, cleanSebSettings } from '../seb';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
+  import ExamPlanFields from './ExamPlanFields.svelte';
+  import { FACTORS, MAX_FACTOR, MAX_SEATS, MIN_FACTOR, defaultPlan, factorLabel, fromLocalInput, planBody, planProblem, toLocalInput } from '../examPlan';
 
   /**
    * Admin-Konsole, Reiter «Prüfungen»: Prüfung auf den Server laden, Platz-Codes
@@ -37,7 +39,15 @@
   interface Seat {
     id: string;
     code: string;
+    /** Gruppe (Kennung), z.B. «g1». */
+    group: string;
     extra: number;
+    /** Nachteilsausgleich als Faktor (null = wie die Gruppe). */
+    factor?: number | null;
+    /** Arbeitszeit in Minuten (Prüfungszeit × Faktor + Minuten). */
+    minutes?: number;
+    /** Beginn der Arbeitszeit (Start der Gruppe bzw. im Zeitfenster erstes Beitreten). */
+    start?: number | null;
     until: number | null;
     /** Von den Lernenden abgegeben um (ms); fehlt, wenn die Zeit ablief oder die Lehrperson beendete. */
     submitted?: number | null;
@@ -51,11 +61,25 @@
     unlockFails?: number;
     unlockLocked?: boolean;
   }
+  interface Group {
+    id: string;
+    name: string;
+    factor: number;
+    started: number | null;
+    ended: number | null;
+    state: 'ready' | 'running' | 'ended';
+    seats: number;
+  }
   interface Exam {
     id: string;
     label: string;
     title: string;
     minutes: number;
+    /** Gemeinsamer Start (je Gruppe) oder Zeitfenster (Lernende beginnen selbst). */
+    mode?: 'together' | 'window';
+    opensAt?: number | null;
+    closesAt?: number | null;
+    groups?: Group[];
     state: 'ready' | 'running' | 'ended';
     started: number | null;
     created: number;
@@ -73,7 +97,7 @@
     label: string;
     key: unknown;
     keyError: string | null;
-    submissions: { seat: string; code: string; updated: number; project: unknown }[];
+    submissions: { seat: string; code: string; group?: string; session?: string; updated: number; project: unknown }[];
   }
 
   let exams = $state<Exam[]>([]);
@@ -89,6 +113,9 @@
   /** Neue Prüfung: hier erstellen (Vorlage) oder Prüfungsdatei hochladen. */
   let createMode = $state<'build' | 'upload'>('build');
   let policy = $state({ attempts: 5, lockMinutes: 10 });
+  /** Art und Gruppen beim Hochladen einer Prüfungsdatei. */
+  let plan = $state(defaultPlan());
+  const uploadProblem = $derived(learner ? planProblem(plan, learner.variants > 1 ? learner.variants : seats, minutes) : null);
   $effect(() => {
     if (open?.unlock) policy = { ...open.unlock };
   });
@@ -161,7 +188,7 @@
 
   function errorText(error: unknown): string {
     const code = (error as { code?: string }).code ?? 'other';
-    return t(`admin.exams.error.${['notAnExam', 'labelRequired', 'badSeats', 'badMinutes', 'keyMismatch', 'alreadyStarted', 'notStarted', 'unknownExam', 'tooLarge', 'examEnded', 'timeOver', 'notSubmitted', 'badUnlockPolicy', 'sebOff', 'quotaExceeded'].includes(code) ? code : 'other'}`);
+    return t(`admin.exams.error.${['notAnExam', 'labelRequired', 'badSeats', 'badMinutes', 'keyMismatch', 'alreadyStarted', 'notStarted', 'unknownExam', 'tooLarge', 'examEnded', 'timeOver', 'notSubmitted', 'badUnlockPolicy', 'sebOff', 'quotaExceeded', 'badWindow', 'badGroups', 'badFactor', 'seatsInUse', 'lastGroup', 'windowMode', 'unknownGroup'].includes(code) ? code : 'other'}`);
   }
 
   async function create(event: SubmitEvent) {
@@ -169,8 +196,9 @@
     if (!learner) return;
     busy = true;
     try {
-      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, seats, minutes, seb });
+      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), seats), minutes, seb });
       learner = null;
+      plan = defaultPlan();
       seb = false;
       key = null;
       label = '';
@@ -199,8 +227,10 @@
 
   /** Restzeit, die ein abgegebener Platz beim Wiederöffnen noch hat (Minuten, abgerundet). */
   function regularLeft(s: Seat): number {
-    if (!open?.started) return 0;
-    return Math.floor((open.started + (open.minutes + (s.extra || 0)) * 60_000 - Date.now()) / 60_000);
+    if (!open || !s.start) return 0;
+    let until = s.minutes ? s.start + s.minutes * 60_000 : (open.closesAt ?? 0);
+    if (open.mode === 'window' && open.closesAt) until = Math.min(until, open.closesAt);
+    return Math.floor((until - Date.now()) / 60_000);
   }
 
   function reopen(s: Seat) {
@@ -232,23 +262,56 @@
     }
   }
 
-  /** Sicherung der Prüfung: Schlüssel, alle Abgaben und Angaben je Platz (Dauer, Start, Abgabezeit). */
+  const groupName = (id: string) => {
+    const g = open?.groups?.find((x) => x.id === id);
+    return g?.name || (open?.groups && open.groups.length > 1 ? id : '');
+  };
+
+  /** Sicherung der Prüfung: Schlüssel, alle Abgaben und Angaben je Platz (Dauer, Start, Abgabezeit, Gruppe, Zeitfaktor). */
   const bundleText = (data: Submissions) =>
     serializeBundle({
       title: data.title,
       label: data.label,
       key: data.key ? JSON.stringify(data.key) : null,
       submissions: data.submissions.map(({ seat, updated, project }) => ({ seat, updated, project })),
-      exam: { minutes: open?.minutes, started: open?.started ?? null, saved: Date.now(), seats: seatList.map((x) => ({ id: x.id, submitted: x.submitted ?? null, extra: x.extra })) },
+      exam: {
+        minutes: open?.minutes,
+        started: open?.started ?? null,
+        saved: Date.now(),
+        seats: seatList.map((x) => ({ id: x.id, submitted: x.submitted ?? null, extra: x.extra, ...(groupName(x.group) ? { group: groupName(x.group) } : {}), ...(x.factor && x.factor !== 1 ? { factor: x.factor } : {}) })),
+      },
     });
 
-  /** Abgaben samt Schlüssel an die Auswertung übergeben: sofortige automatische Korrektur. */
-  async function evaluate() {
-    const data = await submissions();
-    if (!data) return;
+  /**
+   * Abgaben samt Schlüssel an die Auswertung übergeben: sofortige automatische Korrektur.
+   * Mit Gruppe nur deren Abgaben. Aus der Auswertung lässt sich jede Abgabe ansehen und
+   * simulieren (nur lesen, nichts wird gespeichert).
+   */
+  async function evaluate(group?: Group) {
+    const all = await submissions();
+    if (!all) return;
+    const ids = group ? new Set(seatList.filter((x) => x.group === group.id).map((x) => x.id)) : null;
+    const data = ids ? { ...all, submissions: all.submissions.filter((x) => ids.has(x.seat)) } : all;
     if (data.submissions.length === 0) return notify('error', t('admin.exams.noSubmissions'));
     const parsed = parseBundle(bundleText(data), t('exam.seatWord'))!;
-    reviewInbox.value = { title: data.title, key: parsed.key, files: parsed.files, bundle: parsed };
+    const label = open?.label ?? '';
+    const sessions = new Map(data.submissions.map((x) => [x.seat, x.session]));
+    reviewInbox.value = {
+      title: group ? `${data.title} – ${group.name}` : data.title,
+      key: parsed.key,
+      files: parsed.files,
+      bundle: parsed,
+      ...(onwatch
+        ? {
+            inspect: (seat: string) => {
+              const code = sessions.get(seat);
+              if (!code) return false;
+              onwatch(code, `${label} · ${t('exam.seatWord')} ${seat}`);
+              return true;
+            },
+          }
+        : {}),
+    };
     if (!parsed.key) notify('error', t('admin.exams.noKey'));
     dialogs.show('review');
   }
@@ -273,10 +336,13 @@
     dialogs.show('review');
   }
 
-  function printCards() {
+  function printCards(group?: Group) {
     if (!open) return;
-    const html = seatCardsHtml({ title: open.title, label: open.label, minutes: open.minutes, seats: seatList.map((s) => ({ id: s.id, code: s.code, extra: s.extra })), url: location.origin + location.pathname });
-    downloadText(`platzkarten-${open.label.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.html`, html, 'text/html');
+    const list = group ? seatList.filter((s) => s.group === group.id) : seatList;
+    const label = group ? `${open.label} – ${group.name}` : open.label;
+    // Platzkarte: Arbeitszeit des Platzes (Faktor eingerechnet), Minuten Nachteilsausgleich wie bisher.
+    const html = seatCardsHtml({ title: open.title, label, minutes: open.minutes, seats: list.map((s) => ({ id: s.id, code: s.code, extra: (s.minutes ?? open!.minutes) - open!.minutes })), url: location.origin + location.pathname });
+    downloadText(`platzkarten-${label.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.html`, html, 'text/html');
   }
 
   /** Code zum Beenden des Prüfungsmodus (aus dem Schlüssel), erst auf Klick geladen. */
@@ -347,6 +413,104 @@
     }
   }
 
+  // --- Eckdaten nachträglich ändern --------------------------------------------------------
+  let edit = $state({ label: '', minutes: 0, mode: 'together' as 'together' | 'window', opensAt: '', closesAt: '' });
+  let editFor = '';
+  function resetEdit() {
+    if (!open) return;
+    const fallback = defaultPlan();
+    edit = {
+      label: open.label,
+      minutes: open.minutes,
+      mode: open.mode ?? 'together',
+      opensAt: open.opensAt ? toLocalInput(open.opensAt) : fallback.opensAt,
+      closesAt: open.closesAt ? toLocalInput(open.closesAt) : fallback.closesAt,
+    };
+  }
+  $effect(() => {
+    if (open && open.id !== editFor) {
+      editFor = open.id;
+      resetEdit();
+    }
+  });
+  const editDirty = $derived(
+    !!open &&
+      (edit.label.trim() !== open.label ||
+        edit.minutes !== open.minutes ||
+        edit.mode !== (open.mode ?? 'together') ||
+        (edit.mode === 'window' && (fromLocalInput(edit.opensAt) !== open.opensAt || fromLocalInput(edit.closesAt) !== open.closesAt))),
+  );
+  async function saveSettings(event: SubmitEvent) {
+    event.preventDefault();
+    if (!open) return;
+    const body: Record<string, unknown> = { label: edit.label.trim(), minutes: edit.minutes };
+    if (edit.mode !== (open.mode ?? 'together')) body.mode = edit.mode;
+    if (edit.mode === 'window') {
+      body.opensAt = fromLocalInput(edit.opensAt);
+      body.closesAt = fromLocalInput(edit.closesAt);
+    }
+    const working = seatList.filter((s) => s.state === 'open' && s.start).length;
+    if (await act('settings', body, working && edit.minutes !== open.minutes ? t('admin.settings.confirmRunning', { n: working }) : undefined)) {
+      resetEdit();
+      notify('ok', t('admin.settings.saved'));
+    }
+  }
+
+  // --- Gruppen ------------------------------------------------------------------------------
+  const groups = $derived<Group[]>(open?.groups ?? []);
+  /** Gruppen mit Namen bzw. mehr als eine: einklappbar. Eine Gruppe ohne Namen sieht aus wie bisher. */
+  const grouped = $derived(groups.length > 1 || !!groups[0]?.name);
+  /** Aufgeklappt: gemerkt je Gruppe; anfangs die laufenden bzw. bei nur einer Gruppe diese. */
+  let expanded = $state<Record<string, boolean>>({});
+  $effect(() => {
+    for (const g of groups) if (expanded[g.id] === undefined) expanded[g.id] = groups.length === 1 || g.state === 'running';
+  });
+  const seatsOf = (g: Group) => seatList.filter((s) => s.group === g.id);
+  let groupEdit = $state<Record<string, { name: string; seats: number; factor: number }>>({});
+  function editGroup(g: Group) {
+    groupEdit[g.id] = { name: g.name, seats: g.seats, factor: g.factor };
+  }
+  async function saveGroup(g: Group) {
+    const e = groupEdit[g.id];
+    if (!e) return;
+    const body: Record<string, unknown> = {};
+    if (e.name.trim() !== g.name) body.name = e.name.trim();
+    if (e.seats !== g.seats) body.seats = e.seats;
+    if (e.factor !== g.factor) body.factor = e.factor;
+    if (!Object.keys(body).length || (await act(`groups/${g.id}`, body))) delete groupEdit[g.id];
+  }
+  async function removeGroup(g: Group) {
+    if (!open || !confirm(t('admin.groups.confirmDelete', { name: g.name }))) return;
+    try {
+      open = await call<Exam>('DELETE', `exams/${open.id}/groups/${g.id}`);
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+  let newGroup = $state<{ name: string; seats: number; factor: number } | null>(null);
+  function startNewGroup() {
+    const last = groups[groups.length - 1];
+    newGroup = { name: t('admin.plan.groupName', { n: groups.length + 1 }), seats: last?.seats || 25, factor: 1 };
+  }
+  async function addGroup(event: SubmitEvent) {
+    event.preventDefault();
+    if (!newGroup || !open) return;
+    try {
+      open = await call<Exam>('POST', `exams/${open.id}/groups`, { name: newGroup.name.trim(), seats: newGroup.seats, factor: newGroup.factor });
+      const added = open.groups?.[open.groups.length - 1];
+      if (added) expanded[added.id] = true;
+      newGroup = null;
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+  /** Nachteilsausgleich als Faktor für einen Platz («» = wie die Gruppe). */
+  function setSeatFactor(s: Seat, value: string) {
+    const factor = value === '' ? null : Number(value);
+    void act(`seats/${s.id}/factor`, { factor });
+  }
+  const submittedIn = (list: Seat[]) => list.filter((x) => x.submitted).length;
+
   /** Farbe je Platz (wie die Lernendenliste von deep-check). */
   function seatTone(s: Seat): 'submitted' | 'online' | 'offline' | 'waiting' | 'absent' | 'locked' {
     if (s.unlockLocked) return 'locked';
@@ -393,15 +557,18 @@
   {#if learner}
     <div class="row">
       <label>{t('admin.exams.label')}<input bind:value={label} maxlength="60" required /></label>
-      {#if learner.variants > 1}
+      {#if plan.groups.length}
+        <span class="muted">{t('admin.plan.total', { n: plan.groups.reduce((n, g) => n + g.seats, 0) })}</span>
+      {:else if learner.variants > 1}
         <span class="muted">{t('admin.exams.seatsFromVariants', { n: learner.variants })}</span>
       {:else}
-        <label class="short">{t('exam.seats')}<input type="number" min="1" max="60" bind:value={seats} /></label>
+        <label class="short">{t('exam.seats')}<input type="number" min="1" max={MAX_SEATS} bind:value={seats} /></label>
       {/if}
-      <label class="short">{t('admin.exams.minutesRequired')}<input type="number" min="1" max="600" step="1" bind:value={minutes} required /></label>
-      <button type="submit" class="primary" disabled={busy || !label.trim()}>{t('admin.exams.create')}</button>
-      {#if !label.trim()}<span class="warn" role="status">{t('admin.build.missing.label')}</span>{/if}
+      <label class="short">{t('admin.exams.minutesRequired')}<input type="number" min={plan.mode === 'window' ? 0 : 1} max="600" step="1" bind:value={minutes} required /></label>
+      <button type="submit" class="primary" disabled={busy || !label.trim() || !!uploadProblem}>{t('admin.exams.create')}</button>
+      {#if !label.trim()}<span class="warn" role="status">{t('admin.build.missing.label')}</span>{:else if uploadProblem}<span class="warn" role="status">{t(`admin.build.missing.${uploadProblem}`)}</span>{/if}
     </div>
+    <ExamPlanFields bind:plan {seats} {minutes} />
     <label class="check"><input type="checkbox" bind:checked={seb} /> {t('seb.create')}</label>
     {#if !key}<p class="warn">{t('admin.exams.withoutKey')}</p>{/if}
   {/if}
@@ -420,7 +587,7 @@
     <tbody>
       {#each exams as e (e.id)}
         <tr class:active={open?.id === e.id}>
-          <td><span class="name"><strong>{e.label}</strong>{#if e.seb}<span class="pill">{t('seb.short')}</span>{/if}{#if !e.hasKey}<span class="pill warn" title={t('admin.exams.withoutKey')}>{t('admin.exams.noKeyShort')}</span>{/if}</span></td>
+          <td><span class="name"><strong>{e.label}</strong>{#if e.mode === 'window'}<span class="pill" title={t('admin.plan.mode.window')}><Icon name="clock" size={12} />{when(e.opensAt ?? null)} – {when(e.closesAt ?? null)}</span>{/if}{#if (e.groups?.length ?? 0) > 1}<span class="pill">{t('admin.groups.count', { n: e.groups!.length })}</span>{/if}{#if e.seb}<span class="pill">{t('seb.short')}</span>{/if}{#if !e.hasKey}<span class="pill warn" title={t('admin.exams.withoutKey')}>{t('admin.exams.noKeyShort')}</span>{/if}</span></td>
           <td><span class="pill {e.state === 'running' ? 'live' : e.state === 'ready' ? 'ok' : ''}">{#if e.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${e.state}`)}</span></td>
           <td>{Array.isArray(e.seats) ? e.seats.length : `${e.joined ?? 0}/${e.seats}`}</td>
           <td>{when(e.expires)}</td>
@@ -449,17 +616,21 @@
     {/if}
   </div>
   <div class="row toolbar">
-    {#if open.state === 'ready'}
-      <button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmStart', { n: seatList.length, min: open!.minutes }))}><Icon name="play" size={16} />{t('admin.exams.start')}</button>
+    {#if open.mode === 'window'}
+      {#if open.opensAt && open.opensAt > now}<button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmOpenNow'))}><Icon name="play" size={16} />{t('admin.exams.openNow')}</button>{/if}
+    {:else if groups.some((g) => !g.started)}
+      {@const waiting = groups.filter((g) => !g.started)}
+      {@const n = seatList.filter((s) => waiting.some((g) => g.id === s.group)).length}
+      <button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmStart', { n, min: open!.minutes }))}><Icon name="play" size={16} />{grouped && waiting.length > 1 ? t('admin.groups.startAll', { n: waiting.length }) : t('admin.exams.start')}</button>
+    {/if}
+    {#if open.state !== 'ended'}
       <button onclick={showSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
-      <button onclick={printCards}><Icon name="tag" size={16} />{t('admin.exams.print')}</button>
-    {:else if open.state === 'running'}
-      <button onclick={showSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
+      <button onclick={() => printCards()}><Icon name="tag" size={16} />{t('admin.exams.print')}</button>
     {/if}
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>
-    <button onclick={evaluate} disabled={open.state === 'ready'}><Icon name="checks" size={16} />{t('admin.exams.evaluate')}</button>
-    <button onclick={download} disabled={open.state === 'ready'} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
-    {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t('admin.exams.confirmEnd'))}>{t('admin.exams.end')}</button>{/if}
+    <button onclick={() => evaluate()} disabled={!open.started}><Icon name="checks" size={16} />{grouped ? t('admin.groups.evaluateAll') : t('admin.exams.evaluate')}</button>
+    <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
+    {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if unlock && unlock.exam === open.id}
     <p class="unlock" role="status">
@@ -467,7 +638,29 @@
       <button class="ghost" onclick={() => (unlock = null)} aria-label={t('about.close')}><Icon name="close" size={16} /></button>
     </p>
   {/if}
-  <p class="muted">{t(`admin.exams.help.${open.state}`)}</p>
+  <p class="muted">{t(open.mode === 'window' ? `admin.exams.help.window.${open.state}` : `admin.exams.help.${open.state}`, { from: when(open.opensAt ?? null), to: when(open.closesAt ?? null) })}</p>
+  <details class="panel settings" data-help="webExam">
+    <summary><Icon name="edit" size={16} />{t('admin.settings.title')} <span class="muted small">{t(open.mode === 'window' ? 'admin.settings.sumWindow' : 'admin.settings.sumTogether', { min: open.minutes, from: when(open.opensAt ?? null), to: when(open.closesAt ?? null) })}</span></summary>
+    <form class="settings-form" onsubmit={saveSettings}>
+      <label class="wide">{t('admin.exams.label')}<input bind:value={edit.label} maxlength="60" required /></label>
+      <label class="short" title={edit.mode === 'window' ? t('admin.plan.minutesWindowHint') : undefined}>{t('admin.exams.minutesRequired')}<input type="number" min={edit.mode === 'window' ? 0 : 1} max="600" bind:value={edit.minutes} required /></label>
+      <label>{t('admin.plan.mode')}
+        <select bind:value={edit.mode} disabled={!!open.started} title={open.started ? t('admin.settings.modeLocked') : undefined}>
+          <option value="together">{t('admin.plan.mode.together')}</option>
+          <option value="window">{t('admin.plan.mode.window')}</option>
+        </select>
+      </label>
+      {#if edit.mode === 'window'}
+        <label>{t('admin.plan.opensAt')}<input type="datetime-local" bind:value={edit.opensAt} required /></label>
+        <label>{t('admin.plan.closesAt')}<input type="datetime-local" bind:value={edit.closesAt} required /></label>
+      {/if}
+      <div class="row">
+        <button type="submit" class="primary" disabled={!editDirty || !edit.label.trim()}>{t('admin.settings.save')}</button>
+        {#if editDirty}<button type="button" class="quiet" onclick={resetEdit}>{t('admin.settings.reset')}</button>{/if}
+      </div>
+      <p class="muted small">{t('admin.settings.hint')}</p>
+    </form>
+  </details>
   <SebPanel exam={open} onchange={(on, text) => act('seb', { on }, text)} onquitlink={(on) => act('seb', { quitLink: on })} />
   <form class="unlock-rule" onsubmit={(e) => (e.preventDefault(), void act('unlock', $state.snapshot(policy)).then((ok) => ok && notify('ok', t('admin.unlock.saved'))))}>
     <strong>{t('admin.unlock.title')}</strong>
@@ -481,43 +674,107 @@
       {#if tones[tone]}<li><span class="swatch {tone}"></span>{tones[tone]} {t(`admin.exams.legend.${tone}`)}</li>{/if}
     {/each}
   </ul>
-  <table class="seats">
-    <thead>
-      <tr><th>{t('exam.seatWord')}</th><th>{t('admin.exams.code')}</th><th>{t('admin.exams.state')}</th><th>{t('admin.exams.saved')}</th><th>{t('admin.exams.until')}</th><th>{t('admin.exams.extra')}</th><th>{t('admin.exams.live')}</th></tr>
-    </thead>
-    <tbody>
-      {#each seatList as s (s.id)}
-        <tr class="tone-{seatTone(s)}">
-          <td><strong>{s.id}</strong></td>
-          <td><code>{s.code}</code></td>
-          <td>
-            {#if s.submitted}<span class="pill ok">✓ {t('admin.exams.seat.submittedAt', { time: time(s.submitted) })}</span>
-            {:else if s.state === 'open' && !s.joined}<span class="pill warn">{t('admin.exams.seat.absent')}</span>
-            {:else if s.state === 'open'}<span class="pill live"><span class="led live"></span>{t('admin.exams.seat.open')}</span>
-            {:else}<span class="pill">{t(`admin.exams.seat.${s.state}`)}</span>{/if}
-            {#if s.unlockLocked}
-              <span class="pill alert"><Icon name="lock" size={12} />{t('admin.unlock.locked')}</span>
-              <button class="small" title={t('admin.unlock.resetHint')} onclick={() => act(`seats/${s.id}/unlock-reset`, {})}>{t('admin.unlock.reset')}</button>
-            {:else if s.unlockFails}<span class="pill warn">{t('admin.unlock.fails', { n: s.unlockFails })}</span>{/if}
-          </td>
-          <td>{time(s.saved)}</td>
-          <td>{time(s.until)} {#if s.state === 'open'}<span class="muted">({left(s)})</span>{/if}</td>
-          <td class="actions">
-            <span class="extra">{s.extra ? `+${s.extra}′` : ''}</span>
-            <button title={t('admin.exams.extraAdd', { n: 5 })} onclick={() => act(`seats/${s.id}/extra`, { minutes: 5 })}>+5′</button>
-            <button title={t('admin.exams.extraAdd', { n: 15 })} onclick={() => act(`seats/${s.id}/extra`, { minutes: 15 })}>+15′</button>
-            <button title={t('admin.exams.extraRemove')} disabled={!s.extra} onclick={() => act(`seats/${s.id}/extra`, { minutes: -5 })}>−5′</button>
-          </td>
-          <td class="actions">
-            <span class="led" class:ok={s.online} title={s.online ? t('admin.exams.online') : t('admin.exams.offline')} aria-label={s.online ? t('admin.exams.online') : t('admin.exams.offline')} role="img"></span>
-            {#if s.submitted && open.state === 'running'}<button class="small" title={t('admin.exams.reopenHint')} onclick={() => reopen(s)}>{t('admin.exams.reopen')}</button>{/if}
-            <button class="icon" disabled={!s.session || !onwatch} title={t('admin.exams.watchHint')} aria-label={`${t('admin.exams.watch')}: ${t('exam.seatWord')} ${s.id}`} onclick={() => s.session && onwatch?.(s.session, `${open?.label ?? ''} · ${t('exam.seatWord')} ${s.id}`)}><Icon name="eye" size={16} /></button>
-            <button disabled={!s.joined} title={t('admin.exams.releaseHint')} onclick={() => act(`seats/${s.id}/release`, {}, t('admin.exams.releaseConfirm', { seat: s.id }))}>{t('admin.exams.release')}</button>
-          </td>
-        </tr>
+  {#snippet seatTable(list: Seat[])}
+    <div class="table-wrap">
+    <table class="seats">
+      <thead>
+        <tr><th>{t('exam.seatWord')}</th><th>{t('admin.exams.code')}</th><th>{t('admin.exams.state')}</th><th>{t('admin.exams.saved')}</th><th>{t('admin.exams.until')}</th><th>{t('admin.exams.extra')}</th><th>{t('admin.exams.live')}</th></tr>
+      </thead>
+      <tbody>
+        {#each list as s (s.id)}
+          <tr class="tone-{seatTone(s)}">
+            <td><strong>{s.id}</strong></td>
+            <td><code>{s.code}</code></td>
+            <td>
+              {#if s.submitted}<span class="pill ok">✓ {t('admin.exams.seat.submittedAt', { time: time(s.submitted) })}</span>
+              {:else if s.state === 'open' && !s.joined}<span class="pill warn">{t('admin.exams.seat.absent')}</span>
+              {:else if s.state === 'open'}<span class="pill live"><span class="led live"></span>{t('admin.exams.seat.open')}</span>
+              {:else}<span class="pill">{t(`admin.exams.seat.${s.state}`)}</span>{/if}
+              {#if s.unlockLocked}
+                <span class="pill alert"><Icon name="lock" size={12} />{t('admin.unlock.locked')}</span>
+                <button class="small" title={t('admin.unlock.resetHint')} onclick={() => act(`seats/${s.id}/unlock-reset`, {})}>{t('admin.unlock.reset')}</button>
+              {:else if s.unlockFails}<span class="pill warn">{t('admin.unlock.fails', { n: s.unlockFails })}</span>{/if}
+            </td>
+            <td>{time(s.saved)}</td>
+            <td>{time(s.until)} {#if s.state === 'open'}<span class="muted">({left(s)})</span>{/if}</td>
+            <td class="actions">
+              <select class="factor" aria-label={t('admin.groups.seatFactor', { seat: s.id })} title={t('admin.groups.seatFactorHint')} value={s.factor ? String(s.factor) : ''} onchange={(e) => setSeatFactor(s, e.currentTarget.value)}>
+                <option value="">{t('admin.groups.factorAsGroup')}</option>
+                {#each [...new Set([...FACTORS.filter((f) => f !== 1), ...(s.factor ? [s.factor] : [])])] as f (f)}<option value={String(f)}>{factorLabel(f)}</option>{/each}
+              </select>
+              <span class="extra">{s.extra ? `+${s.extra}′` : ''}</span>
+              {#if s.minutes !== undefined && s.minutes !== open?.minutes}<span class="muted small" title={t('admin.groups.workTime')}>= {s.minutes ? `${s.minutes}′` : '–'}</span>{/if}
+              <button title={t('admin.exams.extraAdd', { n: 5 })} onclick={() => act(`seats/${s.id}/extra`, { minutes: 5 })}>+5′</button>
+              <button title={t('admin.exams.extraAdd', { n: 15 })} onclick={() => act(`seats/${s.id}/extra`, { minutes: 15 })}>+15′</button>
+              <button title={t('admin.exams.extraRemove')} disabled={!s.extra} onclick={() => act(`seats/${s.id}/extra`, { minutes: -5 })}>−5′</button>
+            </td>
+            <td class="actions">
+              <span class="led" class:ok={s.online} title={s.online ? t('admin.exams.online') : t('admin.exams.offline')} aria-label={s.online ? t('admin.exams.online') : t('admin.exams.offline')} role="img"></span>
+              {#if s.submitted && s.state !== 'waiting' && regularLeft(s) >= 1}<button class="small" title={t('admin.exams.reopenHint')} onclick={() => reopen(s)}>{t('admin.exams.reopen')}</button>{/if}
+              <button class="icon" disabled={!s.session || !onwatch} title={t('admin.exams.watchHint')} aria-label={`${t('admin.exams.watch')}: ${t('exam.seatWord')} ${s.id}`} onclick={() => s.session && onwatch?.(s.session, `${open?.label ?? ''} · ${t('exam.seatWord')} ${s.id}`)}><Icon name="eye" size={16} /></button>
+              <button disabled={!s.joined} title={t('admin.exams.releaseHint')} onclick={() => act(`seats/${s.id}/release`, {}, t('admin.exams.releaseConfirm', { seat: s.id }))}>{t('admin.exams.release')}</button>
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    </div>
+  {/snippet}
+  {#if grouped}
+    <div class="groups">
+      {#each groups as g (g.id)}
+        {@const list = seatsOf(g)}
+        <details class="group" bind:open={expanded[g.id]}>
+          <summary>
+            <span class="caret"><Icon name="chevron" size={14} /></span>
+            <strong>{g.name || t('admin.groups.unnamed')}</strong>
+            {#if g.factor !== 1}<span class="pill" title={t('admin.plan.factorHint')}>{factorLabel(g.factor)}</span>{/if}
+            <span class="pill {g.state === 'running' ? 'live' : g.state === 'ready' ? 'ok' : ''}">{#if g.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${g.state}`)}</span>
+            <span class="muted small">{t('admin.groups.summary', { seats: list.length, submitted: submittedIn(list), joined: list.filter((x) => x.joined).length })}</span>
+            <span class="group-actions">
+              {#if open.mode !== 'window' && !g.started}<button class="small primary" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/start`, undefined, t('admin.groups.confirmStart', { name: g.name, n: list.length, min: open!.minutes })))}><Icon name="play" size={14} />{t('admin.groups.start')}</button>{/if}
+              {#if open.mode !== 'window' && g.state === 'running'}<button class="small danger" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/end`, undefined, t('admin.groups.confirmEnd', { name: g.name })))}>{t('admin.groups.end')}</button>{/if}
+              {#if g.state !== 'ended'}<button class="small" onclick={(e) => (e.preventDefault(), printCards(g))} title={t('admin.exams.print')}><Icon name="tag" size={14} /></button>{/if}
+              <button class="small" disabled={!submittedIn(list) && !list.some((x) => x.joined)} onclick={(e) => (e.preventDefault(), evaluate(g))}><Icon name="checks" size={14} />{t('admin.groups.evaluate')}</button>
+            </span>
+          </summary>
+          {#if groupEdit[g.id]}
+            {@const ge = groupEdit[g.id]!}
+            <form class="group-edit" onsubmit={(e) => (e.preventDefault(), void saveGroup(g))}>
+              <label>{t('admin.plan.group')}<input bind:value={ge.name} maxlength="40" required /></label>
+              <label class="short">{t('exam.seats')}<input type="number" min="1" max={MAX_SEATS} bind:value={ge.seats} required /></label>
+              <label class="short" title={t('admin.plan.factorHint')}>{t('admin.plan.factor')}<input type="number" min={MIN_FACTOR} max={MAX_FACTOR} step="0.05" list="cockpit-factors" bind:value={ge.factor} required /></label>
+              <button type="submit" class="primary">{t('admin.settings.save')}</button>
+              <button type="button" class="quiet" onclick={() => delete groupEdit[g.id]}>{t('admin.settings.reset')}</button>
+              <button type="button" class="danger push" disabled={groups.length === 1} onclick={() => removeGroup(g)}><Icon name="trash" size={14} />{t('admin.groups.delete')}</button>
+              <p class="muted small">{t('admin.groups.editHint')}</p>
+            </form>
+          {:else}
+            <div class="row group-bar">
+              <button class="small quiet" onclick={() => editGroup(g)}><Icon name="edit" size={14} />{t('admin.groups.edit')}</button>
+              {#if g.started}<span class="muted small">{t('admin.exams.startedAt', { time: time(g.started) })}</span>{/if}
+            </div>
+          {/if}
+          {@render seatTable(list)}
+        </details>
       {/each}
-    </tbody>
-  </table>
+    </div>
+  {:else}
+    {@render seatTable(seatList)}
+  {/if}
+  <datalist id="cockpit-factors">{#each FACTORS as f (f)}<option value={f}></option>{/each}</datalist>
+  {#if newGroup}
+    <form class="group-edit new" onsubmit={addGroup}>
+      <strong>{t('admin.groups.add')}</strong>
+      <label>{t('admin.plan.group')}<input bind:value={newGroup.name} maxlength="40" required /></label>
+      <label class="short">{t('exam.seats')}<input type="number" min="1" max={MAX_SEATS} bind:value={newGroup.seats} required /></label>
+      <label class="short" title={t('admin.plan.factorHint')}>{t('admin.plan.factor')}<input type="number" min={MIN_FACTOR} max={MAX_FACTOR} step="0.05" list="cockpit-factors" bind:value={newGroup.factor} required /></label>
+      <button type="submit" class="primary">{t('admin.groups.addSave')}</button>
+      <button type="button" class="quiet" onclick={() => (newGroup = null)}>{t('admin.settings.reset')}</button>
+    </form>
+  {:else if open.state !== 'ended' || open.mode !== 'window'}
+    <div class="row"><button onclick={startNewGroup}><Icon name="plus" size={16} />{t('admin.groups.add')}</button><span class="muted small">{t('admin.groups.addHint')}</span></div>
+  {/if}
   {#if open.state !== 'ended'}
     <details class="panel" id="exam-sheets" open={open.state === 'ready'}>
       <summary>{t('admin.exams.sheetsTitle')}</summary>
@@ -799,5 +1056,96 @@
   }
   .warn {
     color: #b45309;
+  }
+  .settings summary,
+  .group summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .settings-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 14px;
+    margin-top: 10px;
+  }
+  .settings-form label,
+  .group-edit label {
+    display: grid;
+    gap: 4px;
+  }
+  .settings-form .wide {
+    flex: 1 1 260px;
+  }
+  .settings-form p,
+  .group-edit p {
+    width: 100%;
+    margin: 0;
+  }
+  .groups {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .group {
+    border: 1px solid var(--border);
+    border-radius: var(--a-radius-s);
+    padding: 8px 12px;
+    background: var(--surface);
+  }
+  .group summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .group summary::-webkit-details-marker {
+    display: none;
+  }
+  .caret {
+    display: inline-flex;
+    transition: transform 0.15s;
+  }
+  .group[open] > summary .caret {
+    transform: rotate(90deg);
+  }
+  .group-actions {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .group-edit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 14px;
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--border);
+    border-radius: var(--a-radius-s);
+  }
+  .group-edit.new strong {
+    width: 100%;
+  }
+  .group-edit .push {
+    margin-left: auto;
+  }
+  .group-bar {
+    margin: 8px 0 4px;
+    align-items: center;
+  }
+  select.factor {
+    width: auto;
+    max-width: 9.5em;
+    min-height: 28px;
+    padding: 0 4px;
+    margin-right: 4px;
+    font-size: 0.82rem;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .small {
+    font-size: 0.85rem;
   }
 </style>

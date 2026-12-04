@@ -47,6 +47,17 @@
   let corrections = $state<Corrections>({});
   /** Geladene Sammeldatei bzw. Sicherung einer Prüfung: lässt sich samt Korrektur wieder sichern. */
   let bundle = $state.raw<ParsedBundle | null>(null);
+  /** Abgabe in der Admin-Konsole ansehen und simulieren (nur bei einer Server-Prüfung). */
+  let inspect = $state.raw<((seat: string) => boolean) | null>(null);
+  /** Gruppe (z.B. Klasse) je Abgabe, aus den Angaben der Prüfung; Filter «alle» = ''. */
+  const groupOf = $derived.by(() => {
+    const bySeat = new Map((bundle?.exam?.seats ?? []).filter((x) => x.group).map((x) => [x.id, x.group!]));
+    return new Map((bundle?.files ?? []).map((f) => [f.name, bySeat.get(f.seat) ?? '']));
+  });
+  const groupNames = $derived([...new Set([...groupOf.values()].filter(Boolean))]);
+  let groupFilter = $state('');
+  const shown = $derived(groupFilter && groupNames.includes(groupFilter) ? reviews.filter((r) => groupOf.get(r.name) === groupFilter) : reviews);
+  const seatOfFile = (name: string) => bundle?.files.find((f) => f.name === name)?.seat ?? null;
   function useBundle(b: ParsedBundle) {
     bundle = b;
     if (Object.keys(b.corrections).length) {
@@ -79,11 +90,11 @@
   /** Kopf der Auswertung: Abgaben, Durchschnitt, genügend (Note ab 4), ungenügend. */
   const summary = $derived.by(() => {
     if (!columns) return null;
-    const ok = reviews.filter((r) => r.ok);
+    const ok = shown.filter((r) => r.ok);
     const grades = columns.grading ? ok.map((r) => correctedScore(r, corrections[r.name]).grade ?? 1) : [];
     return {
-      total: reviews.length,
-      failed: reviews.length - ok.length,
+      total: shown.length,
+      failed: shown.length - ok.length,
       open: ok.reduce((n, r) => n + openChecks(r, corrections[r.name]).length, 0),
       checked: ok.reduce((n, r) => n + checkedCount(r, corrections[r.name]), 0),
       average: grades.length ? grades.reduce((a, b) => a + b, 0) / grades.length : null,
@@ -104,6 +115,7 @@
     if (inbox) {
       if (inbox.key) useKey(inbox.key);
       if (inbox.bundle) useBundle(inbox.bundle);
+      inspect = inbox.inspect ?? null;
       texts = inbox.files;
       void evaluate();
     }
@@ -174,6 +186,9 @@
   /** Dateinamen wie «Prüfungsname_Datum…» (Bezeichnung der Prüfung, sonst Titel). */
   const fileName = (suffix: string, ext = 'json') => backupFilename(bundle?.label || title || t('review.title'), new Date(), suffix, ext);
 
+  /** Gewählte Gruppe im Dateinamen der CSV und Berichte (eine Notenliste je Klasse). */
+  const groupSuffix = () => (groupFilter && groupNames.includes(groupFilter) ? `_${groupFilter.replace(/[^\p{L}\p{N}-]+/gu, '-')}` : '');
+
   /** Prüfung mit allen Abgaben und der Nachkorrektur sichern: «Prüfungsname_Datum.json». */
   function saveBackup() {
     if (!bundle) return;
@@ -189,9 +204,9 @@
   /** Für CSV und Berichte: Namen aus der Namensliste anfügen (nur in der Datei bei der Lehrperson). */
   function labelled(): { reviews: SubmissionReview[]; corrections: Corrections } {
     const plain = $state.snapshot(corrections) as Corrections;
-    if (names.size === 0) return { reviews, corrections: plain };
+    if (names.size === 0) return { reviews: shown, corrections: plain };
     return {
-      reviews: reviews.map((r) => ({ ...r, name: display(r.name) })),
+      reviews: shown.map((r) => ({ ...r, name: display(r.name) })),
       corrections: Object.fromEntries(Object.entries(plain).map(([file, c]) => [display(file), c])),
     };
   }
@@ -199,7 +214,7 @@
   /** Zur nächsten Stelle, die noch von Hand geprüft werden muss (orange), ab der gewählten Zelle. */
   function nextOpen() {
     if (!columns) return;
-    const list = reviews.flatMap((r) => (r.ok ? columns.goals.filter((g) => openChecks(r, corrections[r.name]).includes(g.id)).map((g) => ({ file: r.name, goal: g.id })) : []));
+    const list = shown.flatMap((r) => (r.ok ? columns.goals.filter((g) => openChecks(r, corrections[r.name]).includes(g.id)).map((g) => ({ file: r.name, goal: g.id })) : []));
     if (!list.length) return;
     const at = selected ? list.findIndex((x) => x.file === selected!.file && x.goal === selected!.goal) : -1;
     const next = list[(at + 1) % list.length]!;
@@ -221,13 +236,13 @@
       out.corrections,
     );
     // BOM, damit Excel Umlaute richtig liest.
-    downloadText(fileName('_Auswertung', 'csv'), '\ufeff' + csv, 'text/csv');
+    downloadText(fileName(`${groupSuffix()}_Auswertung`, 'csv'), '\ufeff' + csv, 'text/csv');
   }
 
   function saveReports() {
     if (!exportOk()) return;
     const out = labelled();
-    downloadText(fileName('_Berichte', 'html'), reviewReportHtml(out.reviews, out.corrections, title), 'text/html');
+    downloadText(fileName(`${groupSuffix()}_Berichte`, 'html'), reviewReportHtml(out.reviews, out.corrections, title), 'text/html');
   }
 
   function close() {
@@ -299,6 +314,16 @@
   {:else if !columns}
     <p class="error">{t('error.noTasks')}</p>
   {:else}
+    {#if groupNames.length > 1}
+      <div class="group-tabs" role="tablist" aria-label={t('review.groups')}>
+        {#each ['', ...groupNames] as g (g)}
+          {@const list = g ? reviews.filter((r) => groupOf.get(r.name) === g) : reviews}
+          <button role="tab" aria-selected={groupFilter === g} class:on={groupFilter === g} onclick={() => ((groupFilter = g), (selected = null))}>
+            {g || t('review.allGroups')} <span class="muted">({list.length})</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
     {#if summary}
       <section class="figures" aria-label={t('review.summary')}>
         <div class="fig"><span class="fignum">{summary.total}</span><span class="lbl">{t('review.sumTotal')}</span></div>
@@ -335,7 +360,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each reviews as review, i (i)}
+          {#each shown as review, i (i)}
             {@const c = corrections[review.name]}
             <tr class:similar={similarTo(review.name).length > 0}>
               <th scope="row">
@@ -398,6 +423,9 @@
     {#if selected && selectedReview}
       <div class="editor" aria-label={t('review.correct')}>
         <strong>{selectedReview.name}</strong>
+        {#if inspect && seatOfFile(selectedReview.name)}
+          <button class="inspect" title={t('review.inspectHint')} onclick={() => inspect && inspect(seatOfFile(selectedReview.name)!) && close()}><Icon name="eye" size={14} />{t('review.inspect')}</button>
+        {/if}
         {#if selectedGoal && selected.goal}
           {@const goalId = selected.goal}
           <span>– {selectedGoal.text} ({t('tasks.points', { n: pointsOf(selectedGoal) })})</span>
@@ -520,6 +548,23 @@
   }
   .names {
     font-size: 0.9rem;
+  }
+  .group-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 0 10px;
+  }
+  .group-tabs button.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .group-tabs button.on .muted {
+    color: inherit;
+  }
+  .inspect {
+    margin-left: 8px;
+    min-height: 26px;
   }
   .names textarea {
     width: 100%;
