@@ -2,7 +2,7 @@
  * Sicherheits-Szenarien: Ein Angreifer (Gerät aus dem Shop oder der virtuelle Angreifer des
  * Prüfbausteins «resist») stört das Netz; die Lernenden finden die Ursache und wehren ihn ab.
  */
-import { addPortForward, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setPortSecurity, setProtection, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
+import { addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setPortSecurity, setProtection, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
 import { t } from '../i18n';
 import { Start, goal, task, unwrap, type CatalogEntry } from './catalogKit';
 
@@ -133,7 +133,20 @@ function solveBuild(start: Topology): Topology {
   return protect(x, ['Webserver'], 'synCookies');
 }
 
+/**
+ * Nach dem Brand: Im Technikraum hat es gebrannt, Switch und Webserver sind zerstört. Es gibt ein
+ * Backup (Snapshot «Backup Freitag») von vor dem Brand.
+ */
+const BACKUP_VICTIMS = ['Webserver', 'Switch'];
+function afterFire(): { topology: Topology; backup: Topology } {
+  const backup = firm().topology;
+  let topology = backup;
+  for (const name of BACKUP_VICTIMS) topology = unwrap(removeDevice(topology, id(topology, name)));
+  return { topology, backup };
+}
+
 export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
+  'sec-backup': (x) => restoreBackup(x, afterFire().backup, BACKUP_VICTIMS),
   'sec-arp-spoof': (x) => protect(x, ['PC 1', 'PC 2'], 'arpGuard'),
   'sec-syn-flood': (x) => protect(x, ['Webserver'], 'synCookies'),
   'sec-ssh': (x) => strong(x, 'Router'),
@@ -154,6 +167,7 @@ export const SECURITY_ANSWERS: Record<string, Record<string, string>> = {
   'sec-dhcp': { 'ziel-4': 'Tampering' },
   'sec-mac-flood': { 'ziel-4': 'Information Disclosure' },
   'sec-syslog': { 'ziel-3': 'Repudiation' },
+  'sec-backup': { 'ziel-4': 'Denial of Service' },
 };
 
 const features = ['tool.security', 'tool.sniffer'];
@@ -244,6 +258,25 @@ export const SECURITY: CatalogEntry[] = [
         goal('secSyslog', 3, stride('Repudiation')),
       ]),
     }),
+  },
+  {
+    id: 'sec-backup',
+    stars: 3,
+    level: 3,
+    features: [...features, 'service.web', 'device.internet', 'net.nat', 'tool.snapshots'],
+    build: () => {
+      const { topology, backup } = afterFire();
+      return {
+        topology,
+        snapshots: [{ id: 'backup-freitag', name: t('catalog.secBackup.snapshot'), created: '2026-01-09T18:00:00.000Z', topology: backup }],
+        tasks: task('secBackup', 3, [
+          goal('secBackup', 1, { type: 'restored', devices: BACKUP_VICTIMS, from: 'PC 1' }),
+          goal('secBackup', 2, { type: 'http', from: 'PC 2', url: 'http://192.168.10.80/' }),
+          goal('secBackup', 3, { type: 'ping', from: 'PC 1', to: '192.168.10.1' }),
+          goal('secBackup', 4, stride('Denial of Service')),
+        ]),
+      };
+    },
   },
   {
     id: 'sec-build',

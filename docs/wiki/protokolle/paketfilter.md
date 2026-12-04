@@ -27,6 +27,10 @@ Die Regeln gelten **von oben nach unten**; die erste passende entscheidet. Passt
 
 Eine **zustandsbehaftete** Firewall merkt sich erlaubte Verbindungen. Antworten darauf kommen ohne eigene Regel zurück, auch zugehörige ICMP-Fehlermeldungen. Eine zustandslose Firewall braucht für jede Richtung eine Regel; Antworten von Webservern kommen dann z.B. von Port 80 an einen hohen Port zurück.
 
+## Pakete an den Router selbst
+
+Ein Router filtert weitergeleitete Pakete. Pakete an ihn selbst (SSH, Ping) prüft eine Regel nur, wenn sie ausdrücklich eine Adresse des Routers als Ziel nennt, z.B. `Verbieten TCP any → 203.0.113.2 Port 22` oder für IPv6 `Verbieten TCP any → 2001:db8:a::1 Port 22`. So sperrt man SSH aus dem Internet, ohne das LAN auszusperren. Antworten auf die eigenen Verbindungen des Routers kommen immer durch.
+
 ## Beispiel: DMZ
 
 | # | Aktion | Protokoll | Quelle | Ziel | Port |

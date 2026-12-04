@@ -161,6 +161,38 @@ group('Anwendungen über IPv6', () => {
     expect(again.devices.find((d) => d.id === r)?.interfaces[0]?.dns6).toBe('2001:db8:a::53');
   });
 
+  it('Router-Firewall: Regeln mit seiner IPv6-Adresse als Ziel gelten für Pakete an ihn selbst', () => {
+    const { net, pc, r } = network();
+    // Regel nennt ein ganzes Netz: Pakete an den Router selbst bleiben erlaubt (wie bei IPv4).
+    net.apply((t) => setFirewall(t, r, { defaultAction: 'deny', rules: [{ action: 'deny', protocol: 'tcp', src: 'any', dst: '2001:db8:a::/64', port: 22 }] }));
+    let sim = started(net);
+    sim.ssh(pc, '2001:db8:a::1', 'admin', 'Sicher123');
+    settle(sim);
+    expect(codes(sim, pc)).toContain('ssh.open');
+    // SSH an die Router-Adresse gesperrt, Ping an ihn erlaubt; Ping erst mit eigener Regel gesperrt.
+    net.apply((t) =>
+      setFirewall(t, r, { defaultAction: 'deny', rules: [{ action: 'deny', protocol: 'tcp', src: 'any', dst: '2001:db8:a::1', port: 22 }] }),
+    );
+    sim = started(net);
+    sim.ssh(pc, '2001:db8:a::1', 'admin', 'Sicher123');
+    settle(sim);
+    expect(codes(sim, pc)).not.toContain('ssh.open');
+    expect(codes(sim, r)).toContain('firewall.blocked');
+    expect(sim.getDeviceState(r).firewall!.hits[0]).toBeGreaterThan(0);
+    sim.ping(pc, '2001:db8:a::1');
+    settle(sim);
+    expect(codes(sim, pc).filter((c) => c === 'ping.reply')).toHaveLength(4);
+    net.apply((t) => setFirewall(t, r, { defaultAction: 'allow', rules: [{ action: 'deny', protocol: 'icmp', src: 'any', dst: '2001:db8:a::1/128' }] }));
+    sim = started(net);
+    sim.ping(pc, '2001:db8:a::1');
+    settle(sim);
+    expect(codes(sim, pc).filter((c) => c === 'ping.reply')).toHaveLength(0);
+    // Die eigenen Pings des Routers bekommen weiterhin Antworten.
+    sim.ping(r, '2001:db8:b::80');
+    settle(sim);
+    expect(codes(sim, r).filter((c) => c === 'ping.reply')).toHaveLength(4);
+  });
+
   it('Die Firewall des Webservers gilt auch für IPv6 (Regeln mit IPv6-Netzen)', () => {
     const { net, pc, web } = network();
     net.apply((t) => setFirewall(t, web, { defaultAction: 'deny', rules: [{ action: 'allow', protocol: 'tcp', src: '2001:DB8:A::/64', dst: 'any', port: 80 }] }));

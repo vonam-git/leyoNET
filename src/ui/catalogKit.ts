@@ -26,6 +26,7 @@ import {
   type TagColor,
   type TaskSet,
   type Topology,
+  type Snapshot,
   configureHost6,
   setCgnatAddress,
   setInterfaceIpv6,
@@ -48,7 +49,7 @@ export interface CatalogEntry {
   /** Verbund-Aufgabe: nur in einer Klasse mit freigegebenem Klassen-Verbund sinnvoll. */
   verbund?: boolean;
   /** `ctx`: Platz im Klassen-Verbund und Klassencode (für Übungen, die pro Platz anders sind). */
-  build(ctx?: CatalogContext): { topology: Topology; tasks: TaskSet };
+  build(ctx?: CatalogContext): { topology: Topology; tasks: TaskSet; snapshots?: Snapshot[] };
 }
 
 export interface CatalogContext {

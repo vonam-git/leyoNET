@@ -36,12 +36,16 @@ Alles läuft nur in der Simulation, es entsteht nie ein echtes Paket.
 
 Gegen **Repudiation** hilft ein Protokoll an einem Ort, den der Angreifer nicht erreicht. Mit **Syslog** (Format nach RFC 5424, Versand über UDP 514 nach RFC 5426) melden Router, Switches, Firewalls und der Wächter der Rechner ihre Ereignisse an einen Syslog-Server: SSH-Anmeldungen, Verstösse gegen Port-Sicherheit und DHCP-Snooping, ARP-Spoofing, SYN-Flood und Portscans. Jede Meldung hat einen Schweregrad (0 Notfall bis 7 Debug), den Gerätenamen und eine Kennung wie `SSHFAIL`. Die Demo «Syslog: Wer war das?» zeigt es.
 
+## Physische Vorfälle und Backup
+
+Nicht jede Bedrohung kommt übers Netz. Ein **Brand** oder eine **Überspannung** zerstört Geräte (Verfügbarkeit, STRIDE: Denial of Service), ein **Diebstahl** nimmt Geräte samt Daten mit (Information Disclosure), ein **Bad-USB**-Stick gibt sich als Tastatur aus und setzt Rechner zurück (Tampering). Dagegen helfen physischer Schutz (abgeschlossene Räume, Brandmelder, Überspannungsschutz, USV) und vor allem ein **Backup**: In leyoNET ist das ein Snapshot. Nach einem Vorfall findet man zuerst heraus, welche Geräte betroffen sind, dann spielt man das Backup zurück oder richtet die Geräte von Hand neu ein: gleicher Name, gleiche Adressen, gleiche Kabel. Wer kein Backup hat, merkt jetzt, wie viel Arbeit darin steckt.
+
 ## Selbst ausprobieren
 
 Den **Angreifer** gibt es im Shop unter Endgeräte (Funktion «Sicherheits-Szenarien», ab Profil 3). Verkabeln, Adresse geben, rechts den Angriff wählen. Auf PC, Notebook und Server zeigt **Desktop → Sicherheit** den Wächter und die Schutzschalter. Offene Ports findet der Netzscanner ([[ports-dienste]]).
 
-**Abwehr-Training** (Werkzeuge): Ein Angriff trifft das eigene Netz, eine Karte mit Zeitmesser führt durch Erkennen, Eindämmen und Bericht wie in einem Incident-Response-Team. Die Spuren stammen aus der Simulation, die Massnahme wird darin geprüft, am Schluss gibt es Zeitleiste und Punkte. **Physischen Vorfall üben …** lässt ein Gerät ausfallen (Brand, Überspannung, Diebstahl, Bad USB): Ein Snapshot vorher ist das Backup.
+**Abwehr-Training** (Werkzeuge): Ein Angriff trifft das eigene Netz, eine Karte mit Zeitmesser führt durch Erkennen, Eindämmen und Bericht wie in einem Incident-Response-Team. Die Spuren stammen aus der Simulation, die Massnahme wird darin geprüft, am Schluss gibt es Zeitleiste und Punkte. **Physischen Vorfall üben …** lässt ein Gerät ausfallen (Brand, Überspannung, Diebstahl, Bad USB): Die Karte führt durch Erkennen (welche Geräte?), Wiederherstellen (Backup zurückspielen oder von Hand) und Bericht. Ein Snapshot vorher ist das Backup. Die Übung «Nach dem Brand: Backup zurückspielen» bringt eines mit.
 
-In der Webversion startet die Lehrperson einen Angriff auf die ganze Klasse ([[webversion]]); die Karte öffnet sich dann von selbst, Punkte und Dauer gehen an die Lehrperson.
+In der Webversion startet die Lehrperson einen Angriff oder einen physischen Vorfall für die ganze Klasse ([[webversion]]); die Karte öffnet sich dann von selbst, Punkte und Dauer gehen an die Lehrperson.
 
 > In echten Netzen sind solche Angriffe verboten. Wer ein Netz prüft, braucht den ausdrücklichen Auftrag der Betreiberin oder des Betreibers.

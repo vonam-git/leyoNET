@@ -1,4 +1,4 @@
-import { applyMeasure, attackEffect, DRILL_KINDS, drillScore, drillStars, MEASURE_FOR, MEASURES, pickDrillKind, prepareDrill, seeded, STRIDE, type AttackEffect, type AttackKind, type Drill, type Measure, type Origin, type Topology } from '../../core';
+import { applyMeasure, attackEffect, backupCovers, DRILL_KINDS, drillScore, drillStars, INCIDENT_STRIDE, MEASURE_FOR, MEASURES, pickDrillKind, prepareDrill, recoveryStatus, restoreBackup, RECOVERY_MEASURES, seeded, STRIDE, type AttackEffect, type AttackKind, type Drill, type IncidentKind, type Measure, type Origin, type RecoveryMeasure, type RecoveryStatus, type Topology } from '../../core';
 import { editor } from './editor.svelte';
 import { session } from './session.svelte';
 
@@ -6,7 +6,17 @@ import { session } from './session.svelte';
  * Abwehr-Einsatz: Karte mit Zeitmesser und drei Schritten (Erkennen, Eindämmen, Bericht).
  * «training»: selbst gestartet (Werkzeuge → Abwehr-Training), der Angreifer läuft nur hier.
  * «class»: Angriff der Lehrperson; das Ergebnis geht mit dem nächsten Ping an den Server.
+ * Physische Vorfälle (Brand, Überspannung, Diebstahl, Bad USB) laufen als «incident»: Erkennen heisst
+ * hier, die betroffenen Geräte finden; Eindämmen heisst Wiederherstellen (Backup oder von Hand).
  */
+export interface IncidentDrill {
+  kind: IncidentKind;
+  victims: string[];
+  /** Netz vor dem Vorfall: Massstab für «wiederhergestellt». */
+  before: Topology;
+  /** Zeitpunkt des Vorfalls (Backups müssen älter sein). */
+  at: number;
+}
 /** «waiting»: Angriff der Lehrperson findet im Netz (noch) kein Ziel; die Karte wartet, bis er wirkt. */
 export type Phase = 'loading' | 'waiting' | 'detect' | 'contain' | 'report' | 'done' | 'none';
 export interface TimelineEntry {
@@ -46,6 +56,15 @@ class DrillStore {
   measures = $state<Measure[]>([]);
   /** Training: Wirkung des Angriffs auf das aktuelle Netz (in der Klasse: session.attackEffect). */
   effect = $state<AttackEffect | null>(null);
+  /** «attack»: Angriff im Netz; «incident»: physischer Vorfall. */
+  mode = $state<'attack' | 'incident'>('attack');
+  incident = $state.raw<IncidentDrill | null>(null);
+  /** Vorfall: Geräte zur Auswahl beim Erkennen und die gewählten. */
+  victimOptions = $state<string[]>([]);
+  picked = $state<string[]>([]);
+  recoveryMeasures = $state<RecoveryMeasure[]>([]);
+  recovery = $state<RecoveryStatus | null>(null);
+  #usedBackup = false;
   /** Federation in der Klasse (Verbund); offline das Netz selbst. */
   netOf: (t: Topology) => Topology = (t) => t;
 
@@ -55,7 +74,7 @@ class DrillStore {
 
   /** Angreifer für die Simulation (nur im Training; in der Klasse kommt er von der Lehrperson). */
   get trainingAttack(): { id: number; kind: AttackKind } | null {
-    return this.active && this.source === 'training' && this.kind ? { id: this.id, kind: this.kind } : null;
+    return this.active && this.mode === 'attack' && this.source === 'training' && this.kind ? { id: this.id, kind: this.kind } : null;
   }
 
   get seconds() {
@@ -74,9 +93,14 @@ class DrillStore {
     this.timeline = [...this.timeline, { ms: Date.now() - this.started, key, ...(params ? { params } : {}) }];
   }
 
-  #reset(source: 'training' | 'class') {
+  #reset(source: 'training' | 'class', mode: 'attack' | 'incident' = 'attack') {
     this.id++;
     this.source = source;
+    this.mode = mode;
+    if (mode === 'attack') this.incident = null;
+    this.picked = [];
+    this.recovery = null;
+    this.#usedBackup = false;
     this.drill = null;
     this.feedback = null;
     this.answer = {};
@@ -158,6 +182,106 @@ class DrillStore {
     this.#note('response.tl.alarm');
   }
 
+  /**
+   * Physischer Vorfall (selbst geübt oder von der Lehrperson): Einsatz gleich beginnen. `before` ist das Netz
+   * vor dem Vorfall. Ohne betroffene Geräte gibt es nichts zu tun.
+   */
+  startIncident(source: 'training' | 'class', id: number, kind: IncidentKind, victims: string[], before: Topology) {
+    if (!victims.length) return;
+    this.#reset(source, 'incident');
+    this.#classIncident = id;
+    this.kind = null;
+    this.incident = { kind, victims, before, at: Date.now() };
+    const rnd = seeded(Math.abs(id) % 2 ** 31 || 1);
+    // Zur Auswahl: die betroffenen und bis zu vier andere Geräte, die vorher im Netz standen.
+    const others = before.devices.filter((d) => !victims.includes(d.name) && d.type !== 'internet' && d.variant !== 'attacker' && !d.verbund && !d.verbundProvider).map((d) => d.name);
+    this.victimOptions = rnd.shuffle([...victims, ...rnd.shuffle(others).slice(0, Math.max(3, 6 - victims.length))]);
+    const wrong = rnd.shuffle(RECOVERY_MEASURES.slice(2)).slice(0, 2);
+    this.recoveryMeasures = rnd.shuffle([...RECOVERY_MEASURES.slice(0, 2), ...wrong]);
+    this.busy = false;
+    this.phase = 'detect';
+    this.#note('response.tl.incident', { kind: `incident.${kind}.title` });
+  }
+
+  #classIncident = 0;
+  get classIncidentId() {
+    return this.#classIncident;
+  }
+
+  togglePick(name: string) {
+    if (this.phase !== 'detect') return;
+    this.picked = this.picked.includes(name) ? this.picked.filter((n) => n !== name) : [...this.picked, name];
+  }
+
+  /** Vorfall erkennen: genau die betroffenen Geräte gewählt? */
+  answerVictims() {
+    if (this.phase !== 'detect' || !this.incident) return;
+    const want = new Set(this.incident.victims);
+    if (this.picked.length !== want.size || !this.picked.every((n) => want.has(n))) {
+      this.wrong.detect++;
+      this.feedback = { ok: false, key: 'response.incident.wrongVictims' };
+      return;
+    }
+    this.feedback = null;
+    this.#note('response.tl.found', { n: want.size });
+    this.phase = 'contain';
+  }
+
+  /** Neuester Snapshot von vor dem Vorfall, der alle betroffenen Geräte enthält. */
+  #backup() {
+    const inc = this.incident;
+    if (!inc) return undefined;
+    return editor.snapshots.filter((s) => Date.parse(s.created) <= inc.at && backupCovers(s.topology, inc.before, inc.victims)).at(-1);
+  }
+
+  /** Wiederherstellen: Backup zurückspielen oder ein Irrweg. */
+  tryRecovery(measure: RecoveryMeasure) {
+    const inc = this.incident;
+    if (this.phase !== 'contain' || !inc || this.busy) return;
+    if (editor.viewOnly) {
+      this.feedback = { ok: false, key: 'response.viewOnly' };
+      return;
+    }
+    const name = `response.recover.${measure}.name`;
+    if (measure !== 'restoreBackup') {
+      this.wrong.measure++;
+      this.feedback = { ok: false, key: `response.recover.${measure}.why` };
+      this.#note('response.tl.tried', { measure: name });
+      return;
+    }
+    const backup = this.#backup();
+    if (!backup) {
+      // Kein Fehler der Lernenden, aber eine Lehre: ohne Backup bleibt nur das Neu-Einrichten.
+      this.feedback = { ok: false, key: 'response.incident.noBackup' };
+      this.#note('response.tl.noBackup');
+      return;
+    }
+    const restored = restoreBackup(editor.topology, backup.topology, inc.victims);
+    if (restored !== editor.topology) editor.apply({ ok: true, value: restored });
+    this.#usedBackup = true;
+    const status = recoveryStatus(inc.before, restored, inc.victims);
+    this.recovery = status;
+    if (status.open.length) {
+      this.feedback = { ok: false, key: 'response.incident.partly', params: { backup: backup.name, open: status.open.join(', ') } };
+      this.#note('response.tl.measure', { measure: name });
+      return;
+    }
+    this.feedback = { ok: true, key: 'response.recover.restoreBackup.done', params: { backup: backup.name } };
+    this.#contained('response.tl.measure', { measure: name });
+  }
+
+  /** Vorfall: Netz geändert; sind alle Geräte wieder da wie vorher, ist der Einsatz eingedämmt. */
+  noticeTopology(topology: Topology) {
+    const inc = this.incident;
+    if (this.mode !== 'incident' || this.phase !== 'contain' || !inc || this.busy) return;
+    const status = recoveryStatus(inc.before, topology, inc.victims);
+    this.recovery = status;
+    if (status.open.length) return;
+    this.self = !this.#usedBackup;
+    this.feedback = { ok: true, key: this.self ? 'response.incident.selfDone' : 'response.incident.done' };
+    this.#contained(this.self ? 'response.tl.rebuilt' : 'response.tl.restored');
+  }
+
   /** Erkennen: Art und Herkunft. Beide richtig: weiter zum Eindämmen. */
   answerDetect(kind?: AttackKind, origin?: Origin) {
     if (this.phase !== 'detect' || !this.drill) return;
@@ -222,6 +346,7 @@ class DrillStore {
 
   /** Das Netz hat sich geändert und der Angriff wirkt nicht mehr: selbst eingerichtet. */
   noticeEffect(effect: AttackEffect | null) {
+    if (this.mode !== 'attack') return;
     // Wartet die Karte und wirkt der Angriff jetzt (Netz weitergebaut): Einsatz beginnen.
     if (this.phase === 'waiting' && effect === 'effective' && this.kind) {
       this.phase = 'loading';
@@ -246,8 +371,10 @@ class DrillStore {
 
   /** Bericht: STRIDE-Kategorie. */
   answerStride(option: string) {
-    if (this.phase !== 'report' || !this.kind) return;
-    if (option !== STRIDE_NAMES[STRIDE[this.kind]]) {
+    if (this.phase !== 'report') return;
+    const letter = this.mode === 'incident' ? (this.incident ? INCIDENT_STRIDE[this.incident.kind] : null) : this.kind ? STRIDE[this.kind] : null;
+    if (!letter) return;
+    if (option !== STRIDE_NAMES[letter]) {
       this.wrong.stride++;
       this.feedback = { ok: false, key: 'response.wrongStride' };
       return;
@@ -256,14 +383,18 @@ class DrillStore {
     this.finished = Date.now();
     this.#note('response.tl.report');
     this.phase = 'done';
-    if (this.source === 'class') session.attackResponse = { id: this.#classAttack, score: this.score, ms: this.finished - this.started };
+    if (this.source === 'class' && this.mode === 'incident') session.incidentResponse = { id: this.#classIncident, score: this.score, ms: this.finished - this.started };
+    else if (this.source === 'class') session.attackResponse = { id: this.#classAttack, score: this.score, ms: this.finished - this.started };
   }
 
   close() {
+    // Die Meldung oben ist mit der Karte erledigt.
+    if (this.mode === 'incident' && this.incident) session.incident = null;
     this.id++;
     this.phase = 'none';
     this.kind = null;
     this.drill = null;
+    this.incident = null;
     this.busy = false;
   }
 }

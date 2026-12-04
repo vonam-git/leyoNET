@@ -89,7 +89,7 @@ Die Lernenden sehen «Sicherheitsvorfall», aber nicht, welcher Angriff es ist. 
 
 Das Dashboard zeigt bei jedem Standort, ob der Angriff wirkt oder abgewehrt ist, oben die Zahl «abgewehrt», und meldet Wechsel im Laufband.
 
-**Übungen:** im Katalog sechs Übungen mit Angreifer («Wer gibt sich als Gateway aus?», «Die Webseite antwortet nicht mehr», «Ein zu einfaches Passwort», «Wer verteilt hier Adressen?», «Wer war das? Protokollieren mit Syslog», «Netz bauen, dann kommt der Angreifer») und im Verbund «Standort unter Beschuss». Für eigene Aufgaben: der **Angreifer** aus dem Shop (Endgeräte) und die Prüfbausteine `resist` und `logged`.
+**Übungen:** im Katalog sechs Übungen mit Angreifer («Wer gibt sich als Gateway aus?», «Die Webseite antwortet nicht mehr», «Ein zu einfaches Passwort», «Wer verteilt hier Adressen?», «Wer war das? Protokollieren mit Syslog», «Netz bauen, dann kommt der Angreifer») und im Verbund «Standort unter Beschuss». Für eigene Aufgaben: der **Angreifer** aus dem Shop (Endgeräte) und die Prüfbausteine `resist`, `logged` und (nach einem physischen Vorfall) `restored`.
 
 ### Physische Vorfälle
 
@@ -110,6 +110,10 @@ Neben der Auswahl steht der Stand: «wartet», «n getroffen» oder «nicht erre
 | Bad USB | PC, Notebook, Server | Gerät auf Auslieferungszustand zurückgesetzt (Name, Platz, Kabel, MAC bleiben) | keine fremden USB-Sticks, USB-Anschlüsse sperren, Konfiguration sichern |
 
 Internet, Verbund-Anschluss, fremde Standorte und der Angreifer sind nie betroffen. Der Server stellt den Vorfall einmal zu (nicht, solange die Lehrperson die Session bearbeitet; nach 45 Minuten verfällt er). Die Lernenden sehen oben, was passiert ist und welche Geräte es getroffen hat; die Liste der Lehrperson zeigt «wartet», «n getroffen» oder «nicht erreicht». Rückgängig machen lässt sich der Vorfall nicht, ein Snapshot (Backup) hilft beim Wiederaufbau. Gut für Gespräche über Verfügbarkeit, Redundanz, Backup und physischen Schutz.
+
+**Abwehr-Einsatz zum Vorfall** (mit der Funktion «Abwehr-Einsatz»): Trifft ein Vorfall (von der Lehrperson oder selbst geübt), öffnet sich dieselbe Karte mit Zeitmesser statt der Meldung. *Erkennen*: die betroffenen Geräte aus einer Auswahl finden (die Namen nennt die Karte erst danach; vergleichen mit Netzplan, Dokumentation oder Snapshot). *Wiederherstellen*: **Backup zurückspielen** nimmt den neuesten Snapshot von vor dem Vorfall, der alle betroffenen Geräte enthält, und setzt diese Geräte samt Konfiguration und Kabeln (zu Geräten, die es noch gibt, an freien Ports) wieder ein; ein schon hingestelltes Ersatzgerät gleichen Namens wird ersetzt, alles andere im Netz bleibt. Ohne passendes Backup sagt die Karte das (ohne Abzug) und es bleibt das Neu-Einrichten von Hand. Als wiederhergestellt gilt ein Gerät mit gleichem Namen und Typ, gleichen Adressen bzw. DHCP und an denselben Nachbarn (Ports egal); wer alles ohne Backup schafft, bekommt den Zuschlag. Irrwege (Ersatzgerät ohne Konfiguration, Neustart, Virenscanner, Passwörter ändern, neues Netz) kosten Punkte und erklären warum. *Bericht*: Brand und Überspannung sind Denial of Service (Verfügbarkeit), Diebstahl Information Disclosure, Bad USB Tampering. In der Klasse gehen Punkte und Dauer mit dem Lebenszeichen an den Server (nur ganze Zahlen im erlaubten Bereich, einmal je Vorfall); die Liste zeigt sie neben «n getroffen», darunter steht die **Rangliste Wiederherstellen**.
+
+Die Übung **«Nach dem Brand: Backup zurückspielen»** bringt einen Snapshot «Backup Freitag» mit; der Prüfbaustein `restored` prüft, ob die Geräte wieder in Betrieb sind.
 
 ## Aufgaben ein- und ausblenden
 

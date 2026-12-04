@@ -6,15 +6,15 @@
    * Rangliste der Abwehr-Einsätze einer Klasse (Admin-Konsole und Verbund-Dashboard).
    * Nur Platzname bzw. Session-Code, Punkte und Dauer: keine Personendaten.
    */
-  let { entries, limit = 0, dark = false }: { entries: RankEntry[]; limit?: number; dark?: boolean } = $props();
+  let { entries, limit = 0, dark = false, title = '' }: { entries: RankEntry[]; limit?: number; dark?: boolean; title?: string } = $props();
   const ranked = $derived(rankResponses(entries));
   const shown = $derived(limit > 0 ? ranked.slice(0, limit) : ranked);
   const medal = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`);
 </script>
 
 {#if ranked.length}
-  <section class="ranking" class:dark aria-label={t('response.ranking.title')} data-help="response">
-    <h4>🚨 {t('response.ranking.title')} <span class="n">{t('response.ranking.count', { n: ranked.length })}</span></h4>
+  <section class="ranking" class:dark aria-label={title || t('response.ranking.title')} data-help="response">
+    <h4>{title ? '🛠' : '🚨'} {title || t('response.ranking.title')} <span class="n">{t('response.ranking.count', { n: ranked.length })}</span></h4>
     <ol>
       {#each shown as e (e.name)}
         <li class:top={e.rank <= 3}>

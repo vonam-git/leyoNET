@@ -401,7 +401,7 @@ const incidentView = (code) => {
   const i = signals.get(code)?.incident;
   if (!i) return null;
   if (incidentPending(i)) return { kind: i.kind, count: i.count, state: 'pending' };
-  return i.shown ? { kind: i.kind, count: i.count, state: 'done', hit: typeof i.hit === 'number' ? i.hit : null } : { kind: i.kind, count: i.count, state: 'missed' };
+  return i.shown ? { kind: i.kind, count: i.count, state: 'done', hit: typeof i.hit === 'number' ? i.hit : null, ...(i.response ? { response: i.response } : {}) } : { kind: i.kind, count: i.count, state: 'missed' };
 };
 const attackView = (code) => {
   const a = attackOf(code);
@@ -1113,6 +1113,9 @@ async function api(req, res, url) {
       // Physischer Vorfall: Rückmeldung, wie viele Geräte es getroffen hat (nur für den zugestellten).
       const inc = sig.incident;
       if (inc && inc.shown && body.incident && typeof body.incident === 'object' && body.incident.id === inc.id && Number.isInteger(body.incident.hit) && body.incident.hit >= 0 && body.incident.hit <= MAX_INCIDENT_COUNT) inc.hit = body.incident.hit;
+      // Abwehr-Einsatz zum Vorfall abgeschlossen (Wiederherstellen): Punkte und Dauer, nur einmal, nur gültige Werte.
+      const done = body.incidentResponse;
+      if (inc && inc.shown && !inc.response && done && typeof done === 'object' && done.id === inc.id && Number.isInteger(done.score) && done.score >= 0 && done.score <= MAX_RESPONSE_SCORE && Number.isInteger(done.ms) && done.ms >= 0 && done.ms <= ATTACK_MS) inc.response = { score: done.score, ms: done.ms };
       // Zustellen nur einmal, und nicht, solange die Lehrperson die Session bearbeitet (sonst ginge die Änderung verloren).
       // Hat die Lehrperson den Vorfall beim Bearbeiten schon angewendet, geht nur die Meldung mit den Namen.
       let incident = null;

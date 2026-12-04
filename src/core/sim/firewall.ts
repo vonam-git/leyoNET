@@ -55,6 +55,14 @@ function ruleMatches(rule: FirewallRule, flow: Flow, inIface: number): boolean {
   return matchesAddress(rule.src, flow.src) && matchesAddress(rule.dst, flow.dst);
 }
 
+/** Nennt die Regel genau diese eine Adresse (ohne Präfix, /32 bzw. /128)? */
+function hostRule(dst: string, ip: string): boolean {
+  if (dst === 'any') return false;
+  const prefix = dst.split('/')[1];
+  if (prefix !== undefined && prefix !== '32' && prefix !== '128') return false;
+  return matchesAddress(dst, ip);
+}
+
 export class Firewall {
   #connections = new Map<string, number>();
   #hits: number[] = [];
@@ -128,8 +136,9 @@ export class Firewall {
 
   /**
    * Router: neue Verbindung an den Router selbst. Nur Regeln mit genau dieser Zieladresse
-   * (ohne Präfix oder /32) zählen; passt keine, ist das Paket erlaubt. Antworten (TCP mit ACK,
-   * ICMP ausser Echo Request) gehen immer durch.
+   * (ohne Präfix, /32 bzw. bei IPv6 /128) zählen; passt keine, ist das Paket erlaubt. Antworten
+   * (TCP mit ACK, ICMP ausser Echo Request) gehen immer durch. IPv6-Pakete kommen als IPv4-Sicht
+   * (`asIpv4View`), ein ICMPv6 Echo Request als ICMP Echo Request.
    */
   allowsLocal(packet: Ipv4Packet, inIface: number): boolean {
     const config = this.#current();
@@ -140,7 +149,7 @@ export class Firewall {
     const flow = flowOf(packet);
     const index = config.rules.findIndex((rule) => ruleMatches(rule, flow, inIface));
     const rule = index >= 0 ? config.rules[index]! : undefined;
-    if (!rule || rule.dst.replace(/\/32$/, '') !== packet.dst) return true;
+    if (!rule || !hostRule(rule.dst, packet.dst)) return true;
     this.#hits[index] = (this.#hits[index] ?? 0) + 1;
     if (rule.action === 'allow') return true;
     this.#blocked++;

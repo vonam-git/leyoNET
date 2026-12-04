@@ -137,9 +137,17 @@ export class IpNode implements SimNode {
         onOspf6: (packet, ospf, index) => this.onOspf6(packet, ospf, index),
         dynamicRoutes6: () => this.dynamicRoutes6(),
         // Dieselbe Firewall wie für IPv4: Endgeräte prüfen eingehende, Router weitergeleitete Pakete.
+        // Router: wie bei IPv4 gelten Regeln mit einer eigenen Adresse als Ziel auch für Pakete an ihn selbst.
         filter6: (packet, inIndex, forwarded) => {
-          if ((forwarded ? !this.forwarding : !this.guardsSelf(packet.src)) || packet.payload.kind === 'icmpv6' || packet.payload.kind === 'ipv4') return true;
-          return this.firewall.allows(asIpv4View(packet, packet.payload), inIndex);
+          const p = packet.payload;
+          if (p.kind === 'ipv4') return true;
+          const local = !forwarded && !this.guardsSelf(packet.src);
+          if (p.kind === 'icmpv6') {
+            if (!local || p.type !== 'echoRequest') return true;
+            return this.firewall.allowsLocal(asIpv4View(packet, { kind: 'icmp', type: 'echoRequest', id: p.id, seq: p.seq, size: p.size }), inIndex);
+          }
+          if (forwarded && !this.forwarding) return true;
+          return local ? this.firewall.allowsLocal(asIpv4View(packet, p), inIndex) : this.firewall.allows(asIpv4View(packet, p), inIndex);
         },
         onTunnel: (packet, inner, index) => this.onTunnel(packet, inner, index),
       },

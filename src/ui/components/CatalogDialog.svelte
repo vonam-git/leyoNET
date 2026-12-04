@@ -76,10 +76,11 @@
   }
 
   function open(entry: CatalogEntry) {
-    const { topology, tasks } = entry.build(ctx);
+    const { topology, tasks, snapshots } = entry.build(ctx);
     editor.setMode('design');
     // Nicht rückgängig: Der alte Aufbau soll nicht versehentlich in die Aufgabe zurückkommen.
-    editor.replace(topology, { undoable: false, tasks, snapshots: [] });
+    // Manche Übungen bringen einen Snapshot mit (z.B. das Backup vor einem Vorfall).
+    editor.replace(topology, { undoable: false, tasks, snapshots: snapshots ?? [] });
     ui.ensure([...(entry.features ?? []), ...usedFeatures(topology)]);
     editor.notify(t('catalog.started', { title: tasks.title }));
     onclose();

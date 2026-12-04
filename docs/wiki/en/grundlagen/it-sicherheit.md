@@ -30,10 +30,16 @@ Everything runs only in the simulation, no real packet is ever sent.
 
 Against **repudiation**, a log in a place the attacker cannot reach helps. With **syslog** (format following RFC 5424, transport over UDP 514 following RFC 5426), routers, switches, firewalls and the computers' guard report their events to a syslog server: SSH logins, violations of port security and DHCP snooping, ARP spoofing, SYN floods and port scans. Each message has a severity (0 emergency to 7 debug), the device name and an identifier such as `SSHFAIL`. The demo “Syslog: Who did that?” shows it.
 
+## Physical incidents and backup
+
+Not every threat comes over the network. A **fire** or a **power surge** destroys devices (availability, STRIDE: denial of service), a **theft** takes devices along with their data (information disclosure), a **Bad USB** stick pretends to be a keyboard and resets computers (tampering). Physical protection helps (locked rooms, smoke detectors, surge protection, UPS), and above all a **backup**: in leyoNET that is a snapshot. After an incident you first find out which devices are affected, then restore the backup or set the devices up again by hand: same name, same addresses, same cables. Without a backup you now notice how much work is in it.
+
 ## Try it yourself
 
 The **Attacker** is in the shop under end devices (feature “Security scenarios”, from profile 3). Cable it, give it an address, choose the attack on the right. On PCs, notebooks and servers **Desktop → Security** shows the guard and the protection switches. The network scanner finds open ports ([[ports-dienste]]).
 
-In the web version the teacher starts an attack on the whole class ([[webversion]]).
+**Incident response training** (Tools): an attack hits your own network, and a card with a timer guides you through detect, contain and report. **Practise a physical incident …** makes a device fail (fire, power surge, theft, Bad USB): the card guides you through detect (which devices?), restore (restore a backup or by hand) and report. A snapshot taken earlier is the backup. The exercise “After the fire: restore the backup” comes with one.
+
+In the web version the teacher starts an attack or a physical incident for the whole class ([[webversion]]).
 
 > In real networks such attacks are forbidden. Whoever tests a network needs an explicit order from its operator.

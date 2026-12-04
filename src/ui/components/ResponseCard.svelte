@@ -9,6 +9,7 @@
   /**
    * Abwehr-Einsatz: Karte mit Zeitmesser. Erkennen (Spuren lesen, Art und Herkunft),
    * Eindämmen (Massnahme wählen oder selbst einrichten), Bericht (STRIDE, Zeitleiste, Punkte).
+   * Physischer Vorfall: betroffene Geräte finden, wiederherstellen (Backup oder von Hand), Bericht.
    */
   const shown = $derived(drill.active && !session.watching && !examMode.active);
   let now = $state(Date.now());
@@ -20,6 +21,9 @@
   const elapsed = $derived(Math.max(0, Math.round(((drill.finished || now) - drill.started) / 1000)));
   const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const steps = ['detect', 'contain', 'report'] as const;
+  const incident = $derived(drill.mode === 'incident' ? drill.incident : null);
+  const stepName = (s: (typeof steps)[number]) => (s === 'contain' && incident ? 'recover' : s);
+  const what = $derived(incident ? t(`incident.${incident.kind}.title`) : t(`attack.kind.${drill.kind}`));
   const stepIndex = $derived(drill.phase === 'done' ? 3 : steps.indexOf(drill.phase as (typeof steps)[number]));
 
   /** Parameter, die selbst Übersetzungsschlüssel sind (Angriff, Massnahme, Begründung). */
@@ -44,7 +48,7 @@
     {#if !drill.minimized}
       {#if drill.phase !== 'loading' && drill.phase !== 'waiting'}
         <ol class="steps">
-          {#each steps as s, i (s)}<li class:now={i === stepIndex} class:ok={i < stepIndex}>{i + 1}. {t(`response.step.${s}`)}</li>{/each}
+          {#each steps as s, i (s)}<li class:now={i === stepIndex} class:ok={i < stepIndex}>{i + 1}. {t(`response.step.${stepName(s)}`)}</li>{/each}
         </ol>
       {/if}
 
@@ -52,6 +56,25 @@
         <p class="busy">{t('response.loading')}</p>
       {:else if drill.phase === 'waiting'}
         <p class="lead">{t('response.waiting')}</p>
+      {:else if drill.phase === 'detect' && incident}
+        <p class="lead">{t('response.incident.lead', { kind: what })}</p>
+        <p class="tip">{t(`incident.${incident.kind}.tip`)} {t('response.incident.lookHint')}</p>
+        <h4>{t('response.incident.whichDevices')}</h4>
+        <div class="choices">
+          {#each drill.victimOptions as name (name)}
+            <button class:picked={drill.picked.includes(name)} aria-pressed={drill.picked.includes(name)} onclick={() => drill.togglePick(name)}>{name}</button>
+          {/each}
+        </div>
+        <div class="actions"><button class="primary" disabled={!drill.picked.length} onclick={() => drill.answerVictims()}>{t('response.incident.confirm')}</button></div>
+      {:else if drill.phase === 'contain' && incident}
+        <p class="lead">{t('response.incident.recoverLead', { names: incident.victims.join(', ') })}</p>
+        <div class="choices measures">
+          {#each drill.recoveryMeasures as m (m)}
+            <button disabled={drill.busy || editor.viewOnly} onclick={() => drill.tryRecovery(m)}>{t(`response.recover.${m}.name`)}</button>
+          {/each}
+        </div>
+        {#if drill.recovery}<p class="tip">{t('response.incident.progress', { done: drill.recovery.done.length, n: incident.victims.length })}</p>{/if}
+        <p class="tip">{t('response.incident.selfTip')}</p>
       {:else if drill.phase === 'detect' && drill.drill}
         <p class="lead">{t(drill.source === 'class' ? 'response.leadClass' : 'response.leadTraining')}</p>
         <h4>{t('response.evidence')}</h4>
@@ -90,14 +113,14 @@
         </div>
       {:else if drill.phase === 'done'}
         <p class="score"><span class="stars" aria-label={t('response.stars', { n: drill.stars })}>{'★'.repeat(drill.stars)}<i>{'★'.repeat(3 - drill.stars)}</i></span> {t('response.points', { n: drill.score })}</p>
-        <p class="lead">{t('response.summary', { kind: t(`attack.kind.${drill.kind}`), time: clock(elapsed), wrong: drill.wrong.detect + drill.wrong.measure + drill.wrong.stride })}{#if drill.self} {t('response.selfBonus')}{/if}</p>
+        <p class="lead">{t('response.summary', { kind: what, time: clock(elapsed), wrong: drill.wrong.detect + drill.wrong.measure + drill.wrong.stride })}{#if drill.self} {t('response.selfBonus')}{/if}</p>
         <h4>{t('response.timeline')}</h4>
         <ol class="timeline">
           {#each drill.timeline as e, i (i)}<li><span class="time">{clock(Math.round(e.ms / 1000))}</span> {text(e)}</li>{/each}
         </ol>
-        <p class="tip">{t(`response.learn.${drill.kind}`)}</p>
+        <p class="tip">{t(incident ? `response.learn.incident.${incident.kind}` : `response.learn.${drill.kind}`)}</p>
         <div class="actions">
-          {#if drill.source === 'training'}<button onclick={() => void again()}>{t('response.again')}</button>{:else}<span class="tip">{t('response.sent')}</span>{/if}
+          {#if drill.source === 'training' && !incident}<button onclick={() => void again()}>{t('response.again')}</button>{:else}<span class="tip">{t('response.sent')}</span>{/if}
           <button class="primary" onclick={() => drill.close()}>{t('response.close')}</button>
         </div>
       {/if}
@@ -213,6 +236,11 @@
   }
   .measures button {
     flex: 1 1 45%;
+  }
+  .choices button.picked {
+    color: #fff;
+    background: var(--accent, #2b6cb0);
+    border-color: var(--accent, #2b6cb0);
   }
   .choices button.right {
     color: #fff;
