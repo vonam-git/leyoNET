@@ -13,7 +13,7 @@
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
-  import { FACTORS, MAX_FACTOR, MAX_SEATS, MIN_FACTOR, defaultPlan, factorLabel, fromLocalInput, planBody, planProblem, toLocalInput } from '../examPlan';
+  import { examErrorText, FACTORS, MAX_FACTOR, MAX_SEATS, MIN_FACTOR, defaultPlan, factorLabel, fromLocalInput, planBody, planProblem, toLocalInput } from '../examPlan';
 
   /**
    * Admin-Konsole, Reiter «Prüfungen»: Prüfung auf den Server laden, Platz-Codes
@@ -186,10 +186,7 @@
     }
   }
 
-  function errorText(error: unknown): string {
-    const code = (error as { code?: string }).code ?? 'other';
-    return t(`admin.exams.error.${['notAnExam', 'labelRequired', 'badSeats', 'badMinutes', 'keyMismatch', 'alreadyStarted', 'notStarted', 'unknownExam', 'tooLarge', 'examEnded', 'timeOver', 'notSubmitted', 'badUnlockPolicy', 'sebOff', 'quotaExceeded', 'badWindow', 'badGroups', 'badFactor', 'seatsInUse', 'lastGroup', 'windowMode', 'unknownGroup'].includes(code) ? code : 'other'}`);
-  }
+  const errorText = (error: unknown) => examErrorText(error, t);
 
   async function create(event: SubmitEvent) {
     event.preventDefault();

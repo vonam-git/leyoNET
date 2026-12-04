@@ -3741,6 +3741,8 @@
   "admin.exams.error.unknownExam": "Diese Prüfung gibt es nicht mehr.",
   "admin.exams.error.tooLarge": "Die Datei ist zu gross für den Server.",
   "admin.exams.error.other": "Das hat nicht geklappt.",
+  "admin.exams.error.notFound": "Der Server kennt diese Funktion noch nicht. Nach einem Update in Plesk die Node.js-App neu starten (Node.js → App neu starten).",
+  "admin.exams.error.otherCode": "Das hat nicht geklappt (Fehler: {code}).",
   "admin.exams.error.quotaExceeded": "Dieser Zugang hat die Höchstzahl bzw. den Speicherplatz für Prüfungen erreicht. Zuerst eine alte Prüfung löschen.",
   "admin.tab.settings": "Einstellungen",
   "admin.modesTitle": "Erlaubte Modi",

@@ -52,3 +52,15 @@ describe('Ablauf einer Server-Prüfung', () => {
     expect(factorLabel(1)).toBe('');
   });
 });
+
+describe('Fehlermeldungen der Prüfungsverwaltung', () => {
+  const t = (key: string, p?: Record<string, string | number>) => (p ? `${key}:${JSON.stringify(p)}` : key);
+  it('bekannte Codes, alter Server und unbekannte Codes', async () => {
+    const { examErrorText } = await import('./examPlan');
+    expect(examErrorText({ code: 'badWindow' }, t)).toBe('admin.exams.error.badWindow');
+    expect(examErrorText({ code: 'notFound' }, t)).toBe('admin.exams.error.notFound');
+    expect(examErrorText({ code: 'storageFull' }, t)).toBe('admin.exams.error.otherCode:{"code":"storageFull"}');
+    expect(examErrorText({ code: '<b>' }, t)).toBe('admin.exams.error.other');
+    expect(examErrorText(new Error('x'), t)).toBe('admin.exams.error.other');
+  });
+});
