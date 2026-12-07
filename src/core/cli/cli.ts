@@ -86,6 +86,10 @@ import {
   firewallZone,
   setVrrpGroup,
   removeVrrpGroup,
+  addVpnTunnel,
+  removeVpnTunnel,
+  setNtp,
+  setSnmp,
 } from '../model/topology';
 import { vrrpMac } from '../sim/frames';
 import { formatAclRule, formatFirewallRule, parseRule } from './rules';
@@ -96,7 +100,7 @@ import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Ospf6Config, R
 import { formatIp, maskToText, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, formatIp6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { betterRoute, buildRoutes, decodeIface, equalCost, logicalInterfaces, lookupRoutes, subifId, sviId, vrfOfIface, type Route } from '../net/routing';
-import type { DeviceState } from '../sim/simulation';
+import type { DeviceState, TftpRequest } from '../sim/simulation';
 import { cliIfaceName, ifaceIdOf, parseIfaceName, usesPortNames } from './names';
 
 export type CliMode = 'user' | 'enable' | 'config' | 'if' | 'vlan' | 'line' | 'router-ospf' | 'router-rip' | 'router-bgp' | 'router-ospf6' | 'router-ripng' | 'acl' | 'nve' | 'dhcp';
@@ -134,7 +138,7 @@ export interface CliOutput {
   /** Sitzung beendet («exit» im obersten Modus). */
   close?: boolean;
   /** Etwas, das die Simulation ausführen soll (z.B. ping). */
-  action?: { kind: 'ping' | 'traceroute'; target: string; vrf?: string; count?: number; source?: string };
+  action?: { kind: 'ping' | 'traceroute'; target: string; vrf?: string; count?: number; source?: string } | ({ kind: 'tftp' } & TftpRequest);
 }
 
 /** Gerätetypen mit Befehlszeile. */
@@ -310,7 +314,20 @@ const KEYWORD_HELP: Record<string, string> = {
   'port-security': 'Limit the MAC addresses on this port',
   maximum: 'Maximum number of MAC addresses',
   logging: 'Syslog (RFC 5424)',
-  host: 'Syslog server',
+  host: 'Syslog server / SNMP trap receiver',
+  crypto: 'Encryption: site-to-site VPN (IPsec, IKEv2)',
+  session: 'State of the VPN tunnels',
+  ntp: 'Network Time Protocol (RFC 5905)',
+  server: 'Time server',
+  associations: 'Time servers and their state',
+  clock: 'Clock of this device',
+  'snmp-server': 'SNMP agent (SNMPv2c)',
+  community: 'Community (read access)',
+  ro: 'Read only',
+  location: 'sysLocation (where the device is)',
+  contact: 'sysContact (who is responsible)',
+  traps: 'Send traps',
+  snmp: 'SNMP agent: settings and counters',
 };
 
 /** «ping <ziel> [repeat n] [source adresse]» wie bei Cisco IOS. */
@@ -1082,6 +1099,45 @@ const COMMANDS: Command[] = [
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
+  // --- NTP (RFC 5905) ---------------------------------------------------------
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'ntp server <ip>', help: 'Set the clock from this time server (UDP 123)', run: ({ device, env, args }) => apply(setNtp(env.topology, device.id, args[0]!)) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no ntp server', help: 'Stop using a time server', run: ({ device, env }) => apply(setNtp(env.topology, device.id, '')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no ntp server <ip>', help: 'Stop using this time server', run: ({ device, env }) => apply(setNtp(env.topology, device.id, '')) },
+  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show clock', help: 'Clock of this device', run: ({ env }) => ok(showClock(env)) },
+  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show ntp status', help: 'Is the clock synchronized?', run: ({ device, env }) => ok(showNtpStatus(device, env)) },
+  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show ntp associations', help: 'Time server, reachability, offset and delay', run: ({ device, env }) => ok(showNtpAssociations(device, env)) },
+  // --- SNMP (SNMPv2c, RFC 3416) ------------------------------------------------
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server community <word>', help: 'Enable the SNMP agent with this community (read only)', run: (call) => snmpCommunity(call, call.args[0]!) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server community <word> ro', help: 'Enable the SNMP agent with this community (read only)', run: (call) => snmpCommunity(call, call.args[0]!) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server community <word> rw', help: 'Read-write access (not supported)', run: () => ok(['% leyoNET supports read-only SNMP only (use: ro)']) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server community', help: 'Disable the SNMP agent', run: ({ device, env }) => apply(setSnmp(env.topology, device.id, null)) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server community <word>', help: 'Disable the SNMP agent', run: ({ device, env }) => apply(setSnmp(env.topology, device.id, null)) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server', help: 'Disable the SNMP agent', run: ({ device, env }) => apply(setSnmp(env.topology, device.id, null)) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server host <ip> <word>', help: 'Send traps to this manager (UDP 162) with this community', run: (call) => snmpChange(call, { trapHost: call.args[0]! }, call.args[1]) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server host <ip> version 2c <word>', help: 'Send SNMPv2c traps to this manager (UDP 162)', run: (call) => snmpChange(call, { trapHost: call.args[0]! }, call.args[1]) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server host', help: 'Stop sending traps', run: (call) => snmpChange(call, { trapHost: '' }) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server host <ip>', help: 'Stop sending traps', run: (call) => snmpChange(call, { trapHost: '' }) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server enable traps', help: 'Send traps (coldStart, linkDown, linkUp, authenticationFailure)', run: () => ok() },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server location <text>', help: 'Where the device is (sysLocation)', run: (call) => snmpChange(call, { location: call.args[0]! }) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server location', help: 'Remove sysLocation', run: (call) => snmpChange(call, { location: '' }) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server contact <text>', help: 'Who is responsible (sysContact)', run: (call) => snmpChange(call, { contact: call.args[0]! }) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server contact', help: 'Remove sysContact', run: (call) => snmpChange(call, { contact: '' }) },
+  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show snmp', help: 'SNMP agent: settings and counters', run: ({ device, env }) => ok(showSnmp(device, env)) },
+  // --- Konfiguration per TFTP sichern und holen (RFC 1350) -----------------------
+  { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy running-config <word>', help: 'Copy the running configuration to tftp://server/file', run: (call) => tftpPut(call, runningConfig(call.device).join('\n'), call.args[0]!) },
+  { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy startup-config <word>', help: 'Copy the saved configuration to tftp://server/file', run: (call) => (call.device.startupConfig ? tftpPut(call, call.device.startupConfig, call.args[0]!) : ok(['%Error opening nvram:/startup-config (No such file or directory)'])) },
+  { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy <word> running-config', help: 'Load a configuration from tftp://server/file and merge it', run: (call) => tftpGet(call, call.args[0]!, 'running') },
+  { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy <word> startup-config', help: 'Store a configuration from tftp://server/file as startup-config', run: (call) => tftpGet(call, call.args[0]!, 'startup') },
+  {
+    modes: ['enable'],
+    syntax: 'copy startup-config running-config',
+    help: 'Merge the saved configuration into the running one',
+    run: ({ device, env }) => {
+      if (!device.startupConfig) return ok(['%Error opening nvram:/startup-config (No such file or directory)']);
+      const result = applyConfigText(env.topology, device.id, device.startupConfig);
+      return { topology: result.topology, lines: [`[OK - ${device.startupConfig.length} bytes]`, ...result.errors] };
+    },
+  },
   { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show logging', help: 'Syslog settings', run: ({ device }) => ok([device.syslog ? `Syslog logging: enabled\n    Logging to ${device.syslog} (udp port 514, RFC 5424)` : 'Syslog logging: disabled (logging host <ip>)']) },
   // --- Zugriffslisten (Switches) ---------------------------------------------
   { modes: EXEC, types: SWITCHES, syntax: 'show access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
@@ -1120,6 +1176,10 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: SWITCHES, syntax: 'no ip access-group', help: 'Remove all access lists here', run: (call) => accessGroup(call, 'both', null) },
   // --- Firewall (Router und Firewall) -----------------------------------------
   { modes: EXEC, types: ROUTERS, syntax: 'show firewall', help: 'Firewall rules with hit counters', run: ({ device, env }) => ok(showFirewall(device, env)) },
+  // --- Site-to-Site-VPN (IPsec mit IKEv2, RFC 4301, RFC 7296) --------------------
+  { modes: ['config'], types: ROUTERS, syntax: 'crypto vpn <text>', help: 'VPN tunnel: <name> peer <ip> local <net/len> remote <net/len> key <psk>', run: (call) => cryptoVpn(call, call.args[0]!) },
+  { modes: ['config'], types: ROUTERS, syntax: 'no crypto vpn <text>', help: 'Remove this VPN tunnel', run: (call) => noCryptoVpn(call, call.args[0]!) },
+  { modes: EXEC, types: ROUTERS, syntax: 'show crypto session', help: 'VPN tunnels and their state', run: ({ device, env }) => ok(showCryptoSession(device, env)) },
   { modes: ['config'], types: ROUTERS, syntax: 'firewall default <word>', help: 'allow | deny when no rule matches', run: (call) => firewallDefault(call, call.args[0]!) },
   { modes: ['config'], types: ROUTERS, syntax: 'firewall stateful', help: 'Replies to allowed connections come back by themselves', run: (call) => editFirewall(call, ({ stateful: _s, ...c }) => c) },
   { modes: ['config'], types: ROUTERS, syntax: 'no firewall stateful', help: 'Stateless: replies need their own rule', run: (call) => editFirewall(call, (c) => ({ ...c, stateful: false })) },
@@ -1810,6 +1870,192 @@ export function complete(session: CliSession, line: string, env: CliEnv): string
   return line.slice(0, line.length - partial.length) + word + ' ';
 }
 
+
+// --- VPN, NTP, SNMP, TFTP -------------------------------------------------------
+
+/** Wort für die Konfiguration: mit Leerzeichen oder Anführungszeichen in "…" (innen " als \"). */
+function quoteWord(text: string): string {
+  return /^[^\s"]+$/.test(text) ? text : `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+/** Liest Wörter, auch in "…" mit Leerzeichen (\" und \\ innen erlaubt). */
+export function splitQuoted(text: string): string[] | null {
+  const words: string[] = [];
+  const re = /\s*(?:"((?:[^"\\]|\\.)*)"|(\S+))/gy;
+  let m: RegExpExecArray | null;
+  let end = 0;
+  while ((m = re.exec(text))) {
+    if (m[0].trim() === '') break;
+    words.push(m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : m[2]!);
+    end = re.lastIndex;
+  }
+  return text.slice(end).trim() === '' ? words : null;
+}
+
+const VPN_USAGE = '% Usage: crypto vpn <name> peer <ip> local <network/len> remote <network/len> key <pre-shared key>';
+
+function cryptoVpn(call: Call, text: string): Partial<CliOutput> {
+  const words = splitQuoted(text);
+  if (!words || words.length !== 9) return ok([VPN_USAGE]);
+  const [name, ...rest] = words as [string, ...string[]];
+  const fields: Record<string, string> = {};
+  for (let i = 0; i < rest.length; i += 2) fields[rest[i]!.toLowerCase()] = rest[i + 1]!;
+  if (!fields.peer || !fields.local || !fields.remote || !fields.key) return ok([VPN_USAGE]);
+  const tunnel = { name, peer: fields.peer, local: fields.local, remote: fields.remote, key: fields.key };
+  // Gleicher Name: Tunnel ersetzen (wie das Ändern einer crypto map).
+  let topology = call.env.topology;
+  const index = call.device.vpn?.findIndex((v) => v.name === name) ?? -1;
+  if (index >= 0) {
+    const removed = removeVpnTunnel(topology, call.device.id, index);
+    if (removed.ok) topology = removed.value;
+  }
+  return apply(addVpnTunnel(topology, call.device.id, tunnel));
+}
+
+function noCryptoVpn(call: Call, text: string): Partial<CliOutput> {
+  const words = splitQuoted(text);
+  const name = words?.[0];
+  const index = call.device.vpn?.findIndex((v) => v.name === name) ?? -1;
+  if (!name || index < 0) return ok([`% VPN tunnel ${name ?? ''} does not exist`]);
+  return apply(removeVpnTunnel(call.env.topology, call.device.id, index));
+}
+
+function showCryptoSession(device: Device, env: CliEnv): string[] {
+  const tunnels = device.vpn ?? [];
+  if (!tunnels.length) return ['% No VPN tunnels configured (crypto vpn …)'];
+  const states = env.state?.vpn ?? [];
+  const lines = ['Crypto session current status', ''];
+  tunnels.forEach((t, i) => {
+    const state = states[i];
+    const status = !state ? 'DOWN (simulation not running)' : state.status === 'up' ? 'UP-ACTIVE' : state.status === 'connecting' ? 'UP-NEGOTIATING' : state.status === 'failed' ? `DOWN (${state.error ?? 'failed'})` : 'DOWN';
+    lines.push(`Tunnel: ${t.name}`, `  Peer ${t.peer} port 500`, `  Session status: ${status}`, `  IPSEC FLOW: permit ip ${t.local} ${t.remote}`);
+    if (state) {
+      lines.push(`        #pkts encaps: ${state.sent}, #pkts decaps: ${state.received}`);
+      lines.push(`        local SPI: 0x${state.localSpi.toString(16).padStart(8, '0').toUpperCase()}${state.remoteSpi !== undefined ? `, remote SPI: 0x${state.remoteSpi.toString(16).padStart(8, '0').toUpperCase()}` : ''}`);
+    }
+    lines.push('');
+  });
+  return lines;
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Uhrzeit wie auf Cisco-Geräten: «*07:03:12.345 UTC Mon Mar 2 2026»; «*» = nicht verlässlich (kein NTP). */
+export function formatClock(ms: number, synchronized: boolean): string {
+  const d = new Date(ms);
+  const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+  return `${synchronized ? '' : '*'}${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}.${pad(d.getUTCMilliseconds(), 3)} UTC ${WEEKDAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} ${d.getUTCFullYear()}`;
+}
+
+function showClock(env: CliEnv): string[] {
+  const clock = env.state?.clock;
+  if (!clock) return needsSim(env) ?? [];
+  return [formatClock(clock.time, clock.synchronized)];
+}
+
+function showNtpStatus(device: Device, env: CliEnv): string[] {
+  if (!device.ntp) return ['%NTP is not enabled (ntp server <ip>)'];
+  const clock = env.state?.clock;
+  if (!clock) return needsSim(env) ?? [];
+  const ntp = clock.ntp;
+  if (!clock.synchronized || !ntp) return ['Clock is unsynchronized, stratum 16, no reference clock', `Time server ${device.ntp}: ${ntp?.polls ? 'no valid answer yet' : 'not asked yet'}`];
+  return [
+    `Clock is synchronized, stratum ${clock.stratum}, reference is ${ntp.server}`,
+    `clock offset is ${(ntp.offset ?? 0).toFixed(3)} msec, root delay is ${(ntp.delay ?? 0).toFixed(3)} msec`,
+    `reference time is ${formatClock(clock.time, true)}`,
+  ];
+}
+
+function showNtpAssociations(device: Device, env: CliEnv): string[] {
+  if (!device.ntp) return ['%NTP is not enabled (ntp server <ip>)'];
+  const ntp = env.state?.clock?.ntp;
+  if (!ntp) return needsSim(env) ?? [];
+  const when = ntp.lastAnswer === undefined ? '-' : String(Math.round(((env.now ?? 0) - ntp.lastAnswer) / 1000));
+  const mark = ntp.status === 'synchronized' ? '*' : ' ';
+  return [
+    ...table(
+      ['  address', 'ref clock', 'st', 'when', 'poll', 'reach', 'delay', 'offset'],
+      [[`${mark}~${ntp.server}`, ntp.refId || '.INIT.', String(ntp.serverStratum ?? 16), when, '64', ntp.reach.toString(8), ntp.delay !== undefined ? ntp.delay.toFixed(1) : '0.0', ntp.offset !== undefined ? ntp.offset.toFixed(1) : '0.0']],
+    ),
+    ' * sys.peer (synchronized), ~ configured',
+  ];
+}
+
+function snmpCommunity(call: Call, community: string): Partial<CliOutput> {
+  return apply(setSnmp(call.env.topology, call.device.id, { ...(call.device.snmp ?? {}), community }));
+}
+
+function snmpChange(call: Call, change: { trapHost?: string; location?: string; contact?: string }, community?: string): Partial<CliOutput> {
+  const current = call.device.snmp ?? (community ? { community } : null);
+  if (!current) return ok(['% Enable the SNMP agent first: snmp-server community <name> ro']);
+  const next = { ...current, ...change };
+  for (const key of ['trapHost', 'location', 'contact'] as const) if (next[key] === '') delete next[key];
+  return apply(setSnmp(call.env.topology, call.device.id, next));
+}
+
+function showSnmp(device: Device, env: CliEnv): string[] {
+  const snmp = device.snmp;
+  if (!snmp) return ['%SNMP agent not enabled (snmp-server community <name> ro)'];
+  const lines = [`Chassis: ${device.name}`, `Contact: ${snmp.contact ?? ''}`, `Location: ${snmp.location ?? ''}`, `Community: ${snmp.community} (read only, SNMPv2c)`];
+  const c = env.state?.snmpAgent;
+  if (c) {
+    lines.push(`${c.inPkts} SNMP packets input`, `    ${c.badCommunity} Bad SNMP community names`, `    ${c.getRequests} Get-request PDUs`, `    ${c.getNexts} Get-next PDUs`, `${c.outPkts} SNMP packets output`, `    ${c.traps} Trap PDUs`);
+  }
+  lines.push(snmp.trapHost ? `SNMP traps: to ${snmp.trapHost} (udp port 162)` : 'SNMP traps: none (snmp-server host <ip> version 2c <community>)');
+  return lines;
+}
+
+/** «tftp://10.0.0.5/R1-confg» → Server und Dateiname. */
+export function parseTftpUrl(url: string): { server: string; file: string } | null {
+  const m = /^tftp:\/\/([^/\s]+)\/([^/\s]+)$/i.exec(url);
+  if (!m) return null;
+  const ip = parseIp(m[1]!);
+  if (ip === null || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(m[2]!)) return null;
+  return { server: formatIp(ip), file: m[2]! };
+}
+
+const TFTP_USAGE = '% Use a TFTP URL: tftp://<server address>/<file name> (letters, digits, . - _)';
+
+function tftpPut(call: Call, content: string, url: string): Partial<CliOutput> {
+  const target = parseTftpUrl(url);
+  if (!target) return ok([TFTP_USAGE]);
+  return {
+    lines: [`Address or name of remote host [${target.server}]? `, `Destination filename [${target.file}]? `],
+    action: { kind: 'tftp', op: 'put', server: target.server, file: target.file, content },
+  };
+}
+
+function tftpGet(call: Call, url: string, into: 'running' | 'startup'): Partial<CliOutput> {
+  const source = parseTftpUrl(url);
+  if (!source) return ok([TFTP_USAGE]);
+  return {
+    lines: [`Destination filename [${into}-config]? `, `Accessing ${url}...`],
+    action: { kind: 'tftp', op: 'get', server: source.server, file: source.file, into },
+  };
+}
+
+/**
+ * Konfigurationstext Zeile für Zeile im Konfigurationsmodus ausführen und mit der laufenden
+ * zusammenführen (wie «copy tftp: running-config» oder «copy startup-config running-config»).
+ */
+export function applyConfigText(topology: Topology, deviceId: string, text: string): { topology: Topology; errors: string[] } {
+  const errors: string[] = [];
+  let session: CliSession = { device: deviceId, mode: 'config' };
+  let current = topology;
+  for (const raw of text.split(/\r?\n/).slice(0, 5000)) {
+    const line = raw.replace(/\s+$/, '');
+    const word = line.trim().toLowerCase();
+    if (!word || word.startsWith('!') || word === 'end' || word === 'enable' || /^conf(igure)?( t(erminal)?)?$/.test(word)) continue;
+    const r = execute(session, line, { topology: current });
+    if (r.topology) current = r.topology;
+    if (r.lines.some((l) => l.startsWith('%'))) errors.push(`% Line "${line.trim().slice(0, 60)}": ${r.lines.find((l) => l.startsWith('%'))}`);
+    session = r.close || r.session.mode === 'user' || r.session.mode === 'enable' ? { device: deviceId, mode: 'config' } : r.session;
+    if (!getDevice(current, deviceId)) break;
+  }
+  return { topology: current, errors: errors.slice(0, 20) };
+}
+
 // --- Anzeigen ----------------------------------------------------------------
 
 function showVersion(device: Device): string[] {
@@ -2337,6 +2583,17 @@ export function runningConfig(device: Device): string[] {
     if (device.dhcpSnooping) lines.push('ip dhcp snooping');
   }
   if (device.syslog) lines.push(`logging host ${device.syslog}`);
+  if (device.ntp) lines.push(`ntp server ${device.ntp}`);
+  if (device.snmp) {
+    lines.push(`snmp-server community ${device.snmp.community} ro`);
+    if (device.snmp.location) lines.push(`snmp-server location ${device.snmp.location}`);
+    if (device.snmp.contact) lines.push(`snmp-server contact ${device.snmp.contact}`);
+    if (device.snmp.trapHost) lines.push('snmp-server enable traps', `snmp-server host ${device.snmp.trapHost} version 2c ${device.snmp.community}`);
+  }
+  if (device.vpn?.length && (device.type === 'router' || device.type === 'firewall')) {
+    for (const v of device.vpn) lines.push(`crypto vpn ${quoteWord(v.name)} peer ${v.peer} local ${v.local} remote ${v.remote} key ${quoteWord(v.key)}`);
+    lines.push('!');
+  }
   for (const e of device.dhcpExcluded ?? []) lines.push(`ip dhcp excluded-address ${e.start}${e.end ? ` ${e.end}` : ''}`);
   for (const p of device.dhcpPools ?? []) {
     lines.push('!', `ip dhcp pool ${p.name}`);

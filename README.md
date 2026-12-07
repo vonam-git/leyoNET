@@ -61,7 +61,7 @@ Geräte aus dem Shop ziehen, verkabeln, konfigurieren – und dann zusehen, wie 
 
 | | |
 |---|---|
-| **Protokolle** | Ethernet, ARP, VLAN (802.1Q), STP, LACP, WLAN mit WPA2 · IPv4, IPv6 mit SLAAC und DHCPv6, ICMP, NAT/PAT, CGNAT, DS-Lite · statisch, OSPFv2/v3, RIP/RIPng, BGP-4, VRF, VXLAN · TCP, UDP · DHCP, DNS, HTTP, SMTP, POP3, IMAP, SSH · Firewall, ACL, IPsec (IKEv2, ESP) · DOCSIS, GPON, VDSL, LTE, PPP |
+| **Protokolle** | Ethernet, ARP, VLAN (802.1Q), STP, LACP, WLAN mit WPA2 · IPv4, IPv6 mit SLAAC und DHCPv6, ICMP, NAT/PAT, CGNAT, DS-Lite · statisch, OSPFv2/v3, RIP/RIPng, BGP-4, VRF, VXLAN · TCP, UDP · DHCP, DNS, HTTP, SMTP, POP3, IMAP, SSH, NTP, SNMPv2c, TFTP, Syslog · Firewall, ACL, IPsec (IKEv2, ESP) · DOCSIS, GPON, VDSL, LTE, PPP |
 | **Echte Bytes** | Jeder Rahmen wird nach Norm kodiert; der Export öffnet sich in Wireshark. 65 zitierte Normen (RFC, IEEE, ITU-T) stehen in einem Verzeichnis, das wöchentlich mit dem RFC-Index abgeglichen wird. |
 | **Wiederholbar** | Diskrete Ereignis-Simulation: derselbe Ablauf ergibt immer dieselbe Paketfolge. Darum lässt sich jede Demo und jede Musterlösung automatisch prüfen. |
 | **Geprüft** | Über 680 Tests des Kerns, Server-Tests, Oberflächentests und über 100 automatische Angriffe bei jedem Release. |

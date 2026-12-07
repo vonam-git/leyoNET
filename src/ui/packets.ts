@@ -157,6 +157,16 @@ export function infoOf(frame: EthernetFrame): string {
   if (msg.kind === 'rtp') return access + t('packets.rtp', { seq: msg.seq, ssrc: `0x${(msg.ssrc >>> 0).toString(16).padStart(8, '0')}` });
   if (msg.kind === 'data') return access + t('packets.iperf', { seq: msg.seq, bytes: msg.bytes });
   if (msg.kind === 'syslog') return access + t('packets.syslog', { host: msg.host, msgid: msg.msgid, severity: msg.severity });
+  if (msg.kind === 'ntp') return access + (msg.mode === 3 ? t('packets.ntp.request') : msg.leap === 3 || msg.stratum >= 16 ? t('packets.ntp.unsync') : t('packets.ntp.reply', { stratum: msg.stratum, time: new Date(msg.transmit).toISOString().slice(11, 23) }));
+  if (msg.kind === 'snmp') {
+    if (msg.pdu === 'trap') return access + t('packets.snmp.trap', { trap: snmpTrapName(msg.varbinds.find((v) => v.oid === '1.3.6.1.6.3.1.1.4.1.0')?.value) });
+    return access + t(`packets.snmp.${msg.pdu}`, { n: msg.varbinds.length, community: msg.community });
+  }
+  if (msg.kind === 'tftp') {
+    if (msg.op === 'RRQ' || msg.op === 'WRQ') return access + t(`packets.tftp.${msg.op}`, { file: msg.file ?? '' });
+    if (msg.op === 'ERROR') return access + t('packets.tftp.ERROR', { code: msg.code ?? 0, message: msg.message ?? '' });
+    return access + t(`packets.tftp.${msg.op}`, { block: msg.block ?? 0, bytes: msg.data?.length ?? 0 });
+  }
   if (msg.kind === 'dhcpv6') return access + t(`packets.dhcp6.${msg.type}`, { address: msg.address ?? '', xid: hex(msg.xid) });
   return access + t(`packets.dhcp.${msg.op}`, { ip: msg.yourIp ?? msg.requestedIp ?? '', xid: hex(msg.xid) });
 }
@@ -451,4 +461,10 @@ export function parseFilter(text: string): FilterResult {
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** Name eines Standard-Traps aus seiner OID (RFC 3418, RFC 2863). */
+function snmpTrapName(oid: string | number | undefined): string {
+  const names: Record<string, string> = { '1.3.6.1.6.3.1.1.5.1': 'coldStart', '1.3.6.1.6.3.1.1.5.3': 'linkDown', '1.3.6.1.6.3.1.1.5.4': 'linkUp', '1.3.6.1.6.3.1.1.5.5': 'authenticationFailure' };
+  return names[String(oid)] ?? String(oid ?? '');
 }

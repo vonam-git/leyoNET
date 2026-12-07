@@ -190,6 +190,9 @@ export function describe(topology: Topology, entry: PacketLogEntry): string {
     if (msg.kind === 'rtp') return `${route} RTP seq=${msg.seq} ${p.src}>${p.dst}`;
     if (msg.kind === 'data') return `${route} iperf ${msg.bytes} ${p.src}>${p.dst}`;
     if (msg.kind === 'syslog') return `${route} Syslog ${msg.msgid} ${p.src}>${p.dst}`;
+    if (msg.kind === 'ntp') return `${route} NTP mode${msg.mode} ${p.src}>${p.dst}`;
+    if (msg.kind === 'snmp') return `${route} SNMP ${msg.pdu} ${p.src}>${p.dst}`;
+    if (msg.kind === 'tftp') return `${route} TFTP ${msg.op}${msg.block !== undefined ? ` ${msg.block}` : ''} ${p.src}>${p.dst}`;
     return `${route} DHCP ${msg.op} ${p.src}>${p.dst}`;
   }
   return `${route} ICMP ${inner.type} ${p.src}>${p.dst}`;

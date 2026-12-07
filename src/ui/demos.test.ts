@@ -32,11 +32,14 @@ function run(demo: Demo) {
     if ('command' in action) sim.runCommand(device, action.command);
     else if ('browse' in action) sim.browse(device, action.browse);
     else if ('mail' in action) sim.sendMail(device, action.mail);
+    else if ('tftp' in action) sim.tftp(device, action.tftp);
     else sim.fetchMail(device);
   }
   // Viele Ereignisse (Last mit iperf): weiterlaufen, bis die Zeit wirklich erreicht ist.
   while (sim.now < demo.until && sim.runUntil(demo.until) > 0);
-  return { sim, id };
+  // Was die Simulation ablegt (TFTP, Sicherungen), kommt wie in der App ins Projekt.
+  const stored = sim.takePersisted().reduce((t, change) => change(t), topology);
+  return { sim, id, stored };
 }
 
 describe('Demo-Netze', () => {
@@ -61,7 +64,7 @@ describe('Demo-Netze', () => {
   });
 
   it.each(DEMOS.map((d) => [d.id, d] as const))('%s zeigt, was versprochen ist', (_name, demo) => {
-    const { sim, id } = run(demo);
+    const { sim, id, stored } = run(demo);
     const check = demo.check;
     const codes = (device: string) => sim.getDeviceState(id(device)).console.map((l) => l.code);
     switch (check.kind) {
@@ -98,6 +101,15 @@ describe('Demo-Netze', () => {
         break;
       case 'ecmp':
         expect(sim.getRoutes(id(check.device)).filter((r) => formatIp(r.network) === check.network).length).toBeGreaterThanOrEqual(2);
+        break;
+      case 'ntp':
+        expect(sim.getDeviceState(id(check.device)).clock?.synchronized).toBe(true);
+        break;
+      case 'snmp':
+        expect(sim.getDeviceState(id(check.device)).snmpManager?.devices.find((d) => d.target === check.target)?.status).toBe('ok');
+        break;
+      case 'file':
+        expect(stored.devices.find((d) => d.id === id(check.device))?.files?.filter((f) => f.kind === check.file).length ?? 0).toBeGreaterThan(0);
         break;
       case 'syslog':
         expect((sim.getDeviceState(id(check.device)) as { syslog?: { msgid: string }[] }).syslog?.map((m) => m.msgid)).toContain(check.msgid);

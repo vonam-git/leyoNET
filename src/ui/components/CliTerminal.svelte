@@ -133,6 +133,8 @@
   // --- ping: Ausgaben der Simulation laufend als Zeilen im Gerätestil anhängen.
   let pingFrom = $state<number | null>(null);
 
+  const TFTP_ERROR_TEXT: Record<string, string> = { notFound: 'File not found', accessViolation: 'Permission denied', diskFull: 'No space left on device', timeout: 'Timed out', noRoute: 'No route to host', error: 'Error' };
+
   function pingLine(code: string, p: Record<string, string | number> = {}): string | null {
     switch (code) {
       case 'ping.reply':
@@ -160,6 +162,10 @@
         return `  ${p.hop} ${p.from} !${code === 'tracert.hostUnreachable' ? 'H' : 'N'}`;
       case 'tracert.done':
         return '';
+      case 'tftp.copied':
+        return `!!\n[OK - ${p.bytes} bytes]\n${p.bytes} bytes copied in ${(Number(p.ms) / 1000).toFixed(3)} secs`;
+      case 'tftp.failed':
+        return `%Error ${p.error === 'notFound' ? 'opening' : 'copying'} tftp://${p.server}/${p.file} (${TFTP_ERROR_TEXT[String(p.error)] ?? p.error})`;
       default:
         return code.startsWith('ping.') && !code.startsWith('ping.start') ? `% ${code}` : null;
     }
@@ -174,10 +180,10 @@
     pingFrom = console.length;
     const added = fresh.flatMap((l) => {
       const text = pingLine(l.code, l.params);
-      return text ? [{ text, kind: 'out' as const }] : [];
+      return text ? text.split('\n').map((part) => ({ text: part, kind: 'out' as const })) : [];
     });
     if (added.length) lines = [...lines, ...added];
-    if (fresh.some((l) => l.code === 'ping.summary' || l.code === 'tracert.done')) pingFrom = null;
+    if (fresh.some((l) => l.code === 'ping.summary' || l.code === 'tracert.done' || l.code === 'tftp.copied' || l.code === 'tftp.failed')) pingFrom = null;
   });
 
   function run(text: string, echo: string) {
@@ -187,10 +193,14 @@
       const a = result.action;
       if (editor.acting && simStore.sim) {
         pingFrom = simStore.sim.getDeviceState(deviceId).console.length;
-        if (a.kind === 'ping') simStore.ping(deviceId, a.target, a.vrf, { ...(a.count ? { count: a.count } : {}), ...(a.source ? { source: a.source } : {}) });
+        if (a.kind === 'tftp') {
+          const { kind: _k, ...request } = a;
+          simStore.tftp(deviceId, request);
+        } else if (a.kind === 'ping') simStore.ping(deviceId, a.target, a.vrf, { ...(a.count ? { count: a.count } : {}), ...(a.source ? { source: a.source } : {}) });
         else simStore.traceroute(deviceId, a.target, a.vrf);
       } else {
-        lines = [...lines, { text: `% ${a.kind === 'ping' ? 'Ping' : 'Traceroute'} needs the running simulation (action mode)`, kind: 'out' }];
+        const what = a.kind === 'ping' ? 'Ping' : a.kind === 'tftp' ? 'TFTP' : 'Traceroute';
+        lines = [...lines, { text: `% ${what} needs the running simulation (action mode)`, kind: 'out' }];
       }
     }
     if (result.topology) {

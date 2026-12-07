@@ -17,7 +17,7 @@ A router remembers little, and whoever attacks it can delete their traces there.
 |---|---|
 | `<36>` | PRI = facility × 8 + severity: facility 4 (security), severity 4 (warning) |
 | `1` | version of the format |
-| `-` | timestamp (empty in leyoNET, the simulation has no clock time; the server notes the time of receipt) |
+| `-` | time stamp: empty (“-”) as long as the device's clock is not set via [[ntp]], otherwise e.g. `2026-03-02T07:00:05.120Z` (RFC 3339) |
 | `Router` | name of the device |
 | `leyonet` | reporting program |
 | `SSHFAIL` | identifier of the message (MSGID) |

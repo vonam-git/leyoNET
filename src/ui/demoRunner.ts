@@ -51,6 +51,11 @@ export function openDemo(demo: Demo, present: boolean) {
 export function runDemoAction(action: DemoAction) {
   const device = editor.topology.devices.find((d) => d.name === action.device);
   if (!device) return;
+  // TFTP läuft auf der Befehlszeile eines Routers: Ergebnis zeigt der TFTP-Server.
+  if ('tftp' in action) {
+    simStore.tftp(device.id, action.tftp);
+    return;
+  }
   openDesktop(device.id, demoApp(action));
   editor.select({ kind: 'device', id: device.id });
   if ('command' in action) simStore.runCommand(device.id, action.command);

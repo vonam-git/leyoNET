@@ -1,0 +1,228 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d2",
+        "type": "server",
+        "name": "TFTP-Server",
+        "position": {
+          "x": -440,
+          "y": -120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "192.168.10.30",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.10.1",
+        "tftpServer": true
+      },
+      {
+        "id": "d3",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": -180,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:03:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:03:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:03:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:03:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:03:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:03:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:03:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d4",
+        "type": "router",
+        "name": "Router",
+        "position": {
+          "x": 60,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "192.168.10.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:04:01",
+            "ip": "192.168.20.1",
+            "mask": "255.255.255.0"
+          }
+        ]
+      },
+      {
+        "id": "d5",
+        "type": "switch",
+        "name": "Switch Büro",
+        "position": {
+          "x": 300,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:05:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:05:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:05:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:05:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:05:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:05:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:05:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d6",
+        "type": "pc",
+        "name": "PC Büro",
+        "position": {
+          "x": 540,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00",
+            "ip": "192.168.20.11",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.20.1"
+      }
+    ],
+    "cables": [
+      {
+        "id": "c7",
+        "a": {
+          "device": "d2",
+          "iface": 0
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d3",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d4",
+          "iface": 1
+        },
+        "b": {
+          "device": "d5",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d5",
+          "iface": 1
+        }
+      }
+    ],
+    "nextId": 11,
+    "areas": [
+      {
+        "id": "a1",
+        "title": "Verwaltung 192.168.10.0/24",
+        "color": "blue",
+        "x": -560,
+        "y": -260,
+        "width": 700,
+        "height": 520,
+        "network": "192.168.10.0/24"
+      },
+      {
+        "id": "a2",
+        "title": "Büro 192.168.20.0/24",
+        "color": "green",
+        "x": 220,
+        "y": -200,
+        "width": 460,
+        "height": 400,
+        "network": "192.168.20.0/24"
+      }
+    ]
+  },
+  "configuration": {}
+}

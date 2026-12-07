@@ -85,6 +85,14 @@ Switch(config-ext-nacl)#
 | `show logging` | Syslog-Server, an den das Gerät meldet |
 | `copy running-config startup-config`, `write memory`, `write` | Konfiguration speichern: Die laufende Konfiguration (running-config) wird als startup-config abgelegt und mit dem Projekt gespeichert. Änderungen gelten in leyoNET sofort; der Kopf des CLI-Fensters zeigt «gespeichert» oder «nicht gespeichert». Prüfbaustein «Konfiguration gespeichert». |
 | `show startup-config` | gespeicherte Konfiguration anzeigen |
+| `copy running-config tftp://192.168.10.30/R1-confg` | laufende Konfiguration per TFTP auf einen Server kopieren (Simulation, Server mit Dienst TFTP) |
+| `copy startup-config tftp://…` | gespeicherte Konfiguration auf den Server kopieren |
+| `copy tftp://192.168.10.30/R1-confg running-config` | Datei holen und ausführen; ergänzt die laufende Konfiguration wie auf echten Geräten |
+| `copy tftp://… startup-config`, `copy startup-config running-config` | Datei als gespeicherte Konfiguration ablegen bzw. die gespeicherte Konfiguration ausführen |
+| `show clock` | Uhrzeit des Geräts, `*` = nicht per NTP gestellt |
+| `show ntp status`, `show ntp associations` | Zustand der Uhr (Stratum, Abweichung, Laufzeit) bzw. Zeitserver mit Erreichbarkeit (Simulation) |
+| `show snmp` | SNMP-Agent: Community, Standort, Trap-Ziel und Zähler |
+| `show crypto session` | VPN-Tunnel mit Zustand, Paketen und SPIs (Router, Firewall) |
 | `erase startup-config`, `write erase` | gespeicherte Konfiguration löschen |
 | `reload` | warnt, wenn seit dem letzten Speichern etwas geändert wurde (ein echtes Gerät verlöre diese Änderungen); das Gerät läuft in leyoNET weiter |
 
@@ -100,6 +108,28 @@ line vty 0 4
  transport input ssh
  login local
 ```
+
+### Betrieb: Uhrzeit, Überwachung (Router, Switch mit Verwaltungsadresse, Firewall, Layer-3-Switch)
+
+```
+ntp server 192.168.10.10                       ! Zeitserver (NTP, UDP 123)
+snmp-server community schule ro                ! SNMP-Agent ein (nur Lesen)
+snmp-server location Serverraum Rack 1
+snmp-server contact informatik@schule.example
+snmp-server host 192.168.10.20 version 2c schule   ! Traps an den Manager (UDP 162)
+snmp-server enable traps
+no snmp-server                                 ! Agent aus
+```
+
+### VPN (Router, Firewall)
+
+```
+crypto vpn Bern peer 203.0.113.2 local 192.168.1.0/24 remote 192.168.2.0/24 key Geheim123
+crypto vpn "Standort Bern" peer …              ! Namen mit Leerzeichen in Anführungszeichen
+no crypto vpn Bern
+```
+
+Auf der Gegenseite gespiegelt eintragen (local und remote vertauscht, derselbe Schlüssel). Dasselbe wie der Reiter «VPN».
 
 ### Router
 

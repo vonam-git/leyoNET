@@ -51,6 +51,8 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('service.mail', 'services', 3),
   f('service.voip', 'services', 3),
   f('service.loadbalancer', 'services', 4),
+  f('service.backup', 'services', 3),
+  f('service.tftp', 'services', 4),
   // Netzwerk
   f('net.portShutdown', 'network', 2),
   f('net.macEdit', 'network', 3),
@@ -70,6 +72,8 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.acl', 'network', 4),
   f('net.l2security', 'network', 4),
   f('net.syslog', 'network', 4),
+  f('net.ntp', 'network', 3),
+  f('net.snmp', 'network', 4),
   f('net.loopback', 'network', 3),
   f('net.lag', 'network', 4),
   f('net.vrf', 'network', 5),
@@ -168,6 +172,10 @@ export function usedFeatures(t: Topology): string[] {
     if (d.acls?.length) used.add('net.acl');
     if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted)) used.add('net.l2security');
     if (d.syslog || d.syslogServer) used.add('net.syslog');
+    if (d.ntp || d.ntpServer) used.add('net.ntp');
+    if (d.snmp || d.snmpManager) used.add('net.snmp');
+    if (d.tftpServer || d.files?.some((f) => f.kind === 'config')) used.add('service.tftp');
+    if (d.backupServer || d.backupJob) used.add('service.backup');
     if (d.loopbacks?.length) used.add('net.loopback');
     if (d.vrfs?.length) used.add('net.vrf');
     if (d.vxlan) used.add('net.vxlan');

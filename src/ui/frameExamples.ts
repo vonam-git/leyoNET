@@ -56,6 +56,7 @@ function run(demoId: string) {
     sim.runUntil(action.at);
     if ('command' in action) sim.runCommand(byName(action.device), action.command);
     else if ('browse' in action) sim.browse(byName(action.device), action.browse);
+    else if ('tftp' in action) sim.tftp(byName(action.device), action.tftp);
   }
   sim.runUntil(demo.until);
   const medium = (e: PacketLogEntry) => {

@@ -30,7 +30,7 @@ On the internet you only see the routers’ public addresses, not who is talking
 
 ## In leyoNET
 
-Under Advanced → VPN at the router: name, partner address, local and remote network, key. In the simulation the tab shows the state of the tunnel; the packet list shows IKE and ESP with real headers. The encryption itself is only hinted at.
+Under Advanced → VPN at the router: name, partner address, local and remote network, key. On the command line: `crypto vpn Bern peer 203.0.113.2 local 192.168.1.0/24 remote 192.168.2.0/24 key Secret123`, state with `show crypto session`. In the simulation the tab shows the state of the tunnel; the packet list shows IKE and ESP with real headers. The encryption itself is only hinted at.
 
 ## Firewall and tunnel
 

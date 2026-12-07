@@ -127,6 +127,10 @@ export class L3SwitchNode extends SwitchNode {
     this.router.boot();
   }
 
+  topologyChanged() {
+    this.router.topologyChanged();
+  }
+
   override state(): object {
     return { ...super.state(), ...this.router.state() };
   }

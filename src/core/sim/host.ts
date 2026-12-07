@@ -15,7 +15,7 @@ import { ALERT_MSGID, MAX_SYSLOG, SYSLOG_PORT, SYSLOG_SEVERITY, type SyslogEntry
 import { DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
-import { IpNode, asIpv4View, type ArpEntry } from './ip';
+import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
 import { MailClient, MailServer, type MailClientState } from './mail';
 import { AttackRun, type AttackState } from './attack';
 import { NetScan, type ScanState } from './scan';
@@ -23,6 +23,10 @@ import type { NodeContext } from './simulation';
 import { SSH_PORT, SshClient, seal, unseal } from './ssh';
 import { TcpStack, type TcpState } from './tcp';
 import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState } from './voip';
+import { SnmpManager, type SnmpManagerState } from './snmp';
+import { Backup, type BackupState } from './backup';
+import type { ClockState } from './clock';
+import type { SnmpAgentState } from './snmp';
 
 /** Wirksame Adresskonfiguration, wie sie "ipconfig" zeigt. */
 export interface AddressState {
@@ -70,6 +74,13 @@ export interface HostState {
   voip?: VoipState;
   /** Telefonanlage: angemeldete Rufnummern. */
   sipRegistrations?: { number: string; address: string; nat?: boolean }[];
+  /** Uhr und NTP. */
+  clock?: ClockState;
+  snmpAgent?: SnmpAgentState;
+  /** SNMP-Manager: überwachte Geräte und empfangene Traps. */
+  snmpManager?: SnmpManagerState;
+  /** Sicherungsjob: letzte Sicherung. */
+  backup?: BackupState;
 }
 
 /** Auffälliges Ereignis, das der Wächter eines Endgeräts meldet. */
@@ -110,6 +121,10 @@ export class HostNode extends IpNode {
   readonly phone: SipPhone;
   readonly pbx: SipServer;
   readonly iperf: Iperf;
+  /** SNMP-Manager (nur mit eingerichtetem Dienst). */
+  readonly snmpManager: SnmpManager;
+  /** Datensicherung: Sicherungsjob und Sicherungsserver. */
+  readonly backup: Backup;
   readonly scanner = new NetScan(this);
   readonly attacker = new AttackRun(this, (target, user, password, done) => this.#trySsh(target, user, password, done));
   /** Falscher DHCP-Server des Angreifers: vergibt oben im eigenen Netz und nennt sich selbst als Gateway und DNS. */
@@ -154,6 +169,14 @@ export class HostNode extends IpNode {
     this.phone = new SipPhone(voipHost, seq);
     this.pbx = new SipServer(voipHost);
     this.iperf = new Iperf(voipHost);
+    const management = {
+      ctx,
+      device: () => ctx.device(),
+      sendIp: (dst: string, payload: UdpDatagram, options?: { src?: string }, onError?: (e: SendError) => void) => this.sendIp(dst, payload, options, onError),
+      ready: () => this.ipv4On() && this.interfaces().length > 0,
+    };
+    this.snmpManager = new SnmpManager(management, seq);
+    this.backup = new Backup({ ctx, tcp: this.tcp, device: () => ctx.device(), clock: () => ({ time: this.clock.now(), synchronized: this.clock.synchronized() }) });
     this.ssh = new SshClient(this.tcp, ctx, (name, done) => this.resolver.resolveAddress(name, (r) => done(r.ok ? r.ip : null)));
   }
 
@@ -264,6 +287,10 @@ export class HostNode extends IpNode {
     if (msg.kind === 'rtp') {
       if (this.ctx.device()?.sipServer && datagram.dstPort >= 20000) return this.pbx.onRtp(packet, datagram, msg);
       if (this.ctx.device()?.type === 'ipphone') this.phone.onRtp(msg);
+      return;
+    }
+    if (msg.kind === 'snmp') {
+      if (!this.snmpManager.receive(packet, datagram)) this.portUnreachable(packet, index);
       return;
     }
     if (msg.kind === 'syslog') {
@@ -408,6 +435,9 @@ export class HostNode extends IpNode {
   }
 
   #start() {
+    this.bootManagement();
+    this.snmpManager.boot();
+    this.backup.boot();
     this.attacker.boot();
     this.ensureDhcp();
     this.v6.boot();
@@ -625,6 +655,10 @@ export class HostNode extends IpNode {
       ...(device?.mailServer ? { mailboxes: this.mailServer.mailboxes() } : {}),
       ...(device?.type === 'ipphone' ? { voip: this.phone.state() } : {}),
       ...(device?.sipServer ? { sipRegistrations: this.pbx.state() } : {}),
+      clock: this.clock.state(),
+      ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
+      ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),
+      ...(device?.backupJob ? { backup: this.backup.state() } : {}),
     };
   }
 }

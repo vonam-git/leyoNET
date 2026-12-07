@@ -1,7 +1,7 @@
 import { asIpv4View, type EthernetFrame } from './frames';
 
 /** Bekannte TCP-Ports und ihr Anwendungsprotokoll. */
-export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP' };
+export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP', 873: 'Backup' };
 
 const LINK_NAMES = { docsis: 'DOCSIS', gpon: 'GPON', dsl: 'DSL', pppoe: 'PPPoE', lte: 'LTE', wlan: '802.11' } as const;
 

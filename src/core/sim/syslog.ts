@@ -30,6 +30,8 @@ export interface SyslogMessage {
   text: string;
   /** Strukturierte Daten (SD-PARAMs). */
   params: Record<string, string>;
+  /** TIMESTAMP nach RFC 3339 (UTC), nur wenn die Uhr des Geräts per NTP gestellt ist. */
+  time?: string;
 }
 
 /** Empfangene Meldung beim Syslog-Server. */
@@ -68,6 +70,6 @@ export function formatSyslog(m: SyslogMessage): string {
   const pri = m.facility * 8 + m.severity;
   const params = Object.entries(m.params);
   const sd = params.length ? `[${SYSLOG_SD_ID}${params.map(([k, v]) => ` ${token(k, 32)}="${sdValue(v)}"`).join('')}]` : '-';
-  // TIMESTAMP als NILVALUE: Die Simulation kennt keine Uhrzeit, nur die Zeit seit dem Start.
-  return `<${pri}>1 - ${token(m.host, 255)} leyonet - ${token(m.msgid, 32)} ${sd} ${m.text}`;
+  // TIMESTAMP: Ohne gestellte Uhr (NTP) NILVALUE «-», denn eine falsche Zeit wäre schlimmer als keine.
+  return `<${pri}>1 ${m.time ?? '-'} ${token(m.host, 255)} leyonet - ${token(m.msgid, 32)} ${sd} ${m.text}`;
 }

@@ -14,6 +14,9 @@ function udpApp(d: UdpDatagram): number {
   if (m.kind === 'dhcp') return 300;
   if (m.kind === 'syslog') return 60 + m.text.length + JSON.stringify(m.params).length;
   if (m.kind === 'vxlan') return 8 + frameBytes(m.frame) - 4;
+  if (m.kind === 'ntp') return 48;
+  if (m.kind === 'tftp') return 4 + (m.data?.length ?? (m.file?.length ?? 0) + 8);
+  if (m.kind === 'snmp') return 30 + m.community.length + m.varbinds.reduce((sum, v) => sum + v.oid.length + 8 + String(v.value ?? '').length, 0);
   return 80;
 }
 

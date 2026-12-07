@@ -63,3 +63,7 @@ export { decodeBgp } from './sim/bgp';
 export { subnetInfo, splitEqual, splitByHosts, prefixForHosts, parseAddressInput, type SubnetInfo } from './net/calc';
 export * from './tasks/aiExchange';
 export * from './tasks/response';
+export { SIM_EPOCH, isoTime, type ClockState } from './sim/clock';
+export { TRAP_OID, type SnmpAgentState, type SnmpManagerState, type MonitoredDevice, type ReceivedTrap, type TrapKind } from './sim/snmp';
+export type { BackupState } from './sim/backup';
+export type { TftpResult } from './sim/tftp';
