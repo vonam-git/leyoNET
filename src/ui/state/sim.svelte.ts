@@ -55,13 +55,24 @@ class SimStore {
   #inputs: Input[] = [];
   /** Verarbeitete Ereignisse seit dem Start. */
   events = $state(0);
+  /**
+   * «Stand behalten»: Nach Änderungen im Entwurf läuft die Simulation mit ihren Zuständen weiter
+   * (Leases, ARP-, MAC- und Routingtabellen, Zeit). Aus (Vorgabe): Sie beginnt beim Wechsel in die
+   * Simulation neu. Nur bewusst einschalten; gilt bis zum Neuladen.
+   */
+  keepState = $state(false);
 
   get sim(): Simulation | null {
     return this.#sim;
   }
 
-  activate(topology: Topology, generation: number) {
-    if (!this.#sim || generation !== this.#generation) {
+  /**
+   * Simulation zeigen. `restart`: beim Wechsel aus dem Entwurf mit geändertem Netz neu beginnen
+   * (ausser «Stand behalten»); gibt zurück, ob neu begonnen wurde, obwohl schon etwas lief.
+   */
+  activate(topology: Topology, generation: number, restart = false): boolean {
+    const restarted = !!this.#sim && generation === this.#generation && restart && !this.keepState && (this.events > 0 || this.#sim.now > 0);
+    if (!this.#sim || generation !== this.#generation || (restart && !this.keepState)) {
       this.#begin(topology);
       this.#generation = generation;
     } else if (topology !== this.#sim.topology) {
@@ -72,6 +83,7 @@ class SimStore {
       this.#last = performance.now();
       this.#frame = requestAnimationFrame(this.#loop);
     }
+    return restarted;
   }
 
   deactivate() {

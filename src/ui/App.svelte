@@ -119,12 +119,23 @@
   });
   setupClassLive();
 
+  /** Netz, mit dem die Simulation zuletzt lief: Beim Wechsel aus dem Entwurf neu beginnen, wenn es sich geändert hat. */
+  let simulatedTopology: unknown = null;
+  let wasSimulating = false;
   $effect(() => {
     const { mode, topology, generation } = editor;
     // Im Verbund simuliert die Simulation das ganze Netz (eigener Standort bleibt unverändert).
     const simTopology = (verbund.version, verbund.simTopology(topology));
     untrack(() => {
-      if (mode === 'simulation') return simStore.activate(simTopology, generation);
+      if (mode === 'simulation') {
+        // Aus dem Entwurf mit Änderungen: neu beginnen (Leases, Tabellen, Zeit), ausser «Stand behalten».
+        const restart = !wasSimulating && simulatedTopology !== null && topology !== simulatedTopology;
+        wasSimulating = true;
+        simulatedTopology = topology;
+        if (simStore.activate(simTopology, generation, restart)) editor.notify(t('sim.restarted'));
+        return;
+      }
+      wasSimulating = false;
       simStore.deactivate();
       closeDesktop();
     });

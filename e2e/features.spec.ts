@@ -238,6 +238,27 @@ test('Angefangene Eingabe bleibt stehen, wenn ein anderes Feld desselben Geräts
   await expect(page.locator('#config-gateway')).toHaveValue('192.168.1.1');
 });
 
+test('Simulation: nach Änderung neu, «Stand behalten» nur ausdrücklich und sichtbar', async ({ page }) => {
+  await openProject(page, example('arp-ping'));
+  const simulation = page.getByRole('radio', { name: /Simulation/ });
+  await simulation.click();
+  const keep = page.getByRole('button', { name: 'Stand behalten' });
+  await expect(keep).toHaveAttribute('aria-pressed', 'false');
+  await expect(simulation).not.toContainText('Stand behalten');
+  await page.waitForTimeout(300);
+  // Ändern im Entwurf, zurück: neu gestartet, mit Meldung.
+  await page.getByRole('radio', { name: 'Entwurf' }).click();
+  await page.getByRole('button', { name: /^PC 2,/ }).click();
+  await page.locator('#inspector-name').fill('PC B');
+  await page.locator('#inspector-name').press('Enter');
+  await simulation.click();
+  await expect(page.getByText(/Simulation neu gestartet/)).toBeVisible();
+  // Einschalten: Knopf und Modus zeigen es.
+  await keep.click();
+  await expect(page.getByRole('button', { name: 'Stand wird behalten' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(simulation).toContainText('Stand behalten');
+});
+
 test('Doppelte Adresse wird markiert', async ({ page }) => {
   await openProject(page, example('arp-ping'));
   await page.getByRole('button', { name: /^PC 2,/ }).click();

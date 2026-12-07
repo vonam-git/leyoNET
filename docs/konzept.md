@@ -29,7 +29,7 @@ Wie beim Vorbild gliedert sich die Bedienoberfläche strikt in zwei Modi:
 - Kein Datenverkehr findet statt. Hier wird nur die Struktur gebaut.
 
 ### 2.2 Aktionsmodus (Interaction Mode)
-- Der Wechsel zwischen den Modi ist jederzeit möglich (bei Rückkehr in den Entwurfsmodus pausiert die Simulation; Zustände wie ARP-Tabellen bleiben erhalten).
+- Der Wechsel zwischen den Modi ist jederzeit möglich (bei Rückkehr in den Entwurfsmodus pausiert die Simulation; wurde im Entwurf etwas geändert, beginnt sie beim Wechsel neu, ausser «Stand behalten» ist eingeschaltet).
 - Doppelt auf ein Gerät klicken öffnet dessen simulierten Desktop.
 - Auf diesem Desktop laufen die Client- und Server-Anwendungen (siehe Abschnitt 4).
 - Gleichzeitig erscheint eine Paketliste (Packet Log): jedes übertragene Paket wird mit Zeitstempel, Quell-/Zieladresse, Protokoll und Schichten-Detail aufgenommen.

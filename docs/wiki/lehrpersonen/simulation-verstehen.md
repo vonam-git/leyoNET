@@ -11,7 +11,7 @@ verwandt: [osi-modell, arp, icmp]
 
 In der Simulation läuft für jedes Gerät ein eigener Ablauf: Endgeräte senden ARP, DHCP oder Pings, Switches lernen MAC-Adressen, Router entscheiden nach ihrer Routing-Tabelle. Jede Übertragung über ein Kabel ist ein Ereignis mit Zeitstempel. Derselbe Ablauf ergibt darum immer dieselbe Paketfolge, das macht Vorführungen und Übungen wiederholbar.
 
-Die Zeit läuft in der Simulation wie die echte Zeit; im Entwurf hält sie an, Zustände wie ARP-Tabellen bleiben erhalten. Oben stehen die Knöpfe **Anhalten**, **Einzelschritt**, **Schritt zurück**, **Zurücksetzen** und das **Tempo** (Echtzeit oder Zeitlupe).
+Die Zeit läuft in der Simulation wie die echte Zeit; im Entwurf hält sie an. Wer im Entwurf etwas ändert, bekommt beim Wechsel eine frische Simulation (Zeit 0, keine Leases, leere Tabellen); das zeigt, ob das Netz von Grund auf funktioniert. Soll sie mit ihren Leases und Tabellen weiterlaufen, **«Stand behalten»** einschalten: Der Knopf ist dann violett, und beim Modus «Simulation» steht «Stand behalten». Oben stehen die Knöpfe **Anhalten**, **Einzelschritt**, **Schritt zurück**, **Zurücksetzen** und das **Tempo** (Echtzeit oder Zeitlupe).
 
 ## Die Paketliste
 
