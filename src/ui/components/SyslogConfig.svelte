@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { setSyslog, setSyslogServer, canInstall, type Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -12,8 +14,11 @@
   let { device, server = false }: { device: Device; server?: boolean } = $props();
   let target = $state('');
   // Gespeicherten Wert übernehmen (auch nach Rückgängig oder Änderung auf der Befehlszeile).
+  const sync = new DraftSync<string>();
   $effect(() => {
-    target = device.syslog ?? '';
+    const next = device.syslog ?? '';
+    const id = device.id;
+    untrack(() => (target = sync.sync(id, target, next).draft));
   });
   let error = $state<string | null>(null);
   const received = $derived((simStore.tick, server && device.syslogServer ? (simStore.sim?.getDeviceState(device.id) as { syslog?: { from: string; host: string; msgid: string; severity: number; text: string; received: number }[] } | undefined)?.syslog : undefined));

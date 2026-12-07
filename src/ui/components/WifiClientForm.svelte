@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { type Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -11,10 +13,16 @@
   let password = $state('');
   let error = $state<string | null>(null);
 
+  const sync = new DraftSync<{ ssid: string; password: string }>();
   $effect(() => {
-    ssid = device.wifi?.ssid ?? '';
-    password = device.wifi?.password ?? '';
-    error = null;
+    const next = { ssid: device.wifi?.ssid ?? '', password: device.wifi?.password ?? '' };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { ssid, password }, next);
+      ssid = r.draft.ssid;
+      password = r.draft.password;
+      if (r.changed) error = null;
+    });
   });
 
   const ssids = $derived([...new Set(editor.topology.devices.flatMap((d) => (d.wlan ? [d.wlan.ssid] : [])))]);

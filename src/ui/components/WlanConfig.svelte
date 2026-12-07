@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { CHANNELS, type Device, type WlanBand } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -11,10 +13,16 @@
   let draft = $state({ enabled: false, ssid: '', password: '', band: '5' as WlanBand, channel: 36, mesh: false });
   let error = $state<{ field?: string; text: string } | null>(null);
 
+  const sync = new DraftSync<typeof draft>();
   $effect(() => {
     const w = device.wlan;
-    draft = { enabled: !!w, ssid: w?.ssid ?? '', password: w?.password ?? '', band: w?.band ?? '5', channel: w?.channel ?? 36, mesh: !!w?.mesh };
-    error = null;
+    const next: typeof draft = { enabled: !!w, ssid: w?.ssid ?? '', password: w?.password ?? '', band: w?.band ?? '5', channel: w?.channel ?? 36, mesh: !!w?.mesh };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, draft, next);
+      draft = { ...r.draft };
+      if (r.changed) error = null;
+    });
   });
 
   function save(quiet = false): boolean {

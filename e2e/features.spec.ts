@@ -221,6 +221,23 @@ test('Erweiterte Einstellungen: Reiter, Wechsel zum nächsten Gerät, Speichern 
   await expect(page.getByRole('dialog', { name: 'Switch 1' })).toBeVisible();
 });
 
+test('Angefangene Eingabe bleibt stehen, wenn ein anderes Feld desselben Geräts gespeichert wird', async ({ page }) => {
+  await openProject(page, example('arp-ping'));
+  await page.getByRole('button', { name: /^PC 2,/ }).click();
+  // Halbes Gateway: lässt sich noch nicht speichern, bleibt aber im Feld.
+  await page.locator('#config-gateway').fill('192.168.1.');
+  await page.locator('#inspector-name').fill('PC B');
+  await page.locator('#inspector-name').press('Enter');
+  await expect(page.getByRole('button', { name: /^PC B,/ })).toBeVisible();
+  await expect(page.locator('#config-gateway')).toHaveValue('192.168.1.');
+  // Fertig eintippen und mit Enter speichern: übernommen.
+  await page.locator('#config-gateway').fill('192.168.1.1');
+  await page.locator('#config-gateway').press('Enter');
+  await page.locator('#inspector-name').fill('PC C');
+  await page.locator('#inspector-name').press('Enter');
+  await expect(page.locator('#config-gateway')).toHaveValue('192.168.1.1');
+});
+
 test('Doppelte Adresse wird markiert', async ({ page }) => {
   await openProject(page, example('arp-ping'));
   await page.getByRole('button', { name: /^PC 2,/ }).click();

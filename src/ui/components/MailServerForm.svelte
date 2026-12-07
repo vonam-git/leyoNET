@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import type { Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -11,8 +13,11 @@
   let mailbox = $state({ user: '', password: '' });
   let error = $state<{ field?: string; text: string } | null>(null);
 
+  const sync = new DraftSync<string>();
   $effect(() => {
-    domain = device.mailServer?.domain ?? '';
+    const next = device.mailServer?.domain ?? '';
+    const id = device.id;
+    untrack(() => (domain = sync.sync(id, domain, next).draft));
   });
 
   function saveDomain(quiet: boolean): boolean {

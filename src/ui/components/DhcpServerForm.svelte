@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { DEFAULT_LEASE_TIME, networkOf, parseIp, parseMask, type Device, type DhcpServerConfig } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -14,17 +16,27 @@
   let draft = $state<Record<Field, string>>({ start: '', end: '', gateway: '', dns: '', leaseTime: '' });
   let error = $state<{ field?: string; text: string } | null>(null);
 
+  // Nur geänderte gespeicherte Werte übernehmen, angefangene Eingaben bleiben (draftSync.ts).
+  const sync = new DraftSync<{ enabled: boolean; fields: Record<Field, string> }>();
   $effect(() => {
     const s = device.dhcpServer;
-    enabled = !!s;
-    draft = {
-      start: s?.start ?? '',
-      end: s?.end ?? '',
-      gateway: s?.gateway ?? '',
-      dns: s?.dns ?? '',
-      leaseTime: String(s?.leaseTime ?? DEFAULT_LEASE_TIME),
+    const next = {
+      enabled: !!s,
+      fields: {
+        start: s?.start ?? '',
+        end: s?.end ?? '',
+        gateway: s?.gateway ?? '',
+        dns: s?.dns ?? '',
+        leaseTime: String(s?.leaseTime ?? DEFAULT_LEASE_TIME),
+      },
     };
-    error = null;
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { enabled, fields: draft }, next);
+      enabled = r.draft.enabled;
+      draft = { ...r.draft.fields };
+      if (r.changed) error = null;
+    });
   });
 
   function save(quiet: boolean): boolean {

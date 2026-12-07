@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { CPE_LAN, formatIp6, ipv6Links, linkLocal, networkOf6, parseCidr6, type Device, type Link6 } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -30,13 +32,25 @@
   let aftr = $state('');
   let aftrError = $state<string | null>(null);
 
+  const sync = new DraftSync<{ drafts: Record<number, string>; dnsDrafts: Record<number, string>; aftr: string }>();
   $effect(() => {
-    drafts = Object.fromEntries(ports.map((i) => [i.index, i.ipv6 ?? '']));
-    dnsDrafts = Object.fromEntries(ports.map((i) => [i.index, i.dns6 ?? '']));
-    dnsError = null;
-    aftr = device.dsLite?.aftr ?? '';
-    error = null;
-    aftrError = null;
+    const next = {
+      drafts: Object.fromEntries(ports.map((i) => [i.index, i.ipv6 ?? ''])),
+      dnsDrafts: Object.fromEntries(ports.map((i) => [i.index, i.dns6 ?? ''])),
+      aftr: device.dsLite?.aftr ?? '',
+    };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { drafts, dnsDrafts, aftr }, next);
+      drafts = { ...r.draft.drafts };
+      dnsDrafts = { ...r.draft.dnsDrafts };
+      aftr = r.draft.aftr;
+      if (r.changed) {
+        dnsError = null;
+        error = null;
+        aftrError = null;
+      }
+    });
   });
 
   function save(index: number, quiet: boolean): boolean {

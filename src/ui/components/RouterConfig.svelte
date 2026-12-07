@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { cableAt, isRouterLike, parseMask, subifId, type Device, type SerialEncapsulation } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
@@ -30,10 +32,17 @@
   let drafts = $state<{ ip: string; mask: string }[]>([]);
   let ifaceError = $state<{ index: number; field?: string; text: string } | null>(null);
 
+  // Nur geänderte gespeicherte Werte übernehmen, angefangene Eingaben bleiben (draftSync.ts).
+  const ifaceSync = new DraftSync<{ ip: string; mask: string }[]>();
   $effect(() => {
     // Masken kurz als Präfix (/24) zeigen; gespeichert werden sie in Punktschreibweise.
-    drafts = device.interfaces.map((i) => ({ ip: i.ip ?? '', mask: i.mask && parseMask(i.mask) !== null ? `/${parseMask(i.mask)}` : (i.mask ?? '') }));
-    ifaceError = null;
+    const next = device.interfaces.map((i) => ({ ip: i.ip ?? '', mask: i.mask && parseMask(i.mask) !== null ? `/${parseMask(i.mask)}` : (i.mask ?? '') }));
+    const id = device.id;
+    untrack(() => {
+      const r = ifaceSync.sync(id, drafts, next);
+      drafts = r.draft;
+      if (r.changed) ifaceError = null;
+    });
   });
 
   function saveInterface(index: number, quiet: boolean): boolean {
@@ -96,8 +105,11 @@
 
   let cgnatAddress = $state('');
   let cgnatError = $state<string | null>(null);
+  const cgnatSync = new DraftSync<string>();
   $effect(() => {
-    cgnatAddress = device.cgnatAddress ?? '';
+    const next = device.cgnatAddress ?? '';
+    const id = device.id;
+    untrack(() => (cgnatAddress = cgnatSync.sync(id, cgnatAddress, next).draft));
   });
 
   function saveCgnat(quiet: boolean): boolean {
@@ -140,9 +152,15 @@
   let relays = $state<string[]>([]);
   let relayError = $state<string | null>(null);
 
+  const relaySync = new DraftSync<string[]>();
   $effect(() => {
-    relays = device.interfaces.map((i) => i.dhcpRelay ?? '');
-    relayError = null;
+    const next = device.interfaces.map((i) => i.dhcpRelay ?? '');
+    const id = device.id;
+    untrack(() => {
+      const r = relaySync.sync(id, relays, next);
+      relays = r.draft;
+      if (r.changed) relayError = null;
+    });
   });
 
   function saveRelay(index: number, quiet: boolean): boolean {

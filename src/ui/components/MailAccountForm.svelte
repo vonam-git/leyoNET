@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import type { Device, MailProtocol } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -15,12 +17,22 @@
   let protocol = $state<MailProtocol>('pop3');
   let error = $state<{ field?: string; text: string } | null>(null);
 
+  const sync = new DraftSync<{ enabled: boolean; fields: typeof draft; protocol: typeof protocol }>();
   $effect(() => {
     const a = device.mailAccount;
-    enabled = !!a;
-    draft = { address: a?.address ?? '', password: a?.password ?? '', smtpServer: a?.smtpServer ?? '', incomingServer: a?.incomingServer ?? '' };
-    protocol = a?.protocol ?? 'pop3';
-    error = null;
+    const next = {
+      enabled: !!a,
+      fields: { address: a?.address ?? '', password: a?.password ?? '', smtpServer: a?.smtpServer ?? '', incomingServer: a?.incomingServer ?? '' },
+      protocol: a?.protocol ?? ('pop3' as typeof protocol),
+    };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { enabled, fields: draft, protocol }, next);
+      enabled = r.draft.enabled;
+      draft = { ...r.draft.fields };
+      protocol = r.draft.protocol;
+      if (r.changed) error = null;
+    });
   });
 
   function save(quiet: boolean): boolean {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { checkHostConfig, maskToText, parseMask, type Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -27,10 +29,17 @@
   let dhcp = $state(false);
   let error = $state<{ field?: string; text: string } | null>(null);
 
+  // Nur geänderte gespeicherte Werte übernehmen, angefangene Eingaben bleiben (draftSync.ts).
+  const sync = new DraftSync<{ fields: Record<Field, string>; dhcp: boolean }>();
   $effect(() => {
-    draft = { ...saved };
-    dhcp = !!device.dhcp;
-    error = null;
+    const next = { fields: { ...saved }, dhcp: !!device.dhcp };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { fields: draft, dhcp }, next);
+      draft = { ...r.draft.fields };
+      dhcp = r.draft.dhcp;
+      if (r.changed) error = null;
+    });
   });
 
   const dirty = $derived(dhcp !== !!device.dhcp || (!dhcp && fields.some((f) => draft[f].trim() !== saved[f])));
