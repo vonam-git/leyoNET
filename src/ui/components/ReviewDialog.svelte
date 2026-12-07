@@ -368,7 +368,7 @@
         <tbody>
           {#each shown as review, i (i)}
             {@const c = corrections[review.name]}
-            <tr class:similar={similarTo(review.name).length > 0}>
+            <tr class:similar={similarTo(review.name).length > 0} class:active={selected?.file === review.name} aria-current={selected?.file === review.name ? 'true' : undefined}>
               <th scope="row">
                 <button class="link" onclick={() => (selected = { file: review.name, goal: null })} disabled={!review.ok} title={t('review.commentHint')}>{review.name}</button>
                 {#if person(review.name)}<span class="person">{person(review.name)}</span>{/if}
@@ -646,7 +646,7 @@
   thead th {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 2;
   }
   tbody th {
     text-align: left;
@@ -655,7 +655,33 @@
     background: var(--surface);
   }
   tbody tr:hover th {
-    background: var(--hover);
+    background: linear-gradient(var(--hover), var(--hover)), var(--surface);
+  }
+  /* Platzspalte bleibt beim seitlichen Scrollen stehen, damit man immer weiss, welche Zeile man liest. */
+  thead th:first-child,
+  tbody th {
+    position: sticky;
+    left: 0;
+    box-shadow: 1px 0 0 var(--a-line);
+  }
+  tbody th {
+    z-index: 1;
+  }
+  thead th:first-child {
+    z-index: 3;
+  }
+  /* Gewählter Platz: ganze Zeile markiert, auch beim Scrollen gut wiederzufinden. */
+  tbody tr.active th {
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+    box-shadow:
+      inset 4px 0 0 var(--accent),
+      1px 0 0 var(--a-line);
+  }
+  tbody tr.active td {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  tbody tr.active td.col {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
   .num {
     text-align: right;
