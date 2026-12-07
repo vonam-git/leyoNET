@@ -35,6 +35,8 @@
   let count = $state(5);
   let kinds = $state<FaultKind[]>([...KINDS]);
   let hideHints = $state(true);
+  /** Aufgaben: je Platz eine eigene Variante (Vorgabe, erschwert Abschreiben) oder alle dieselbe. */
+  let same = $state(false);
   let seb = $state(false);
   let sebQuitLink = $state(true);
   let attempts = $state(5);
@@ -87,7 +89,7 @@
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       const title = label.trim();
       // Je Platz eine eigene Variante, über alle Gruppen.
-      const result = await cockpitExam({ template, title, seats: total, minutes, code: code.trim().toUpperCase(), seed, count, kinds, hideHints });
+      const result = await cockpitExam({ template, title, seats: total, minutes, code: code.trim().toUpperCase(), seed, count, kinds, hideHints, same });
       if (!result.ok) {
         notify('error', t('exam.export.fewFaults', { found: result.found, wanted: result.wanted }));
         return;
@@ -131,6 +133,13 @@
       <span class="code"><input bind:value={code} maxlength="12" spellcheck="false" autocomplete="off" required /><button type="button" class="quiet" onclick={() => (code = randomCode(8))} title={t('exam.export.newCode')} aria-label={t('exam.export.newCode')}><Icon name="refresh" size={16} /></button></span>
     </label>
   </div>
+
+  <fieldset class="variants">
+    <legend>{t('admin.build.variants')}</legend>
+    <label class="check"><input type="radio" bind:group={same} value={false} /> {t('admin.build.variantsEach')}</label>
+    <label class="check"><input type="radio" bind:group={same} value={true} /> {t('admin.build.variantsSame')}</label>
+    <p class="muted small">{same ? t('admin.build.variantsSameHint') : t('admin.build.variantsEachHint')}</p>
+  </fieldset>
 
   {#if template === 'faults'}
     <fieldset>

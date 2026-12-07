@@ -85,7 +85,7 @@ Grenzen: 300 000 Zeichen, 150 Geräte, 300 Kabel, 100 Ziele. Das Startnetz kennt
 Läuft leyoNET als Webversion mit Node-Server (siehe [plesk.md](plesk.md)), geht es ohne Dateiablage:
 
 1. **Admin-Konsole (`/admin`, eigener Tab) → Prüfungen → Neue Prüfung.** Zwei Wege:
-   - **Hier erstellen** (ohne Dateien): Vorlage wählen, Bezeichnung, Plätze, Prüfungszeit, Code zum Beenden, erlaubte Versuche und Sperre, allenfalls «Nur im Safe Exam Browser».
+   - **Hier erstellen** (ohne Dateien): Vorlage wählen, Bezeichnung, Plätze, Prüfungszeit, **Aufgaben** («Jeder Platz eine eigene Aufgabe», Vorgabe, bis 60 Varianten reihum; oder «Alle dieselbe Aufgabe», eine Variante für alle Plätze), Code zum Beenden, erlaubte Versuche und Sperre, allenfalls «Nur im Safe Exam Browser».
      - **Fehlersuche:** ein fertiges Firmennetz (drei Standorte wie im Generator), darin an **jedem Platz andere Fehler** (Anzahl 1–8, Vorgabe 5; Fehlerarten wählbar). Jeder behobene Fehler gibt 2 Punkte. «Fehler nicht verraten» (Vorgabe) nennt die Ziele nur «Fehler 1 von 5 behoben»; sonst steht das betroffene Gerät dabei. Welche Fehler wo stecken, steht nur im Schlüssel.
      - **Aufbauen (M117):** das Firmennetz mit drei Standorten, je Platz eine eigene gewürfelte Variante, leeres Startnetz.
      Prüfungsdatei und Schlüssel entstehen im Browser der Lehrperson und gehen direkt an den Server (der Schlüssel verschlüsselt); niemand muss Dateien herumreichen.

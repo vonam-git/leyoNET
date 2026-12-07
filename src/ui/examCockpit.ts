@@ -25,6 +25,8 @@ export interface CockpitInput {
   count?: number;
   kinds?: readonly FaultKind[];
   hideHints?: boolean;
+  /** Alle dieselbe Aufgabe (eine Variante) statt je Platz eine eigene. */
+  same?: boolean;
 }
 
 export type CockpitResult = { ok: true; learner: unknown; key: unknown; variants: ExamBuildVariant[]; profile: ProfileLevel } | { ok: false; error: 'fewFaults'; found: number; wanted: number };
@@ -39,8 +41,9 @@ const seatId = (i: number) => String(i + 1).padStart(2, '0');
 export const variantCount = (seats: number) => Math.max(1, Math.min(seats, MAX_EXAM_VARIANTS));
 
 export function cockpitVariants(input: CockpitInput): { variants: ExamBuildVariant[]; description: string; short?: { found: number; wanted: number } } {
+  const n = input.same ? 1 : variantCount(input.seats);
   if (input.template === 'build') {
-    const variants = Array.from({ length: variantCount(input.seats) }, (_, i) => {
+    const variants = Array.from({ length: n }, (_, i) => {
       const spec = randomExam((input.seed + i * 104_729) % 1e9, seatId(i));
       return { id: seatId(i), tasks: buildExamTasks(spec), topology: emptyTopology() };
     });
@@ -51,7 +54,7 @@ export function cockpitVariants(input: CockpitInput): { variants: ExamBuildVaria
   const description = t('admin.build.faultsDescription', { n: count });
   const spec = randomExam(input.seed % 1e9, '1');
   const base = { title: input.title, description, goals: [], grading: true };
-  let variants = faultVariants(buildExamSolution(spec), base, { seats: variantCount(input.seats), count, seed: input.seed, kinds: input.kinds ?? COCKPIT_FAULT_KINDS });
+  let variants = faultVariants(buildExamSolution(spec), base, { seats: n, count, seed: input.seed, kinds: input.kinds ?? COCKPIT_FAULT_KINDS });
   const short = variants.find((v) => (v.notes?.length ?? 0) < count);
   if (input.hideHints) {
     variants = variants.map((v) => ({ ...v, tasks: { ...v.tasks, goals: v.tasks.goals.map((g, k) => ({ ...g, text: t('fault.goal.generic', { n: k + 1, total: v.tasks.goals.length }) })) } }));
