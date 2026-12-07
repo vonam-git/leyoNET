@@ -87,17 +87,26 @@
 
   // Spalten: Schlüssel, geladene Aufgabe, sonst die der ersten lesbaren Datei.
   const columns = $derived(key?.variants[0]?.tasks ?? editor.tasks ?? reviews.find((r) => r.ok)?.tasks ?? null);
-  /** Kopf der Auswertung: Abgaben, Durchschnitt, genügend (Note ab 4), ungenügend. */
+  /** Noten (bzw. ohne Notenskala Punkte) der lesbaren Abgaben einer Liste, mit Nachkorrektur. */
+  function results(list: SubmissionReview[]) {
+    const ok = list.filter((r): r is Ok => r.ok);
+    const scores = ok.map((r) => correctedScore(r, corrections[r.name]));
+    const grades = columns?.grading ? scores.map((x) => x.grade ?? 1) : [];
+    const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+    return { ok, grades, average: mean(grades), points: mean(scores.map((x) => x.points)), max: scores[0]?.max ?? 0 };
+  }
+  /** Kopf der Auswertung: Abgaben, Notendurchschnitt (sonst Punkteschnitt), genügend (Note ab 4), ungenügend. */
   const summary = $derived.by(() => {
     if (!columns) return null;
-    const ok = shown.filter((r) => r.ok);
-    const grades = columns.grading ? ok.map((r) => correctedScore(r, corrections[r.name]).grade ?? 1) : [];
+    const { ok, grades, average, points, max } = results(shown);
     return {
       total: shown.length,
       failed: shown.length - ok.length,
       open: ok.reduce((n, r) => n + openChecks(r, corrections[r.name]).length, 0),
       checked: ok.reduce((n, r) => n + checkedCount(r, corrections[r.name]), 0),
-      average: grades.length ? grades.reduce((a, b) => a + b, 0) / grades.length : null,
+      average,
+      points: !columns.grading && withPoints ? points : null,
+      max,
       pass: grades.filter((g) => g >= 4).length,
       below: grades.filter((g) => g < 4).length,
     };
@@ -324,8 +333,9 @@
       <div class="group-tabs" role="tablist" aria-label={t('review.groups')}>
         {#each ['', ...groupNames] as g (g)}
           {@const list = g ? reviews.filter((r) => groupOf.get(r.name) === g) : reviews}
-          <button role="tab" aria-selected={groupFilter === g} class:on={groupFilter === g} onclick={() => ((groupFilter = g), (selected = null))}>
-            {g || t('review.allGroups')} <span class="muted">({list.length})</span>
+          {@const avg = results(list).average}
+          <button role="tab" aria-selected={groupFilter === g} class:on={groupFilter === g} onclick={() => ((groupFilter = g), (selected = null))} title={avg !== null ? t('review.groupAverage', { avg: avg.toFixed(2) }) : undefined}>
+            {g || t('review.allGroups')} <span class="muted">({list.length})</span>{#if avg !== null}<span class="avg">⌀ {avg.toFixed(2)}</span>{/if}
           </button>
         {/each}
       </div>
@@ -333,8 +343,11 @@
     {#if summary}
       <section class="figures" aria-label={t('review.summary')}>
         <div class="fig"><span class="fignum">{summary.total}</span><span class="lbl">{t('review.sumTotal')}</span></div>
+        {#if summary.points !== null}
+          <div class="fig"><span class="fignum">{fmt(summary.points)}<span class="of">/{summary.max}</span></span><span class="lbl">{t('review.sumAveragePoints')}</span></div>
+        {/if}
         {#if summary.average !== null}
-          <div class="fig"><span class="fignum">{summary.average.toFixed(2)}</span><span class="lbl">{t('review.sumAverage')}</span></div>
+          <div class="fig"><span class="fignum">{summary.average.toFixed(2)}</span><span class="lbl">{groupFilter && groupNames.includes(groupFilter) ? t('review.sumAverageOf', { group: groupFilter }) : t('review.sumAverage')}</span></div>
           <div class="fig"><span class="fignum ok">{summary.pass}</span><span class="lbl">{t('review.sumPass')}</span></div>
           <div class="fig"><span class="fignum bad">{summary.below}</span><span class="lbl">{t('review.sumBelow')}</span></div>
         {/if}
@@ -575,6 +588,13 @@
   .group-tabs button.on .muted {
     color: inherit;
   }
+  .group-tabs .avg {
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid currentColor;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
   .inspect {
     margin-left: 8px;
     min-height: 26px;
@@ -606,6 +626,11 @@
     font-weight: 650;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
+  }
+  .fignum .of {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--muted);
   }
   .fignum.ok {
     color: var(--a-ok);

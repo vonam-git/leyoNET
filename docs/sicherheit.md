@@ -80,6 +80,7 @@ Diese Seite beschreibt, wie man leyoNET angreifen könnte, was dagegen getan ist
 | Konsole der Endgeräte: Anschluss ab-/einschalten (`ifdown`, `ip link set`, `netsh interface set interface`) | Die Befehle ändern nur den Anschluss des eigenen Geräts über dieselbe Funktion wie das Fenster «Anschlüsse» (`setInterfaceShutdown`); unbekannte Namen ergeben eine Meldung, kein Fehler. Nichts wird an den Server geschickt, beim Ansehen (nur lesen) ändert die Konsole nichts. Test in `commands.test.ts`. |
 | NAT und ICMP | ICMP-Fehlermeldungen (z.B. Time Exceeded) übersetzt der Router nur zurück, wenn das eingebettete Paket zu einer bestehenden Übersetzung gehört (gleiche äussere Adresse und Kennung), sonst verwirft er sie wie bisher; eine Fehlermeldung öffnet keinen Weg nach innen (RFC 5508). Test in `nat.test.ts`. |
 | Fremde Seite liest die API (CSRF/CORS) | Keine CORS-Freigabe; Anfragen mit Inhalt müssen `application/json` sein; Admin nur mit Token im Kopf `Authorization` (kein Cookie). |
+| Datenordner auf dem Server kopieren (Backup, Hosting, falsch gesetzter Dokumentstamm) und Zugänge, Prüfungen oder Abgaben lesen | Mit `DATA_KEY` ist jede Datei mit AES-256-GCM verschlüsselt (Schlüssel einmal beim Start mit scrypt abgeleitet, zufälliger IV je Schreibvorgang, Tag erkennt Veränderungen). Der Schlüssel liegt nur in der Umgebung, nie im Datenordner; dort liegt nur eine verschlüsselte Prüfdatei (`verschluesselung.json`). Fehlt `DATA_KEY` oder passt er nicht, startet der Server nicht: so hält das Aufräumen verschlüsselte Dateien nie für kaputt und löscht sie. Vorhandene Klartextdateien werden beim ersten Start verschlüsselt (synchron je Datei, damit keine gleichzeitige Änderung verloren geht). Nicht verschlüsselt: die anonyme Website-Statistik (`stats/`) und hochgeladenes Lehrmaterial (`lehrmaterial/dateien/`). Tests in `verschluesselung.test.cjs`. |
 
 ### Code einschleusen (Integrität)
 
@@ -145,6 +146,7 @@ Diese Seite beschreibt, wie man leyoNET angreifen könnte, was dagegen getan ist
 - **Mehrere Prozesse:** Anmeldungen, Lebenszeichen und Zähler liegen im Arbeitsspeicher. Die App muss als **eine** Instanz laufen (Plesk-Standard).
 - **Gross angelegte Angriffe** (DDoS mit vielen Rechnern) kann eine einzelne Anwendung nicht abwehren; dafür sind das Hosting bzw. vorgeschaltete Dienste zuständig.
 - **Prüfungsmodus:** Er ist eine Hürde im Unterricht, kein Schutz gegen Absicht. Wer eine eigene Kopie öffnet, umgeht ihn (siehe [pruefungen.md](pruefungen.md)).
+- **DATA_KEY verloren:** Dann sind die verschlüsselten Daten nicht mehr lesbar. Wer den Server selbst übernimmt (Prozess, Umgebung), kann den Schlüssel lesen; die Verschlüsselung schützt Kopien des Datenordners, nicht einen übernommenen Server.
 - **HTTPS** richtet Plesk ein (Let's Encrypt). Ohne HTTPS könnten Codes und Admin-Token im Netz mitgelesen werden.
 
 ## Sicherheits-Szenarien (simulierte Angriffe, physische Vorfälle)

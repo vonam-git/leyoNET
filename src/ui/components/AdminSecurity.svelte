@@ -32,6 +32,8 @@
     previousLogin: number | null;
     logins: number;
     idleMinutes: number;
+    /** Nur Hauptadmin: Datenordner mit DATA_KEY verschlüsselt. */
+    encrypted?: boolean;
   }
   let me = $state<Me | null>(null);
   let setup = $state<{ secret: string; uri: string } | null>(null);
@@ -214,6 +216,13 @@
       </label>
       <p class="muted">{me.mfa.enabled ? t('admin.mfa.policyHint') : t('admin.mfa.policyOwnFirst')}</p>
     </section>
+    {#if me.encrypted !== undefined}
+      <section class="card" class:warn={!me.encrypted}>
+        <h3 class="with-icon"><Icon name="key" size={18} />{t('admin.encryption.title')}</h3>
+        <p>{me.encrypted ? t('admin.encryption.on') : t('admin.encryption.off')}</p>
+        <p class="muted">{me.encrypted ? t('admin.encryption.onHint') : t('admin.encryption.offHint')}</p>
+      </section>
+    {/if}
   {/if}
 
   <section class="card">

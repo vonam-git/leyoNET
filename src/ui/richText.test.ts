@@ -52,5 +52,23 @@ describe('Auszeichnung für Aufgabentexte', () => {
     expect(parseRich('A\n[[page]]\nB').map((b) => b.kind)).toEqual(['p', 'page', 'p']);
     expect(plainText('A\n[[page]]\nB', (c) => c)).toBe('A\n\nB');
   });
-});
 
+  it('DNS-Namen und URLs wie Adressen, ohne Satzzeichen am Ende', () => {
+    expect(parseInline('Trage intranet.firma.example (A) ein und öffne http://intranet.firma.example/.')).toEqual([
+      { kind: 'text', text: 'Trage ' },
+      { kind: 'addr', text: 'intranet.firma.example' },
+      { kind: 'text', text: ' (A) ein und öffne ' },
+      { kind: 'addr', text: 'http://intranet.firma.example/' },
+      { kind: 'text', text: '.' },
+    ]);
+    expect(parseInline('srv.lan, drucker.home.arpa')).toMatchObject([{ kind: 'addr', text: 'srv.lan' }, { kind: 'text' }, { kind: 'addr', text: 'drucker.home.arpa' }]);
+    // Abkürzungen und gewöhnliche Wörter mit Punkt bleiben Text.
+    expect(parseInline('z.B. Datei.txt und usw.').every((p) => p.kind === 'text')).toBe(true);
+  });
+
+  it('lange Texte ohne Treffer bleiben schnell (kein quadratischer Aufwand)', () => {
+    const start = performance.now();
+    for (const text of ['a-'.repeat(20000), 'a.'.repeat(20000), 'ab-cd.'.repeat(6000)]) parseInline(text);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+});

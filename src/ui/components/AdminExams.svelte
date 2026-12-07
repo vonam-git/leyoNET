@@ -1195,10 +1195,13 @@
   }
   .groups {
     display: grid;
+    /* Breite Platztabellen scrollen in ihrer Gruppe, statt sie über den Hintergrund hinaus zu dehnen. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     margin: 12px 0;
   }
   .group {
+    min-width: 0;
     border: 1px solid var(--border);
     border-radius: var(--a-radius-s);
     padding: 8px 12px;

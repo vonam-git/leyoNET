@@ -130,7 +130,7 @@ Die Release-Prüfung ersetzt keine rechtliche Beurteilung, verhindert aber, dass
 
 ## Ort der Daten
 
-Alle Daten liegen als JSON-Dateien im Ordner `DATA_DIR` auf dem Server der Schule (Dateirechte `0600`, Ordner `0700`). Es gibt keine Drittanbieter und keine Übermittlung ins Ausland, sofern das Hosting selbst in der Schweiz bzw. im EWR steht.
+Alle Daten liegen als JSON-Dateien im Ordner `DATA_DIR` auf dem Server der Schule (Dateirechte `0600`, Ordner `0700`). Mit der Umgebungsvariable `DATA_KEY` sind sie verschlüsselt gespeichert (AES-256-GCM): Zugänge, Klassen, Prüfungen samt Abgaben, Sessions, Rückmeldungen und Einstellungen. Eine Kopie des Ordners (z.B. ein Backup beim Hosting) ist ohne den Schlüssel nicht lesbar. Es gibt keine Drittanbieter und keine Übermittlung ins Ausland, sofern das Hosting selbst in der Schweiz bzw. im EWR steht.
 
 ## Rechte der betroffenen Personen
 
