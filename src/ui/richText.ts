@@ -1,7 +1,7 @@
 /**
  * Einfache Auszeichnung für Aufgabentexte, ohne HTML: Absätze (Leerzeile),
  * Listen («- » bzw. «1. »), **fett**, `Befehl` und automatisch hervorgehobene
- * IP-Adressen und Anschlüsse wie «eth0», Seitenumbrüche (Zeile «[[page]]», nur auf gedruckten
+ * IP-Adressen, DNS-Namen, URLs und Anschlüsse wie «eth0», Seitenumbrüche (Zeile «[[page]]», nur auf gedruckten
  * Blättern) sowie Farbmarken «[[color:red]]» (Farbe eines Bereichs, nur die festen
  * Farbnamen). Lange Absätze ohne Umbruch werden in Sätze geteilt, damit
  * grosse Aufträge lesbar bleiben. Das Ergebnis sind Bausteine, die Svelte als
@@ -34,8 +34,9 @@ const SPLIT_FROM = 220;
 /** Abkürzungen, nach denen kein Satz endet. */
 const ABBREVIATIONS = /(?:z\.B|d\.h|u\.a|bzw|ca|Nr|usw|evtl|inkl|max|min|z\. B|e\.g|i\.e|etc|vs)\.$/i;
 
-// IPv4 mit optionaler Präfixlänge, IPv6 mit mindestens zwei Doppelpunkten (z.B. 2001:db8::1/64), URLs.
-const TOKEN = /(\[\[color:[a-z]+\]\]|\beth\d{1,2}(?:\.\d{1,4})?\b|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s,;)»]+|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d{1,3})?(?![\w:]))/gi;
+// IPv4 mit optionaler Präfixlänge, IPv6 mit mindestens zwei Doppelpunkten (z.B. 2001:db8::1/64), URLs
+// (ohne Satzzeichen am Ende) und DNS-Namen (Labels höchstens 63 Zeichen, höchstens sechs davon: kein quadratischer Aufwand) mit reservierten (RFC 2606) bzw. lokalen Endungen.
+const TOKEN = /(\[\[color:[a-z]+\]\]|\beth\d{1,2}(?:\.\d{1,4})?\b|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s,;)»]*[^\s,;)».:!?]|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,6}(?:example|test|invalid|localhost|local|lan|internal|arpa)\b|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d{1,3})?(?![\w:]))/gi;
 
 export function parseInline(text: string): Inline[] {
   const parts: Inline[] = [];
@@ -51,7 +52,7 @@ export function parseInline(text: string): Inline[] {
       else parts.push({ kind: 'text', text: value });
     } else if (value.startsWith('**')) parts.push({ kind: 'bold', text: value.slice(2, -2) });
     else if (value.startsWith('`')) parts.push({ kind: 'code', text: value.slice(1, -1) });
-    else parts.push({ kind: value.startsWith('http') ? 'code' : 'addr', text: value });
+    else parts.push({ kind: 'addr', text: value });
     last = at + value.length;
   }
   if (last < text.length) parts.push({ kind: 'text', text: text.slice(last) });

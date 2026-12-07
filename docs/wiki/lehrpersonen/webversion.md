@@ -35,7 +35,7 @@ Nur der Hauptadmin sieht **Website und Downloads**: Aufrufe von leyonet.ch pro T
 
 ## Zwei-Faktor-Anmeldung
 
-Unter **Sicherheit** richten Sie eine Authenticator-App ein (z.B. Aegis, 2FAS, Google oder Microsoft Authenticator): QR-Code scannen, Code bestätigen, die acht Wiederherstellungscodes sicher aufbewahren. Danach braucht die Anmeldung Passwort bzw. Schlüssel **und** den Code aus der App. Die App rechnet nur auf dem Handy; leyoNET kennt weder Telefonnummer noch E-Mail. Der Hauptadmin kann Zwei-Faktor für alle Zugänge verlangen.
+Unter **Sicherheit** richten Sie eine Authenticator-App ein (z.B. Aegis, 2FAS, Google oder Microsoft Authenticator): QR-Code scannen, Code bestätigen, die acht Wiederherstellungscodes sicher aufbewahren. Danach braucht die Anmeldung Passwort bzw. Schlüssel **und** den Code aus der App. Die App rechnet nur auf dem Handy; leyoNET kennt weder Telefonnummer noch E-Mail. Der Hauptadmin kann Zwei-Faktor für alle Zugänge verlangen. Ist auf dem Server die Umgebungsvariable `DATA_KEY` gesetzt, liegen Zugänge, Klassen, Prüfungen und Abgaben verschlüsselt im Datenordner; der Hauptadmin sieht den Zustand ebenfalls unter **Sicherheit**.
 
 ## Eigene Zugänge
 

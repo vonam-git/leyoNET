@@ -18,7 +18,7 @@
  * nur einen gesalzenen Hash für wenige Minuten im Arbeitsspeicher.
  *
  * Nur Node.js-Bordmittel, keine Abhängigkeiten. Start: node server/start.cjs
- * Umgebung: PORT, ADMIN_PASSWORD (ohne: Admin gesperrt), DATA_DIR,
+ * Umgebung: PORT, ADMIN_PASSWORD (ohne: Admin gesperrt), DATA_DIR, DATA_KEY (verschlüsselt den Datenordner),
  * MAX_SESSIONS (Standard 5000), MAX_STORAGE_MB (Standard 1024), LEYONET_CHANNEL=beta (Testumgebung).
  */
 
@@ -29,7 +29,7 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 const { createSiteStats } = require('./sitestats.cjs');
 const { createLehrmaterial } = require('./lehrmaterial.cjs');
-const { readJson, writeJson, remove } = require('./storage.cjs');
+const { readJson, readJsonAsync, writeJson, writeBytes, encode, remove, setupEncryption, encrypting, migrate } = require('./storage.cjs');
 const { newCode, normalizeCode, validProject, summary } = require('./codes.cjs');
 const { rateAddress, limited, tooManyMisses, countMiss, limitedGlobal, countKey } = require('./ratelimit.cjs');
 const { sameHash, base32, unbase32, totpStep, recoveryHash, newRecoveryCodes } = require('./totp.cjs');
@@ -168,12 +168,8 @@ function metaOf(item, size) {
 
 /** Speichert einen Eintrag und führt das Verzeichnis nach; liefert die Grösse in Bytes. */
 function store(kind, key, item) {
-  const text = JSON.stringify(item);
-  const file = fileFor(dirs[kind], key);
-  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmp, text, { mode: 0o600 });
-  fs.renameSync(tmp, file);
-  const size = Buffer.byteLength(text);
+  const size = Buffer.byteLength(JSON.stringify(item));
+  writeBytes(fileFor(dirs[kind], key), encode(item));
   indexes[kind].set(key, metaOf(item, size));
   return size;
 }
@@ -218,15 +214,12 @@ async function buildIndexes() {
           const file = path.join(dirs[kind], name);
           if (name.endsWith('.tmp')) return remove(file);
           if (!name.endsWith('.json')) return;
-          try {
-            const text = await fs.promises.readFile(file, 'utf8');
-            const item = JSON.parse(text);
-            const key = name.slice(0, -5);
-            if (typeof item.expires !== 'number' || item.expires < now) return remove(file);
-            indexes[kind].set(key, metaOf(item, Buffer.byteLength(text)));
-          } catch {
-            remove(file);
-          }
+          // Verschlüsselt und nicht lesbar: nie löschen (setupEncryption verhindert den Start ohne Schlüssel).
+          const read = await readJsonAsync(file);
+          if (read.error === 'locked' || read.error === 'missing') return;
+          const item = read.value;
+          if (!item || typeof item !== 'object' || typeof item.expires !== 'number' || item.expires < now) return remove(file);
+          indexes[kind].set(name.slice(0, -5), metaOf(item, Buffer.byteLength(JSON.stringify(item))));
         }),
       );
       // Zwischen den Stapeln andere Anfragen bedienen.
@@ -683,12 +676,10 @@ async function cleanup() {
         remove(file);
         continue;
       }
-      try {
-        const item = JSON.parse(await fs.promises.readFile(file, 'utf8'));
-        if (typeof item.expires !== 'number' || item.expires < now) remove(file);
-      } catch {
-        remove(file);
-      }
+      const read = await readJsonAsync(file);
+      if (read.error === 'locked' || read.error === 'missing') continue;
+      const item = read.value;
+      if (!item || typeof item !== 'object' || typeof item.expires !== 'number' || item.expires < now) remove(file);
     }
   }
 }
@@ -1700,6 +1691,7 @@ async function admin(req, res, parts, method) {
       previousLogin: data.previousLogin || null,
       logins,
       idleMinutes: ADMIN_IDLE_MS / 60_000,
+      ...(who.role === 'super' ? { encrypted: encrypting() } : {}),
     });
   }
   if (parts[0] === 'mfa' && method === 'POST') {
@@ -2625,6 +2617,9 @@ async function adminExams(req, res, parts, method, who) {
 
 function createServer() {
   ensureDirs();
+  // Datenordner verschlüsseln (DATA_KEY). Fehlt der Schlüssel bei verschlüsselten Daten oder passt
+  // er nicht, startet der Server nicht (Fehler), statt Dateien für kaputt zu halten.
+  setupEncryption(DATA_DIR, process.env.DATA_KEY || '');
   // Handy mit der Authenticator-App verloren und keine Wiederherstellungscodes: einmal mit
   // ADMIN_MFA_RESET=1 starten, dann ist die Zwei-Faktor-Anmeldung des Hauptadmins aus.
   if (process.env.ADMIN_MFA_RESET === '1') {
@@ -2636,7 +2631,9 @@ function createServer() {
     }
   }
   // Verzeichnis im Hintergrund aufbauen, danach regelmässig aufräumen.
-  const ready = buildIndexes()
+  const ready = migrate([DATA_DIR, ...Object.values(dirs), path.join(DATA_DIR, 'lehrmaterial')])
+    .then((n) => n && console.log(`Datenordner: ${n} Dateien verschlüsselt.`))
+    .then(buildIndexes)
     .then(cleanup)
     .catch((error) => console.error('Verzeichnis:', error && error.message));
   const timer = setInterval(() => void cleanup().catch(() => undefined), 10 * 60_000);

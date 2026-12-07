@@ -118,6 +118,13 @@ test('Abgaben mehrerer Lernender auswerten', async ({ page }) => {
   await dialog.locator('input[type=file]').setInputFiles([task('zwei-subnetze-loesung'), task('zwei-subnetze')]);
   await expect(dialog.getByRole('row', { name: /zwei-subnetze-loesung\.json/ })).toContainText('8/8');
   await expect(dialog.getByRole('row', { name: /^zwei-subnetze\.json/ })).toContainText('0/8');
+  // Gewählte Abgabe: ganze Zeile markiert, Platzspalte bleibt beim seitlichen Scrollen stehen.
+  const first = dialog.getByRole('row', { name: /zwei-subnetze-loesung\.json/ });
+  await first.locator('td.goal button').nth(3).click();
+  await expect(first).toHaveClass(/active/);
+  await expect(first).toHaveAttribute('aria-current', 'true');
+  await expect(dialog.getByRole('row', { name: /^zwei-subnetze\.json/ })).not.toHaveClass(/active/);
+  await expect(first.locator('th')).toHaveCSS('position', 'sticky');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Als CSV speichern' }).click();
   expect((await download).suggestedFilename()).toMatch(/_\d{4}-\d{2}-\d{2}_Auswertung\.csv$/);
