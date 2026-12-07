@@ -136,7 +136,7 @@ export function siteFacts(site: ExamSite): SiteFacts {
     fixedNames: site.fixed.map((_, i) => workstationName(code, site.dynamic + i + 1)),
     routerName: `R_${site.name}`,
     switchName: `SW_${site.name}`,
-    serverName: `DHCP ${site.name}`,
+    serverName: `SRV_${site.name}`,
   };
 }
 
@@ -286,7 +286,7 @@ export function examDescription(spec: ExamSpec, submit: ExamSubmit = 'server'): 
     `**${t('exam.task')}**`,
     t('exam.taskBuild', { example: s0.dynamicNames[0]!, site: spec.sites[0].name }),
     t('exam.taskDocument'),
-    t('exam.taskNames'),
+    t('exam.taskNames', { server: s0.serverName }),
     ...(submit === 'none' ? [] : [t(submit === 'file' ? 'exam.taskSubmitFile' : 'exam.taskSubmit')]),
     // Vertiefung am Schluss: Intranet mit Webserver und DNS auf den Servern der Standorte.
     '',
