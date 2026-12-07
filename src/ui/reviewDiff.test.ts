@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setLocale } from '../i18n';
 import type { SubmissionReview, Topology } from '../core';
 import { learnerReport, reviewDiff } from './reviewDiff';
 
@@ -32,6 +33,9 @@ const review: Ok = {
 };
 
 const text = (parts: { text: string }[]) => parts.map((p) => p.text).join('');
+
+// Die Texte sind deutsch; auf einem Rechner mit englischer Systemsprache (z.B. CI) sonst englisch.
+beforeEach(() => setLocale('de'));
 
 describe('Vergleich «abgegeben – erwartet»', () => {
   it('gliedert nach Teilen und zählt die Punkte je Teil', () => {
