@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import Icon from './Icon.svelte';
   import { ACCESS_PROFILES, CPE_LAN, CPE_WAN, parseMask, type Device } from '../../core';
   import { t } from '../../i18n';
@@ -25,10 +27,19 @@
   const short = (mask?: string) => (mask && parseMask(mask) !== null ? `/${parseMask(mask)}` : (mask ?? ''));
   const sameMask = (a: string, b?: string) => (a.trim() ? parseMask(a) : null) === (b ? parseMask(b) : null);
 
+  const sync = new DraftSync<{ wan: typeof wan; lan: typeof lan }>();
   $effect(() => {
-    wan = { ip: device.interfaces[CPE_WAN]?.ip ?? '', mask: short(device.interfaces[CPE_WAN]?.mask), gateway: gatewayOf(device) };
-    lan = { ip: device.interfaces[CPE_LAN]?.ip ?? '', mask: short(device.interfaces[CPE_LAN]?.mask) };
-    error = null;
+    const next = {
+      wan: { ip: device.interfaces[CPE_WAN]?.ip ?? '', mask: short(device.interfaces[CPE_WAN]?.mask), gateway: gatewayOf(device) },
+      lan: { ip: device.interfaces[CPE_LAN]?.ip ?? '', mask: short(device.interfaces[CPE_LAN]?.mask) },
+    };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { wan, lan }, next);
+      wan = { ...r.draft.wan };
+      lan = { ...r.draft.lan };
+      if (r.changed) error = null;
+    });
   });
 
   const fail = (part: 'wan' | 'lan', quiet: boolean, failure: { code: string; field?: string; params?: Record<string, string | number> }) => {

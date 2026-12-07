@@ -22,6 +22,24 @@ export const SEB_QUIT_PARAM = 'seb-ende';
 /** Läuft die Seite im Safe Exam Browser? (SEB meldet sich im User-Agent mit «SEB/x.y».) */
 export const inSeb = () => typeof navigator !== 'undefined' && /\bSEB\/\d/.test(navigator.userAgent);
 
+const QUIT_PATH_KEY = 'netzwerk-simulator.seb-start';
+
+/**
+ * Adresse des Beenden-Links (quitURL). SEB vergleicht sie genau mit der Datei: Ältere Dateien
+ * starteten auf «/admin» und erwarten «/admin?seb-ende=1», neuere «/?seb-ende=1». Darum den Pfad
+ * nehmen, mit dem SEB die App geöffnet hat (für diesen Tab gemerkt, auch nach dem Neuladen).
+ */
+export function sebQuitHref(): string {
+  let path = '/';
+  try {
+    path = sessionStorage.getItem(QUIT_PATH_KEY) ?? location.pathname;
+  } catch {
+    path = location.pathname;
+  }
+  if (!/^\/[\w\-./]*$/.test(path)) path = '/';
+  return `${location.origin}${path}?${SEB_QUIT_PARAM}=1`;
+}
+
 /** «?seb=<Schlüssel>» aus der Adresse lesen und aus der Adresszeile entfernen (auch «?seb-ende»). */
 export function takeSebKey(): string | null {
   if (typeof window === 'undefined') return null;
@@ -30,6 +48,13 @@ export function takeSebKey(): string | null {
     const key = url.searchParams.get('seb');
     const quit = url.searchParams.has(SEB_QUIT_PARAM);
     if (key === null && !quit) return null;
+    if (key !== null) {
+      try {
+        sessionStorage.setItem(QUIT_PATH_KEY, url.pathname);
+      } catch {
+        /* ohne Speicher: Pfad der Seite */
+      }
+    }
     url.searchParams.delete('seb');
     url.searchParams.delete(SEB_QUIT_PARAM);
     // Ältere Dateien starteten auf «/admin»: auf die App umschreiben, damit Neuladen nicht dort landet.
@@ -108,8 +133,13 @@ export interface SebSettings {
   zoom: boolean;
   /** Rechtschreibprüfung und Wörterbuch: allowSpellCheck, allowDictionaryLookup. */
   spellCheck: boolean;
-  /** Eigene Zwischenablage nur in SEB: enablePrivateClipboard. */
-  privateClipboard: boolean;
+  /**
+   * Zwischenablage nur innerhalb von SEB (clipboardPolicy 2, macOS enablePrivateClipboard).
+   * Aus (Vorgabe): clipboardPolicy 0, Kopieren und Einfügen wie gewohnt. SEB für Windows übernimmt
+   * mit der isolierten Zwischenablage eingefügten Text in Eingabefeldern nicht zuverlässig.
+   * Neuer Name statt «privateClipboard», damit alte gespeicherte Einstellungen (ein) nicht greifen.
+   */
+  isolatedClipboard: boolean;
   /** Prüft, ob andere Programme nach vorne kommen (Windows): enableAppSwitcherCheck. */
   appSwitcherCheck: boolean;
   /** Start in einer virtuellen Maschine erlauben: allowVirtualMachine. */
@@ -137,7 +167,7 @@ export const SEB_DEFAULTS: SebSettings = {
   clock: true,
   zoom: true,
   spellCheck: false,
-  privateClipboard: true,
+  isolatedClipboard: false,
   appSwitcherCheck: true,
   virtualMachine: false,
   screenSharing: false,
@@ -211,13 +241,19 @@ export async function sebPlist(o: SebOptions): Promise<string> {
     showReloadButton: c.reload,
     showReloadWarning: true,
     showTaskBar: c.taskbar,
+    // Seitenmenü links (Windows-Taste + A, in SEB ab Werk an): aus. Sonst öffnet es sich während der
+    // Prüfung, z.B. wenn die Windows-Taste hängen bleibt und dann «a» getippt wird. Die Taskleiste
+    // bietet dieselben Knöpfe.
+    showSideMenu: false,
     showTime: c.taskbar && c.clock,
     enableZoomPage: c.zoom,
     enableZoomText: c.zoom,
     enableAppSwitcherCheck: c.appSwitcherCheck,
     allowSpellCheck: c.spellCheck,
     allowDictionaryLookup: c.spellCheck,
-    enablePrivateClipboard: c.privateClipboard,
+    // Windows (SEB 3.x): 0 = erlaubt, 1 = gesperrt, 2 = nur SEB; macOS: enablePrivateClipboard.
+    clipboardPolicy: c.isolatedClipboard ? 2 : 0,
+    enablePrivateClipboard: c.isolatedClipboard,
     allowVirtualMachine: c.virtualMachine,
     allowScreenSharing: c.screenSharing,
     allowedDisplaysMaxNumber: c.displays,

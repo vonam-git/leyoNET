@@ -41,4 +41,6 @@ Unter **Sicherheit** richten Sie eine Authenticator-App ein (z.B. Aegis, 2FAS, G
 
 Arbeiten mehrere Lehrpersonen oder Schulen auf derselben Instanz, legt der Hauptadmin **Zugänge** an: eine Bezeichnung (ohne Personennamen) und einen Schlüssel `LN-…`, der nur einmal angezeigt wird. Jeder Zugang sieht nur seine Klassen und Prüfungen, eine Schule auch die ihrer Lehrpersonen.
 
+In der Liste der Zugänge stehen **letzte Anmeldung**, wie viele Anmeldungen gerade offen sind und die Zahl der Klassen und Prüfungen. Je Zugang: **Protokoll** (Anmeldungen, abgewiesene Versuche, neuer Schlüssel usw., ohne IP-Adressen, 180 Tage), **Neuer Schlüssel** (= Passwort zurücksetzen), **Zwei-Faktor zurücksetzen**, **Abmelden** (alle offenen Anmeldungen beenden) und **Sperren**/**Freigeben** (Klassen und Prüfungen bleiben). «Protokoll aller Zugänge zeigen» listet alle Ereignisse, neueste zuerst.
+
 Eigenen Server einrichten: [Plesk](https://github.com/vonam-git/leyoNET/blob/main/docs/plesk.md) oder [Installation mit Docker](https://github.com/vonam-git/leyoNET/blob/main/docs/installation.md).

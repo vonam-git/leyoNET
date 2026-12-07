@@ -9,6 +9,7 @@ import { A4, PdfDoc, hex, type Color, type Run } from './pdf';
 import { qrMatrix } from './qr';
 import { parseInline, parseRich, type Inline } from './richText';
 import type { SheetSeat } from './seatCards';
+import { TAG_HEX } from './tags';
 
 export interface ExamSheetsPdfOptions {
   title: string;
@@ -34,7 +35,12 @@ const LOGO_GREY = hex('#8a8f98');
 const WHITE: Color = 1;
 
 const runs = (parts: Inline[]): Run[] =>
-  parts.map((p) => ({ text: p.text, font: p.kind === 'bold' ? 'bold' : p.kind === 'text' ? 'regular' : 'mono', color: p.kind === 'bold' ? ACCENT_DARK : INK }));
+  parts.map((p) =>
+    // Farbmarke: Farbname fett in dieser Farbe (die Standardschriften kennen kein Farbquadrat).
+    p.kind === 'color'
+      ? { text: t(`color.${p.color}`), font: 'bold', color: hex(TAG_HEX[p.color]) }
+      : { text: p.text, font: p.kind === 'bold' ? 'bold' : p.kind === 'text' ? 'regular' : 'mono', color: p.kind === 'bold' ? ACCENT_DARK : INK },
+  );
 
 /** Logo «leyoNET» als Vektorzeichnung (nach branding/leyoNET.svg), linke obere Ecke bei (x, top). */
 function logo(pdf: PdfDoc, x: number, top: number, scale = 0.2) {
@@ -201,6 +207,9 @@ export function examSheetsPdf(o: ExamSheetsPdfOptions): Uint8Array {
 }
 
 /** Text für Teams o.ä.: kurz, ohne Platz-Codes. Mit SEB: Datei öffnen; sonst Link. */
-export function examMessage(o: { label: string; minutes: number; link: string; seb: boolean; displays: number }): string {
-  return t(o.seb ? 'examMessage.seb' : 'examMessage.text', { label: o.label, min: o.minutes, link: o.link, n: o.displays });
+export function examMessage(o: { label: string; minutes: number; link: string; seb: boolean; displays: number; startPassword?: string }): string {
+  const text = t(o.seb ? 'examMessage.seb' : 'examMessage.text', { label: o.label, min: o.minutes, link: o.link, n: o.displays });
+  // Startpasswort der SEB-Datei (Konfigurationspasswort): SEB fragt beim Öffnen danach.
+  const pw = o.seb ? o.startPassword?.trim() : '';
+  return pw ? `${text}\n\n${t('examMessage.startPassword', { pw })}` : text;
 }

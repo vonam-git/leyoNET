@@ -1,6 +1,7 @@
 <script lang="ts">
   import { convert, costOf } from '../../core';
   import { t } from '../../i18n';
+  import { simStore } from '../state/sim.svelte';
   import { command, keyLabel } from '../commands.svelte';
   import { adminToken } from '../state/admin.svelte';
   import { dialogs } from '../state/dialogs.svelte';
@@ -140,12 +141,23 @@
       <button role="radio" aria-checked={editor.mode === 'simulation'} onclick={() => editor.setMode('simulation')} title="{t('mode.simulation.hint')} ({keyLabel('M')})">
         <Icon name="play" size={15} />
         {t('mode.simulation')}
+        {#if simStore.keepState}<span class="keep-badge" title={t('sim.keepStateHint')}><Icon name="lock" size={12} inline /> {t('sim.keepStateShort')}</span>{/if}
       </button>
     {/if}
   </div>
 </div>
 
 <style>
+  .keep-badge {
+    margin-left: 4px;
+    padding: 0 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fff;
+    background: #7c3aed;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
   .chip.help.asked {
     background: #c026d3;
     border-color: #c026d3;

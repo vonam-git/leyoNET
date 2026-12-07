@@ -1,4 +1,6 @@
 import { checkCode, type TaskSet } from '../../core';
+import type { ProfileLevel } from '../features';
+import { ui } from './ui.svelte';
 
 /**
  * Prüfungsmodus: Sobald eine Prüfungsdatei geöffnet ist, sperrt leyoNET
@@ -19,6 +21,8 @@ export interface ActiveExam {
   minutes?: number;
   /** Beginn (ms seit 1970). */
   started: number;
+  /** Funktionsprofil der Prüfung (1–5), von der Lehrperson gewählt; fehlt = eigenes Profil. */
+  profile?: ProfileLevel;
   /** Prüfung über den Server (Webversion): Platz-Code, Ende des Platzes, Zustand. */
   server?: { seatCode: string; until: number | null; offset: number; state: SeatStatus['state']; submitted?: number | null; sebQuit?: boolean; unlock?: SeatStatus['unlock'] };
 }
@@ -38,9 +42,15 @@ export interface SeatStatus {
   closesAt?: number;
   /** SEB-Datei mit Beenden-Link: nach der Abgabe «Safe Exam Browser beenden» zeigen. */
   sebQuit?: boolean;
+  /** Funktionsprofil während der Prüfung (1–5). */
+  profile?: number;
   /** Code zum Beenden: noch erlaubte Versuche; gesperrt bis (0 = nicht gesperrt, -1 = bis zur Freigabe). */
   unlock?: { left: number; lockedUntil: number };
 }
+
+/** Funktionsprofil aus dem Server-Stand (nur 1–5). */
+const profileOf = (status: SeatStatus): { profile?: ProfileLevel } =>
+  Number.isInteger(status.profile) && status.profile! >= 1 && status.profile! <= 5 ? { profile: status.profile as ProfileLevel } : {};
 
 /** Teil des Server-Stands, den der Prüfungsmodus sich merkt. */
 const serverPart = (status: SeatStatus) => ({
@@ -92,11 +102,13 @@ class ExamMode {
   now = $state(Date.now());
 
   constructor() {
+    ui.examLevel = this.active?.profile ?? null;
     if (typeof window !== 'undefined') setInterval(() => (this.now = Date.now()), 1000);
   }
 
   #store(value: ActiveExam | null) {
     this.active = value;
+    ui.examLevel = value?.profile ?? null;
     try {
       if (value) localStorage.setItem(KEY, JSON.stringify(value));
       else localStorage.removeItem(KEY);
@@ -130,6 +142,7 @@ class ExamMode {
       variant: status.seat,
       ...(exam.unlock ? { unlock: exam.unlock } : {}),
       started: this.active?.id === exam.id ? this.active.started : Date.now(),
+      ...profileOf(status),
       server: { seatCode, ...serverPart(status) },
     });
   }
@@ -138,7 +151,9 @@ class ExamMode {
   updateServer(status: SeatStatus) {
     const a = this.active;
     if (!a?.server) return;
-    this.#store({ ...a, server: { seatCode: a.server.seatCode, ...serverPart(status) } });
+    // Profil kann die Lehrperson nachträglich ändern: immer den Stand des Servers übernehmen.
+    const { profile: _p, ...rest } = a;
+    this.#store({ ...rest, ...profileOf(status), server: { seatCode: a.server.seatCode, ...serverPart(status) } });
   }
 
   /** Nach der Abgabe (Server meldet «abgegeben») ohne Code verlassen. */

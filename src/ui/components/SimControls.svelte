@@ -18,6 +18,9 @@
   <button onclick={() => simStore.stepBack()} disabled={!simStore.canStepBack} title={t('sim.stepBackHint')}><Icon name="stepBack" size="1.1em" inline /> {t('sim.stepBack')}</button>
   <button class="step" onclick={() => simStore.step()} title={t('sim.stepHint')}><Icon name="step" size="1.1em" inline /> {t('sim.step')}</button>
   <button onclick={() => simStore.reset(editor.topology)} title={t('sim.resetHint')}>↺ {t('sim.reset')}</button>
+  <button class="keep" class:on={simStore.keepState} aria-pressed={simStore.keepState} onclick={() => (simStore.keepState = !simStore.keepState)} title={t('sim.keepStateHint')}>
+    <Icon name={simStore.keepState ? 'lock' : 'snapshot'} size="1.1em" inline /> {simStore.keepState ? t('sim.keepStateOn') : t('sim.keepState')}
+  </button>
   {#if simStore.paused}<span class="badge">{t('canvas.stepMode')}</span>{/if}
   <label>
     {t('sim.speed')}
@@ -56,6 +59,13 @@
     color: #78350f;
     border-color: #f59e0b;
     background: #fff;
+  }
+  /* «Stand behalten» an: deutlich markiert, damit man es nicht vergisst. */
+  .keep.on {
+    font-weight: 700;
+    color: #fff;
+    background: #7c3aed;
+    border-color: #5b21b6;
   }
   .badge {
     padding: 1px 8px;

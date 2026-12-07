@@ -6,7 +6,7 @@
   import { session } from '../state/session.svelte';
   import { checkExamReopened, submitServerExam } from '../actions';
   import { locale } from '../../i18n';
-  import { SEB_QUIT_PARAM, inSeb } from '../seb';
+  import { inSeb, sebQuitHref } from '../seb';
 
   /** Leiste während einer Prüfung: Titel, Platz, Zeit und «Prüfung beenden» (Code der Lehrperson). */
   const exam = $derived(examMode.active);
@@ -46,7 +46,7 @@
       <span class="muted">{t(submittedAt ? 'exam.mode.submittedOwnHint' : 'exam.mode.submittedHint')}</span>
       {#if server.sebQuit && inSeb()}
         <!-- Beenden-Link der SEB-Datei (quitURL): SEB fängt die Adresse ab und schliesst sich. -->
-        <a class="seb-quit" href={`${location.pathname}?${SEB_QUIT_PARAM}=1`}>{t('exam.mode.sebQuit')}</a>
+        <a class="seb-quit" href={sebQuitHref()}>{t('exam.mode.sebQuit')}</a>
       {:else}
         <button onclick={() => (examMode.leaveClosed(), session.detach())}>{t('exam.mode.leave')}</button>
       {/if}

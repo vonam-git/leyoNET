@@ -54,4 +54,23 @@ describe('Simulation zurückspulen', () => {
     expect(simStore.sim!.getPacketLog()).toHaveLength(0);
     expect(simStore.events).toBe(0);
   });
+
+  it('Wechsel aus dem Entwurf nach einer Änderung: neu beginnen, ausser «Stand behalten»', () => {
+    const { topology, a } = net();
+    simStore.activate(topology, 1003);
+    simStore.ping(a, '10.0.0.2');
+    for (let i = 0; i < 5; i++) simStore.step();
+    expect(simStore.events).toBeGreaterThan(0);
+    // Geändertes Netz, Stand behalten an: läuft weiter.
+    const changed = { ...topology, title: 'geändert' };
+    simStore.keepState = true;
+    expect(simStore.activate(changed, 1003, true)).toBe(false);
+    expect(simStore.events).toBeGreaterThan(0);
+    // Vorgabe (aus): beginnt neu und meldet es.
+    simStore.keepState = false;
+    expect(simStore.activate({ ...changed, title: 'nochmals' }, 1003, true)).toBe(true);
+    expect(simStore.events).toBe(0);
+    expect(simStore.sim!.getPacketLog()).toEqual([]);
+  });
 });
+

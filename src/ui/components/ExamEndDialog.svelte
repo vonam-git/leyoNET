@@ -4,6 +4,7 @@
   import { examMode } from '../state/exam.svelte';
   import { session } from '../state/session.svelte';
   import Modal from './Modal.svelte';
+  import { inSeb, sebQuitHref } from '../seb';
 
   /**
    * Prüfungsmodus beenden: Nur mit dem Code der Lehrperson (steht im Prüfungsschlüssel).
@@ -25,6 +26,8 @@
     event.preventDefault();
     if (busy || lockedUntil || !code.trim()) return;
     busy = true;
+    // Im Safe Exam Browser mit Beenden-Link: nach dem Code SEB gleich schliessen (quitURL).
+    const quitSeb = inSeb() && !!examMode.active?.server?.sebQuit;
     let result: typeof problem | 'ok' = null;
     const done = await examMode.end(code, async (c) => {
       result = await session.unlockExam(c);
@@ -34,6 +37,7 @@
     if (done) {
       editor.notify(t('exam.mode.ended'));
       onclose();
+      if (quitSeb) location.href = sebQuitHref();
     } else problem = result === null ? 'wrong' : result === 'ok' ? null : result;
   }
 </script>

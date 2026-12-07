@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { DEFAULT_DNS_TTL, DEFAULT_MX_PRIORITY, DNS_TYPES, reverseName, type Device, type DnsType } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -39,9 +41,15 @@
 
   let forwarder = $state('');
   let forwarderError = $state<string | null>(null);
+  const sync = new DraftSync<string>();
   $effect(() => {
-    forwarder = device.dnsServer?.forwarder ?? '';
-    forwarderError = null;
+    const next = device.dnsServer?.forwarder ?? '';
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, forwarder, next);
+      forwarder = r.draft;
+      if (r.changed) forwarderError = null;
+    });
   });
   function saveForwarder(quiet: boolean): boolean {
     if (forwarder.trim() === (device.dnsServer?.forwarder ?? '')) return true;

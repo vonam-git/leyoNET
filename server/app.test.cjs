@@ -331,6 +331,20 @@ test('Prüfung: Speichern nach Ablauf der Zeit wird abgewiesen', async () => {
   assert.equal(put.status, 423);
   assert.equal(put.data.exam.state, 'closed');
   assert.equal((await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data.state, 'ended');
+
+  // Funktionsprofil der Lernenden: beim Erstellen und nachträglich, im Platzstatus.
+  const learnerP = { ...project(0), tasks: { title: 'Profil', goals: [], exam: { id: 'P-PROF', variant: '1' } } };
+  const examP = (await call('POST', '/api/admin/exams', { label: 'Profil', learner: learnerP, seats: 1, minutes: 20, profile: 2 }, token)).data;
+  assert.equal(examP.profile, 2);
+  const joinP = (await call('POST', '/api/exams/join', { seatCode: examP.seats[0].code })).data;
+  assert.equal(joinP.exam.profile, 2);
+  // Ungültig: abgewiesen; null: Lernende behalten ihr eigenes Profil.
+  assert.equal((await call('POST', `/api/admin/exams/${examP.id}/settings`, { profile: 9 }, token)).status, 400);
+  assert.equal((await call('POST', `/api/admin/exams/${examP.id}/settings`, { profile: null }, token)).data.profile, null);
+  const again = (await call('POST', '/api/exams/join', { seatCode: examP.seats[0].code, writer: joinP.writer })).data;
+  assert.equal(again.exam.profile, undefined);
+  // Unsinn beim Erstellen wird ignoriert.
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'P', learner: learnerP, seats: 1, minutes: 20, profile: 'x' }, token)).data.profile, null);
 });
 
 test('Prüfung: Zeit ist Pflicht; Abgeben schliesst den Platz sofort, mit Zeitpunkt im Cockpit', async () => {

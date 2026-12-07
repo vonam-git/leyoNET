@@ -133,6 +133,7 @@ const COMMANDS: Command[] = [
   { id: 'sim.step', label: () => t('sim.step'), keys: ['N'], run: () => simStore.step(), enabled: simulation, icon: 'step' },
   { id: 'sim.stepBack', label: () => t('sim.stepBack'), keys: ['Shift+N'], run: () => simStore.stepBack(), enabled: () => simulation() && simStore.canStepBack },
   { id: 'sim.reset', label: () => t('sim.reset'), run: () => simStore.reset(editor.topology), enabled: simulation },
+  { id: 'sim.keepState', label: () => t('sim.keepState'), run: () => (simStore.keepState = !simStore.keepState), checked: () => simStore.keepState, enabled: () => ui.allowed('simulation') },
   { id: 'sim.clear', label: () => t('packets.clear'), run: () => simStore.clearPacketLog(), enabled: simulation, visible: () => ui.has('tool.sniffer') },
   {
     id: 'sim.desktop',
@@ -358,6 +359,7 @@ export const MENUS: Menu[] = [
       { command: 'sim.stepBack' },
       { command: 'sim.step' },
       { command: 'sim.reset' },
+      { command: 'sim.keepState' },
       {
         submenu: () => t('sim.speed'),
         entries: () => SPEEDS.map((speed) => dynamic(`speed.${speed}`, () => t(`sim.speed.${speed}`), () => (simStore.speed = speed), { checked: () => simStore.speed === speed })),

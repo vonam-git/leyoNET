@@ -129,6 +129,33 @@ test('Bereich im Entwurf zeichnen', async ({ page }) => {
   await expect(canvas).toContainText('Bereich 1');
 });
 
+test('Bereichsname: Einfügen wie im Safe Exam Browser (ohne input, über maxlength) blockiert das Feld nicht', async ({ page }) => {
+  await page.keyboard.press('b');
+  const canvas = page.getByRole('application');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 400, box.y + 300, { steps: 5 });
+  await page.mouse.up();
+  const title = page.getByLabel('Titel', { exact: true });
+  await title.click();
+  // SEB setzt den Text selbst und verhindert das normale Einfügen: kein «input», maxlength gilt nicht.
+  await title.evaluate((el: HTMLInputElement) => {
+    el.addEventListener('paste', (e) => {
+      e.preventDefault();
+      el.value = 'Standort Bern\n' + 'Aufgabe: '.repeat(20);
+    }, { once: true });
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
+  });
+  await expect(title).toHaveValue(/^Standort Bern/);
+  expect((await title.inputValue()).length).toBeLessThanOrEqual(80);
+  // Die Änderung ist im Netz angekommen (sonst bliebe «Bereich 1» stehen).
+  await expect(canvas).toContainText('Standort Bern');
+  await title.fill('Bern');
+  await title.press('Tab');
+  await expect(canvas).toContainText('Bern');
+});
+
 test('Snapshot erstellen und wiederherstellen', async ({ page }) => {
   await shop(page, 'Endgeräte', /^Desktop-PC/);
   await page.getByRole('button', { name: 'Snapshots …' }).click();
@@ -192,6 +219,44 @@ test('Erweiterte Einstellungen: Reiter, Wechsel zum nächsten Gerät, Speichern 
   // Zum nächsten Gerät; der Reiter bleibt, solange es ihn gibt.
   await dialog.getByRole('button', { name: 'Nächstes Gerät' }).click();
   await expect(page.getByRole('dialog', { name: 'Switch 1' })).toBeVisible();
+});
+
+test('Angefangene Eingabe bleibt stehen, wenn ein anderes Feld desselben Geräts gespeichert wird', async ({ page }) => {
+  await openProject(page, example('arp-ping'));
+  await page.getByRole('button', { name: /^PC 2,/ }).click();
+  // Halbes Gateway: lässt sich noch nicht speichern, bleibt aber im Feld.
+  await page.locator('#config-gateway').fill('192.168.1.');
+  await page.locator('#inspector-name').fill('PC B');
+  await page.locator('#inspector-name').press('Enter');
+  await expect(page.getByRole('button', { name: /^PC B,/ })).toBeVisible();
+  await expect(page.locator('#config-gateway')).toHaveValue('192.168.1.');
+  // Fertig eintippen und mit Enter speichern: übernommen.
+  await page.locator('#config-gateway').fill('192.168.1.1');
+  await page.locator('#config-gateway').press('Enter');
+  await page.locator('#inspector-name').fill('PC C');
+  await page.locator('#inspector-name').press('Enter');
+  await expect(page.locator('#config-gateway')).toHaveValue('192.168.1.1');
+});
+
+test('Simulation: nach Änderung neu, «Stand behalten» nur ausdrücklich und sichtbar', async ({ page }) => {
+  await openProject(page, example('arp-ping'));
+  const simulation = page.getByRole('radio', { name: /Simulation/ });
+  await simulation.click();
+  const keep = page.getByRole('button', { name: 'Stand behalten' });
+  await expect(keep).toHaveAttribute('aria-pressed', 'false');
+  await expect(simulation).not.toContainText('Stand behalten');
+  await page.waitForTimeout(300);
+  // Ändern im Entwurf, zurück: neu gestartet, mit Meldung.
+  await page.getByRole('radio', { name: 'Entwurf' }).click();
+  await page.getByRole('button', { name: /^PC 2,/ }).click();
+  await page.locator('#inspector-name').fill('PC B');
+  await page.locator('#inspector-name').press('Enter');
+  await simulation.click();
+  await expect(page.getByText(/Simulation neu gestartet/)).toBeVisible();
+  // Einschalten: Knopf und Modus zeigen es.
+  await keep.click();
+  await expect(page.getByRole('button', { name: 'Stand wird behalten' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(simulation).toContainText('Stand behalten');
 });
 
 test('Doppelte Adresse wird markiert', async ({ page }) => {

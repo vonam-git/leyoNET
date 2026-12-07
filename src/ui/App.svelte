@@ -5,6 +5,7 @@
   import Splitter from './components/Splitter.svelte';
   import { onMount, untrack } from 'svelte';
   import { takeSebKey } from './seb';
+  import { installPasteGuard } from './pasteGuard';
   import { showcase } from './state/showcase.svelte';
   import { verbund } from './state/verbund.svelte';
   import { setupClassLive } from './classLive.svelte';
@@ -118,12 +119,23 @@
   });
   setupClassLive();
 
+  /** Netz, mit dem die Simulation zuletzt lief: Beim Wechsel aus dem Entwurf neu beginnen, wenn es sich geändert hat. */
+  let simulatedTopology: unknown = null;
+  let wasSimulating = false;
   $effect(() => {
     const { mode, topology, generation } = editor;
     // Im Verbund simuliert die Simulation das ganze Netz (eigener Standort bleibt unverändert).
     const simTopology = (verbund.version, verbund.simTopology(topology));
     untrack(() => {
-      if (mode === 'simulation') return simStore.activate(simTopology, generation);
+      if (mode === 'simulation') {
+        // Aus dem Entwurf mit Änderungen: neu beginnen (Leases, Tabellen, Zeit), ausser «Stand behalten».
+        const restart = !wasSimulating && simulatedTopology !== null && topology !== simulatedTopology;
+        wasSimulating = true;
+        simulatedTopology = topology;
+        if (simStore.activate(simTopology, generation, restart)) editor.notify(t('sim.restarted'));
+        return;
+      }
+      wasSimulating = false;
       simStore.deactivate();
       closeDesktop();
     });
@@ -142,7 +154,9 @@
       last = editor.topology;
       if (ui.has('tool.snapshots') && editor.topology.devices.length > 0) editor.createSnapshot(t('snapshot.autoTimer', { time: new Date().toLocaleTimeString().slice(0, 5) }), true);
     }, AUTO_SNAPSHOT_MS);
-    return () => clearInterval(timer);
+    // Eingefügter Text: kürzen und Formulare benachrichtigen (Safe Exam Browser, pasteGuard.ts).
+    const unguard = installPasteGuard();
+    return () => (clearInterval(timer), unguard());
   });
 
   async function restore() {

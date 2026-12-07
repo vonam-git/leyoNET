@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { DraftSync } from '../draftSync';
   import { formatIp6, isDocumentation6, isUniqueLocal6, linkLocal, networkOf6, parseCidr6, type Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -16,10 +18,16 @@
   let auto = $state(false);
   let error = $state<{ field?: string; text: string } | null>(null);
 
+  const sync = new DraftSync<{ fields: typeof saved; auto: boolean }>();
   $effect(() => {
-    draft = { ...saved };
-    auto = !!device.ipv6Auto;
-    error = null;
+    const next = { fields: { ...saved }, auto: !!device.ipv6Auto };
+    const id = device.id;
+    untrack(() => {
+      const r = sync.sync(id, { fields: draft, auto }, next);
+      draft = { ...r.draft.fields };
+      auto = r.draft.auto;
+      if (r.changed) error = null;
+    });
   });
 
   const mac = $derived(device.interfaces[0]?.mac ?? '');

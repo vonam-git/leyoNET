@@ -122,7 +122,7 @@
     { key: 'zoom', group: 'view' },
     { key: 'spellCheck', group: 'view' },
     { key: 'appSwitcherCheck', group: 'lock' },
-    { key: 'privateClipboard', group: 'lock' },
+    { key: 'isolatedClipboard', group: 'lock' },
     { key: 'virtualMachine', group: 'lock' },
     { key: 'screenSharing', group: 'lock' },
     { key: 'wlan', group: 'lock' },

@@ -211,7 +211,7 @@
       }
       // Gesperrt wegen vieler Fehlversuche anderer: Mit Zwei-Faktor geht es trotzdem.
       if (c === 'rateLimited' && !needCode) needCode = true;
-      notify('error', t(`admin.error.${['wrongPassword', 'adminDisabled', 'rateLimited', 'wrongCode', 'mfaUnreadable'].includes(c) ? c : 'other'}`));
+      notify('error', t(`admin.error.${['wrongPassword', 'adminDisabled', 'rateLimited', 'wrongCode', 'mfaUnreadable', 'accountDisabled'].includes(c) ? c : 'other'}`));
     }
   }
 
@@ -427,6 +427,21 @@
   const CLASS_TABS = ['learners', 'scenarios', 'invite', 'settings'] as const;
   let classTab = $state<(typeof CLASS_TABS)[number]>('learners');
   let rowMenu = $state<string | null>(null);
+  /**
+   * Ziel der Sicherheits-Szenarien: alle, eine Gruppe (Bezeichnung des Platzes, z.B. «Bern») oder
+   * eine eigene Auswahl von Plätzen. Angriff und Vorfall gehen nur an diese Sessions.
+   */
+  let target = $state<string>('all');
+  let picked = $state<Record<string, boolean>>({});
+  const targetGroups = $derived([...new Set(classSessions.map((s) => s.site?.label?.trim() ?? '').filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+  const targetList = $derived(
+    target === 'pick'
+      ? classSessions.filter((s) => picked[s.code])
+      : target.startsWith('group:')
+        ? classSessions.filter((s) => (s.site?.label?.trim() ?? '') === target.slice(6))
+        : classSessions,
+  );
+  const sendLabel = $derived(target === 'all' ? t('attack.admin.all', { n: targetList.length }) : t('attack.admin.selected', { n: targetList.length }));
   let rowAttack = $state<AttackKind>('synFlood');
   const helpCount = $derived(classSessions.filter((s) => s.help).length);
   const doneCount = $derived(classSessions.filter((s) => s.progress && s.progress.total > 0 && s.progress.goals === s.progress.total).length);
@@ -440,6 +455,8 @@
     if (openClass?.code !== c.code) {
       classTab = 'learners';
       rowMenu = null;
+      target = 'all';
+      picked = {};
     }
     void showClass(c);
   }
@@ -1186,12 +1203,30 @@
             {/if}
           {:else if classTab === 'scenarios'}
             <p class="muted">{t('admin.classes.scenariosHint')}</p>
+            <div class="attack-row target-row">
+              <strong>{t('attack.admin.target')}</strong>
+              <select bind:value={target} aria-label={t('attack.admin.target')}>
+                <option value="all">{t('attack.admin.targetAll', { n: classSessions.length })}</option>
+                {#each targetGroups as g (g)}<option value={`group:${g}`}>{t('attack.admin.targetGroup', { name: g, n: classSessions.filter((s) => (s.site?.label?.trim() ?? '') === g).length })}</option>{/each}
+                <option value="pick">{t('attack.admin.targetPick')}</option>
+              </select>
+              {#if target === 'pick'}
+                <div class="picks full">
+                  {#each sortedSessions as s (s.code)}
+                    <label class="pick" class:on={picked[s.code]}><input type="checkbox" bind:checked={picked[s.code]} /> {nameOf(s)}</label>
+                  {/each}
+                  <button class="quiet small" onclick={() => (picked = Object.fromEntries(classSessions.map((s) => [s.code, true])))}>{t('attack.admin.pickAll')}</button>
+                  <button class="quiet small" onclick={() => (picked = {})}>{t('attack.admin.pickNone')}</button>
+                </div>
+              {/if}
+              <p class="muted small full">{t('attack.admin.targetHint')}</p>
+            </div>
             <div class="attack-row" data-help="attacks">
               <strong>{t('attack.admin.title')}</strong>
               <select bind:value={attackKind} aria-label={t('attack.kind')}>
                 {#each ATTACK_KINDS as k (k)}<option value={k}>{t(`attack.kind.${k}`)} ({t(`attack.stride.${STRIDE[k]}`)})</option>{/each}
               </select>
-              <button class="danger" disabled={attackBusy || classSessions.length === 0} onclick={() => launch(classSessions, attackKind)} title={t(`attack.hint.${attackKind}`)}>{t('attack.admin.all', { n: classSessions.length })}</button>
+              <button class="danger" disabled={attackBusy || targetList.length === 0} onclick={() => launch(targetList, attackKind)} title={t(`attack.hint.${attackKind}`)}>{sendLabel}</button>
               <button disabled={attackBusy || attacked.length === 0} onclick={() => launch(attacked, null)}>{t('attack.admin.stopAll', { n: attacked.length })}</button>
               {#if attacked.length}<span class="count-pill">{t('attack.admin.count', { n: defended, total: attacked.length })}</span>{/if}
               <p class="muted small full">{t(`attack.hint.${attackKind}`)} {t('attack.admin.hint')}</p>
@@ -1199,7 +1234,7 @@
             <ResponseRanking entries={responses} />
             <div class="attack-row incident-row" data-help="attacks">
               <strong>{t('incident.admin.title')}</strong>
-              <IncidentPicker busy={attackBusy || classSessions.length === 0} label={t('attack.admin.all', { n: classSessions.length })} onfire={(kind, count) => strike(classSessions, kind, count)} />
+              <IncidentPicker busy={attackBusy || targetList.length === 0} label={sendLabel} onfire={(kind, count) => strike(targetList, kind, count)} />
               <p class="muted small full">{t('incident.admin.hint')}</p>
             </div>
             <ResponseRanking entries={incidentResponses} title={t('response.ranking.incidentTitle')} />
@@ -2223,6 +2258,26 @@
     align-items: center;
     gap: 10px 22px;
     padding: 4px 0;
+  }
+  .picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .pick.on {
+    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
   .rm-group {
     display: inline-flex;

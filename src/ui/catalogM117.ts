@@ -523,10 +523,10 @@ export const M117: CatalogEntry[] = [
     sheet: 'M07C_M117_UE03_Netzwerkdienste',
     build: () => {
       // Wie die Prüfung (Punkte, Note), aber mit «Prüfen» für die Lernenden.
-      const { noSelfCheck: _hidden, ...exam } = buildExamTasks(HOLZER);
+      const { noSelfCheck: _hidden, ...exam } = buildExamTasks(HOLZER, 'none');
       return {
         topology: new Start().topology,
-        tasks: { ...exam, title: t('catalog.m117m07c.title'), description: `${t('catalog.m117m07c.description')}\n\n${examDescription(HOLZER)}`, difficulty: 5 },
+        tasks: { ...exam, title: t('catalog.m117m07c.title'), description: `${t('catalog.m117m07c.description')}\n\n${examDescription(HOLZER, 'none')}`, difficulty: 5 },
       };
     },
   },

@@ -8,7 +8,7 @@ Die ausführliche Liste aller Funktionen. Kurzfassung mit Bildern: [README](../R
 
 - Schnittstelle für die Oberfläche: `step()`, `runUntil(t)`, `getPacketLog()`, `getDeviceState(id)`, `ping(id, ziel)`.
 - Pakete sind verschachtelte Objekte (`core/sim/frames.ts`): Ethernet-Rahmen → ARP oder IPv4 → ICMP.
-- Jedes Kabel braucht 1 ms. In der Simulation läuft die virtuelle Zeit synchron zur echten; im Entwurf pausiert sie, Zustände wie ARP-Tabellen bleiben erhalten.
+- Jedes Kabel braucht 1 ms. In der Simulation läuft die virtuelle Zeit synchron zur echten; im Entwurf pausiert sie. Wird im Entwurf etwas geändert, beginnt die Simulation beim Wechsel neu (Zeit 0, keine Leases, leere ARP-, MAC- und Routingtabellen), mit Meldung. Nur mit **«Stand behalten»** (Simulationsleiste, Menü Simulation; ab Werk aus, gilt bis zum Neuladen) läuft sie mit ihren Zuständen weiter; eingeschaltet ist der Knopf violett und der Modus «Simulation» zeigt «Stand behalten». Ohne Änderung läuft sie nach dem Zurückwechseln einfach weiter.
 - Wird ein Kabel während einer Übertragung entfernt, geht der Rahmen verloren und ist in der Paketliste so markiert.
 - Switches lernen MAC-Adressen pro Port (5 Minuten gültig). Vermittlungsrechner leiten nach längstem Präfix weiter, senken die TTL und melden Probleme per ICMP («Ziel nicht erreichbar», «TTL abgelaufen»). Modems bauen ihre Zugangsleitung nach Standard auf (DOCSIS, GPON, LTE, ADSL/VDSL mit PPPoE), siehe [docs/protokolle.md](protokolle.md).
 - Endgeräte haben einen Desktop (Doppelklick in der Simulation) mit Befehlszeile: `ping`, `tracert`, `ipconfig [/release|/renew]`, `arp [-a|-d]`, `cls`, `help`.

@@ -11,6 +11,7 @@
   import { examLink } from '../invite';
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
+  import ExamProfileField from './ExamProfileField.svelte';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
@@ -88,6 +89,8 @@
     hasKey: boolean;
     /** Nur im Safe Exam Browser; key fehlt, sobald die Prüfung beendet ist. */
     seb: { key: string | null; quitLink?: boolean; secrets?: boolean } | null;
+    /** Funktionsprofil der Lernenden (1–5), null = ihr eigenes. */
+    profile?: number | null;
     /** Code zum Beenden: erlaubte Versuche und Sperre in Minuten (0 = bis zur Freigabe). */
     unlock?: { attempts: number; lockMinutes: number };
     seats: Seat[] | number;
@@ -194,7 +197,7 @@
     if (!learner) return;
     busy = true;
     try {
-      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), learner.variants > 1 ? learner.variants : seats), minutes, seb });
+      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), learner.variants > 1 ? learner.variants : seats), minutes, seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
       learner = null;
       plan = defaultPlan();
       seb = false;
@@ -413,7 +416,14 @@
       return SEB_DEFAULTS.displays;
     }
   }
-  const message = $derived(open ? examMessage({ label: open.label, minutes: open.minutes, link, seb: !!open.seb, displays: displays() }) : '');
+  /** Startpasswort der verteilten SEB-Datei (nur Klartext, kein Hash), sonst leer. */
+  const startPassword = $derived.by(() => {
+    const pw = sebStored?.exam === open?.id ? (sebStored?.seb?.settings ?? '') : '';
+    return pw && !isSebHash(pw) ? pw : '';
+  });
+  /** Startpasswort in den Text für die Klasse übernehmen (Vorgabe aus, siehe Hinweis). */
+  let withStartPassword = $state(false);
+  const message = $derived(open ? examMessage({ label: open.label, minutes: open.minutes, link, seb: !!open.seb, displays: displays(), startPassword: withStartPassword ? startPassword : '' }) : '');
 
   async function printSheets() {
     if (!open) return;
@@ -432,6 +442,15 @@
     panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  async function copyText(text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      notify('ok', done);
+    } catch {
+      notify('error', t('admin.exams.copyFailed'));
+    }
+  }
+
   async function copyMessage() {
     try {
       await navigator.clipboard.writeText(message);
@@ -443,7 +462,9 @@
   }
 
   // --- Eckdaten nachträglich ändern --------------------------------------------------------
-  let edit = $state({ label: '', minutes: 0, mode: 'together' as 'together' | 'window', opensAt: '', closesAt: '' });
+  /** Hochgeladene Prüfung: Profil wählen (ohne Musterlösung keine Automatik). */
+  let uploadProfile = $state('own');
+  let edit = $state({ label: '', minutes: 0, mode: 'together' as 'together' | 'window', opensAt: '', closesAt: '', profile: 'own' });
   let editFor = '';
   function resetEdit() {
     if (!open) return;
@@ -454,6 +475,7 @@
       mode: open.mode ?? 'together',
       opensAt: open.opensAt ? toLocalInput(open.opensAt) : fallback.opensAt,
       closesAt: open.closesAt ? toLocalInput(open.closesAt) : fallback.closesAt,
+      profile: open.profile ? String(open.profile) : 'own',
     };
   }
   $effect(() => {
@@ -467,12 +489,13 @@
       (edit.label.trim() !== open.label ||
         edit.minutes !== open.minutes ||
         edit.mode !== (open.mode ?? 'together') ||
+        edit.profile !== (open.profile ? String(open.profile) : 'own') ||
         (edit.mode === 'window' && (fromLocalInput(edit.opensAt) !== open.opensAt || fromLocalInput(edit.closesAt) !== open.closesAt))),
   );
   async function saveSettings(event: SubmitEvent) {
     event.preventDefault();
     if (!open) return;
-    const body: Record<string, unknown> = { label: edit.label.trim(), minutes: edit.minutes };
+    const body: Record<string, unknown> = { label: edit.label.trim(), minutes: edit.minutes, profile: edit.profile === 'own' ? null : Number(edit.profile) };
     if (edit.mode !== (open.mode ?? 'together')) body.mode = edit.mode;
     if (edit.mode === 'window') {
       body.opensAt = fromLocalInput(edit.opensAt);
@@ -595,6 +618,7 @@
         <label class="short">{t('exam.seats')}<input type="number" min="1" max={MAX_SEATS} bind:value={seats} /></label>
       {/if}
       <label class="short">{t('admin.exams.minutesRequired')}<input type="number" min={plan.mode === 'window' ? 0 : 1} max="600" step="1" bind:value={minutes} required /></label>
+      <ExamProfileField bind:value={uploadProfile} />
       <button type="submit" class="primary" disabled={busy || !label.trim() || !!uploadProblem}>{t('admin.exams.create')}</button>
       {#if !label.trim()}<span class="warn" role="status">{t('admin.build.missing.label')}</span>{:else if uploadProblem}<span class="warn" role="status">{t(`admin.build.missing.${uploadProblem}`)}</span>{/if}
     </div>
@@ -671,7 +695,7 @@
           {#if unlock.seb}
             {#each [['settings', 'seb.settings'], ['admin', 'seb.admin'], ['quit', 'seb.quit']] as const as [k, label] (k)}
               <dt>{t(label)} <span class="muted small">(SEB)</span></dt>
-              <dd>{#if !unlock.seb[k]}<span class="muted">{t('admin.access.none')}</span>{:else if isSebHash(unlock.seb[k])}<span class="muted">{t('seb.hashGiven')}</span>{:else}<code>{unlock.seb[k]}</code>{/if}</dd>
+              <dd>{#if !unlock.seb[k]}<span class="muted">{t('admin.access.none')}</span>{:else if isSebHash(unlock.seb[k])}<span class="muted">{t('seb.hashGiven')}</span>{:else}<code>{unlock.seb[k]}</code> <button class="quiet small" onclick={() => copyText(unlock!.seb![k], t('admin.exams.copiedPw'))} aria-label={t('admin.exams.copyPw', { what: t(label) })}><Icon name="copy" size={14} /></button>{/if}</dd>
             {/each}
             {#if unlock.seb.saved}<dd class="muted small full">{t('admin.access.saved', { time: when(unlock.seb.saved) })}</dd>{/if}
           {:else}
@@ -687,6 +711,7 @@
     <summary><Icon name="edit" size={16} />{t('admin.settings.title')} <span class="muted small">{t(open.mode === 'window' ? 'admin.settings.sumWindow' : 'admin.settings.sumTogether', { min: open.minutes, from: when(open.opensAt ?? null), to: when(open.closesAt ?? null) })}</span></summary>
     <form class="settings-form" onsubmit={saveSettings}>
       <label class="wide">{t('admin.exams.label')}<input bind:value={edit.label} maxlength="60" required /></label>
+      <ExamProfileField bind:value={edit.profile} />
       <label class="short" title={edit.mode === 'window' ? t('admin.plan.minutesWindowHint') : undefined}>{t('admin.exams.minutesRequired')}<input type="number" min={edit.mode === 'window' ? 0 : 1} max="600" bind:value={edit.minutes} required /></label>
       <label>{t('admin.plan.mode')}
         <select bind:value={edit.mode} disabled={!!open.started} title={open.started ? t('admin.settings.modeLocked') : undefined}>
@@ -834,17 +859,36 @@
         {#if withDeclaration && ownDeclaration !== null}<button class="quiet" onclick={() => setDeclaration(null)}>{t('admin.exams.declarationReset')}</button>{/if}
       </div>
     </details>
-    <details class="panel">
+    <details class="panel" open={open.state === 'ready'}>
       <summary>{t('admin.exams.messageTitle')}</summary>
       <p class="muted small">{t('admin.exams.messageHint')}</p>
-      <textarea id="exam-message" class="message" rows="9" readonly value={message} onfocus={(e) => e.currentTarget.select()}></textarea>
-      <div class="row"><button onclick={copyMessage}><Icon name="copy" size={16} />{t('admin.exams.copy')}</button></div>
+      {#if open.seb && startPassword}
+        <label class="check"><input type="checkbox" bind:checked={withStartPassword} /> {t('admin.exams.withStartPassword')}</label>
+        {#if withStartPassword}<p class="warn small">{t('admin.exams.withStartPasswordWarn')}</p>{/if}
+      {/if}
+      <textarea id="exam-message" class="message" rows="11" readonly value={message} onfocus={(e) => e.currentTarget.select()}></textarea>
+      <div class="row">
+        <button class="primary" onclick={copyMessage}><Icon name="copy" size={16} />{t('admin.exams.copy')}</button>
+        {#if open.seb}
+          {#if startPassword}
+            <button onclick={() => copyText(startPassword, t('admin.exams.copiedPw'))}><Icon name="key" size={16} />{t('admin.exams.copyStart')}</button>
+            <code class="pw">{startPassword}</code>
+          {:else}
+            <span class="muted small">{t('admin.exams.noStartPassword')}</span>
+          {/if}
+        {/if}
+      </div>
     </details>
   {/if}
 </section>
 {/if}
 
 <style>
+  code.pw {
+    align-self: center;
+    font-size: 0.95rem;
+    user-select: all;
+  }
   .top-actions {
     justify-content: flex-end;
     margin: 0 0 8px;

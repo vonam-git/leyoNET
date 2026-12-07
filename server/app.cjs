@@ -546,8 +546,9 @@ function principal(req) {
   }
   // Automatische Abfragen der offenen Konsole (ohne Eingabe) halten die Anmeldung nicht wach.
   if (req.headers['x-leyonet-auto'] !== '1') entry.seen = now;
-  // Gelöschter Zugang: sofort abgemeldet.
-  if (entry.tenant && !loadTenant(entry.tenant)) {
+  // Gelöschter oder gesperrter Zugang: sofort abgemeldet.
+  const tenant = entry.tenant ? loadTenant(entry.tenant) : null;
+  if (entry.tenant && (!tenant || tenant.disabled)) {
     tokens.delete(token);
     return null;
   }
@@ -609,7 +610,53 @@ function canSee(who, owner) {
   return false;
 }
 const ownerOf = (who) => (who.role === 'super' ? null : who.tenant);
-const tenantView = (t) => ({ id: t.id, label: t.label, role: t.role, school: t.school || null, created: t.created, mfa: !!(t.security && t.security.mfa && t.security.mfa.enabled) });
+/** Offene Anmeldungen eines Zugangs (nur Anzahl, ohne Adressen oder Geräte). */
+function onlineCount(id) {
+  const now = Date.now();
+  let n = 0;
+  for (const e of tokens.values()) if (e.tenant === id && e.expires > now && now - (e.seen || 0) <= ADMIN_IDLE_MS) n++;
+  return n;
+}
+const tenantView = (t, counts) => ({
+  id: t.id,
+  label: t.label,
+  role: t.role,
+  school: t.school || null,
+  created: t.created,
+  mfa: !!(t.security && t.security.mfa && t.security.mfa.enabled),
+  lastLogin: (t.security && t.security.lastLogin) || null,
+  online: onlineCount(t.id),
+  ...(t.disabled ? { disabled: true } : {}),
+  ...(counts ? { classes: counts.classes.get(t.id) || 0, exams: counts.exams.get(t.id) || 0 } : {}),
+});
+
+// Protokoll je Zugang: nur Zeitpunkt, Ereignis und wer es ausgelöst hat (Rolle bzw. Bezeichnung
+// eines Zugangs), ohne IP-Adressen oder Geräte. Höchstens 100 Einträge, nicht älter als 180 Tage.
+const TENANT_LOG_MAX = 100;
+const TENANT_LOG_DAYS = 180;
+const TENANT_EVENTS = new Set(['created', 'login', 'loginFailed', 'mfaFailed', 'keyNew', 'mfaReset', 'renamed', 'disabled', 'enabled', 'loggedOut']);
+function trimLog(log) {
+  const since = Date.now() - TENANT_LOG_DAYS * 86_400_000;
+  return (Array.isArray(log) ? log : []).filter((e) => e && e.at >= since && TENANT_EVENTS.has(e.ev)).slice(-TENANT_LOG_MAX);
+}
+/** Ereignis anhängen; `by` = wer es ausgelöst hat (who), fehlt bei Anmeldungen. */
+function withLog(t, ev, by) {
+  const entry = { at: Date.now(), ev, ...(by ? { by: by.role === 'super' ? 'super' : String(by.label || '').slice(0, 40) } : {}) };
+  return { ...t, log: trimLog([...(t.log || []), entry]) };
+}
+function logTenant(id, ev, by) {
+  const t = loadTenant(id);
+  if (t) saveTenant(withLog(t, ev, by));
+}
+/** Anzahl Klassen und Prüfungen je Zugang (für die Übersicht der Zugänge). */
+function ownerCounts() {
+  const count = (items) => {
+    const m = new Map();
+    for (const x of items) if (x.owner) m.set(x.owner, (m.get(x.owner) || 0) + 1);
+    return m;
+  };
+  return { classes: count(list(dirs.classes)), exams: count(list(dirs.exams)) };
+}
 
 // --- Aufräumen ---------------------------------------------------------------------
 
@@ -885,6 +932,8 @@ function cleanUnlockPolicy(v) {
   return attempts === null || lockMinutes === null ? null : { attempts, lockMinutes };
 }
 const unlockPolicy = (exam) => exam.unlockPolicy || UNLOCK_DEFAULT;
+/** Funktionsprofil der Lernenden während der Prüfung (1–5), sonst null (eigenes Profil). */
+const cleanProfile = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 
 /** Sperre des Codes zum Beenden für einen Platz: noch erlaubte Versuche und gesperrt bis (0 = nicht, -1 = bis zur Freigabe). */
 function unlockState(exam, seat, now = Date.now()) {
@@ -933,6 +982,7 @@ function seatStatus(exam, seat) {
     seat: seat.id,
     ...(exam.mode === 'window' ? { opensAt: exam.opensAt, closesAt: exam.closesAt } : {}),
     ...(exam.seb && exam.seb.quitLink ? { sebQuit: true } : {}),
+    ...(exam.profile ? { profile: exam.profile } : {}),
     unlock: { left: lock.left, lockedUntil: lock.lockedUntil },
   };
 }
@@ -956,6 +1006,7 @@ function examSummary(exam, withSeats = false) {
     expires: exam.expires,
     hasKey: !!exam.key,
     seb: exam.seb ? { key: exam.seb.key || null, quitLink: !!exam.seb.quitLink, secrets: !!exam.sebSecrets } : null,
+    profile: exam.profile || null,
     unlock: unlockPolicy(exam),
     seats: withSeats
       ? exam.seats.map((s) => {
@@ -1574,7 +1625,13 @@ async function admin(req, res, parts, method) {
       // enge Grenze der Passwörter. So sperrt niemand aus dem Schulnetz mit falschen Anmeldungen
       // die Lehrpersonen aus (z.B. vor einer Prüfung).
       const t = tenantByKey(given);
+      if (t && t.disabled) {
+        logTenant(t.id, 'loginFailed');
+        return fail(res, 403, 'accountDisabled');
+      }
       if (t) who = { role: t.role, tenant: t.id, label: t.label };
+      // Richtige Kennung, falsches Geheimnis: im Protokoll des Zugangs festhalten.
+      else logTenant(TENANT_KEY.exec(given.trim())[1], 'loginFailed');
     } else {
       // Passwort (von Menschen gewählt): je Adresse und insgesamt begrenzt. Greift die Grenze für
       // alle (viele Fehlversuche von vielen Adressen), kommt der Hauptadmin mit Zwei-Faktor trotzdem
@@ -1600,11 +1657,13 @@ async function admin(req, res, parts, method) {
       const result = checkSecondFactor(who, data, body.code.slice(0, 40));
       if (result !== 'ok') {
         countMfaFail(id);
+        if (who.tenant) logTenant(who.tenant, 'mfaFailed');
         if (result === 'unreadable') console.error('Zwei-Faktor: Geheimnis nicht lesbar (ADMIN_PASSWORD geändert?). Anmeldung mit Wiederherstellungscode möglich.');
         return fail(res, 401, result === 'unreadable' ? 'mfaUnreadable' : 'wrongCode');
       }
       mfaFails.delete(id);
     }
+    if (who.tenant) logTenant(who.tenant, 'login');
     return issueToken(res, who);
   }
   const who = principal(req);
@@ -1727,7 +1786,19 @@ async function admin(req, res, parts, method) {
   if (parts[0] === 'tenants') {
     if (who.role === 'teacher') return fail(res, 403, 'notAllowed');
     const mine = (t) => who.role === 'super' || t.school === who.tenant;
-    if (parts.length === 1 && method === 'GET') return json(res, 200, tenants().filter(mine).map(tenantView).sort((a, b) => a.label.localeCompare(b.label)));
+    if (parts.length === 1 && method === 'GET') {
+      const counts = ownerCounts();
+      return json(res, 200, tenants().filter(mine).map((t) => tenantView(t, counts)).sort((a, b) => a.label.localeCompare(b.label)));
+    }
+    // Protokoll aller sichtbaren Zugänge, neueste zuerst (höchstens 300 Einträge).
+    if (parts[1] === 'log' && parts.length === 2 && method === 'GET') {
+      const all = tenants()
+        .filter(mine)
+        .flatMap((t) => trimLog(t.log).map((e) => ({ ...e, id: t.id, label: t.label })))
+        .sort((a, b) => b.at - a.at)
+        .slice(0, 300);
+      return json(res, 200, all);
+    }
     if (parts.length === 1 && method === 'POST') {
       const body = await readBody(req);
       const label = typeof body.label === 'string' ? body.label.trim().slice(0, 40) : '';
@@ -1742,7 +1813,7 @@ async function admin(req, res, parts, method) {
       let id = crypto.randomBytes(4).toString('hex');
       while (loadTenant(id)) id = crypto.randomBytes(4).toString('hex');
       const secret = newTenantSecret();
-      const t = { id, label, role, school, secret: secretHash(secret), created: Date.now() };
+      const t = withLog({ id, label, role, school, secret: secretHash(secret), created: Date.now() }, 'created', who);
       saveTenant(t);
       return json(res, 201, { ...tenantView(t), key: tenantKey(t, secret) });
     }
@@ -1751,14 +1822,32 @@ async function admin(req, res, parts, method) {
     // Zwei-Faktor zurücksetzen (Handy verloren): Hauptadmin für alle, Schule für ihre Lehrpersonen.
     if (parts[2] === 'mfa' && parts.length === 3 && method === 'DELETE') {
       const { mfa: _m, ...rest } = t.security || {};
-      saveTenant({ ...t, security: rest });
+      saveTenant(withLog({ ...t, security: rest }, 'mfaReset', who));
       for (const [k, e] of tokens) if (e.tenant === t.id) tokens.delete(k);
       return json(res, 200, tenantView({ ...t, security: rest }));
+    }
+    if (parts[2] === 'log' && parts.length === 3 && method === 'GET') return json(res, 200, trimLog(t.log).slice().reverse());
+    // Sperren (z.B. Lehrperson verlässt die Schule) oder wieder freigeben; Klassen und Prüfungen bleiben.
+    if (parts[2] === 'disabled' && parts.length === 3 && method === 'PUT') {
+      const body = await readBody(req, 1024);
+      if (typeof body.on !== 'boolean') return fail(res, 400, 'badRequest');
+      const { disabled: _d, ...base } = t;
+      const next = withLog(body.on ? { ...base, disabled: true } : base, body.on ? 'disabled' : 'enabled', who);
+      saveTenant(next);
+      if (body.on) for (const [k, e] of tokens) if (e.tenant === t.id) tokens.delete(k);
+      return json(res, 200, tenantView(next));
+    }
+    // Überall abmelden (z.B. Gerät im Schulzimmer angemeldet geblieben).
+    if (parts[2] === 'logout' && parts.length === 3 && method === 'POST') {
+      let n = 0;
+      for (const [k, e] of tokens) if (e.tenant === t.id) (tokens.delete(k), n++);
+      saveTenant(withLog(t, 'loggedOut', who));
+      return json(res, 200, { ended: n });
     }
     if (parts[2] === 'key' && parts.length === 3 && method === 'POST') {
       // Neuer Schlüssel: der alte gilt sofort nicht mehr, Anmeldungen damit enden.
       const secret = newTenantSecret();
-      saveTenant({ ...t, secret: secretHash(secret) });
+      saveTenant(withLog({ ...t, secret: secretHash(secret) }, 'keyNew', who));
       for (const [k, e] of tokens) if (e.tenant === t.id) tokens.delete(k);
       return json(res, 200, { ...tenantView(t), key: tenantKey(t, secret) });
     }
@@ -1766,7 +1855,7 @@ async function admin(req, res, parts, method) {
       const body = await readBody(req);
       const label = typeof body.label === 'string' ? body.label.trim().slice(0, 40) : '';
       if (!label) return fail(res, 400, 'labelRequired');
-      saveTenant({ ...t, label });
+      saveTenant(withLog({ ...t, label }, 'renamed', who));
       return json(res, 200, tenantView({ ...t, label }));
     }
     if (parts.length === 2 && method === 'DELETE') {
@@ -2204,6 +2293,7 @@ async function adminExams(req, res, parts, method, who) {
       owner: ownerOf(who),
       ...(body.seb === true ? { seb: { key: newSebKey(), ...(body.sebQuitLink === true ? { quitLink: true } : {}) } } : {}),
       ...(cleanUnlockPolicy(body.unlock) ? { unlockPolicy: cleanUnlockPolicy(body.unlock) } : {}),
+      ...(cleanProfile(body.profile) ? { profile: cleanProfile(body.profile) } : {}),
     };
     plan.forEach((g, i) => {
       const group = { id: `g${i + 1}`, name: g.name, prefix: plan.length > 1 ? String.fromCharCode(65 + i) : '', started: 0, ...(g.factor !== 1 ? { factor: g.factor } : {}) };
@@ -2327,6 +2417,12 @@ async function adminExams(req, res, parts, method, who) {
       exam.minutes = body.minutes;
     }
     if (exam.mode === 'together' && !exam.minutes) return fail(res, 400, 'badMinutes');
+    // Funktionsprofil: 1–5 oder null (Lernende behalten ihr eigenes); gilt beim nächsten Abgleich.
+    if (body.profile !== undefined) {
+      if (body.profile !== null && !cleanProfile(body.profile)) return fail(res, 400, 'badRequest');
+      if (body.profile === null) delete exam.profile;
+      else exam.profile = body.profile;
+    }
     retime(exam, now);
     // Abgaben bleiben mindestens so lange wie die Prüfung offen ist und danach die übliche Frist.
     if (exam.mode === 'window') extendExam(exam, exam.closesAt + EXAM_DAYS * 86_400_000);

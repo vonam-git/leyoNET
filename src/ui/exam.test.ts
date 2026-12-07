@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyTopology, evaluateTasks, parseProject, scoreOf, serializeProject, swissGrade } from '../core';
 import { setLocale } from '../i18n';
 import { HOLZER } from './catalogM117';
-import { EXAM_POINTS, buildExamSolution, buildExamTasks, checkExamSpec, examDescription, randomExam, siteFacts, type ExamSpec } from './exam';
+import { EXAM_POINTS, buildExamSolution, buildExamTasks, checkExamSpec, examDescription, examSheetsHtml, randomExam, siteCode, siteFacts, workstationName, type ExamSpec } from './exam';
 
 const SPECS: ExamSpec[] = [HOLZER, ...[1, 2, 3, 4].map((seed) => randomExam(seed, String(seed)))];
 
@@ -42,7 +42,8 @@ describe('Prüfungen «Firmennetz mit drei Standorten»', () => {
     const results = evaluateTasks(solution, tasks);
     expect(results.filter((r) => !r.passed).map((r) => r.id)).toEqual(['s3-area', 'd-dns-2', 'd-http-2']);
     const score = scoreOf(tasks, results);
-    expect(score.points).toBe(EXAM_POINTS.total - 1 - 1 - 1);
+    // Falsche Farbe: Netz stimmt, darum die Hälfte der 4 Punkte des Bereichs.
+    expect(score.points).toBe(EXAM_POINTS.total - 2 - 1 - 1);
     expect(swissGrade(score.points, EXAM_POINTS.total)).toBe(5.8);
   });
 
@@ -58,7 +59,23 @@ describe('Prüfungen «Firmennetz mit drei Standorten»', () => {
       expect(text).not.toContain(host(2) + '/');
       expect(text).not.toMatch(new RegExp(`${host(1).replace(/\./g, '\\.')}(?!\\d)`));
     }
-    expect(text).toContain('kleinsten Hostadresse');
+    expect(text).toContain('kleinste Hostadresse');
+  });
+
+  it('Auftrag: Standorte mit Bereichsfarbe, Transitnetze als Liste, Routing-Hinweis, Vertiefung Intranet und DNS am Schluss', () => {
+    const spec = randomExam(21, 'H');
+    const text = examDescription(spec);
+    for (const site of spec.sites) expect(text).toContain(`[[color:${site.color}]]`);
+    // Jede Transitnetz-Zeile ist ein eigener Listenpunkt.
+    for (const net of spec.transfers) expect(text).toMatch(new RegExp(`^• ${net.replace(/\./g, '\\.')}:`, 'm'));
+    expect(text).toContain('automatische Routing');
+    expect(text).toContain('DHCP- und DNS-Server');
+    expect(text).toContain(`Server «SRV_${spec.sites[0].name}»`);
+    expect(text).toContain('Server SRV_Standort');
+    expect(text).toContain('Anschluss eth0 (ins LAN) mit der kleinsten Adresse im Netz');
+    const deeper = text.indexOf('Vertiefung');
+    expect(deeper).toBeGreaterThan(text.indexOf('**Auftrag**'));
+    expect(text.indexOf(spec.intranet.domain)).toBeGreaterThan(deeper);
   });
 
   it('Transitnetze: vertauschte Anschlüsse kosten nichts, falsch verbundene Router schon', () => {
@@ -145,4 +162,47 @@ describe('Server-Prüfung: Abgaben-Sammlung wird automatisch korrigiert', () => 
     expect(b!.maxPoints).toBe(EXAM_POINTS.total);
     expect(b!.points).toBe(b!.maxPoints);
   });
+
+  it('Dokumentation nur mit Bereich (Titel, Farbe, Netz), keine Notiz; Auftrag ohne «Datei speichern»', () => {
+    const spec = randomExam(12, 'D');
+    const tasks = buildExamTasks(spec);
+    expect(tasks.goals.some((g) => g.check.type === 'areaNote')).toBe(false);
+    const solution = buildExamSolution(spec);
+    // Bereiche ohne Notiz: volle Punkte.
+    const plain = { ...solution, areas: solution.areas!.map(({ note: _n, ...a }) => a) };
+    expect(scoreOf(tasks, evaluateTasks(plain, tasks))).toEqual({ points: EXAM_POINTS.total, max: EXAM_POINTS.total });
+    // Ohne Netz im Bereich: die Hälfte.
+    const noNet = { ...plain, areas: plain.areas.map(({ network: _x, ...a }) => (a.title === spec.sites[0].name ? a : { ...a, network: plain.areas.find((b) => b.id === a.id)!.network })) };
+    expect(scoreOf(tasks, evaluateTasks(noNet, tasks)).points).toBe(EXAM_POINTS.total - 2);
+    expect(examDescription(spec)).not.toMatch(/\.json/);
+  });
+
+  it('Hostnamen: WS + Standortkürzel + Nummer statt IP-Adresse; gleiche Kürzel werden abgewiesen', () => {
+    expect(siteCode('Bern')).toBe('BE');
+    expect(siteCode('Zürich')).toBe('ZU');
+    expect(workstationName('BE', 1)).toBe('WSBE01');
+    const spec = randomExam(13, 'H');
+    const f = siteFacts(spec.sites[0]);
+    expect(f.dynamicNames[0]).toBe(`WS${f.code}01`);
+    expect(f.fixedNames[0]).toBe(workstationName(f.code, spec.sites[0].dynamic + 1));
+    const solution = buildExamSolution(spec);
+    expect(solution.devices.filter((d) => d.type === 'notebook').every((d) => /^WS[A-Z]{2}\d{2}$/.test(d.name))).toBe(true);
+    expect(scoreOf(buildExamTasks(spec), evaluateTasks(solution, buildExamTasks(spec))).points).toBe(EXAM_POINTS.total);
+    const clash: ExamSpec = { ...spec, sites: [{ ...spec.sites[0], name: 'Burgdorf' }, { ...spec.sites[1], name: 'Bulle' }, spec.sites[2]] };
+    expect(checkExamSpec(clash)?.code).toBe('siteCode');
+  });
+
+  it('Abgabezeile je Modus: Server-Prüfung «Abgeben», Prüfungsdatei Strg+S, Übung ohne Abgabe', () => {
+    const spec = randomExam(8, 'A');
+    expect(examDescription(spec)).toContain('«Abgeben»');
+    expect(buildExamTasks(spec).description).toContain('«Abgeben»');
+    const file = buildExamTasks(spec, 'file').description ?? '';
+    expect(file).toContain('Strg+S');
+    expect(file).not.toContain('«Abgeben»');
+    expect(examSheetsHtml([spec])).toContain('Strg+S');
+    const none = examDescription(spec, 'none');
+    expect(none).not.toContain('Abgabe:');
+    expect(none).toContain('Vertiefung');
+  });
 });
+
