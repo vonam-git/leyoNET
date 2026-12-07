@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyTopology, evaluateTasks, parseProject, scoreOf, serializeProject, swissGrade } from '../core';
 import { setLocale } from '../i18n';
 import { HOLZER } from './catalogM117';
-import { EXAM_POINTS, buildExamSolution, buildExamTasks, checkExamSpec, examDescription, randomExam, siteCode, siteFacts, workstationName, type ExamSpec } from './exam';
+import { EXAM_POINTS, buildExamSolution, buildExamTasks, checkExamSpec, examDescription, examSheetsHtml, randomExam, siteCode, siteFacts, workstationName, type ExamSpec } from './exam';
 
 const SPECS: ExamSpec[] = [HOLZER, ...[1, 2, 3, 4].map((seed) => randomExam(seed, String(seed)))];
 
@@ -187,6 +187,19 @@ describe('Server-Prüfung: Abgaben-Sammlung wird automatisch korrigiert', () => 
     expect(scoreOf(buildExamTasks(spec), evaluateTasks(solution, buildExamTasks(spec))).points).toBe(EXAM_POINTS.total);
     const clash: ExamSpec = { ...spec, sites: [{ ...spec.sites[0], name: 'Burgdorf' }, { ...spec.sites[1], name: 'Bulle' }, spec.sites[2]] };
     expect(checkExamSpec(clash)?.code).toBe('siteCode');
+  });
+
+  it('Abgabezeile je Modus: Server-Prüfung «Abgeben», Prüfungsdatei Strg+S, Übung ohne Abgabe', () => {
+    const spec = randomExam(8, 'A');
+    expect(examDescription(spec)).toContain('«Abgeben»');
+    expect(buildExamTasks(spec).description).toContain('«Abgeben»');
+    const file = buildExamTasks(spec, 'file').description ?? '';
+    expect(file).toContain('Strg+S');
+    expect(file).not.toContain('«Abgeben»');
+    expect(examSheetsHtml([spec])).toContain('Strg+S');
+    const none = examDescription(spec, 'none');
+    expect(none).not.toContain('Abgabe:');
+    expect(none).toContain('Vertiefung');
   });
 });
 

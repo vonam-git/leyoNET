@@ -246,7 +246,14 @@ const domainUrl = (spec: ExamSpec) => `http://${spec.intranet.domain}/`;
  * Block mit Bereichsfarbe, die Transitnetze als Liste untereinander, ein Hinweis zum
  * automatischen Routing, der Auftrag und am Schluss die Vertiefung (Intranet und DNS).
  */
-export function examDescription(spec: ExamSpec): string {
+/**
+ * Wie abgegeben wird: «server» = Prüfung über den Server (Knopf «Abgeben» in der Prüfungsleiste),
+ * «file» = Prüfungsdatei ohne Server (Projekt speichern und die Datei abgeben), «none» = Übung ohne
+ * Abgabe (z.B. im Übungskatalog).
+ */
+export type ExamSubmit = 'server' | 'file' | 'none';
+
+export function examDescription(spec: ExamSpec, submit: ExamSubmit = 'server'): string {
   const lines: string[] = [t('exam.intro', { company: spec.company, seat: spec.sites[0].name })];
   const heading = (title: string, color: TagColor) => `**${title}** · ${t('exam.areaColor', { color: colorMark(color) })}`;
   spec.sites.forEach((site, i) => {
@@ -280,7 +287,7 @@ export function examDescription(spec: ExamSpec): string {
     t('exam.taskBuild', { example: s0.dynamicNames[0]!, site: spec.sites[0].name }),
     t('exam.taskDocument'),
     t('exam.taskNames'),
-    t('exam.taskSubmit'),
+    ...(submit === 'none' ? [] : [t(submit === 'file' ? 'exam.taskSubmitFile' : 'exam.taskSubmit')]),
     // Vertiefung am Schluss: Intranet mit Webserver und DNS auf den Servern der Standorte.
     '',
     heading(t('exam.deeperTitle'), spec.intranet.color),
@@ -295,7 +302,7 @@ export function examDescription(spec: ExamSpec): string {
  * Geräten, Dokumentation und Pings; Gateways mit «@router», damit eine falsch
  * gewählte Router-Adresse nur einmal Punkte kostet (Folgefehler).
  */
-export function buildExamTasks(spec: ExamSpec): TaskSet {
+export function buildExamTasks(spec: ExamSpec, submit: ExamSubmit = 'server'): TaskSet {
   const goals: Goal[] = [];
   let section = '';
   const add = (id: string, points: number, text: string, check: Goal['check']) => goals.push({ id, text, check, points, section });
@@ -372,7 +379,7 @@ export function buildExamTasks(spec: ExamSpec): TaskSet {
   );
   return {
     title: t('exam.title', { id: spec.id, company: spec.company }),
-    description: examDescription(spec),
+    description: examDescription(spec, submit),
     difficulty: 4,
     grading: true,
     noSelfCheck: true,
@@ -592,7 +599,7 @@ function examPageHtml(spec: ExamSpec): string {
     ...spec.sites.map((s) => ({ label: s.name, points: EXAM_POINTS.site })),
     { label: t('exam.services'), points: EXAM_POINTS.services },
   ];
-  const description = escape(examDescription(spec))
+  const description = escape(examDescription(spec, 'file'))
     .split('\n')
     .map((l) => (l.trim() ? `<p>${sheetLine(l)}</p>` : ''))
     .join('');

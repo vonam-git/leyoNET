@@ -1288,6 +1288,7 @@
   "exam.taskDocument": "• Document each site with an area: title = site name, area colour as above, enter the network address. leyoNET works out mask, hosts and broadcast itself, you do not need to enter them.",
   "exam.taskNames": "• Use exactly the device names: the exam is evaluated automatically.",
   "exam.taskSubmit": "• Submission: click «Submit» in the exam bar at the top. You do not need to save anything, leyoNET keeps your work saved as you go.",
+  "exam.taskSubmitFile": "• Submission: save your project with Ctrl+S and hand in the file as your teacher says (e.g. exam folder or learning platform). When time is up, leyoNET saves once automatically.",
   "exam.areaColor": "area colour {color}",
   "exam.transfersTitle": "Transit networks between the routers",
   "exam.routingNote": "**Routing:** You may use automatic routing on all routers (switch on «Automatic routing» in the router properties). Static routes are not needed.",

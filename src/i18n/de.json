@@ -1330,6 +1330,7 @@
   "exam.taskDocument": "• Dokumentiere jeden Standort mit einem Bereich: Titel = Standortname, Bereichsfarbe wie oben, Netzadresse eintragen. Maske, Hosts und Broadcast rechnet leyoNET selbst aus, die musst du nicht eingeben.",
   "exam.taskNames": "• Halte dich genau an die Gerätenamen: Die Prüfung wird automatisch ausgewertet.",
   "exam.taskSubmit": "• Abgabe: Klicke oben in der Prüfungsleiste auf «Abgeben». Speichern musst du nichts, leyoNET sichert deinen Stand laufend.",
+  "exam.taskSubmitFile": "• Abgabe: Speichere dein Projekt mit Strg+S und gib die Datei so ab, wie es die Lehrperson angibt (z.B. Prüfungsordner oder Lernplattform). Am Ende der Zeit speichert leyoNET einmal automatisch.",
   "exam.areaColor": "Bereichsfarbe {color}",
   "exam.transfersTitle": "Transitnetze zwischen den Routern",
   "exam.routingNote": "**Routing:** Auf allen Routern darfst du das automatische Routing verwenden (in den Eigenschaften des Routers «Automatisches Routing» einschalten). Statische Routen sind nicht nötig.",

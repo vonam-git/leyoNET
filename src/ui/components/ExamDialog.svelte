@@ -83,7 +83,7 @@
         description: t('exam.chooseSeatText'),
         minutes: m,
         code: code.trim().toUpperCase() || randomCode(),
-        variants: specs.map((s, i) => ({ id: seats <= 1 ? '1' : seatId(i), tasks: buildExamTasks(s), topology: emptyTopology() })),
+        variants: specs.map((s, i) => ({ id: seats <= 1 ? '1' : seatId(i), tasks: buildExamTasks(s, 'file'), topology: emptyTopology() })),
       });
     } finally {
       busy = false;
@@ -101,7 +101,7 @@
     const chosen = seats <= 1 ? spec : (specs.find((s) => s.id === seat) ?? spec);
     const solution = buildExamSolution(chosen);
     editor.setMode('design');
-    editor.replace(withSolution ? solution : emptyTopology(), { undoable: true, tasks: buildExamTasks(chosen), snapshots: [] });
+    editor.replace(withSolution ? solution : emptyTopology(), { undoable: true, tasks: buildExamTasks(chosen, 'file'), snapshots: [] });
     ui.ensure(usedFeatures(solution));
     editor.notify(t('exam.opened', { title: buildExamTasks(chosen).title }));
     onclose();
