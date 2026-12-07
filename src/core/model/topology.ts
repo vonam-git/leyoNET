@@ -63,6 +63,10 @@ import type {
   VrrpGroup,
   LoadBalancerConfig,
   LbBackend,
+  SnmpAgentConfig,
+  SnmpManagerConfig,
+  BackupJob,
+  StoredFile,
 } from './types';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
@@ -224,7 +228,12 @@ export type ErrorCode =
   | 'duplicateBackend'
   | 'invalidLbWeight'
   | 'backendIsSelf'
-  | 'invalidLbMethod';
+  | 'invalidLbMethod'
+  | 'notManageable'
+  | 'invalidCommunity'
+  | 'invalidInterval'
+  | 'invalidFileName'
+  | 'storageFull';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
 export interface TopologyError {
@@ -2967,4 +2976,162 @@ export function setStartupConfig(t: Topology, id: string, text: string | null): 
   if (text === null) return ok(updateDevice(t, id, (d) => without(d, 'startupConfig')));
   if (text.length > MAX_STARTUP_CONFIG) return fail('tooMany', { max: MAX_STARTUP_CONFIG });
   return ok(updateDevice(t, id, (d) => ({ ...d, startupConfig: text })));
+}
+
+// --- Betrieb: Zeit (NTP), Überwachung (SNMP), Ablage (TFTP), Datensicherung -------------
+
+/** Höchstens so viele Dateien auf einem Rechner (TFTP-Server und Sicherungsserver zusammen). */
+export const MAX_FILES = 50;
+/** Grösste Datei in Zeichen (Konfiguration oder Sicherung). */
+export const MAX_FILE_SIZE = 200_000;
+/** Alle Dateien eines Rechners zusammen. */
+export const MAX_FILES_TOTAL = 1_000_000;
+/** Dateinamen: Buchstaben, Ziffern, «.», «-», «_» (kein Pfad, damit niemand ausserhalb der Ablage schreibt). */
+export const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+/** Community: druckbares ASCII ohne Leerzeichen, 1–32 Zeichen. */
+export const COMMUNITY = /^[\x21-\x7e]{1,32}$/;
+export const MAX_SNMP_TARGETS = 16;
+export const SNMP_INTERVALS = { min: 5, max: 3600 } as const;
+export const BACKUP_INTERVALS = { min: 1, max: 1440 } as const;
+export const MAX_BACKUP_KEEP = 10;
+/** Felder eines Rechners, die eine Sicherung enthält: die Daten seiner Dienste. */
+export const BACKUP_FIELDS = ['dhcpServer', 'dnsServer', 'webServer', 'mailServer', 'loadBalancer'] as const;
+
+/** Geräte mit eigener Uhr und SNMP-Agent: dieselben wie bei Syslog (Rechner und Netzgeräte mit Adresse). */
+export const canManage = (type: DeviceType): boolean => canLog(type);
+
+/** Zeitserver des Geräts (leer schaltet NTP aus). */
+export function setNtp(t: Topology, id: string, target: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canManage(device.type)) return fail('notManageable');
+  const value = target.trim();
+  if (!value) return ok(updateDevice(t, id, (d) => without(d, 'ntp')));
+  const ip = parseIp(value);
+  if (ip === null) return fail('invalidIp', { value });
+  return ok(updateDevice(t, id, (d) => ({ ...d, ntp: formatIp(ip) })));
+}
+
+/** Rechner-Dienst ein- oder ausschalten: Zeitserver, TFTP-Server oder Sicherungsserver. */
+export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer', on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, [service]: true } : without(d, service))));
+}
+
+/** SNMP-Agent einrichten (null schaltet ihn aus). */
+export function setSnmp(t: Topology, id: string, config: SnmpAgentConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canManage(device.type)) return fail('notManageable');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'snmp')));
+  const checked = checkSnmpAgent(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, snmp: checked.value })));
+}
+
+export function checkSnmpAgent(config: SnmpAgentConfig): Result<SnmpAgentConfig> {
+  const community = config.community.trim();
+  if (!COMMUNITY.test(community)) return { ok: false, error: { code: 'invalidCommunity', field: 'community' } };
+  const trap = config.trapHost?.trim() ?? '';
+  if (trap && parseIp(trap) === null) return { ok: false, error: { code: 'invalidIp', params: { value: trap }, field: 'trapHost' } };
+  const location = config.location?.trim() ?? '';
+  const contact = config.contact?.trim() ?? '';
+  if (location.length > 64 || contact.length > 64) return { ok: false, error: { code: 'textTooLong', params: { max: 64 }, field: location.length > 64 ? 'location' : 'contact' } };
+  return ok({ community, ...(trap ? { trapHost: formatIp(parseIp(trap)!) } : {}), ...(location ? { location } : {}), ...(contact ? { contact } : {}) });
+}
+
+/** SNMP-Manager auf einem Rechner (null schaltet ihn aus). */
+export function setSnmpManager(t: Topology, id: string, config: SnmpManagerConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'snmpManager')));
+  const checked = checkSnmpManager(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, snmpManager: checked.value })));
+}
+
+export function checkSnmpManager(config: SnmpManagerConfig): Result<SnmpManagerConfig> {
+  const community = config.community.trim();
+  if (!COMMUNITY.test(community)) return { ok: false, error: { code: 'invalidCommunity', field: 'community' } };
+  if (config.targets.length > MAX_SNMP_TARGETS) return fail('tooMany', { max: MAX_SNMP_TARGETS });
+  const targets: string[] = [];
+  for (const raw of config.targets) {
+    const ip = parseIp(raw.trim());
+    if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw.trim() }, field: 'targets' } };
+    if (!targets.includes(formatIp(ip))) targets.push(formatIp(ip));
+  }
+  const interval = config.interval;
+  if (interval !== undefined && !(Number.isInteger(interval) && interval >= SNMP_INTERVALS.min && interval <= SNMP_INTERVALS.max)) return { ok: false, error: { code: 'invalidInterval', params: SNMP_INTERVALS, field: 'interval' } };
+  return ok({ community, targets, ...(interval !== undefined && interval !== 30 ? { interval } : {}) });
+}
+
+/** Sicherungsjob einrichten (null schaltet ihn aus). */
+export function setBackupJob(t: Topology, id: string, job: BackupJob | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
+  if (!job) return ok(updateDevice(t, id, (d) => without(d, 'backupJob')));
+  const checked = checkBackupJob(job);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, backupJob: checked.value })));
+}
+
+export function checkBackupJob(job: BackupJob): Result<BackupJob> {
+  const ip = parseIp(job.server.trim());
+  if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: job.server.trim() }, field: 'server' } };
+  const interval = job.interval;
+  if (interval !== undefined && !(Number.isInteger(interval) && interval >= BACKUP_INTERVALS.min && interval <= BACKUP_INTERVALS.max)) return { ok: false, error: { code: 'invalidInterval', params: BACKUP_INTERVALS, field: 'interval' } };
+  const keep = job.keep;
+  if (keep !== undefined && !(Number.isInteger(keep) && keep >= 1 && keep <= MAX_BACKUP_KEEP)) return { ok: false, error: { code: 'tooMany', params: { max: MAX_BACKUP_KEEP }, field: 'keep' } };
+  return ok({ server: formatIp(ip), ...(interval !== undefined && interval !== 60 ? { interval } : {}), ...(keep !== undefined && keep !== 5 ? { keep } : {}) });
+}
+
+/** Prüft eine Datei für die Ablage eines Rechners. */
+export function checkStoredFile(file: StoredFile): Result<StoredFile> {
+  if (!FILE_NAME.test(file.name)) return { ok: false, error: { code: 'invalidFileName', params: { value: file.name.slice(0, 64) }, field: 'name' } };
+  if (file.kind !== 'config' && file.kind !== 'backup') return fail('invalidFileName', { value: file.name });
+  if (file.content.length > MAX_FILE_SIZE) return fail('fileTooLarge', { max: Math.round(MAX_FILE_SIZE / 1000) });
+  const from = file.from?.slice(0, MAX_NAME_LENGTH);
+  const time = file.time && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(file.time) ? file.time : undefined;
+  return ok({ name: file.name, kind: file.kind, content: file.content, ...(from ? { from } : {}), ...(time ? { time } : {}) });
+}
+
+/**
+ * Datei ablegen (gleicher Name wird überschrieben). Bei Sicherungen behält der Server von jedem Gerät
+ * höchstens `keep` Stück (die ältesten fallen weg, wie bei einer Aufbewahrungsregel).
+ */
+export function storeFile(t: Topology, id: string, file: StoredFile, keep?: number): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type)) return fail('notAComputer');
+  const checked = checkStoredFile(file);
+  if (!checked.ok) return checked;
+  let files = [...(device.files ?? []).filter((f) => f.name !== file.name), checked.value];
+  if (file.kind === 'backup' && keep !== undefined) {
+    const mine = files.filter((f) => f.kind === 'backup' && f.from === file.from);
+    const drop = new Set(mine.slice(0, Math.max(0, mine.length - keep)));
+    files = files.filter((f) => !drop.has(f));
+  }
+  const total = files.reduce((sum, f) => sum + f.content.length, 0);
+  if (files.length > MAX_FILES || total > MAX_FILES_TOTAL) return fail('storageFull', { max: MAX_FILES });
+  return ok(updateDevice(t, id, (d) => ({ ...d, files })));
+}
+
+export function removeFile(t: Topology, id: string, name: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device?.files?.some((f) => f.name === name)) return fail('unknownFile');
+  const files = device.files.filter((f) => f.name !== name);
+  return ok(updateDevice(t, id, (d) => (files.length ? { ...d, files } : without(d, 'files'))));
+}
+
+/** Daten der Dienste eines Rechners für eine Sicherung (JSON); null, wenn es nichts zu sichern gibt. */
+export function backupData(device: Device): string | null {
+  const data: Record<string, unknown> = {};
+  for (const key of BACKUP_FIELDS) if (device[key] !== undefined) data[key] = device[key];
+  const configs = (device.files ?? []).filter((f) => f.kind === 'config');
+  if (configs.length) data.files = configs;
+  return Object.keys(data).length ? JSON.stringify({ format: 'leyonet-backup', version: 1, device: device.name, data }) : null;
 }

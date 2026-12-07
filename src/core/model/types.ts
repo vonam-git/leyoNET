@@ -331,6 +331,22 @@ export interface Device {
   syslog?: string;
   /** Nur Rechner: Syslog-Server, sammelt die Meldungen anderer Geräte (UDP 514). */
   syslogServer?: boolean;
+  /** Zeitserver, bei dem das Gerät seine Uhr stellt (NTP, RFC 5905, UDP 123). */
+  ntp?: string;
+  /** Nur Rechner: Zeitserver-Dienst (NTP). Ohne eigenen Zeitserver (`ntp`) mit eigener Referenzuhr (Stratum 1). */
+  ntpServer?: boolean;
+  /** SNMP-Agent (SNMPv2c, RFC 3416): beantwortet Abfragen eines Managers und meldet Ereignisse (Traps). */
+  snmp?: SnmpAgentConfig;
+  /** Nur Rechner: SNMP-Manager (Überwachung), fragt Geräte regelmässig ab und sammelt Traps (UDP 162). */
+  snmpManager?: SnmpManagerConfig;
+  /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
+  tftpServer?: boolean;
+  /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */
+  backupServer?: boolean;
+  /** Nur Rechner: Sicherungsjob, sichert die Daten der Dienste regelmässig auf einen Sicherungsserver. */
+  backupJob?: BackupJob;
+  /** Nur Rechner: abgelegte Dateien (TFTP-Server, Sicherungsserver). */
+  files?: StoredFile[];
   /** Nur Switch, Layer-3-Switch: Power over Ethernet nach IEEE 802.3 (Typ und Leistungsbudget). */
   poe?: PoeConfig;
   /** IP-Telefon, Kamera, Access Point: Stromversorgung; fehlt = PoE bei Telefon und Kamera, Netzteil beim Access Point. */
@@ -426,6 +442,46 @@ export interface Device {
   rip?: RipConfig;
   /** Shop-Variante, z.B. «rack» beim Server; bestimmt Preis und Symbol. */
   variant?: string;
+}
+
+/** SNMP-Agent eines Geräts (SNMPv2c, RFC 3416; Community nach RFC 1901). */
+export interface SnmpAgentConfig {
+  /** Community (Lesezugriff), z.B. «public»; nur für die Simulation, im Klartext. */
+  community: string;
+  /** Manager, an den Traps gehen (UDP 162); fehlt = keine Traps. */
+  trapHost?: string;
+  /** sysLocation, z.B. «Rack 1, Raum 204». */
+  location?: string;
+  /** sysContact, z.B. «Informatik». */
+  contact?: string;
+}
+
+/** SNMP-Manager auf einem Rechner: fragt die Geräte in `targets` alle `interval` Sekunden ab. */
+export interface SnmpManagerConfig {
+  community: string;
+  targets: string[];
+  /** Abfrageintervall in Sekunden (fehlt = 30). */
+  interval?: number;
+}
+
+/** Sicherungsjob: Daten der Dienste alle `interval` Minuten zum Sicherungsserver `server`. */
+export interface BackupJob {
+  server: string;
+  /** Minuten (fehlt = 60). */
+  interval?: number;
+  /** So viele Sicherungen behält der Server von diesem Gerät (fehlt = 5). */
+  keep?: number;
+}
+
+/** Datei auf einem Rechner: Konfiguration (über TFTP) oder Sicherung (Datensicherung). */
+export interface StoredFile {
+  name: string;
+  kind: 'config' | 'backup';
+  content: string;
+  /** Absender (Gerätename), bei Sicherungen der gesicherte Rechner. */
+  from?: string;
+  /** Zeitpunkt nach der Uhr des Servers (ISO 8601, RFC 3339); fehlt, solange die Uhr nicht gestellt ist. */
+  time?: string;
 }
 
 /** Statisches NAT: Der interne Rechner erscheint aussen unter einer eigenen öffentlichen Adresse. */

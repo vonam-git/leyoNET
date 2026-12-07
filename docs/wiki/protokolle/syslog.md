@@ -6,9 +6,9 @@ schicht: 7 (Anwendung)
 hilfe: [syslog]
 demos: [syslog]
 uebungen: [sec-syslog]
-normen: [RFC 5424, RFC 5426, RFC 5612]
+normen: [RFC 5424, RFC 5426, RFC 5612, RFC 3339]
 protokolle: [Syslog]
-verwandt: [it-sicherheit, udp, ssh]
+verwandt: [it-sicherheit, udp, ssh, ntp, snmp]
 stichworte: [Syslog, Schweregrad, Severity, Facility, PRI, Protokollierung, Logging, Nachweis, Repudiation, show logging]
 ---
 ## Wozu ein Protokoll?
@@ -25,7 +25,7 @@ Ein Router merkt sich nur wenig, und wer ihn angreift, kann seine Spuren dort l�
 |---|---|
 | `<36>` | PRI = Facility × 8 + Schweregrad: Facility 4 (Sicherheit), Schweregrad 4 (warning) |
 | `1` | Version des Formats |
-| `-` | Zeitstempel (in leyoNET leer, die Simulation kennt keine Uhrzeit; der Server notiert die Empfangszeit) |
+| `-` | Zeitstempel: leer («-»), solange die Uhr des Geräts nicht per [[ntp]] gestellt ist, sonst z.B. `2026-03-02T07:00:05.120Z` (RFC 3339) |
 | `Router` | Name des Geräts |
 | `leyonet` | Programm, das meldet |
 | `SSHFAIL` | Kennung der Meldung (MSGID) |

@@ -54,6 +54,10 @@
       "titel": "The PPP Internet Protocol Control Protocol (IPCP)",
       "verwendung": "PPP IPCP"
     },
+    "1350": {
+      "titel": "The TFTP Protocol (Revision 2)",
+      "verwendung": "TFTP: Konfigurationen sichern und zurückholen"
+    },
     "1542": {
       "titel": "Clarifications and Extensions for the Bootstrap Protocol",
       "verwendung": "DHCP-Relay (BOOTP)"
@@ -69,6 +73,10 @@
     "1812": {
       "titel": "Requirements for IP Version 4 Routers",
       "verwendung": "Routenwahl: längster Präfix, Distanz, Metrik; keine Wege über ausgefallene Anschlüsse"
+    },
+    "1901": {
+      "titel": "Introduction to Community-based SNMPv2",
+      "verwendung": "SNMPv2c: Community"
     },
     "1918": {
       "titel": "Address Allocation for Private Internets",
@@ -93,6 +101,10 @@
     "2328": {
       "titel": "OSPF Version 2",
       "verwendung": "OSPF"
+    },
+    "2347": {
+      "titel": "TFTP Option Extension",
+      "verwendung": "nur erwähnt: TFTP-Optionen (nicht simuliert)"
     },
     "2453": {
       "titel": "RIP Version 2",
@@ -122,6 +134,10 @@
       "titel": "Benchmarking Methodology for Network Interconnect Devices",
       "verwendung": "Netz 198.18.0.0/15 für den simulierten Angreifer"
     },
+    "2578": {
+      "titel": "Structure of Management Information Version 2 (SMIv2)",
+      "verwendung": "Datentypen der MIB (Counter32, TimeTicks)"
+    },
     "2597": {
       "titel": "Assured Forwarding PHB Group",
       "verwendung": "DSCP-Klassen AF11–AF43 (QoS)"
@@ -129,6 +145,10 @@
     "2606": {
       "titel": "Reserved Top Level DNS Names",
       "verwendung": "Beispieldomains .example"
+    },
+    "2863": {
+      "titel": "The Interfaces Group MIB",
+      "verwendung": "ifTable: Status und Oktettzähler der Anschlüsse, linkDown/linkUp"
     },
     "2992": {
       "titel": "Analysis of an Equal-Cost Multi-Path Algorithm",
@@ -149,6 +169,22 @@
     "3261": {
       "titel": "SIP: Session Initiation Protocol",
       "verwendung": "Telefonie: REGISTER, INVITE, ACK, BYE, Registrar und Proxy"
+    },
+    "3339": {
+      "titel": "Date and Time on the Internet: Timestamps",
+      "verwendung": "Zeitstempel in Syslog-Meldungen und Dateien"
+    },
+    "3416": {
+      "titel": "Version 2 of the Protocol Operations for the Simple Network Management Protocol (SNMP)",
+      "verwendung": "SNMP: Get, GetNext, Response, Trap"
+    },
+    "3417": {
+      "titel": "Transport Mappings for the Simple Network Management Protocol (SNMP)",
+      "verwendung": "SNMP über UDP 161 und 162"
+    },
+    "3418": {
+      "titel": "Management Information Base (MIB) for the Simple Network Management Protocol (SNMP)",
+      "verwendung": "MIB-II system-Gruppe, Standard-Traps"
     },
     "3550": {
       "titel": "RTP: A Transport Protocol for Real-Time Applications",
@@ -274,6 +310,10 @@
       "titel": "IPv4 Address Blocks Reserved for Documentation",
       "verwendung": "Beispieladressen"
     },
+    "5905": {
+      "titel": "Network Time Protocol Version 4: Protocol and Algorithms Specification",
+      "verwendung": "NTP: Zeitserver, Uhr stellen, Stratum, Abweichung und Laufzeit"
+    },
     "5952": {
       "titel": "A Recommendation for IPv6 Address Text Representation",
       "verwendung": "Schreibweise von IPv6-Adressen"
@@ -362,13 +402,13 @@
       "titel": "Path MTU Discovery for IP version 6",
       "verwendung": "Wiki: Path MTU Discovery bei IPv6 (Packet Too Big)"
     },
-    "8446": {
-      "titel": "The Transport Layer Security (TLS) Protocol Version 1.3",
-      "verwendung": "Wiki: HTTPS und TLS (in leyoNET nicht simuliert)"
-    },
     "8866": {
       "titel": "SDP: Session Description Protocol",
       "verwendung": "Adresse, Port und Codec der Sprache im INVITE und im 200 OK"
+    },
+    "8915": {
+      "titel": "Network Time Security for the Network Time Protocol",
+      "verwendung": "nur erwähnt: gesichertes NTP (nicht simuliert)"
     },
     "8981": {
       "titel": "Temporary Address Extensions for Stateless Address Autoconfiguration in IPv6",
@@ -401,6 +441,10 @@
     "9637": {
       "titel": "Expanding the IPv6 Documentation Space",
       "verwendung": "IPv6-Grundkurs: zweiter Dokumentationsbereich 3fff::/20"
+    },
+    "9846": {
+      "titel": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "verwendung": "Wiki: HTTPS und TLS (in leyoNET nicht simuliert)"
     },
     "9915": {
       "titel": "Dynamic Host Configuration Protocol for IPv6 (DHCPv6)",
@@ -590,6 +634,16 @@
       "geprueft": "2026-11-16",
       "titel": "The international public telecommunication numbering plan",
       "link": "https://www.itu.int/rec/T-REC-E.164"
+    },
+    {
+      "id": "ITU-T X.690",
+      "organisation": "ITU-T",
+      "verwendung": "BER-Kodierung der SNMP-Nachrichten (Typ, Länge, Wert)",
+      "aktuell": "ITU-T X.690 (02/2021)",
+      "bemerkung": "Gleich lautend ISO/IEC 8825-1. Die BER-Regeln für SNMP sind unverändert.",
+      "geprueft": "2026-12-07",
+      "titel": "ASN.1 encoding rules: Specification of Basic Encoding Rules (BER), Canonical Encoding Rules (CER) and Distinguished Encoding Rules (DER)",
+      "link": "https://www.itu.int/rec/T-REC-X.690"
     }
   ]
 }

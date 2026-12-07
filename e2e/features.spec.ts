@@ -963,3 +963,29 @@ test('Routing-Art: Fenster «Erweitert → Routing» nimmt den Eigenschaften das
   // Beide Formulare zeigen gleichzeitig den richtigen Stand (früher eine gemeinsame Radiogruppe).
   await expect(side.getByRole('radio', { name: 'Statisch' })).toBeChecked();
 });
+
+test('Betrieb: NTP im Reiter «Betrieb» stellt die Uhr des Routers', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openProject(page, example('ntp'));
+  await page.getByRole('radio', { name: 'Simulation' }).click();
+  await page.getByRole('button', { name: 'Alles zeigen' }).click();
+  await page.getByRole('button', { name: 'Router, Vermittlungsrechner' }).click();
+  await page.keyboard.press('e');
+  const router = page.getByRole('dialog', { name: 'Router' });
+  await router.getByRole('tab', { name: 'Betrieb' }).click();
+  await expect(router.getByRole('textbox', { name: 'Zeitserver' })).toHaveValue('192.168.10.10');
+  await expect(router.getByText(/synchronisiert \(Stratum 2\)/)).toBeVisible({ timeout: 60_000 });
+});
+
+test('Datensicherung: Sicherung erscheint beim Sicherungsserver', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openProject(page, example('datensicherung'));
+  await page.getByRole('radio', { name: 'Simulation' }).click();
+  await page.getByRole('button', { name: 'Alles zeigen' }).click();
+  await page.getByRole('button', { name: 'Sicherungsserver, Server' }).click();
+  await page.keyboard.press('e');
+  const backup = page.getByRole('dialog', { name: 'Sicherungsserver' });
+  await backup.getByRole('tab', { name: 'Dienste' }).click();
+  await backup.getByRole('tab', { name: /^Datensicherung/ }).click();
+  await expect(backup.locator('td code').first()).toContainText('Webserver', { timeout: 60_000 });
+});

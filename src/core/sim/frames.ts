@@ -177,7 +177,72 @@ export interface DataBlock {
 }
 export const IPERF_PORT = 5201;
 
-export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage;
+/**
+ * NTP Version 4 (RFC 5905), UDP 123: Der Client schickt seine Sendezeit (Mode 3), der Server
+ * antwortet mit Empfangs- und Sendezeit (Mode 4). Aus den vier Zeitstempeln berechnet der Client
+ * Abweichung (Offset) und Laufzeit (Delay). Zeiten hier in Millisekunden seit 1970 (UTC).
+ */
+export interface NtpMessage {
+  kind: 'ntp';
+  /** 3 = Client, 4 = Server. */
+  mode: 3 | 4;
+  /** 0 = ok, 3 = Uhr nicht synchronisiert (Alarm). */
+  leap: 0 | 3;
+  /** 1 = Referenzuhr (z.B. GPS), 2… = über so viele Server; 16 = nicht synchronisiert. */
+  stratum: number;
+  /** Abfrageintervall als Zweierpotenz in Sekunden (6 = 64 s). */
+  poll: number;
+  /** Referenz: «GPS» bei Stratum 1, sonst die IPv4-Adresse des eigenen Zeitservers. */
+  refId: string;
+  reference?: number;
+  /** T1: Sendezeit der Anfrage (kopiert aus der Anfrage). */
+  origin?: number;
+  /** T2: Empfang beim Server. */
+  receive?: number;
+  /** T3 (Antwort) bzw. T1 (Anfrage): Sendezeit. */
+  transmit: number;
+}
+export const NTP_PORT = 123;
+
+/** Typen der SNMP-Werte (RFC 2578, Kodierung nach BER). */
+export type SnmpType = 'integer' | 'string' | 'oid' | 'null' | 'ipaddress' | 'counter32' | 'gauge32' | 'timeticks' | 'noSuchObject' | 'endOfMibView';
+export interface SnmpVarbind {
+  oid: string;
+  type: SnmpType;
+  value?: string | number;
+}
+
+/** SNMPv2c (RFC 3416 Operationen, RFC 3417 über UDP 161/162, Community nach RFC 1901). */
+export interface SnmpMessage {
+  kind: 'snmp';
+  community: string;
+  pdu: 'get' | 'getNext' | 'response' | 'trap';
+  requestId: number;
+  /** 0 = kein Fehler. */
+  errorStatus?: number;
+  errorIndex?: number;
+  varbinds: SnmpVarbind[];
+}
+export const SNMP_PORT = 161;
+export const SNMP_TRAP_PORT = 162;
+
+/** TFTP (RFC 1350), UDP 69: Datei lesen (RRQ) oder schreiben (WRQ) in Blöcken zu 512 Bytes, jeder wird bestätigt. */
+export interface TftpMessage {
+  kind: 'tftp';
+  op: 'RRQ' | 'WRQ' | 'DATA' | 'ACK' | 'ERROR';
+  file?: string;
+  /** Übertragungsart; hier immer «octet» (Bytes unverändert). */
+  mode?: 'octet';
+  block?: number;
+  data?: string;
+  /** ERROR: 1 Datei fehlt, 2 Zugriff verweigert, 3 Speicher voll (RFC 1350, Abschnitt 5). */
+  code?: number;
+  message?: string;
+}
+export const TFTP_PORT = 69;
+export const TFTP_BLOCK = 512;
+
+export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage;
 
 export interface UdpDatagram {
   kind: 'udp';

@@ -43,6 +43,10 @@ import type { RoutingHost } from './routing-host';
 import { IPV4_ENABLED, Ip6Stack, type Route6 } from './ip6';
 import { formatIp6, normalizeIp6, parseIp6 } from '../net/ipv6';
 import { asIpv4View } from './frames';
+import { DeviceClock, isoTime } from './clock';
+import { SnmpAgent } from './snmp';
+import { Tftp } from './tftp';
+import { NTP_PORT, SNMP_PORT } from './frames';
 export { asIpv4View };
 import { Firewall } from './firewall';
 import { Vpn, type VpnState } from './vpn';
@@ -106,6 +110,12 @@ export class IpNode implements SimNode {
   readonly v6: Ip6Stack;
   /** Paketfilter (nur aktiv, wenn das Gerät eine Firewall hat). */
   readonly firewall: Firewall;
+  /** Uhr des Geräts, gestellt per NTP. */
+  readonly clock: DeviceClock;
+  /** SNMP-Agent (nur aktiv mit `snmp` in der Konfiguration). */
+  readonly snmp: SnmpAgent;
+  /** TFTP: Client (Router, Switches) und Server (Rechner mit dem Dienst). */
+  readonly tftp: Tftp;
 
   /**
    * Prüft die Firewall auch Pakete an das Gerät selbst? Endgeräte immer, die
@@ -122,6 +132,16 @@ export class IpNode implements SimNode {
   constructor(readonly ctx: NodeContext) {
     const self = this;
     this.firewall = new Firewall(ctx, () => ctx.device()?.firewall);
+    const management = {
+      ctx,
+      device: () => ctx.device(),
+      sendIp: (dst: string, payload: UdpDatagram, options?: SendOptions, onError?: (e: SendError) => void) => this.sendIp(dst, payload, options, onError),
+      ready: () => this.ipv4On() && this.interfaces().length > 0,
+    };
+    this.clock = new DeviceClock(management);
+    this.snmp = new SnmpAgent(management);
+    this.tftp = new Tftp(management, deviceSeq(ctx.device()?.id ?? 'd0'));
+    this.tftp.clockTime = () => (this.clock.synchronized() ? isoTime(this.clock.now()) : undefined);
     this.v6 = new Ip6Stack(
       {
         ctx,
@@ -168,7 +188,9 @@ export class IpNode implements SimNode {
     const last = this.#syslogSent.get(msgid) ?? -Infinity;
     if (this.ctx.now - last < 1000) return;
     this.#syslogSent.set(msgid, this.ctx.now);
-    const message: SyslogMessage = { kind: 'syslog', facility: SYSLOG_FACILITY, severity, host: device.name, msgid, text, params };
+    // Zeitstempel nur mit gestellter Uhr (NTP); sonst NILVALUE (RFC 5424, Abschnitt 6.2.3).
+    const time = this.clock.synchronized() ? isoTime(this.clock.now()) : undefined;
+    const message: SyslogMessage = { kind: 'syslog', facility: SYSLOG_FACILITY, severity, host: device.name, msgid, text, params, ...(time ? { time } : {}) };
     // Der Syslog-Server meldet sich selbst: direkt ablegen.
     if (this.isOwn(parseIp(target) ?? 0)) return this.ownSyslog(message);
     this.sendIp(target, { kind: 'udp', srcPort: SYSLOG_PORT, dstPort: SYSLOG_PORT, payload: message });
@@ -262,7 +284,8 @@ export class IpNode implements SimNode {
   state(): object {
     const ipv6 = this.v6.state();
     const firewall = this.firewall.state();
-    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}) };
+    const device = this.ctx.device();
+    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}) };
   }
 
   /**
@@ -654,6 +677,7 @@ export class IpNode implements SimNode {
     } else if (payload.kind === 'vrrp') {
       this.onVrrp(packet, payload, index);
     } else if (payload.kind === 'udp') {
+      if (this.#management(packet, payload, index)) return;
       this.onUdp(packet, payload, index, srcMac);
     } else if (payload.kind === 'tcp') {
       this.onTcp(packet, payload);
@@ -664,6 +688,35 @@ export class IpNode implements SimNode {
     } else {
       this.onIcmp(packet);
     }
+  }
+
+  /** NTP, SNMP-Abfragen und TFTP: auf allen Geräten mit IP-Stack. true = erledigt. */
+  #management(packet: Ipv4Packet, datagram: UdpDatagram, index: number): boolean {
+    const kind = datagram.payload.kind;
+    if (kind === 'ntp' && datagram.dstPort === NTP_PORT) {
+      if (!this.clock.receive(packet, datagram)) this.portUnreachable(packet, index);
+      return true;
+    }
+    if (kind === 'snmp' && datagram.dstPort === SNMP_PORT) {
+      if (!this.snmp.receive(packet, datagram)) this.portUnreachable(packet, index);
+      return true;
+    }
+    if (kind === 'tftp') {
+      if (!this.tftp.receive(packet, datagram)) this.portUnreachable(packet, index);
+      return true;
+    }
+    return false;
+  }
+
+  /** Netz geändert: SNMP meldet Anschlüsse, die aus- oder eingeschaltet wurden. */
+  topologyChanged() {
+    this.snmp.topologyChanged();
+  }
+
+  /** Uhr, SNMP und Verwaltungsdienste starten (wiederholbar). */
+  protected bootManagement() {
+    this.clock.boot();
+    if (this.ctx.device()?.snmp) this.snmp.boot();
   }
 
   /** OSPF-Pakete (IP-Protokoll 89) für Router. */
@@ -1001,6 +1054,7 @@ export class ForwardingNode extends IpNode {
   }
 
   boot() {
+    this.bootManagement();
     this.ospf.boot();
     this.rip.boot();
     this.ospf6.boot();

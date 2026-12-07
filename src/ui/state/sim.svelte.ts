@@ -1,4 +1,4 @@
-import { Simulation, type ScanError, type ScanRequest, type Topology } from '../../core';
+import { Simulation, type ScanError, type ScanRequest, type TftpRequest, type Topology } from '../../core';
 import { unpackPlan, type UnpackPlan } from '../osiSteps';
 
 /** Längster Zeitschritt pro Bild, damit ein Tab im Hintergrund nicht Minuten "nachholt". */
@@ -148,6 +148,8 @@ class SimStore {
       kept.push(input);
     }
     while (count < target && sim.step()) count++;
+    // Was beim Wiederholen erneut abgelegt wurde, steht schon im Projekt.
+    sim.takePersisted();
     this.#sim = sim;
     this.#inputs = kept;
     this.events = count;
@@ -173,6 +175,7 @@ class SimStore {
       else {
         this.unpacking = null;
         if (sim.step()) this.events++;
+        this.#flushPersisted();
       }
       this.tick++;
       return;
@@ -185,6 +188,7 @@ class SimStore {
       this.unpacking = { ...plan, entryId: arriving.id, deviceId: arriving.to.device, index: 0 };
     } else if (sim.step()) {
       this.events++;
+      this.#flushPersisted();
     }
     this.tick++;
   }
@@ -195,6 +199,31 @@ class SimStore {
       sim.updateTopology(topology);
       sim.reassociate(deviceId);
     });
+  }
+
+  /** TFTP aus der Befehlszeile eines Routers oder Switches (copy … tftp://…). */
+  tftp(deviceId: string, request: TftpRequest) {
+    this.#record((sim) => sim.tftp(deviceId, request));
+  }
+
+  /** Datensicherung: jetzt sichern bzw. eine Sicherung zurückholen. */
+  backupNow(deviceId: string) {
+    this.#record((sim) => sim.backupNow(deviceId));
+  }
+
+  restoreBackup(deviceId: string, name: string) {
+    this.#record((sim) => sim.restoreBackup(deviceId, name));
+  }
+
+  /**
+   * Bleibende Änderungen aus der Simulation (per TFTP abgelegte Dateien, Sicherungen,
+   * zurückgeholte Konfigurationen) gehen an diese Funktion, die sie ins Projekt übernimmt.
+   */
+  onPersist: ((changes: ((t: Topology) => Topology)[]) => void) | null = null;
+
+  #flushPersisted() {
+    const changes = this.#sim?.takePersisted() ?? [];
+    if (changes.length) this.onPersist?.(changes);
   }
 
   runCommand(deviceId: string, line: string) {
@@ -278,7 +307,10 @@ class SimStore {
     const elapsed = Math.min(timestamp - this.#last, MAX_FRAME_MS);
     this.#last = timestamp;
     const processed = this.paused ? 0 : this.#advance(sim, elapsed, timestamp);
-    if (processed > 0) this.events += processed;
+    if (processed > 0) {
+      this.events += processed;
+      this.#flushPersisted();
+    }
     // In der Zeitlupe bewegen sich Rahmen auch ohne neue Ereignisse: jedes Bild zeichnen.
     const animating = this.speed !== 'realtime' && sim.getInFlight().length > 0 && !this.paused;
     if (processed > 0 || animating || timestamp - this.#lastRefresh > CLOCK_REFRESH_MS) {

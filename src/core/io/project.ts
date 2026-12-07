@@ -6,6 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
+import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer } from '../model/topology';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -604,6 +605,7 @@ function readDevice(v: unknown, path: string): Device {
     if (typeof o.syslogServer !== 'boolean') throw new Invalid(`${path}.syslogServer`);
     if (o.syslogServer && canInstall(device.type)) device.syslogServer = true;
   }
+  readOperations(o, device, path);
   if (o.stpMode !== undefined) {
     if (o.stpMode !== 'rstp' && o.stpMode !== 'stp') throw new Invalid(`${path}.stpMode`);
     if (o.stpMode === 'rstp' && isSwitchType(device.type)) device.stpMode = 'rstp';
@@ -1193,4 +1195,104 @@ function readEndpoint(v: unknown, path: string, devices: Map<string, Device>, us
   if (used.has(key)) throw new Invalid(`${path}.iface`);
   used.add(key);
   return { device: device.id, iface };
+}
+
+/** Betrieb: NTP, SNMP, TFTP-Server, Datensicherung und abgelegte Dateien. */
+function readOperations(o: Record<string, unknown>, device: Device, path: string) {
+  const computer = canInstall(device.type) && !isAttacker({ type: device.type, ...(o.variant === 'attacker' ? { variant: 'attacker' } : {}) });
+  if (o.ntp !== undefined) {
+    const target = str(o.ntp, `${path}.ntp`).trim();
+    if (parseIp(target) === null) throw new Invalid(`${path}.ntp`);
+    if (canManage(device.type)) device.ntp = target;
+  }
+  for (const key of ['ntpServer', 'tftpServer', 'backupServer'] as const) {
+    if (o[key] === undefined) continue;
+    if (typeof o[key] !== 'boolean') throw new Invalid(`${path}.${key}`);
+    if (o[key] && computer) device[key] = true;
+  }
+  if (o.snmp !== undefined) {
+    const s = obj(o.snmp, `${path}.snmp`);
+    const checked = checkSnmpAgent({
+      community: str(s.community, `${path}.snmp.community`),
+      ...(s.trapHost !== undefined ? { trapHost: str(s.trapHost, `${path}.snmp.trapHost`) } : {}),
+      ...(s.location !== undefined ? { location: str(s.location, `${path}.snmp.location`) } : {}),
+      ...(s.contact !== undefined ? { contact: str(s.contact, `${path}.snmp.contact`) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.snmp`);
+    if (canManage(device.type)) device.snmp = checked.value;
+  }
+  if (o.snmpManager !== undefined) {
+    const m = obj(o.snmpManager, `${path}.snmpManager`);
+    const checked = checkSnmpManager({
+      community: str(m.community, `${path}.snmpManager.community`),
+      targets: arr(m.targets, `${path}.snmpManager.targets`).map((v, i) => str(v, `${path}.snmpManager.targets[${i}]`)),
+      ...(m.interval !== undefined ? { interval: int(m.interval, `${path}.snmpManager.interval`) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.snmpManager`);
+    if (computer) device.snmpManager = checked.value;
+  }
+  if (o.backupJob !== undefined) {
+    const b = obj(o.backupJob, `${path}.backupJob`);
+    const checked = checkBackupJob({
+      server: str(b.server, `${path}.backupJob.server`),
+      ...(b.interval !== undefined ? { interval: int(b.interval, `${path}.backupJob.interval`) } : {}),
+      ...(b.keep !== undefined ? { keep: int(b.keep, `${path}.backupJob.keep`) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.backupJob`);
+    if (computer) device.backupJob = checked.value;
+  }
+  if (o.files !== undefined) {
+    const raw = arr(o.files, `${path}.files`);
+    if (raw.length > MAX_FILES) throw new Invalid(`${path}.files`);
+    const names = new Set<string>();
+    let total = 0;
+    const files = raw.map((v, i) => {
+      const fp = `${path}.files[${i}]`;
+      const f = obj(v, fp);
+      const checked = checkStoredFile({
+        name: str(f.name, `${fp}.name`),
+        kind: f.kind === 'backup' ? 'backup' : f.kind === 'config' ? 'config' : (undefined as never),
+        content: str(f.content, `${fp}.content`),
+        ...(f.from !== undefined ? { from: str(f.from, `${fp}.from`) } : {}),
+        ...(f.time !== undefined ? { time: str(f.time, `${fp}.time`) } : {}),
+      });
+      if (!checked.ok || names.has(checked.value.name)) throw new Invalid(fp);
+      names.add(checked.value.name);
+      total += checked.value.content.length;
+      return checked.value;
+    });
+    if (total > MAX_FILES_TOTAL) throw new Invalid(`${path}.files`);
+    if (computer && files.length) device.files = files;
+  }
+}
+
+/**
+ * Sicherung zurückspielen: Die Daten der Dienste kommen aus der Sicherung (was dort fehlt, wird
+ * entfernt). Geprüft wird wie beim Öffnen einer Projektdatei, denn der Inhalt kam über das Netz.
+ * Liefert null bei einer unbrauchbaren Sicherung.
+ */
+export function restoreBackupData(device: Device, text: string): Device | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObject(parsed) || parsed.format !== 'leyonet-backup' || !isObject(parsed.data)) return null;
+  const data = parsed.data;
+  const raw: Record<string, unknown> = JSON.parse(JSON.stringify(device));
+  for (const key of BACKUP_FIELDS) {
+    if (data[key] !== undefined) raw[key] = data[key];
+    else delete raw[key];
+  }
+  // Abgelegte Konfigurationen kommen zurück, eigene Sicherungen auf diesem Rechner bleiben.
+  const backups = (device.files ?? []).filter((f) => f.kind === 'backup');
+  const configs = Array.isArray(data.files) ? data.files.filter((f) => isObject(f) && f.kind === 'config') : [];
+  if (configs.length + backups.length) raw.files = [...configs, ...backups];
+  else delete raw.files;
+  try {
+    return readDevice(raw, 'backup');
+  } catch {
+    return null;
+  }
 }

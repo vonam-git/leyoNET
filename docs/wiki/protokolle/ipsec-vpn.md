@@ -38,7 +38,7 @@ Im Internet sieht man nur die öffentlichen Adressen der Router, nicht, wer inne
 
 ## In leyoNET
 
-Unter Erweitert → VPN beim Router: Name, Adresse des Partners, eigenes und entferntes Netz, Schlüssel. In der Simulation zeigt der Reiter den Zustand des Tunnels; die Paketliste zeigt IKE und ESP mit echten Köpfen. Die Verschlüsselung selbst ist nur angedeutet.
+Unter Erweitert → VPN beim Router: Name, Adresse des Partners, eigenes und entferntes Netz, Schlüssel. Auf der Befehlszeile: `crypto vpn Bern peer 203.0.113.2 local 192.168.1.0/24 remote 192.168.2.0/24 key Geheim123`, Zustand mit `show crypto session`. In der Simulation zeigt der Reiter den Zustand des Tunnels; die Paketliste zeigt IKE und ESP mit echten Köpfen. Die Verschlüsselung selbst ist nur angedeutet.
 
 ## Firewall und Tunnel
 

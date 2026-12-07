@@ -38,7 +38,7 @@ Content-Length: 412
 
 ## HTTPS and TLS
 
-**HTTPS** is HTTP inside a **TLS** connection (today TLS 1.3, RFC 8446), usually on port 443 (scheme `https`, RFC 9110, Section 4.2.2). TLS provides three things:
+**HTTPS** is HTTP inside a **TLS** connection (today TLS 1.3, RFC 9846), usually on port 443 (scheme `https`, RFC 9110, Section 4.2.2). TLS provides three things:
 
 - **Confidentiality**: the content is encrypted; only addresses, ports and the server name remain visible.
 - **Integrity**: changes on the way are noticed.

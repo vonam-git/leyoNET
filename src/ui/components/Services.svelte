@@ -8,6 +8,10 @@
   import WebServerForm from './WebServerForm.svelte';
   import SyslogConfig from './SyslogConfig.svelte';
   import LoadBalancerConfig from './LoadBalancerConfig.svelte';
+  import NtpServerConfig from './NtpServerConfig.svelte';
+  import SnmpManagerConfig from './SnmpManagerConfig.svelte';
+  import TftpServerConfig from './TftpServerConfig.svelte';
+  import BackupConfig from './BackupConfig.svelte';
 
   /**
    * Entwurfsmodus, Rechner: Server-Dienste als Reiter (wie der Aufgabenkatalog). Der gewählte Reiter
@@ -16,7 +20,9 @@
   let { device }: { device: Device } = $props();
 
   const STORE = 'netzwerk-simulator.serviceTab';
-  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer' };
+  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup' };
+  /** Funktionsschalter je Dienst. */
+  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp' };
 
   const services = $derived(
     [
@@ -26,7 +32,11 @@
       { key: 'mail', active: !!device.mailServer },
       { key: 'syslog', active: !!device.syslogServer || !!device.syslog },
       ...(device.type === 'server' ? [{ key: 'loadbalancer', active: !!device.loadBalancer }] : []),
-    ].filter((s) => s.active || ui.has(s.key === 'syslog' ? 'net.syslog' : `service.${s.key}`)),
+      { key: 'ntp', active: !!device.ntpServer },
+      { key: 'snmp', active: !!device.snmpManager },
+      { key: 'tftp', active: !!device.tftpServer },
+      { key: 'backup', active: !!device.backupServer || !!device.backupJob },
+    ].filter((s) => s.active || ui.has(FEATURE[s.key] ?? `service.${s.key}`)),
   );
 
   function stored(): string | null {
@@ -94,6 +104,14 @@
         <SyslogConfig {device} server />
       {:else if current.key === 'loadbalancer'}
         <LoadBalancerConfig {device} />
+      {:else if current.key === 'ntp'}
+        <NtpServerConfig {device} />
+      {:else if current.key === 'snmp'}
+        <SnmpManagerConfig {device} />
+      {:else if current.key === 'tftp'}
+        <TftpServerConfig {device} />
+      {:else if current.key === 'backup'}
+        <BackupConfig {device} />
       {:else}
         <MailServerForm {device} />
       {/if}

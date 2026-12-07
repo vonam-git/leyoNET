@@ -66,6 +66,9 @@ export class ClientGroupNode implements SimNode {
       isConnected: () => outer.isConnected(0),
       print: (code, params) => outer.print(code, { ...params, member }),
       clearConsole: () => outer.clearConsole(),
+      octets: () => outer.octets(0),
+      // Mitglieder einer Gruppe haben keine eigene Konfiguration im Projekt.
+      persist: () => {},
     };
     return new HostNode(ctx);
   }

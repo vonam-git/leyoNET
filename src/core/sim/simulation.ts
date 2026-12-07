@@ -3,6 +3,8 @@ import { linkStatus } from '../model/links';
 import { cableAt, getCable, getDevice, otherEnd } from '../model/topology';
 import type { Device, Endpoint, Medium, Topology } from '../model/types';
 import { runCommand } from './commands';
+import { applyConfigText } from '../cli/cli';
+import { setStartupConfig } from '../model/topology';
 import type { AttackState } from './attack';
 import type { Alert } from './host';
 import type { ScanError, ScanRequest, ScanState } from './scan';
@@ -23,6 +25,10 @@ import type { PppStatus } from './ppp';
 import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import type { VpnState } from './vpn';
+import type { ClockState } from './clock';
+import type { SnmpAgentState, SnmpManagerState } from './snmp';
+import type { BackupState } from './backup';
+import type { TftpResult } from './tftp';
 import type { VrrpGroupState } from './vrrp';
 import type { LoadBalancerState } from './loadbalancer';
 import { EventQueue } from './queue';
@@ -124,6 +130,25 @@ export interface DeviceState {
   firewall?: FirewallState;
   /** VPN-Tunnel des Routers. */
   vpn?: VpnState[];
+  /** Uhr des Geräts und NTP. */
+  clock?: ClockState;
+  /** SNMP-Agent: Zähler. */
+  snmpAgent?: SnmpAgentState;
+  /** SNMP-Manager: überwachte Geräte und Traps. */
+  snmpManager?: SnmpManagerState;
+  /** Sicherungsjob: letzte Sicherung. */
+  backup?: BackupState;
+}
+
+/** TFTP-Auftrag aus der Befehlszeile. */
+export interface TftpRequest {
+  op: 'put' | 'get';
+  server: string;
+  file: string;
+  /** put: zu sendender Text. */
+  content?: string;
+  /** get: als laufende Konfiguration übernehmen (zusammenführen) oder als startup-config speichern. */
+  into?: 'running' | 'startup';
 }
 
 /** Was ein Gerät von der Simulation sehen und auslösen darf. */
@@ -137,6 +162,13 @@ export interface NodeContext {
   isConnected(iface: number): boolean;
   print(code: string, params?: ConsoleLine['params']): void;
   clearConsole(): void;
+  /** Gesendete und empfangene Bytes eines Anschlusses (für SNMP ifInOctets/ifOutOctets). */
+  octets(iface: number): { in: number; out: number };
+  /**
+   * Bleibende Änderung am Netz aus der Simulation heraus (z.B. eine per TFTP empfangene Datei).
+   * Die Simulation übernimmt sie sofort; die Oberfläche holt sie mit `takePersisted` ab.
+   */
+  persist(change: (t: Topology) => Topology): void;
 }
 
 export interface SimNode {
@@ -144,6 +176,8 @@ export interface SimNode {
   state(): Omit<DeviceState, 'console'>;
   /** Start bzw. Neustart nach Änderungen an der Topologie (wiederholbar). */
   boot?(): void;
+  /** Das Netz wurde geändert (Kabel, Abschalten eines Anschlusses …), z.B. für SNMP-Traps. */
+  topologyChanged?(): void;
 }
 
 /**
@@ -162,6 +196,10 @@ export class Simulation {
   #random = seededRandom(20_260_001);
   /** Ports mit begrenzter Bandbreite: Warteschlangen und ob gerade gesendet wird. */
   #ports = new Map<string, { queues: { frame: EthernetFrame; at: number }[][]; busy: boolean }>();
+  /** Bytes je Anschluss («Gerät:Anschluss»). */
+  #octets = new Map<string, { in: number; out: number }>();
+  /** Bleibende Änderungen aus der Simulation, die die Oberfläche noch nicht übernommen hat. */
+  #persisted: ((t: Topology) => Topology)[] = [];
 
   constructor(topology: Topology) {
     this.#topology = topology;
@@ -185,7 +223,16 @@ export class Simulation {
         this.#consoles.delete(id);
       }
     }
+    // Zuerst Änderungen an den Anschlüssen melden (SNMP-Traps), dann wie beim Einschalten starten.
+    for (const node of [...this.#nodes.values()]) node.topologyChanged?.();
     this.#bootDhcpClients();
+  }
+
+  /** Bleibende Änderungen seit dem letzten Aufruf (z.B. abgelegte Dateien), zum Übernehmen ins Projekt. */
+  takePersisted(): ((t: Topology) => Topology)[] {
+    const changes = this.#persisted;
+    this.#persisted = [];
+    return changes;
   }
 
   /**
@@ -197,7 +244,8 @@ export class Simulation {
   #bootDhcpClients() {
     const order = (d: Device) => (DEVICE_SPECS[d.type].role === 'endpoint' ? 1 : 0);
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer) continue;
+      const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob);
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !operations) continue;
       this.#node(device.id)?.boot?.();
     }
   }
@@ -362,6 +410,38 @@ export class Simulation {
     this.#host(deviceId)?.wlanConnect(true);
   }
 
+  /** Rechner mit Sicherungsjob: jetzt sichern. */
+  backupNow(deviceId: string) {
+    this.#host(deviceId)?.backup.backupNow();
+  }
+
+  /** Rechner mit Sicherungsjob: Sicherung `name` vom Sicherungsserver zurückholen. */
+  restoreBackup(deviceId: string, name: string) {
+    this.#host(deviceId)?.backup.restore(name);
+  }
+
+  /**
+   * TFTP aus der Befehlszeile eines Routers oder Switches: Konfiguration zum Server kopieren
+   * («copy running-config tftp://…») oder von dort holen und übernehmen.
+   */
+  tftp(deviceId: string, request: TftpRequest) {
+    const node = this.#node(deviceId);
+    const ip = node instanceof L3SwitchNode ? node.router : node instanceof IpNode ? node : undefined;
+    if (!ip) return;
+    const ctx = ip.ctx;
+    const report = (result: TftpResult) => {
+      if (!result.ok) return ctx.print('tftp.failed', { error: result.error, server: request.server, file: request.file });
+      ctx.print('tftp.copied', { bytes: result.bytes, ms: Math.max(1, Math.round(result.ms)) });
+    };
+    if (request.op === 'put') return ip.tftp.put(request.server, request.file, request.content ?? '', report);
+    ip.tftp.get(request.server, request.file, (result) => {
+      report(result);
+      if (!result.ok) return;
+      const content = result.content;
+      ctx.persist((t) => (request.into === 'startup' ? setStartupFrom(t, deviceId, content) : mergeConfig(t, deviceId, content)));
+    });
+  }
+
   /** Führt eine Zeile der simulierten Befehlszeile aus, z.B. "ipconfig /renew". */
   runCommand(deviceId: string, line: string, member = 1) {
     const host = this.#host(deviceId, member);
@@ -429,6 +509,11 @@ export class Simulation {
         sim.#consoles.set(id, lines.slice(-CONSOLE_LIMIT));
       },
       clearConsole: () => sim.#consoles.delete(id),
+      octets: (iface) => ({ ...(sim.#octets.get(`${id}:${iface}`) ?? { in: 0, out: 0 }) }),
+      persist: (change) => {
+        sim.#topology = change(sim.#topology);
+        sim.#persisted.push(change);
+      },
     };
   }
 
@@ -515,6 +600,8 @@ export class Simulation {
     this.#log.push(entry);
     if (this.#log.length > LOG_LIMIT) this.#log.splice(0, this.#log.length - LOG_LIMIT);
     this.#inFlight.add(entry);
+    const bytes = frameBytes(frame);
+    this.#count(from, 'out', bytes);
     // Beschädigtes Kabel: Die Entscheidung fällt beim Senden, damit die Reihenfolge der Zufallszahlen feststeht.
     const damaged = (cable.loss ?? 0) > 0 && this.#random() * 100 < cable.loss!;
 
@@ -529,8 +616,27 @@ export class Simulation {
         return;
       }
       entry.status = 'delivered';
+      this.#count(to, 'in', bytes);
       this.#node(to.device)?.receive(to.iface, this.#ingress(to.device, frame));
     });
     return true;
   }
+
+  #count(end: Endpoint, direction: 'in' | 'out', bytes: number) {
+    const key = `${end.device}:${end.iface}`;
+    const entry = this.#octets.get(key) ?? { in: 0, out: 0 };
+    // Counter32 läuft bei 2^32 über (RFC 2578).
+    entry[direction] = (entry[direction] + bytes) % 4294967296;
+    this.#octets.set(key, entry);
+  }
+}
+
+/** Per TFTP geholte Konfiguration in die laufende übernehmen (wie «copy tftp: running-config»: zusammenführen). */
+function mergeConfig(t: Topology, id: string, text: string): Topology {
+  return applyConfigText(t, id, text).topology;
+}
+
+function setStartupFrom(t: Topology, id: string, text: string): Topology {
+  const result = setStartupConfig(t, id, text);
+  return result.ok ? result.value : t;
 }

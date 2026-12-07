@@ -1,0 +1,262 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d2",
+        "type": "server",
+        "name": "Zeitserver",
+        "position": {
+          "x": -440,
+          "y": -120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "192.168.10.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.10.1",
+        "ntpServer": true
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "Log-Server",
+        "position": {
+          "x": -440,
+          "y": 130
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.10.50",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.10.1",
+        "syslogServer": true,
+        "ntp": "192.168.10.10"
+      },
+      {
+        "id": "d4",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": -180,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:04:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:04:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:04:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:04:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:04:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:04:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:04:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d5",
+        "type": "router",
+        "name": "Router",
+        "position": {
+          "x": 60,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00",
+            "ip": "192.168.10.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:05:01",
+            "ip": "192.168.20.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "ntp": "192.168.10.10",
+        "syslog": "192.168.10.50"
+      },
+      {
+        "id": "d6",
+        "type": "switch",
+        "name": "Switch Labor",
+        "position": {
+          "x": 300,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:06:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:06:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:06:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:06:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:06:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:06:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:06:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d7",
+        "type": "pc",
+        "name": "PC Labor",
+        "position": {
+          "x": 540,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:07:00",
+            "ip": "192.168.20.11",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.20.1",
+        "ntp": "192.168.10.10"
+      }
+    ],
+    "cables": [
+      {
+        "id": "c8",
+        "a": {
+          "device": "d2",
+          "iface": 0
+        },
+        "b": {
+          "device": "d4",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d4",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d4",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c11",
+        "a": {
+          "device": "d5",
+          "iface": 1
+        },
+        "b": {
+          "device": "d6",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c12",
+        "a": {
+          "device": "d7",
+          "iface": 0
+        },
+        "b": {
+          "device": "d6",
+          "iface": 1
+        }
+      }
+    ],
+    "nextId": 13,
+    "areas": [
+      {
+        "id": "a1",
+        "title": "Server 192.168.10.0/24",
+        "color": "blue",
+        "x": -560,
+        "y": -260,
+        "width": 700,
+        "height": 560,
+        "network": "192.168.10.0/24"
+      },
+      {
+        "id": "a2",
+        "title": "Labor 192.168.20.0/24",
+        "color": "green",
+        "x": 220,
+        "y": -200,
+        "width": 460,
+        "height": 400,
+        "network": "192.168.20.0/24"
+      }
+    ]
+  },
+  "configuration": {}
+}

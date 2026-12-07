@@ -119,6 +119,12 @@
   });
   setupClassLive();
 
+  // Dateien, die die Simulation ablegt (TFTP, Datensicherung), und zurückgeholte Konfigurationen ins Projekt übernehmen.
+  simStore.onPersist = (changes) => {
+    if (editor.viewOnly) return;
+    editor.applyConfig(changes.reduce((t, change) => change(t), editor.topology));
+  };
+
   /** Netz, mit dem die Simulation zuletzt lief: Beim Wechsel aus dem Entwurf neu beginnen, wenn es sich geändert hat. */
   let simulatedTopology: unknown = null;
   let wasSimulating = false;

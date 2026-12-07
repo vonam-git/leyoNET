@@ -29,6 +29,10 @@ import {
   type RtpPacket,
   type DataBlock,
   type SyslogMessage,
+  type NtpMessage,
+  type SnmpMessage,
+  type SnmpVarbind,
+  type TftpMessage,
   RTP_PAYLOAD_BYTES,
   type TcpSegment,
   type UdpDatagram,
@@ -205,6 +209,170 @@ function syslog(m: SyslogMessage): Part {
   return p;
 }
 
+
+// --- NTP (RFC 5905) -----------------------------------------------------------------
+
+/** Sekunden zwischen 1900 (NTP-Epoche) und 1970 (Unix). */
+const NTP_UNIX_OFFSET = 2_208_988_800;
+
+/** NTP-Zeitstempel: 32 Bit Sekunden seit 1900, 32 Bit Bruchteile. */
+function ntpTimestamp(ms: number | undefined): number[] {
+  if (ms === undefined) return new Array(8).fill(0);
+  const seconds = Math.floor(ms / 1000);
+  const fraction = Math.round(((ms - seconds * 1000) / 1000) * 4294967296) >>> 0;
+  return [...u32((seconds + NTP_UNIX_OFFSET) >>> 0), ...u32(fraction)];
+}
+
+const ntpTime = (ms: number | undefined) => (ms === undefined ? '0 (–)' : `${new Date(ms).toISOString().replace('T', ' ').replace('Z', ' UTC')}`);
+
+function ntp(m: NtpMessage): Part {
+  const p = new Part();
+  p.u8('ntp.flags', (m.leap << 6) | (4 << 3) | m.mode, `LI ${m.leap}${m.leap === 3 ? ' (alarm, unsynchronized)' : ''}, Version 4, Mode ${m.mode} (${m.mode === 3 ? 'client' : 'server'})`);
+  p.u8('ntp.stratum', m.stratum, m.stratum === 1 ? '1 (primary reference)' : m.stratum >= 16 ? `${m.stratum} (unsynchronized)` : String(m.stratum));
+  p.u8('ntp.poll', m.poll, `${m.poll} (${2 ** m.poll} s)`);
+  p.u8('ntp.precision', 0xec, '-20 (about 1 µs)');
+  p.u32('ntp.rootDelay', 0);
+  p.u32('ntp.rootDispersion', 0);
+  const ref = m.refId && /^\d+\.\d+\.\d+\.\d+$/.test(m.refId) ? ipBytes(m.refId) : [...utf8(m.refId).slice(0, 4), 0, 0, 0, 0].slice(0, 4);
+  p.field('ntp.refId', m.refId || '–', ref);
+  p.field('ntp.reference', ntpTime(m.reference), ntpTimestamp(m.reference));
+  p.field('ntp.origin', ntpTime(m.origin), ntpTimestamp(m.origin));
+  p.field('ntp.receive', ntpTime(m.receive), ntpTimestamp(m.receive));
+  p.field('ntp.transmit', ntpTime(m.transmit), ntpTimestamp(m.transmit));
+  p.close(7, 'NTP', 0, { note: 'wire.note.ntp' });
+  return p;
+}
+
+// --- SNMP (BER nach ITU-T X.690) ------------------------------------------------------
+
+function berLength(n: number): number[] {
+  if (n < 0x80) return [n];
+  if (n < 0x100) return [0x81, n];
+  return [0x82, (n >>> 8) & 0xff, n & 0xff];
+}
+
+const tlv = (tag: number, content: number[]) => [tag, ...berLength(content.length), ...content];
+
+/** INTEGER in Zweierkomplement, so kurz wie möglich. */
+function berInt(n: number): number[] {
+  const bytes: number[] = [];
+  let v = Math.trunc(n);
+  do {
+    bytes.unshift(v & 0xff);
+    v = Math.floor(v / 256);
+  } while (v !== 0 && v !== -1);
+  if (n >= 0 && bytes[0]! & 0x80) bytes.unshift(0);
+  if (n < 0 && !(bytes[0]! & 0x80)) bytes.unshift(0xff);
+  return bytes;
+}
+
+/** Vorzeichenlos (Counter32, TimeTicks): führende 0, wenn das oberste Bit gesetzt ist. */
+function berUnsigned(n: number): number[] {
+  const bytes: number[] = [];
+  let v = Math.max(0, Math.trunc(n)) >>> 0;
+  do {
+    bytes.unshift(v & 0xff);
+    v = Math.floor(v / 256);
+  } while (v > 0);
+  if (bytes[0]! & 0x80) bytes.unshift(0);
+  return bytes;
+}
+
+function berOid(oid: string): number[] {
+  const arcs = oid.split('.').map(Number);
+  const out = [40 * (arcs[0] ?? 1) + (arcs[1] ?? 3)];
+  for (const arc of arcs.slice(2)) {
+    const chunk = [arc & 0x7f];
+    for (let v = Math.floor(arc / 128); v > 0; v = Math.floor(v / 128)) chunk.unshift((v & 0x7f) | 0x80);
+    out.push(...chunk);
+  }
+  return out;
+}
+
+function berValue(v: SnmpVarbind): number[] {
+  switch (v.type) {
+    case 'integer':
+      return tlv(0x02, berInt(Number(v.value ?? 0)));
+    case 'string':
+      return tlv(0x04, utf8(String(v.value ?? '')));
+    case 'oid':
+      return tlv(0x06, berOid(String(v.value ?? '0.0')));
+    case 'ipaddress':
+      return tlv(0x40, ipBytes(String(v.value ?? '0.0.0.0')));
+    case 'counter32':
+      return tlv(0x41, berUnsigned(Number(v.value ?? 0)));
+    case 'gauge32':
+      return tlv(0x42, berUnsigned(Number(v.value ?? 0)));
+    case 'timeticks':
+      return tlv(0x43, berUnsigned(Number(v.value ?? 0)));
+    case 'noSuchObject':
+      return [0x80, 0];
+    case 'endOfMibView':
+      return [0x82, 0];
+    default:
+      return [0x05, 0];
+  }
+}
+
+const SNMP_PDU: Record<SnmpMessage['pdu'], [number, string]> = { get: [0xa0, 'GetRequest'], getNext: [0xa1, 'GetNextRequest'], response: [0xa2, 'Response'], trap: [0xa7, 'SNMPv2-Trap'] };
+
+function varbindText(v: SnmpVarbind): string {
+  if (v.type === 'null') return v.oid;
+  if (v.type === 'noSuchObject' || v.type === 'endOfMibView') return `${v.oid} = ${v.type}`;
+  return `${v.oid} = ${v.type === 'string' ? `"${v.value}"` : v.value}${v.type === 'timeticks' ? ` (${(Number(v.value) / 100).toFixed(2)} s)` : ''}`;
+}
+
+function snmp(m: SnmpMessage): Part {
+  const p = new Part();
+  const binds = m.varbinds.map((v) => tlv(0x30, [...tlv(0x06, berOid(v.oid)), ...berValue(v)]));
+  const list = binds.flat();
+  const requestId = tlv(0x02, berInt(m.requestId));
+  const errorStatus = tlv(0x02, berInt(m.errorStatus ?? 0));
+  const errorIndex = tlv(0x02, berInt(m.errorIndex ?? 0));
+  const listHeader = [0x30, ...berLength(list.length)];
+  const pduBody = requestId.length + errorStatus.length + errorIndex.length + listHeader.length + list.length;
+  const [pduTag, pduName] = SNMP_PDU[m.pdu];
+  const pduHeader = [pduTag, ...berLength(pduBody)];
+  const version = tlv(0x02, [1]);
+  const community = tlv(0x04, utf8(m.community));
+  const messageHeader = [0x30, ...berLength(version.length + community.length + pduHeader.length + pduBody)];
+  p.field('snmp.message', 'SEQUENCE', messageHeader);
+  p.field('snmp.version', '1 (SNMPv2c)', version);
+  p.field('snmp.community', m.community, community);
+  p.field('snmp.pdu', pduName, pduHeader);
+  p.field('snmp.requestId', m.requestId, requestId);
+  p.field('snmp.errorStatus', m.errorStatus === 1 ? '1 (tooBig)' : (m.errorStatus ?? 0), errorStatus);
+  p.field('snmp.errorIndex', m.errorIndex ?? 0, errorIndex);
+  p.field('snmp.varbinds', `${m.varbinds.length}`, listHeader);
+  m.varbinds.forEach((v, i) => p.field('snmp.varbind', varbindText(v), binds[i]!));
+  p.close(7, 'SNMP', 0, { note: 'wire.note.snmp' });
+  return p;
+}
+
+// --- TFTP (RFC 1350) ------------------------------------------------------------------
+
+const TFTP_OPCODES: Record<TftpMessage['op'], number> = { RRQ: 1, WRQ: 2, DATA: 3, ACK: 4, ERROR: 5 };
+
+function tftp(m: TftpMessage): Part {
+  const p = new Part();
+  p.u16('tftp.opcode', TFTP_OPCODES[m.op], `${TFTP_OPCODES[m.op]} (${m.op})`);
+  if (m.op === 'RRQ' || m.op === 'WRQ') {
+    p.field('tftp.file', m.file ?? '', [...utf8(m.file ?? ''), 0]);
+    p.field('tftp.mode', m.mode ?? 'octet', [...utf8(m.mode ?? 'octet'), 0]);
+  } else if (m.op === 'DATA') {
+    p.u16('tftp.block', m.block ?? 0);
+    const data = utf8(m.data ?? '');
+    p.field('app.data', `${data.length} Bytes`, data);
+  } else if (m.op === 'ACK') {
+    p.u16('tftp.block', m.block ?? 0);
+  } else {
+    p.u16('tftp.error', m.code ?? 0);
+    p.field('tftp.message', m.message ?? '', [...utf8(m.message ?? ''), 0]);
+  }
+  p.close(7, 'TFTP', 0, m.op === 'DATA' ? { text: m.data ?? '' } : {});
+  return p;
+}
+
 function rip(m: RipMessage): Part {
   const p = new Part();
   p.u8('rip.command', m.command === 'request' ? 1 : 2, m.command === 'request' ? '1 (Request)' : '2 (Response)');
@@ -304,7 +472,7 @@ function readable(data: string): string {
 }
 
 function portName(port: number): string {
-  const names: Record<number, string> = { 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', ...TCP_APPS };
+  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', ...TCP_APPS };
   return names[port] ? `${port} (${names[port]})` : String(port);
 }
 
@@ -321,7 +489,7 @@ function udp(d: UdpDatagram, srcIp: string, dstIp: string, v6 = false): Part {
   const p = new Part();
   const m = d.payload;
   const inner =
-    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : rip(m);
+    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : rip(m);
   p.u16('udp.srcPort', d.srcPort, portName(d.srcPort));
   p.u16('udp.dstPort', d.dstPort, portName(d.dstPort));
   p.u16('udp.length', 8 + inner.length);

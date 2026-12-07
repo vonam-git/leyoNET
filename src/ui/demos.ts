@@ -8,6 +8,8 @@
  * eingebaut. Ein Test (demos.test.ts) führt jede Demo ohne Oberfläche aus und
  * prüft, dass sie das Versprochene zeigt.
  */
+import type { TftpRequest } from '../core';
+
 const files = import.meta.glob('../../docs/beispiele/*.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
 
 export type DemoTopic = 'basics' | 'services' | 'switching' | 'routing' | 'access' | 'security';
@@ -18,7 +20,9 @@ export type DemoAction =
   | { at: number; device: string; command: string }
   | { at: number; device: string; browse: string }
   | { at: number; device: string; mail: { to: string[]; subject: string; body: string } }
-  | { at: number; device: string; fetchMail: true };
+  | { at: number; device: string; fetchMail: true }
+  /** Router oder Switch: Konfiguration per TFTP kopieren (wie «copy running-config tftp://…»). */
+  | { at: number; device: string; tftp: TftpRequest };
 
 /** Was die Demo zeigt (für den automatischen Test). */
 export type DemoCheck =
@@ -38,7 +42,13 @@ export type DemoCheck =
   /** Der Load Balancer hat Verbindungen an mindestens `min` verschiedene Server gegeben. */
   | { kind: 'balanced'; device: string; min: number }
   /** Das Gerät hat mehrere gleich gute Routen (ECMP) ins Netz. */
-  | { kind: 'ecmp'; device: string; network: string };
+  | { kind: 'ecmp'; device: string; network: string }
+  /** Die Uhr des Geräts ist per NTP gestellt. */
+  | { kind: 'ntp'; device: string }
+  /** Der SNMP-Manager erreicht das überwachte Gerät. */
+  | { kind: 'snmp'; device: string; target: string }
+  /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
+  | { kind: 'file'; device: string; file: 'config' | 'backup' };
 
 /**
  * Schritt einer geführten Demo. Den Text spricht der Avatar
@@ -531,6 +541,35 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Router Zürich', window: { device: 'Router Zürich', tab: 'vpn' } },
       { action: { at: 0, device: 'PC Zürich', browse: 'http://192.168.2.20/' }, highlight: 'Server Bern' },
     ] },
+  // Betrieb: Uhrzeit, Überwachung, Sicherung
+  { id: 'ntp', file: 'ntp.json', topic: 'services', layers: [4, 7], actions: [], check: { kind: 'ntp', device: 'PC Labor' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Zeitserver', window: { device: 'Zeitserver', tab: 'services' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { sim: true, pause: false, highlight: 'PC Labor' },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Log-Server', window: { device: 'Log-Server', tab: 'services' } },
+    ] },
+  { id: 'snmp', file: 'snmp.json', topic: 'services', layers: [4, 7], actions: [], check: { kind: 'snmp', device: 'Überwachung', target: '192.168.10.1' }, until: 15_000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
+      { highlight: 'Router' },
+    ] },
+  { id: 'tftp', file: 'tftp.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'Router', tftp: { op: 'put', server: '192.168.10.30', file: 'Router-confg' } }], check: { kind: 'file', device: 'TFTP-Server', file: 'config' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'TFTP-Server', window: { device: 'TFTP-Server', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'Router', tftp: { op: 'put', server: '192.168.10.30', file: 'Router-confg' } }, highlight: 'Router' },
+      { highlight: 'TFTP-Server', window: { device: 'TFTP-Server', tab: 'services' } },
+      { highlight: 'Router' },
+    ] },
+  { id: 'backup', file: 'datensicherung.json', topic: 'services', layers: [4, 7], actions: [], check: { kind: 'file', device: 'Sicherungsserver', file: 'backup' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Sicherungsserver', window: { device: 'Sicherungsserver', tab: 'services' } },
+      { highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
+    ] },
 ];
 
 /** Projektdatei einer Demo (Text, wie in docs/beispiele/). */
@@ -543,5 +582,6 @@ export function demoProject(demo: Demo): string | undefined {
 export function demoApp(action: DemoAction): 'terminal' | 'browser' | 'mail' | 'phone' {
   // Anruf: das Telefon selbst zeigen (Anzeige mit Gesprächsqualität).
   if ('command' in action && /^call\s/i.test(action.command)) return 'phone';
+  if ('tftp' in action) return 'terminal';
   return 'browse' in action ? 'browser' : 'mail' in action || 'fetchMail' in action ? 'mail' : 'terminal';
 }
