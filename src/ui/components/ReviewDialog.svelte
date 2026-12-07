@@ -24,10 +24,12 @@
   } from '../../core';
   import { t } from '../../i18n';
   import Icon from './Icon.svelte';
+  import ReviewDiff from './ReviewDiff.svelte';
   import '../admin.css';
   import { pickFile } from '../actions';
   import { errorText } from '../labels';
   import { downloadText } from '../persist/files';
+  import { reviewDiff } from '../reviewDiff';
   import { reviewReportHtml } from '../reviewReport';
   import { editor } from '../state/editor.svelte';
   import { reviewInbox } from '../state/reviewInbox';
@@ -69,11 +71,10 @@
   /** Spalte (Ziel), deren Text unten in der Legende hervorgehoben ist. */
   let column = $state<string | null>(null);
   const activeColumn = $derived(selected?.goal ?? column);
-  let legend = $state<HTMLOListElement | undefined>();
   function showGoal(id: string) {
     column = id;
     // Den Text des Ziels unten zeigen, ohne die Tabelle zu verlassen.
-    queueMicrotask(() => legend?.querySelector('li.active')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    queueMicrotask(() => dialog.querySelector('.legend li.active, .diff .goal.active')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
   let running = $state(0);
   let total = $state(0);
@@ -268,6 +269,8 @@
   const sheet = $derived(selectedReview?.tasks ?? columns);
   const sheetGoal = (id: string) => sheet?.goals.find((g) => g.id === id);
   const selectedGoal = $derived(selected?.goal ? selectedReview?.tasks.goals.find((g) => g.id === selected!.goal) : undefined);
+  /** Vergleich «abgegeben – erwartet» der gewählten Abgabe (wie ein git diff). */
+  const diff = $derived(selectedReview ? reviewDiff(selectedReview, corrections[selectedReview.name]) : null);
   const selectedMark = $derived(selectedReview && selected?.goal ? selectedReview.marks.find((m) => m.id === selected!.goal) : undefined);
 
   function correction(file: string) {
@@ -487,11 +490,15 @@
         {:else}<strong>{sheet.title}</strong>{/if}
       </p>
     {/if}
-    <ol class="legend muted" bind:this={legend}>
-      {#each sheet?.goals ?? [] as goal (goal.id)}
-        <li class:active={activeColumn === goal.id}><span>{goal.section ? `${goal.section}: ` : ''}{goal.text}{#if withPoints}<span class="pts">{t('tasks.points', { n: goal.points ?? 1 })}</span>{/if}</span></li>
-      {/each}
-    </ol>
+    {#if selectedReview && diff}
+      <ReviewDiff hunks={diff} active={activeColumn} {withPoints} onpick={(goal) => ((selected = { file: selectedReview.name, goal }), showGoal(goal))} />
+    {:else}
+      <ol class="legend muted">
+        {#each sheet?.goals ?? [] as goal (goal.id)}
+          <li class:active={activeColumn === goal.id}><span>{goal.section ? `${goal.section}: ` : ''}{goal.text}{#if withPoints}<span class="pts">{t('tasks.points', { n: goal.points ?? 1 })}</span>{/if}</span></li>
+        {/each}
+      </ol>
+    {/if}
   {/if}
 
   </div>

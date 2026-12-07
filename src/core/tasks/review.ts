@@ -46,6 +46,8 @@ export type SubmissionReview =
       /** Startnetz war vorgegeben (Fehlersuche): kein Ähnlichkeitsvergleich. */
       prebuilt?: boolean;
       topology: Topology;
+      /** Antworten der Abgabe auf Fragen (für den Vergleich «abgegeben – erwartet»). */
+      answers?: Record<string, string>;
     }
   | { ok: false; name: string; error: ParseError | { code: 'noTasks' | 'readFailed' | 'otherExam' | 'noVariant' } };
 
@@ -102,6 +104,7 @@ export function reviewSubmission(name: string, text: string, tasks: TaskSet | nu
     ...(variant ? { variant } : {}),
     ...(prebuilt ? { prebuilt: true } : {}),
     topology: parsed.topology,
+    ...(Object.keys(answers).length ? { answers } : {}),
   };
 }
 
