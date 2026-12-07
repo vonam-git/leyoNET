@@ -12,7 +12,15 @@
     active,
     withPoints,
     onpick,
-  }: { hunks: DiffHunk[]; active: string | null; withPoints: boolean; onpick: (goal: string) => void } = $props();
+    readonly = false,
+  }: {
+    hunks: DiffHunk[];
+    active: string | null;
+    withPoints: boolean;
+    onpick?: (goal: string) => void;
+    /** Für die Lernenden (freigegebenes Resultat): nur ansehen, nichts korrigieren. */
+    readonly?: boolean;
+  } = $props();
 
   let onlyChanges = $state(false);
   const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -23,7 +31,7 @@
 <section class="diff" aria-label={t('review.diff.title')}>
   <header>
     <strong>{t('review.diff.title')}</strong>
-    <span class="muted">{t('review.diff.hint')}</span>
+    <span class="muted">{t(readonly ? 'review.diff.hintLearner' : 'review.diff.hint')}</span>
     <label class="only"><input type="checkbox" bind:checked={onlyChanges} />{t('review.diff.onlyChanges')}</label>
   </header>
   {#if visible.length === 0}
@@ -31,15 +39,20 @@
   {/if}
   {#each visible as hunk, h (h)}
     <div class="hunk">
-      <div class="hunk-head">@@ {hunk.section ?? t('review.diff.all')}{#if withPoints} · {t('review.diff.points', { n: fmt(hunk.points), max: fmt(hunk.max) })}{/if} @@</div>
-      {#each hunk.goals as goal (goal.id)}
+      <div class="hunk-head">@@ {hunk.section ?? t('review.diff.all')}{withPoints ? ` · ${t('review.diff.points', { n: fmt(hunk.points), max: fmt(hunk.max) })}` : ''} @@</div>
+      {#each hunk.goals as goal (goal.n)}
         <div class="goal {goal.state}" class:active={active === goal.id}>
-          <button class="head" onclick={() => onpick(goal.id)} aria-current={active === goal.id ? 'true' : undefined}>
+          {#snippet head()}
             <span class="n">{goal.n}</span>
             <span class="mark" aria-hidden="true">{goal.state === 'ok' ? '✓' : goal.state === 'partial' ? '◐' : goal.state === 'check' ? '?' : goal.state === 'skipped' ? '–' : '✗'}</span>
             <span class="text">{goal.text}</span>
             {#if withPoints && goal.points !== null}<span class="pts">{fmt(goal.points)}/{fmt(goal.max)}</span>{/if}
-          </button>
+          {/snippet}
+          {#if readonly || !onpick}
+            <div class="head static">{@render head()}</div>
+          {:else}
+            <button class="head" onclick={() => onpick(goal.id)} aria-current={active === goal.id ? 'true' : undefined}>{@render head()}</button>
+          {/if}
           {#each goal.lines as line, l (l)}
             <div class="line {line.kind}">
               <span class="sign" aria-hidden="true">{sign[line.kind]}</span>
@@ -105,7 +118,10 @@
     font: inherit;
     cursor: pointer;
   }
-  .head:hover,
+  .head.static {
+    cursor: default;
+  }
+  button.head:hover,
   .goal.active .head {
     background: var(--hover);
   }

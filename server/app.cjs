@@ -31,6 +31,7 @@ const { createSiteStats } = require('./sitestats.cjs');
 const { createLehrmaterial } = require('./lehrmaterial.cjs');
 const { readJson, readJsonAsync, writeJson, writeBytes, encode, remove, setupEncryption, encrypting, migrate } = require('./storage.cjs');
 const { newCode, normalizeCode, validProject, summary } = require('./codes.cjs');
+const { cleanReport } = require('./results.cjs');
 const { rateAddress, limited, tooManyMisses, countMiss, limitedGlobal, countKey } = require('./ratelimit.cjs');
 const { sameHash, base32, unbase32, totpStep, recoveryHash, newRecoveryCodes } = require('./totp.cjs');
 const { CHANNEL, MAX_BODY, CSP, send, json, fail, readBody } = require('./http.cjs');
@@ -43,6 +44,8 @@ const NOTICES_FILE = path.join(ROOT, 'release', 'THIRD_PARTY_NOTICES.md');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 /** Prüfungsdatei samt Schlüssel (bis 60 Varianten). */
 const MAX_EXAM_BODY = 12 * 1024 * 1024;
+/** Freigegebene Resultate aller Plätze (je Bericht höchstens 32 KB, siehe results.cjs). */
+const MAX_RESULTS_BODY = 8 * 1024 * 1024;
 const MAX_FEEDBACK_TEXT = 2000;
 /**
  * Schutz gegen Überlastung ohne Anmeldung: Gesamtzahl der Sessions und Platz für
@@ -780,6 +783,16 @@ const MAX_EXAM_CACHE = 20;
 let seatIndex = null;
 
 const examFile = (id) => path.join(dirs.exams, `${id}.json`);
+/** Freigegebene Resultate einer Prüfung (eigene Datei, nicht .json: gehört nicht zur Liste der Prüfungen). */
+const resultsFile = (id) => path.join(dirs.exams, `${id}.results`);
+
+/** Bericht eines Platzes, falls freigegeben. */
+function seatResult(exam, seat) {
+  if (!exam.results || !exam.results.seats.includes(seat.id)) return null;
+  const all = readJson(resultsFile(exam.id));
+  const report = all && all.seats && Object.prototype.hasOwnProperty.call(all.seats, seat.id) ? all.seats[seat.id] : null;
+  return report && typeof report === 'object' ? report : null;
+}
 
 function loadExam(id) {
   if (!/^[0-9a-f]{16}$/.test(id || '')) return null;
@@ -823,6 +836,7 @@ function saveExam(exam) {
 
 function removeExam(exam) {
   remove(examFile(exam.id));
+  remove(resultsFile(exam.id));
   examCache.delete(exam.id);
   if (seatIndex) for (const s of exam.seats) seatIndex.delete(s.code);
 }
@@ -999,6 +1013,7 @@ function examSummary(exam, withSeats = false) {
     seb: exam.seb ? { key: exam.seb.key || null, quitLink: !!exam.seb.quitLink, secrets: !!exam.sebSecrets } : null,
     profile: exam.profile || null,
     unlock: unlockPolicy(exam),
+    results: exam.results ? { released: exam.results.released, count: exam.results.seats.length } : null,
     seats: withSeats
       ? exam.seats.map((s) => {
           const session = sessions.get(s.id);
@@ -1020,6 +1035,7 @@ function examSummary(exam, withSeats = false) {
             session: session ? session.code : null,
             unlockFails: lock.fails || 0,
             unlockLocked: lock.lockedUntil !== 0,
+            released: !!(exam.results && exam.results.seats.includes(s.id)),
           };
         })
       : exam.seats.length,
@@ -1467,6 +1483,22 @@ async function api(req, res, url) {
     const claimed = await claimWriter(session.code, session, typeof body.writer === 'string' ? body.writer : '', '');
     if (claimed.error) return json(res, 409, { error: 'seatInUse', exam: status });
     return json(res, 200, { exam: status, session: session.code, fresh, variant: seat.variant || null, project: learnerProject(claimed.item.project, seat), writer: claimed.token });
+  }
+
+  // --- Resultat einer Prüfung ansehen (mit Platz-Code, nach der Freigabe durch die Lehrperson) ---
+  if (parts[0] === 'exams' && parts[1] === 'result' && method === 'POST') {
+    if (limited(req, 'examResult', 30) || tooManyMisses(req, 'seat')) return fail(res, 429, 'rateLimited');
+    const body = await readBody(req, 1024);
+    const seatCode = normalizeCode(body.seatCode);
+    const found = seatCode && findSeat(seatCode);
+    if (!found) {
+      countMiss(req, 'seat');
+      return fail(res, 404, 'unknownSeat');
+    }
+    const { exam, seat } = found;
+    const report = seatResult(exam, seat);
+    if (!report) return fail(res, 404, 'noResult');
+    return json(res, 200, { title: exam.title, seat: seat.id, released: exam.results.released, report });
   }
 
   // --- Klassen beitreten ---
@@ -2297,7 +2329,7 @@ async function adminExams(req, res, parts, method, who) {
     return json(res, 201, examSummary(exam, true));
   }
   // Inhalt zuerst lesen, dann den Stand laden (siehe Sessions).
-  const body = method === 'POST' ? await readBody(req) : {};
+  const body = method === 'POST' ? await readBody(req, parts[1] === 'results' && parts.length === 2 ? MAX_RESULTS_BODY : MAX_BODY) : {};
   const exam = loadExam(parts[0]);
   if (!exam || !canSee(who, exam.owner)) return fail(res, 404, 'unknownExam');
   const now = Date.now();
@@ -2332,6 +2364,32 @@ async function adminExams(req, res, parts, method, who) {
     const secrets = { settings: clean(body.settings), admin: clean(body.admin), quit: clean(body.quit) };
     if (Object.values(secrets).some((v) => v === null)) return fail(res, 400, 'badRequest');
     exam.sebSecrets = encryptKey({ ...secrets, saved: now });
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
+  // Resultate freigeben: je Platz ein Bericht, den die Lernenden mit dem Platz-Code ansehen.
+  // Nur abgeschlossene Plätze; eine zweite Freigabe (z.B. die nächste Klasse) ergänzt bzw. ersetzt.
+  if (parts[1] === 'results' && parts.length === 2 && method === 'POST') {
+    if (!Array.isArray(body.results) || body.results.length === 0 || body.results.length > MAX_EXAM_SEATS) return fail(res, 400, 'badRequest');
+    const prior = exam.results ? readJson(resultsFile(exam.id)) : null;
+    const seats = prior && prior.seats && typeof prior.seats === 'object' ? { ...prior.seats } : {};
+    for (const item of body.results) {
+      const seat = item && typeof item.seat === 'string' ? exam.seats.find((x) => x.id === item.seat) : null;
+      if (!seat) return fail(res, 404, 'unknownSeat');
+      if (seatState(exam, seat, now) !== 'closed') return fail(res, 409, 'seatOpen');
+      const report = cleanReport(item.report);
+      if (!report) return fail(res, 400, 'badReport');
+      seats[seat.id] = report;
+    }
+    writeJson(resultsFile(exam.id), { id: exam.id, expires: exam.expires, seats });
+    exam.results = { released: now, seats: Object.keys(seats) };
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
+  // Freigabe zurückziehen: Die Berichte werden gelöscht.
+  if (parts[1] === 'results' && parts.length === 2 && method === 'DELETE') {
+    remove(resultsFile(exam.id));
+    delete exam.results;
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }

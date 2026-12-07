@@ -1,4 +1,4 @@
-import { goalPoints, pointsOf, type Correction, type SubmissionReview } from '../core';
+import { correctedScore, goalPoints, pointsOf, type Correction, type SubmissionReview } from '../core';
 import { t } from '../i18n';
 
 /**
@@ -22,6 +22,7 @@ export interface DiffLine {
 }
 
 export interface DiffGoal {
+  /** Kennung des Ziels; fehlt im freigegebenen Bericht (der Server speichert sie nicht). */
   id: string;
   /** Laufnummer wie in der Tabelle (1, 2, …). */
   n: number;
@@ -72,7 +73,7 @@ const labelled = (label: string, name: string, value: string): DiffPart[] => [
 ];
 
 /** Zeilen eines Ziels: was abgegeben wurde und was erwartet war. */
-function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correction: Correction | undefined): DiffLine[] {
+function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correction: Correction | undefined, learner: boolean): DiffLine[] {
   const goal = review.tasks.goals.find((g) => g.id === goalId)!;
   const mark = review.marks.find((m) => m.id === goalId);
   const given = t('review.diff.given');
@@ -98,7 +99,7 @@ function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correct
       lines.push({ kind: 'add', parts: [{ text: `${wanted} ` }, { text: goal.text }] });
     }
   }
-  if (mark && !mark.skipped && mark.check && correction?.points?.[goalId] === undefined) {
+  if (!learner && mark && !mark.skipped && mark.check && correction?.points?.[goalId] === undefined) {
     lines.push({ kind: 'note', parts: plain(`${t('review.checkHint')}: ${t(`review.check.${mark.check.code}`, mark.check.params)}`) });
   }
   const own = correction?.points?.[goalId];
@@ -109,7 +110,7 @@ function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correct
 }
 
 /** Vergleich einer Abgabe, nach Teilen (`section`) gegliedert wie die Hunks eines diff. */
-export function reviewDiff(review: Ok, correction?: Correction): DiffHunk[] {
+export function reviewDiff(review: Ok, correction?: Correction, learner = false): DiffHunk[] {
   const hunks: DiffHunk[] = [];
   review.tasks.goals.forEach((goal, i) => {
     const mark = review.marks.find((m) => m.id === goal.id);
@@ -133,7 +134,51 @@ export function reviewDiff(review: Ok, correction?: Correction): DiffHunk[] {
       hunk.points += points ?? 0;
       hunk.max += max;
     }
-    hunk.goals.push({ id: goal.id, n: i + 1, text: goal.text, state, points, max, lines: goalLines(review, goal.id, state, correction) });
+    hunk.goals.push({ id: goal.id, n: i + 1, text: goal.text, state, points, max, lines: goalLines(review, goal.id, state, correction, learner) });
   });
   return hunks;
+}
+
+/** Bericht eines Platzes für die Lernenden (Freigabe über den Platz-Code): ohne Namen, ohne interne Hinweise. */
+export interface LearnerReport {
+  points: number;
+  max: number;
+  grade?: number;
+  comment?: string;
+  hunks?: DiffHunk[];
+}
+
+/** Antwort des Servers auf «Resultat ansehen». */
+export interface ExamResult {
+  title: string;
+  seat: string;
+  released: number;
+  report: LearnerReport;
+}
+
+/** Höchstens so viele Zeichen je Text, wie der Server annimmt (server/results.cjs). */
+const SERVER_TEXT = 500;
+const short = (s: string) => (s.length > SERVER_TEXT ? `${s.slice(0, SERVER_TEXT - 1)}…` : s);
+
+/**
+ * Bericht für die Freigabe: Punkte, Note und Bemerkung, auf Wunsch der Vergleich mit der Lösung.
+ * «Bitte prüfen»-Hinweise der Automatik gehören nicht dazu (die Lehrperson hat sie entschieden).
+ */
+export function learnerReport(review: Ok, correction: Correction | undefined, withDiff: boolean): LearnerReport {
+  const score = correctedScore(review, correction);
+  const comment = correction?.comment?.trim();
+  const hunks = withDiff
+    ? reviewDiff(review, correction, true).map((h) => ({
+        ...h,
+        section: h.section === null ? null : h.section.slice(0, 80),
+        goals: h.goals.map((g) => ({ ...g, text: short(g.text), lines: g.lines.slice(0, 8).map((l) => ({ ...l, parts: l.parts.slice(0, 8).map((p) => ({ ...p, text: short(p.text) })) })) })),
+      }))
+    : undefined;
+  return {
+    points: score.points,
+    max: score.max,
+    ...(score.grade !== undefined ? { grade: score.grade } : {}),
+    ...(comment ? { comment: comment.slice(0, 2000) } : {}),
+    ...(hunks ? { hunks } : {}),
+  };
 }

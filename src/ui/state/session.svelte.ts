@@ -1,5 +1,6 @@
 import { parseProject, type Snapshot, type TaskSet, type Topology, ATTACK_KINDS, type AttackEffect, type AttackKind, type IncidentKind, isIncidentKind } from '../../core';
 import { examMode, type SeatStatus } from './exam.svelte';
+import type { ExamResult } from '../reviewDiff';
 
 /**
  * Online-Sessions der Webversion: Der Projektstand liegt unter einem
@@ -328,6 +329,11 @@ export class SessionStore {
     this.help = on;
     this.#helpChange = on;
     await this.#ping();
+  }
+
+  /** Freigegebenes Resultat eines Prüfungsplatzes ansehen (Platz-Code); nichts wird gespeichert. */
+  examResult(seatCode: string): Promise<ExamResult> {
+    return api<ExamResult>('POST', 'exams/result', { seatCode });
   }
 
   /** Prüfung mit Platz-Code beitreten; bei laufender Prüfung wird die Session des Platzes übernommen. */

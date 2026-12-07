@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SubmissionReview, Topology } from '../core';
-import { reviewDiff } from './reviewDiff';
+import { learnerReport, reviewDiff } from './reviewDiff';
 
 type Ok = Extract<SubmissionReview, { ok: true }>;
 
@@ -73,5 +73,20 @@ describe('Vergleich «abgegeben – erwartet»', () => {
     const long = { ...review, answers: { g3: 'x'.repeat(5000) } };
     const line = reviewDiff(long)[1]!.goals[0]!.lines[0]!;
     expect(text(line.parts).length).toBeLessThan(330);
+  });
+
+  it('Bericht für die Lernenden: Punkte, Note, Bemerkung, ohne «bitte prüfen» und auf Wunsch ohne Vergleich', () => {
+    const checked: Ok = { ...review, tasks: { ...review.tasks, grading: true }, marks: review.marks.map((m) => (m.id === 'g3' && !m.skipped ? { ...m, check: { code: 'answerDiffers' as const } } : m)) };
+    const full = learnerReport(checked, { comment: '  Gut gemacht.  ' }, true);
+    expect(full.points).toBe(2);
+    expect(full.max).toBe(5);
+    expect(full.grade).toBeGreaterThanOrEqual(1);
+    expect(full.comment).toBe('Gut gemacht.');
+    const notes = full.hunks!.flatMap((h) => h.goals.flatMap((g) => g.lines.filter((l) => l.kind === 'note').map((l) => text(l.parts))));
+    expect(notes.some((n) => n.startsWith('Bitte prüfen'))).toBe(false);
+    expect(reviewDiff(checked).flatMap((h) => h.goals.flatMap((g) => g.lines.filter((l) => l.kind === 'note').map((l) => text(l.parts)))).some((n) => n.startsWith('Bitte prüfen'))).toBe(true);
+    const plain = learnerReport(checked, undefined, false);
+    expect(plain.hunks).toBeUndefined();
+    expect(plain.comment).toBeUndefined();
   });
 });

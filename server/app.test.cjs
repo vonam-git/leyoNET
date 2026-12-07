@@ -458,6 +458,59 @@ test('Codes raten: nach 30 Fehlversuchen pro Minute gebremst (je Adresse, nicht 
 
 /** Anmelden von eigener Adresse aus (die Anmeldung ist pro Adresse begrenzt). */
 let anmeldeNr = 0;
+test('Prüfung: Resultate freigeben, mit dem Platz-Code ansehen, Freigabe zurückziehen', async () => {
+  const { token } = await anmelden('test-admin-passwort');
+  const learner = { ...project(0), tasks: { title: 'Resultat', goals: [], exam: { id: 'P-RES', variant: '1' } } };
+  const exam = (await call('POST', '/api/admin/exams', { label: 'Resultat', learner, seats: 2, minutes: 20 }, token)).data;
+  const [seat1, seat2] = exam.seats;
+  const report = {
+    points: 3,
+    max: 5,
+    grade: 4,
+    comment: 'Gut gemacht.',
+    hunks: [{ section: 'Teil A', points: 3, max: 5, goals: [{ n: 1, text: 'PC1 hat das Gateway 192.168.1.1.', state: 'failed', points: 0, max: 2, lines: [{ kind: 'del', parts: [{ text: 'abgegeben: ' }, { text: '<img src=x onerror=alert(1)>', hi: true }] }, { kind: 'add', parts: [{ text: 'erwartet: 192.168.1.1' }] }] }] }],
+  };
+  await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
+  const join = (await call('POST', '/api/exams/join', { seatCode: seat1.code })).data;
+  // Vor der Freigabe: nichts zu sehen; laufender Platz lässt sich nicht freigeben.
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat1.code })).data.error, 'noResult');
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat1.id, report }] }, token)).data.error, 'seatOpen');
+  await call('POST', `/api/sessions/${join.session}/submit`, {});
+  // Ohne Anmeldung und mit kaputtem Bericht: abgewiesen.
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat1.id, report }] })).status, 401);
+  for (const bad of [{ ...report, points: 9 }, { ...report, grade: 7 }, { ...report, hunks: 'x' }, { ...report, hunks: [{ ...report.hunks[0], goals: [{ ...report.hunks[0].goals[0], state: 'html' }] }] }, { ...report, hunks: Array.from({ length: 60 }, () => report.hunks[0]) }, { ...report, hunks: [{ ...report.hunks[0], goals: Array.from({ length: 100 }, (_, i) => ({ ...report.hunks[0].goals[0], n: i + 1, text: 'x'.repeat(500) })) }] }]) {
+    assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat1.id, report: bad }] }, token)).data.error, 'badReport');
+  }
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: 'XX', report }] }, token)).data.error, 'unknownSeat');
+  const released = await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat1.id, report: { ...report, extra: 'weg', name: 'Anna Muster' } }] }, token);
+  assert.equal(released.status, 200);
+  assert.equal(released.data.results.count, 1);
+  assert.equal(released.data.seats[0].released, true);
+  assert.equal(released.data.seats[1].released, false);
+  // Lernende: nur der eigene Bericht, ohne fremde Felder; Texte bleiben Text (die Oberfläche maskiert).
+  const seen = await call('POST', '/api/exams/result', { seatCode: seat1.code.toLowerCase() });
+  assert.equal(seen.status, 200);
+  assert.equal(seen.data.title, 'Resultat');
+  assert.equal(seen.data.seat, seat1.id);
+  assert.equal(seen.data.report.grade, 4);
+  assert.equal(seen.data.report.name, undefined);
+  assert.equal(seen.data.report.extra, undefined);
+  assert.equal(seen.data.report.hunks[0].goals[0].lines[0].parts[1].text, '<img src=x onerror=alert(1)>');
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat2.code })).data.error, 'noResult');
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: 'ZZZZ-ZZZZ' })).data.error, 'unknownSeat');
+  // Auf der Platte verschlüsselt wie alles andere, wenn DATA_KEY gesetzt ist; hier nur: eigene Datei.
+  assert.ok(fs.existsSync(path.join(dataDir, 'exams', `${exam.id}.results`)));
+  // Zurückziehen: weg; Löschen der Prüfung entfernt auch die Berichte.
+  const withdrawn = (await call('DELETE', `/api/admin/exams/${exam.id}/results`, null, token)).data;
+  assert.equal(withdrawn.results, null);
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat1.code })).data.error, 'noResult');
+  assert.ok(!fs.existsSync(path.join(dataDir, 'exams', `${exam.id}.results`)));
+  await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat1.id, report }] }, token);
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+  assert.ok(!fs.existsSync(path.join(dataDir, 'exams', `${exam.id}.results`)));
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat1.code })).data.error, 'unknownSeat');
+});
+
 async function anmelden(password) {
   return (await foreign('POST', '/api/admin/login', { password }, { 'X-Forwarded-For': `198.51.100.${50 + (anmeldeNr++ % 100)}` })).data;
 }
