@@ -58,5 +58,11 @@ describe('Prüfung im Cockpit erstellen', () => {
     expect(usedFeatures(solution).every((id) => inLevel(id, level))).toBe(true);
     if (level > 1) expect(usedFeatures(solution).every((id) => inLevel(id, (level - 1) as 1 | 2 | 3 | 4))).toBe(false);
   });
+
+  it('«Alle dieselbe Aufgabe»: eine Variante für alle Plätze, bei beiden Vorlagen', () => {
+    expect(cockpitVariants({ template: 'build', title: 'LB3', seats: 24, minutes: 80, code: 'ABCD12', seed: 9, same: true }).variants).toHaveLength(1);
+    expect(cockpitVariants({ template: 'faults', title: 'FS', seats: 24, minutes: 30, code: 'ABCD12', seed: 4711, count: 3, same: true }).variants).toHaveLength(1);
+    expect(cockpitVariants({ template: 'build', title: 'LB3', seats: 24, minutes: 80, code: 'ABCD12', seed: 9 }).variants).toHaveLength(24);
+  });
 });
 
