@@ -129,6 +129,33 @@ test('Bereich im Entwurf zeichnen', async ({ page }) => {
   await expect(canvas).toContainText('Bereich 1');
 });
 
+test('Bereichsname: Einfügen wie im Safe Exam Browser (ohne input, über maxlength) blockiert das Feld nicht', async ({ page }) => {
+  await page.keyboard.press('b');
+  const canvas = page.getByRole('application');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 400, box.y + 300, { steps: 5 });
+  await page.mouse.up();
+  const title = page.getByLabel('Titel', { exact: true });
+  await title.click();
+  // SEB setzt den Text selbst und verhindert das normale Einfügen: kein «input», maxlength gilt nicht.
+  await title.evaluate((el: HTMLInputElement) => {
+    el.addEventListener('paste', (e) => {
+      e.preventDefault();
+      el.value = 'Standort Bern\n' + 'Aufgabe: '.repeat(20);
+    }, { once: true });
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
+  });
+  await expect(title).toHaveValue(/^Standort Bern/);
+  expect((await title.inputValue()).length).toBeLessThanOrEqual(80);
+  // Die Änderung ist im Netz angekommen (sonst bliebe «Bereich 1» stehen).
+  await expect(canvas).toContainText('Standort Bern');
+  await title.fill('Bern');
+  await title.press('Tab');
+  await expect(canvas).toContainText('Bern');
+});
+
 test('Snapshot erstellen und wiederherstellen', async ({ page }) => {
   await shop(page, 'Endgeräte', /^Desktop-PC/);
   await page.getByRole('button', { name: 'Snapshots …' }).click();

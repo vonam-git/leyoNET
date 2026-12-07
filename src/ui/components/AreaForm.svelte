@@ -15,6 +15,13 @@
     editor.updateArea(area.id, change);
   }
 
+  /** Titel einzeilig und höchstens 80 Zeichen; das Feld zeigt danach den gespeicherten Titel. */
+  function setTitle(input: HTMLInputElement) {
+    const title = input.value.replace(/\s+/g, ' ').trim().slice(0, 80);
+    set({ title });
+    input.value = editor.topology.areas?.find((a) => a.id === area.id)?.title ?? area.title;
+  }
+
   function setVlan(value: string) {
     const n = Number(value);
     set({ vlan: value.trim() && Number.isInteger(n) ? n : undefined });
@@ -28,7 +35,7 @@
 
 <label class="field">
   <span>{t('area.title')}</span>
-  <input value={area.title} maxlength="80" disabled={!canEdit} onchange={(e) => set({ title: e.currentTarget.value })} />
+  <input value={area.title} maxlength="80" disabled={!canEdit} onchange={(e) => setTitle(e.currentTarget)} />
 </label>
 
 <div class="field">

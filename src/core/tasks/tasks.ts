@@ -972,13 +972,22 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const areas = (topology.areas ?? []).filter((a) => a.kind !== 'rack' && a.title.toLowerCase().includes(wanted));
       if (areas.length === 0) return fail(id, 'areaMissing', { title: check.title });
       const net = check.network ? parseCidr(check.network) : null;
-      const fits = areas.some((a) => {
-        if (check.color && a.color !== check.color) return false;
-        if (!net) return true;
-        const actual = a.network ? parseCidr(a.network) : null;
-        return actual !== null && actual.prefix === net.prefix && networkOf(actual.ip, actual.prefix) === networkOf(net.ip, net.prefix);
-      });
-      return fits ? { id, passed: true } : fail(id, 'areaIncomplete', { title: check.title, color: check.color ?? '–', network: check.network ?? '–' });
+      // Teile: Farbe und Netz (der Titel findet den Bereich). Bester Bereich zählt; fehlt einer
+      // der beiden Teile, gibt es die Hälfte (bei Zielen mit mehreren Punkten).
+      const parts = (check.color ? 1 : 0) + (net ? 1 : 0);
+      const score = (a: (typeof areas)[number]) => {
+        let n = 0;
+        if (check.color && a.color === check.color) n++;
+        if (net) {
+          const actual = a.network ? parseCidr(a.network) : null;
+          if (actual !== null && actual.prefix === net.prefix && networkOf(actual.ip, actual.prefix) === networkOf(net.ip, net.prefix)) n++;
+        }
+        return n;
+      };
+      const best = Math.max(...areas.map(score));
+      if (best === parts) return { id, passed: true };
+      const r = fail(id, 'areaIncomplete', { title: check.title, color: check.color ?? '–', network: check.network ?? '–' });
+      return best > 0 ? { ...r, fraction: best / parts } : r;
     }
     case 'pings': {
       const results = check.pairs.map(([from, to], i) => evaluateGoal(topology, { id: `${id}.${i}`, text: '', check: { type: 'ping', from, to } }));

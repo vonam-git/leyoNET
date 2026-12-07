@@ -79,7 +79,11 @@ export interface SiteFacts {
   last: string;
   broadcast: string;
   hosts: number;
+  /** Kürzel des Standorts, z.B. «BE» für Bern: Teil der Hostnamen. */
+  code: string;
   dynamicNames: string[];
+  /** Hostnamen der Notebooks mit fester Adresse, in der Reihenfolge von `site.fixed`. */
+  fixedNames: string[];
   routerName: string;
   switchName: string;
   serverName: string;
@@ -94,12 +98,27 @@ function cidr(text: string): { ip: number; prefix: number } | null {
 
 const size = (prefix: number) => 2 ** (32 - prefix);
 
-/** Netzinfos eines Standorts: Router = kleinste Adresse, Server = Netz + 10, dynamische Notebooks heissen wie ihre Adresse. */
+/**
+ * Kürzel eines Standorts: die ersten zwei Buchstaben, ohne Akzente, gross («Bern» → «BE»,
+ * «Zürich» → «ZU»). Zwei Standorte einer Prüfung brauchen verschiedene Kürzel (checkExamSpec).
+ */
+export function siteCode(name: string): string {
+  const letters = name.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase();
+  return (letters + 'XX').slice(0, 2);
+}
+
+/** Hostname eines Arbeitsplatzes: «WS» (Workstation) + Kürzel des Standorts + Nummer, z.B. «WSBE01». */
+export const workstationName = (code: string, n: number) => `WS${code}${String(n).padStart(2, '0')}`;
+
+/**
+ * Netzinfos eines Standorts: Router = kleinste Adresse, Server = Netz + 10. Notebooks heissen nach
+ * Standort und Nummer (WSBE01, WSBE02 …), zuerst die mit dynamischer, dann die mit fester Adresse.
+ */
 export function siteFacts(site: ExamSite): SiteFacts {
   const c = cidr(site.network)!;
   const net = networkOf(c.ip, c.prefix);
   const broadcast = net + size(c.prefix) - 1;
-  const start = parseIp(site.dhcpStart) ?? net + 1;
+  const code = siteCode(site.name);
   return {
     network: `${formatIp(net)}/${c.prefix}`,
     prefix: c.prefix,
@@ -110,7 +129,9 @@ export function siteFacts(site: ExamSite): SiteFacts {
     last: formatIp(broadcast - 1),
     broadcast: formatIp(broadcast),
     hosts: size(c.prefix) - 2,
-    dynamicNames: Array.from({ length: site.dynamic }, (_, i) => formatIp(start + i)),
+    code,
+    dynamicNames: Array.from({ length: site.dynamic }, (_, i) => workstationName(code, i + 1)),
+    fixedNames: site.fixed.map((_, i) => workstationName(code, site.dynamic + i + 1)),
     routerName: `R_${site.name}`,
     switchName: `SW_${site.name}`,
     serverName: `DHCP ${site.name}`,
@@ -150,6 +171,7 @@ export type SpecIssue = { field: string; code: string; params?: Record<string, s
 export function checkExamSpec(spec: ExamSpec): SpecIssue | null {
   if (!spec.company.trim()) return { field: 'company', code: 'required' };
   const names = new Set<string>();
+  const codes = new Set<string>();
   const nets: { ip: number; prefix: number; field: string }[] = [];
   const overlaps = (a: { ip: number; prefix: number }, b: { ip: number; prefix: number }) => {
     const p = Math.min(a.prefix, b.prefix);
@@ -169,6 +191,9 @@ export function checkExamSpec(spec: ExamSpec): SpecIssue | null {
     if (!/^[\p{L}][\p{L}\p{N} -]{0,23}$/u.test(site.name.trim())) return { field: f('name'), code: 'name' };
     if (names.has(site.name.trim().toLowerCase())) return { field: f('name'), code: 'duplicate' };
     names.add(site.name.trim().toLowerCase());
+    // Hostnamen (WSBE01 …) brauchen je Standort ein eigenes Kürzel.
+    if (codes.has(siteCode(site.name))) return { field: f('name'), code: 'siteCode', params: { code: siteCode(site.name) } };
+    codes.add(siteCode(site.name));
     const netIssue = addNet(site.network, f('network'), 28);
     if (netIssue) return netIssue;
     const facts = siteFacts(site);
@@ -224,7 +249,7 @@ export function examDescription(spec: ExamSpec): string {
       t(i === 0 ? 'exam.seat' : 'exam.branch', { name: site.name }),
       t('exam.siteNetwork', { network: f.network }),
       t('exam.siteServer', { server: f.serverName, ip: f.server, start: site.dhcpStart, end: site.dhcpEnd }),
-      t('exam.siteNotebooks', { dynamic: site.dynamic, fixed: site.fixed.length, ips: site.fixed.join(', ') }),
+      t('exam.siteNotebooks', { dynamic: site.dynamic, dynamicNames: f.dynamicNames.join(', '), fixed: site.fixed.length, ips: f.fixedNames.map((n, k) => `${n} = ${site.fixed[k]}`).join(', ') }),
       t('exam.siteNet', { sw: f.switchName, router: f.routerName }),
     );
   });
@@ -233,7 +258,7 @@ export function examDescription(spec: ExamSpec): string {
   lines.push(
     '',
     t('exam.task'),
-    t('exam.taskBuild'),
+    t('exam.taskBuild', { example: s0.dynamicNames[0]!, site: spec.sites[0].name }),
     t('exam.taskTransfers'),
     // Nur beschrieben, keine Adressen: Die Lernenden rechnen die Hostadressen selbst aus
     // (z.B. 10.10.10.4/30 → kleinste .5, zweitkleinste .6).
@@ -269,7 +294,7 @@ export function buildExamTasks(spec: ExamSpec): TaskSet {
     const prev = facts[(i + 2) % 3]!;
     const p = `s${i + 1}`;
     section = t('exam.section.site', { name: site.name });
-    const notebooks = [...f.dynamicNames, ...site.fixed];
+    const notebooks = [...f.dynamicNames, ...f.fixedNames];
     const firstDynamic = f.dynamicNames[0]!;
     add(`${p}-router`, 1, t('exam.goal.router', { name: f.routerName }), { type: 'device', names: [f.routerName], deviceType: 'router' });
     add(`${p}-switch`, 1, t('exam.goal.switch', { name: f.switchName }), { type: 'device', names: [f.switchName], deviceType: 'switch' });
@@ -286,9 +311,10 @@ export function buildExamTasks(spec: ExamSpec): TaskSet {
       gateway: ROUTER_REF,
     });
     add(`${p}-lease`, 1, t('exam.goal.lease', { name: firstDynamic }), { type: 'dhcpLease', device: firstDynamic });
-    add(`${p}-fixed`, 2, t('exam.goal.fixed', { name: site.fixed[0]!, ip: site.fixed[0]! }), { type: 'dhcpLease', device: site.fixed[0]!, ip: site.fixed[0]! });
-    add(`${p}-area`, 1, t('exam.goal.area', { site: site.name, color: t(`color.${site.color}`), network: f.network }), { type: 'area', title: site.name, color: site.color, network: f.network });
-    add(`${p}-doc`, 3, t('exam.goal.doc', { site: site.name }), { type: 'areaNote', title: site.name, values: [f.network, f.mask, f.first, f.last, f.broadcast, String(f.hosts)] });
+    add(`${p}-fixed`, 2, t('exam.goal.fixed', { name: f.fixedNames[0]!, ip: site.fixed[0]! }), { type: 'dhcpLease', device: f.fixedNames[0]!, ip: site.fixed[0]! });
+    // Dokumentation wie in leyoNET üblich: Bereich mit Titel, Farbe und Netz. Maske, Hosts und
+    // Broadcast rechnet leyoNET daraus selbst aus; eine Notiz wird nicht verlangt.
+    add(`${p}-area`, 4, t('exam.goal.area', { site: site.name, color: t(`color.${site.color}`), network: f.network }), { type: 'area', title: site.name, color: site.color, network: f.network });
     add(`${p}-ping`, 2, t('exam.goal.pings', { from: firstDynamic, a: next.serverName, b: prev.serverName }), {
       type: 'pings',
       pairs: [
@@ -372,7 +398,7 @@ export function buildExamSolution(spec: ExamSpec): Topology {
   spec.sites.forEach((site, i) => {
     const f = siteFacts(site);
     const [ox, oy] = origins[i]!;
-    const notebooks = [...f.dynamicNames.map((n) => ({ name: n, fixed: false })), ...site.fixed.map((n) => ({ name: n, fixed: true }))];
+    const notebooks = [...f.dynamicNames.map((n) => ({ name: n, ip: null as string | null })), ...f.fixedNames.map((n, k) => ({ name: n, ip: site.fixed[k]! }))];
     const width = Math.max(560, 200 + 105 * notebooks.length);
     const router = add('router', f.routerName, ox + width / 2, oy + 70);
     apply(setInterfaceCount(topo, router, i === 2 ? 4 : 3), 'ports');
@@ -391,7 +417,7 @@ export function buildExamSolution(spec: ExamSpec): Topology {
       const id = add('notebook', nb.name, ox + 190 + 105 * k, oy + 340);
       link(id, sw);
       apply(configureHost(topo, id, { ip: '', mask: '', dhcp: true }), 'notebook');
-      if (nb.fixed) apply(addDhcpReservation(topo, server, { mac: getDevice(topo, id)!.interfaces[0]!.mac, ip: nb.name }), 'reservation');
+      if (nb.ip) apply(addDhcpReservation(topo, server, { mac: getDevice(topo, id)!.interfaces[0]!.mac, ip: nb.ip }), 'reservation');
     });
     topo = must(
       addArea(topo, { title: site.name, color: site.color, x: ox - 20, y: oy, width, height: 430, network: f.network, note: siteNote(site) }),

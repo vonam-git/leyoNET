@@ -1,7 +1,8 @@
 <script lang="ts">
   import { randomCode, type FaultKind } from '../../core';
   import { t } from '../../i18n';
-  import { COCKPIT_FAULT_KINDS, cockpitExam } from '../examCockpit';
+  import { COCKPIT_FAULT_KINDS, cockpitExam, cockpitProfile } from '../examCockpit';
+  import ExamProfileField from './ExamProfileField.svelte';
   import Icon from './Icon.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
   import { defaultPlan, examErrorText, planBody, planProblem, totalSeats } from '../examPlan';
@@ -39,6 +40,9 @@
   let attempts = $state(5);
   let lockMinutes = $state(10);
   let busy = $state(false);
+  /** Funktionsprofil der Lernenden: automatisch passend zur Musterlösung, fest 1–5 oder ihr eigenes. */
+  let profile = $state('auto');
+  const autoProfile = cockpitProfile({ seed: 1 });
   let created = $state<{ code: string; notes: number } | null>(null);
   /** Art (gemeinsamer Start oder Zeitfenster) und Gruppen. */
   let plan = $state(defaultPlan());
@@ -88,7 +92,7 @@
         notify('error', t('exam.export.fewFaults', { found: result.found, wanted: result.wanted }));
         return;
       }
-      const exam = await call<unknown>('POST', 'exams', { label: title.slice(0, 60), learner: result.learner, key: result.key, ...planBody($state.snapshot(plan), seats), minutes, seb, sebQuitLink: seb && sebQuitLink, unlock: { attempts, lockMinutes } });
+      const exam = await call<unknown>('POST', 'exams', { label: title.slice(0, 60), learner: result.learner, key: result.key, ...planBody($state.snapshot(plan), seats), minutes, seb, sebQuitLink: seb && sebQuitLink, unlock: { attempts, lockMinutes }, profile: profile === 'auto' ? result.profile : profile === 'own' ? null : Number(profile) });
       created = { code: code.trim().toUpperCase(), notes: result.variants.length };
       notify('ok', t('admin.exams.created', { label: title }));
       label = '';
@@ -121,6 +125,7 @@
     <label class="wide">{t('admin.exams.label')}<input bind:value={label} maxlength="60" required placeholder={t(`admin.build.${template}Placeholder`)} /></label>
     {#if !plan.groups.length}<label>{t('exam.seats')}<input type="number" min="1" max="200" bind:value={seats} required /></label>{/if}
     <label title={plan.mode === 'window' ? t('admin.plan.minutesWindowHint') : undefined}>{t('admin.exams.minutesRequired')}<input type="number" min={plan.mode === 'window' ? 0 : 1} max="600" bind:value={minutes} required /></label>
+    <ExamProfileField bind:value={profile} auto={autoProfile} />
     <label>
       {t('exam.export.code')}
       <span class="code"><input bind:value={code} maxlength="12" spellcheck="false" autocomplete="off" required /><button type="button" class="quiet" onclick={() => (code = randomCode(8))} title={t('exam.export.newCode')} aria-label={t('exam.export.newCode')}><Icon name="refresh" size={16} /></button></span>

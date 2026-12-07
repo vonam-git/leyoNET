@@ -130,6 +130,11 @@ class Ui {
   readonly online = detectServer();
   policy = $state.raw<Policy>(OPEN_POLICY);
   #profile = $state<StoredProfile>(loadProfile() ?? { profile: OPEN_POLICY.defaultLevel, base: OPEN_POLICY.defaultLevel, features: {}, lock: false });
+  /**
+   * Profil der laufenden Prüfung (von der Lehrperson beim Erstellen gewählt): gilt nur während
+   * der Prüfung und wird nicht gespeichert; das eigene Profil bleibt erhalten.
+   */
+  examLevel = $state<ProfileLevel | null>(null);
   /** Wurde ein Profil gewählt (sonst gilt das Standardprofil des Admins)? */
   #chosen = loadProfile() !== null;
   theme = $state<Theme>((['light', 'dark'] as const).find((t) => t === read(KEYS.theme)) ?? 'auto');
@@ -156,11 +161,13 @@ class Ui {
   }
 
   get profile(): ProfileLevel | 'custom' {
+    if (this.examLevel) return Math.min(this.examLevel, this.policy.maxLevel) as ProfileLevel;
     const p = this.#profile.profile;
     return p === 'custom' ? 'custom' : (Math.min(p, this.policy.maxLevel) as ProfileLevel);
   }
 
   get baseLevel(): ProfileLevel {
+    if (this.examLevel) return Math.min(this.examLevel, this.policy.maxLevel) as ProfileLevel;
     const p = this.#profile;
     return Math.min(p.profile === 'custom' ? p.base : p.profile, this.policy.maxLevel) as ProfileLevel;
   }
@@ -183,7 +190,7 @@ class Ui {
   has(id: string): boolean {
     if (!this.permitted(id)) return false;
     const p = this.#profile;
-    if (p.profile === 'custom' && id in p.features) return p.features[id]!;
+    if (!this.examLevel && p.profile === 'custom' && id in p.features) return p.features[id]!;
     return inLevel(id, this.baseLevel);
   }
 

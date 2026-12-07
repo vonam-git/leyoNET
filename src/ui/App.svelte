@@ -5,6 +5,7 @@
   import Splitter from './components/Splitter.svelte';
   import { onMount, untrack } from 'svelte';
   import { takeSebKey } from './seb';
+  import { installPasteGuard } from './pasteGuard';
   import { showcase } from './state/showcase.svelte';
   import { verbund } from './state/verbund.svelte';
   import { setupClassLive } from './classLive.svelte';
@@ -142,7 +143,9 @@
       last = editor.topology;
       if (ui.has('tool.snapshots') && editor.topology.devices.length > 0) editor.createSnapshot(t('snapshot.autoTimer', { time: new Date().toLocaleTimeString().slice(0, 5) }), true);
     }, AUTO_SNAPSHOT_MS);
-    return () => clearInterval(timer);
+    // Eingefügter Text: kürzen und Formulare benachrichtigen (Safe Exam Browser, pasteGuard.ts).
+    const unguard = installPasteGuard();
+    return () => (clearInterval(timer), unguard());
   });
 
   async function restore() {

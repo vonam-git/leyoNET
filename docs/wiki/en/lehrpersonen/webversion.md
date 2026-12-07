@@ -36,4 +36,6 @@ Under **Security** you set up an authenticator app (e.g. Aegis, 2FAS, Google or 
 
 If several teachers or schools work on the same instance, the main admin creates **access keys**: a label (without personal names) and a key `LN-…` that is shown only once. Each access key only sees its own classes and exams, a school also those of its teachers.
 
+The list of access keys shows the **last sign-in**, how many sign-ins are open right now and the number of classes and exams. Per key: **Log** (sign-ins, refused attempts, new key etc., without IP addresses, 180 days), **New key** (= reset password), **Reset two-factor**, **Sign out** (end all open sign-ins) and **Lock**/**Unlock** (classes and exams remain). “Show log of all accounts” lists all events, newest first.
+
 Setting up your own server: [Plesk](https://github.com/vonam-git/leyoNET/blob/main/docs/plesk.md) or [installation with Docker](https://github.com/vonam-git/leyoNET/blob/main/docs/installation.md) (in German).

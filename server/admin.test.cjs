@@ -225,6 +225,46 @@ test('Prüfungsplatz: nie über den Session-Code ansehen; nach der Abgabe kein L
   assert.equal((await call('GET', '/api/admin/stats', null, admin, { 'X-Leyonet-Auto': '1' })).status, 200);
 });
 
+
+test('Zugänge: letzte Anmeldung, Protokoll ohne Adressen, sperren, überall abmelden, Kennzahlen', async () => {
+  const from = { 'X-Forwarded-For': '198.51.100.77' };
+  const admin = (await call('POST', '/api/admin/login', { password: 'test-admin-passwort' }, null, from)).data.token;
+  const created = (await call('POST', '/api/admin/tenants', { label: 'LP Protokoll', role: 'teacher' }, admin)).data;
+  assert.equal(created.lastLogin, null);
+  const teacher = (await call('POST', '/api/admin/login', { password: created.key }, null, from)).data.token;
+  assert.ok(teacher);
+  // Falsches Geheimnis mit richtiger Kennung: im Protokoll.
+  assert.equal((await call('POST', '/api/admin/login', { password: `LN-${created.id}-${'x'.repeat(32)}` }, null, from)).status, 401);
+  let row = (await call('GET', '/api/admin/tenants', null, admin)).data.find((x) => x.id === created.id);
+  assert.ok(row.lastLogin > 0);
+  assert.equal(row.online, 1);
+  assert.equal(row.classes, 0);
+  const log = (await call('GET', `/api/admin/tenants/${created.id}/log`, null, admin)).data;
+  assert.deepEqual(log.map((e) => e.ev), ['loginFailed', 'login', 'created']);
+  assert.equal(log[2].by, 'super');
+  // Keine Adressen im Protokoll und in der Datei.
+  const file = fs.readFileSync(path.join(dataDir, 'tenants', `${created.id}.json`), 'utf8');
+  assert.ok(!file.includes('198.51.100'));
+  // Lehrpersonen dürfen keine Zugänge sehen.
+  assert.equal((await call('GET', `/api/admin/tenants/${created.id}/log`, null, teacher)).status, 403);
+  // Sperren: Anmeldung endet sofort, neue Anmeldung abgewiesen.
+  const off = await call('PUT', `/api/admin/tenants/${created.id}/disabled`, { on: true }, admin);
+  assert.equal(off.data.disabled, true);
+  assert.equal((await call('GET', '/api/admin/me', null, teacher)).status, 401);
+  const denied = await call('POST', '/api/admin/login', { password: created.key }, null, from);
+  assert.equal(denied.status, 403);
+  assert.equal(denied.data.error, 'accountDisabled');
+  await call('PUT', `/api/admin/tenants/${created.id}/disabled`, { on: false }, admin);
+  const again = (await call('POST', '/api/admin/login', { password: created.key }, null, from)).data.token;
+  assert.ok(again);
+  // Überall abmelden.
+  assert.equal((await call('POST', `/api/admin/tenants/${created.id}/logout`, {}, admin)).data.ended, 1);
+  assert.equal((await call('GET', '/api/admin/me', null, again)).status, 401);
+  const all = (await call('GET', '/api/admin/tenants/log', null, admin)).data;
+  assert.equal(all[0].ev, 'loggedOut');
+  assert.equal(all[0].label, 'LP Protokoll');
+  assert.equal((await call('PUT', `/api/admin/tenants/${created.id}/disabled`, { on: 'ja' }, admin)).status, 400);
+});
 test('Viele falsche Passwörter von vielen Adressen: Hauptadmin kommt mit Zwei-Faktor trotzdem hinein, ohne Hinweis für Ratende', async () => {
   const at = (n) => ({ 'X-Forwarded-For': `198.51.100.${n}` });
   const admin = (await call('POST', '/api/admin/login', { password: 'test-admin-passwort' }, null, at(1))).data.token;

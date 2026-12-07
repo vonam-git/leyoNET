@@ -6,6 +6,7 @@
 import { FAULT_KINDS, MAX_EXAM_VARIANTS, emptyTopology, randomExamId, serializeExamKey, serializeProject, type ExamBuildVariant, type FaultKind } from '../core';
 import { t } from '../i18n';
 import { buildExamSolution, buildExamTasks, randomExam } from './exam';
+import { levelFor, type ProfileLevel } from './features';
 import { faultVariants, prepareExam } from './examFiles';
 
 export type CockpitTemplate = 'build' | 'faults';
@@ -26,7 +27,7 @@ export interface CockpitInput {
   hideHints?: boolean;
 }
 
-export type CockpitResult = { ok: true; learner: unknown; key: unknown; variants: ExamBuildVariant[] } | { ok: false; error: 'fewFaults'; found: number; wanted: number };
+export type CockpitResult = { ok: true; learner: unknown; key: unknown; variants: ExamBuildVariant[]; profile: ProfileLevel } | { ok: false; error: 'fewFaults'; found: number; wanted: number };
 
 const seatId = (i: number) => String(i + 1).padStart(2, '0');
 
@@ -58,10 +59,18 @@ export function cockpitVariants(input: CockpitInput): { variants: ExamBuildVaria
   return { variants, description, ...(short ? { short: { found: short.notes?.length ?? 0, wanted: count } } : {}) };
 }
 
+/**
+ * Passendes Funktionsprofil: das kleinste, mit dem sich die Musterlösung bauen lässt (alle
+ * Varianten haben denselben Aufbau, darum genügt eine).
+ */
+export function cockpitProfile(input: Pick<CockpitInput, 'seed'>): ProfileLevel {
+  return levelFor(buildExamSolution(randomExam(input.seed % 1e9, '1')));
+}
+
 /** Prüfungsdatei und Schlüssel als Objekte (wie die gespeicherten Dateien), bereit für den Server. */
 export async function cockpitExam(input: CockpitInput): Promise<CockpitResult> {
   const { variants, description, short } = cockpitVariants(input);
   if (short) return { ok: false, error: 'fewFaults', ...short };
   const built = await prepareExam({ id: randomExamId(), title: input.title, description, minutes: input.minutes, code: input.code, variants });
-  return { ok: true, learner: JSON.parse(serializeProject(built.learner.topology, built.learner.tasks)), key: JSON.parse(serializeExamKey(built.key)), variants };
+  return { ok: true, learner: JSON.parse(serializeProject(built.learner.topology, built.learner.tasks)), key: JSON.parse(serializeExamKey(built.key)), variants, profile: cockpitProfile(input) };
 }

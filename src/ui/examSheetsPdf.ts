@@ -201,6 +201,9 @@ export function examSheetsPdf(o: ExamSheetsPdfOptions): Uint8Array {
 }
 
 /** Text für Teams o.ä.: kurz, ohne Platz-Codes. Mit SEB: Datei öffnen; sonst Link. */
-export function examMessage(o: { label: string; minutes: number; link: string; seb: boolean; displays: number }): string {
-  return t(o.seb ? 'examMessage.seb' : 'examMessage.text', { label: o.label, min: o.minutes, link: o.link, n: o.displays });
+export function examMessage(o: { label: string; minutes: number; link: string; seb: boolean; displays: number; startPassword?: string }): string {
+  const text = t(o.seb ? 'examMessage.seb' : 'examMessage.text', { label: o.label, min: o.minutes, link: o.link, n: o.displays });
+  // Startpasswort der SEB-Datei (Konfigurationspasswort): SEB fragt beim Öffnen danach.
+  const pw = o.seb ? o.startPassword?.trim() : '';
+  return pw ? `${text}\n\n${t('examMessage.startPassword', { pw })}` : text;
 }

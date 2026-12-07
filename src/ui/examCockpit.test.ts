@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FAULT_GOAL_PREFIX, evaluateTasks, parseExamKey, parseProject, readTasks } from '../core';
 import { setLocale } from '../i18n';
-import { cockpitExam, cockpitVariants } from './examCockpit';
+import { cockpitExam, cockpitProfile, cockpitVariants } from './examCockpit';
+import { buildExamSolution, randomExam } from './exam';
+import { inLevel, levelFor, usedFeatures } from './features';
 
 setLocale('de');
 
@@ -48,4 +50,13 @@ describe('Prüfung im Cockpit erstellen', () => {
     if (r.ok) expect(r.variants).toHaveLength(60);
     expect(cockpitVariants({ template: 'faults', title: 'FS', seats: 75, minutes: 30, code: 'ABCD12', seed: 4711, count: 3 }).variants).toHaveLength(60);
   });
+
+  it('Funktionsprofil automatisch: das kleinste, mit dem sich die Musterlösung bauen lässt', () => {
+    const level = cockpitProfile({ seed: 99 });
+    const solution = buildExamSolution(randomExam(99, '1'));
+    expect(level).toBe(levelFor(solution));
+    expect(usedFeatures(solution).every((id) => inLevel(id, level))).toBe(true);
+    if (level > 1) expect(usedFeatures(solution).every((id) => inLevel(id, (level - 1) as 1 | 2 | 3 | 4))).toBe(false);
+  });
 });
+

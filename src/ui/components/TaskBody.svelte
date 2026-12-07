@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { examMode } from '../state/exam.svelte';
   import Icon from './Icon.svelte';
   import { FAULT_GOAL_PREFIX, pointsOf, scoreOf, siteName, swissGrade, verbundAddresses, type TaskSet } from '../../core';
   import { t } from '../../i18n';
@@ -114,7 +115,7 @@
     {/each}
   </ol>
   {#if tasks.noSelfCheck}
-    <p class="muted">{t('tasks.noSelfCheck')}</p>
+    <p class="muted">{t(examMode.active?.server ? 'tasks.noSelfCheckServer' : 'tasks.noSelfCheck')}</p>
   {:else}
     <button class="check" onclick={() => taskView.check(tasks)} disabled={taskView.checking}>{taskView.checking ? t('tasks.checking') : t('tasks.check')}</button>
   {/if}

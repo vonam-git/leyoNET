@@ -252,6 +252,12 @@
 
   const mark = (review: SubmissionReview, id: string) => (review.ok ? review.marks.find((m) => m.id === id) : undefined);
   const selectedReview = $derived(selected ? (reviews.find((r) => r.ok && r.name === selected!.file) as Ok | undefined) : undefined);
+  /**
+   * Aufgabenblatt unter der Tabelle: das des gewählten Platzes (jeder Platz kann eine eigene
+   * Variante haben), sonst das der Spalten. So passen Texte immer zur angeschauten Abgabe.
+   */
+  const sheet = $derived(selectedReview?.tasks ?? columns);
+  const sheetGoal = (id: string) => sheet?.goals.find((g) => g.id === id);
   const selectedGoal = $derived(selected?.goal ? selectedReview?.tasks.goals.find((g) => g.id === selected!.goal) : undefined);
   const selectedMark = $derived(selectedReview && selected?.goal ? selectedReview.marks.find((m) => m.id === selected!.goal) : undefined);
 
@@ -355,7 +361,7 @@
             {#if withPoints}<th scope="col" class="num">{t('review.points')}</th>{/if}
             {#if columns.grading}<th scope="col" class="num">{t('review.grade')}</th>{/if}
             {#each columns.goals as goal, i (goal.id)}
-              <th scope="col" class="goal" class:col={activeColumn === goal.id} title={goal.text}><button class="link" onclick={() => showGoal(goal.id)} aria-label={t('review.showGoal', { n: i + 1 })}>{i + 1}</button></th>
+              <th scope="col" class="goal" class:col={activeColumn === goal.id} title={sheetGoal(goal.id)?.text ?? goal.text}><button class="link" onclick={() => showGoal(goal.id)} aria-label={t('review.showGoal', { n: i + 1 })}>{i + 1}</button></th>
             {/each}
           </tr>
         </thead>
@@ -461,8 +467,15 @@
       </div>
     {/if}
 
+    {#if sheet}
+      <p class="sheet-title">
+        {#if selectedReview}<strong>{t('review.sheetOf', { name: display(selectedReview.name) })}</strong>{#if selectedReview.variant}<span class="muted"> · {t('exam.seatWord')} {selectedReview.variant}</span>{/if}
+        {:else if key && key.variants.length > 1}<strong>{t('review.sheetVariant', { id: key.variants[0]!.id })}</strong><span class="muted"> · {t('review.sheetPick')}</span>
+        {:else}<strong>{sheet.title}</strong>{/if}
+      </p>
+    {/if}
     <ol class="legend muted" bind:this={legend}>
-      {#each columns.goals as goal (goal.id)}
+      {#each sheet?.goals ?? [] as goal (goal.id)}
         <li class:active={activeColumn === goal.id}><span>{goal.section ? `${goal.section}: ` : ''}{goal.text}{#if withPoints}<span class="pts">{t('tasks.points', { n: goal.points ?? 1 })}</span>{/if}</span></li>
       {/each}
     </ol>
@@ -866,6 +879,10 @@
   .block textarea {
     width: 100%;
     min-height: 5em;
+  }
+  .sheet-title {
+    margin: 12px 0 0;
+    font-size: 0.85rem;
   }
   .legend {
     margin: 14px 0 0;

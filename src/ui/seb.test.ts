@@ -104,4 +104,13 @@ describe('Safe Exam Browser', () => {
     expect(plist).toContain('<string>https://app.leyonet.example/?seb-ende=1</string>');
     expect(plist).not.toContain('/admin');
   });
+
+  it('Zwischenablage: Vorgabe erlaubt (clipboardPolicy 0), isoliert nur auf Wunsch; alter Schalter greift nicht mehr', async () => {
+    const plain = await sebPlist({ startUrl: url });
+    expect(plain).toMatch(/<key>clipboardPolicy<\/key>\s*<integer>0<\/integer>/);
+    expect(plain).toMatch(/<key>enablePrivateClipboard<\/key>\s*<false\/>/);
+    const isolated = await sebPlist({ startUrl: url, settings: { isolatedClipboard: true } });
+    expect(isolated).toMatch(/<key>clipboardPolicy<\/key>\s*<integer>2<\/integer>/);
+    expect(cleanSebSettings({ privateClipboard: true }).isolatedClipboard).toBe(false);
+  });
 });

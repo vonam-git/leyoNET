@@ -202,6 +202,19 @@ export function usedFeatures(t: Topology): string[] {
   return [...used].filter(isFeature);
 }
 
+/**
+ * Kleinstes Profil, das alle Funktionen eines Netzes einschaltet (z.B. für eine Prüfung: das
+ * Profil, mit dem sich die Musterlösung bauen lässt). Ohne Funktionen: Profil 1.
+ */
+export function levelFor(t: Topology): ProfileLevel {
+  let level: ProfileLevel = 1;
+  for (const id of usedFeatures(t)) {
+    const spec = FEATURES.find((x) => x.id === id);
+    if (spec && spec.level > level) level = spec.level;
+  }
+  return level;
+}
+
 // --- Datei zum Verteilen -------------------------------------------------------
 
 export const FEATURE_FILE_FORMAT = 'netzwerk-simulator-features';
