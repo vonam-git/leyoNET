@@ -70,6 +70,7 @@ describe('Prüfungen «Firmennetz mit drei Standorten»', () => {
     for (const net of spec.transfers) expect(text).toMatch(new RegExp(`^• ${net.replace(/\./g, '\\.')}:`, 'm'));
     expect(text).toContain('automatische Routing');
     expect(text).toContain('DHCP- und DNS-Server');
+    expect(text).toContain('Anschluss eth0 (ins LAN) mit der kleinsten Adresse im Netz');
     const deeper = text.indexOf('Vertiefung');
     expect(deeper).toBeGreaterThan(text.indexOf('**Auftrag**'));
     expect(text.indexOf(spec.intranet.domain)).toBeGreaterThan(deeper);

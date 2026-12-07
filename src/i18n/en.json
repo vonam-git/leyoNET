@@ -1275,7 +1275,7 @@
   "exam.siteNetwork": "• Network: {network}",
   "exam.siteServer": "• Server «{server}» with {ip}: is the DHCP and DNS server of the site (both services on the same device), DHCP range {start} to {end}",
   "exam.siteNotebooks": "• Workstations: {dynamic} notebook(s) with dynamic address ({dynamicNames}), {fixed} notebook(s) with fixed address via DHCP ({ips})",
-  "exam.siteNet": "• Network: switch «{sw}», router «{router}» with the lowest address in the network",
+  "exam.siteNet": "• Network: switch «{sw}»; router «{router}», port {port} (into the LAN) with the lowest address in the network",
   "exam.task": "Task",
   "exam.taskBuild": "• Build the three sites according to the concept and connect the routers via the transit networks. The notebooks follow the host name scheme WS (workstation) + site code + number, e.g. {example} = workstation 1 in {site}.",
   "exam.taskTransfers": "Work out the addresses yourself from the transit network:",

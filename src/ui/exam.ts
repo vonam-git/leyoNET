@@ -264,7 +264,7 @@ export function examDescription(spec: ExamSpec, submit: ExamSubmit = 'server'): 
       t('exam.siteNetwork', { network: f.network }),
       t('exam.siteServer', { server: f.serverName, ip: f.server, start: site.dhcpStart, end: site.dhcpEnd }),
       t('exam.siteNotebooks', { dynamic: site.dynamic, dynamicNames: f.dynamicNames.join(', '), fixed: site.fixed.length, ips: f.fixedNames.map((n, k) => `${n} = ${site.fixed[k]}`).join(', ') }),
-      t('exam.siteNet', { sw: f.switchName, router: f.routerName }),
+      t('exam.siteNet', { sw: f.switchName, router: f.routerName, port: 'eth0' }),
     );
   });
   const [s0, s1, s2] = spec.sites.map(siteFacts) as [SiteFacts, SiteFacts, SiteFacts];

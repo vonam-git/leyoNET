@@ -1317,7 +1317,7 @@
   "exam.siteNetwork": "• Netz: {network}",
   "exam.siteServer": "• Server «{server}» mit {ip}: ist DHCP- und DNS-Server des Standorts (beide Dienste auf demselben Gerät), DHCP-Bereich {start} bis {end}",
   "exam.siteNotebooks": "• Arbeitsplätze: {dynamic} Notebook(s) mit dynamischer Adresse ({dynamicNames}), {fixed} Notebook(s) mit fester Adresse über DHCP ({ips})",
-  "exam.siteNet": "• Netzwerk: Switch «{sw}», Router «{router}» mit der kleinsten Adresse im Netz",
+  "exam.siteNet": "• Netzwerk: Switch «{sw}»; Router «{router}», Anschluss {port} (ins LAN) mit der kleinsten Adresse im Netz",
   "exam.task": "Auftrag",
   "exam.taskBuild": "• Baue die drei Standorte gemäss Konzept auf und verbinde die Router über die Transitnetze. Die Notebooks heissen nach dem Hostnamen-Schema WS (Workstation) + Standortkürzel + Nummer, z.B. {example} = Workstation 1 in {site}.",
   "exam.taskTransfers": "Die Adressen rechnest du selbst aus dem Transitnetz aus:",
