@@ -7,6 +7,8 @@
   import { examMode } from '../state/exam.svelte';
   import { ApiError, session } from '../state/session.svelte';
   import Modal from './Modal.svelte';
+  import ExamResultView from './ExamResultView.svelte';
+  import type { ExamResult } from '../reviewDiff';
 
   /**
    * Webversion: Prüfung mit dem Platz-Code beitreten, den die Lehrperson verteilt.
@@ -19,6 +21,23 @@
   let waiting = $state<{ title: string; opensAt?: number } | null>(null);
   let message = $state<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Freigegebenes Resultat (nach der Prüfung mit dem Platz-Code). */
+  let result = $state.raw<ExamResult | null>(null);
+
+  async function showResult() {
+    clearTimeout(timer);
+    busy = true;
+    message = null;
+    waiting = null;
+    try {
+      result = await session.examResult(code);
+    } catch (error) {
+      const c = error instanceof ApiError ? error.code : 'other';
+      message = t(`exam.result.error.${['unknownSeat', 'noResult', 'rateLimited', 'offline'].includes(c) ? c : 'other'}`);
+    } finally {
+      busy = false;
+    }
+  }
 
   $effect(() => () => clearTimeout(timer));
 
@@ -54,7 +73,10 @@
   }
 </script>
 
-<Modal title={t('exam.join.title')} {onclose} width={460}>
+<Modal title={result ? t('exam.result.title') : t('exam.join.title')} {onclose} width={result ? 900 : 460}>
+  {#if result}
+    <ExamResultView {result} />
+  {:else}
   <form id="exam-join" onsubmit={join}>
     <p class="muted">{t('exam.join.hint')}</p>
     <label for="seat-code">{t('exam.join.code')}</label>
@@ -65,8 +87,14 @@
       : t('exam.join.waiting', { title: waiting.title })}</p>{/if}
     {#if message}<p class="error" role="alert">{message}</p>{/if}
   </form>
+  {/if}
   {#snippet actions()}
-    <button type="submit" form="exam-join" class="primary" disabled={busy || code.trim().length < 8}>{t('exam.join.join')}</button>
+    {#if result}
+      <button onclick={() => (result = null)}>{t('exam.result.back')}</button>
+    {:else}
+      <button onclick={showResult} disabled={busy || code.trim().length < 8} title={t('exam.result.hint')}>{t('exam.result.show')}</button>
+      <button type="submit" form="exam-join" class="primary" disabled={busy || code.trim().length < 8}>{t('exam.join.join')}</button>
+    {/if}
   {/snippet}
 </Modal>
 

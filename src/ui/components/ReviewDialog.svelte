@@ -24,13 +24,15 @@
   } from '../../core';
   import { t } from '../../i18n';
   import Icon from './Icon.svelte';
+  import ReviewDiff from './ReviewDiff.svelte';
   import '../admin.css';
   import { pickFile } from '../actions';
   import { errorText } from '../labels';
   import { downloadText } from '../persist/files';
+  import { learnerReport, reviewDiff } from '../reviewDiff';
   import { reviewReportHtml } from '../reviewReport';
   import { editor } from '../state/editor.svelte';
-  import { reviewInbox } from '../state/reviewInbox';
+  import { reviewInbox, type ResultRelease } from '../state/reviewInbox';
 
   /**
    * Für Lehrpersonen: Projektdateien der Klasse auf einmal öffnen und gegen die
@@ -49,6 +51,12 @@
   let bundle = $state.raw<ParsedBundle | null>(null);
   /** Abgabe in der Admin-Konsole ansehen und simulieren (nur bei einer Server-Prüfung). */
   let inspect = $state.raw<((seat: string) => boolean) | null>(null);
+  /** Resultate über den Platz-Code freigeben (nur Server-Prüfung). */
+  let release = $state.raw<ResultRelease | null>(null);
+  let releasedCount = $state(0);
+  /** Vergleich «abgegeben – erwartet» (mit der Lösung) in die Freigabe aufnehmen. */
+  let releaseDiff = $state(true);
+  let releasing = $state(false);
   /** Gruppe (z.B. Klasse) je Abgabe, aus den Angaben der Prüfung; Filter «alle» = ''. */
   const groupOf = $derived.by(() => {
     const bySeat = new Map((bundle?.exam?.seats ?? []).filter((x) => x.group).map((x) => [x.id, x.group!]));
@@ -69,11 +77,10 @@
   /** Spalte (Ziel), deren Text unten in der Legende hervorgehoben ist. */
   let column = $state<string | null>(null);
   const activeColumn = $derived(selected?.goal ?? column);
-  let legend = $state<HTMLOListElement | undefined>();
   function showGoal(id: string) {
     column = id;
     // Den Text des Ziels unten zeigen, ohne die Tabelle zu verlassen.
-    queueMicrotask(() => legend?.querySelector('li.active')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    queueMicrotask(() => dialog.querySelector('.legend li.active, .diff .goal.active')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
   let running = $state(0);
   let total = $state(0);
@@ -125,6 +132,8 @@
       if (inbox.key) useKey(inbox.key);
       if (inbox.bundle) useBundle(inbox.bundle);
       inspect = inbox.inspect ?? null;
+      release = inbox.release ?? null;
+      releasedCount = inbox.release?.count ?? 0;
       texts = inbox.files;
       void evaluate();
     }
@@ -254,6 +263,27 @@
     downloadText(fileName(`${groupSuffix()}_Berichte`, 'html'), reviewReportHtml(out.reviews, out.corrections, title), 'text/html');
   }
 
+  /** Resultate der angezeigten Abgaben (gewählte Klasse) freigeben: ohne Namen, je Platz ein Bericht. */
+  async function releaseResults() {
+    if (!release || !exportOk()) return;
+    const plain = $state.snapshot(corrections) as Corrections;
+    const results = shown.flatMap((r) => {
+      const seat = r.ok ? seatOfFile(r.name) : null;
+      return r.ok && seat ? [{ seat, report: learnerReport(r, plain[r.name], releaseDiff) }] : [];
+    });
+    if (results.length === 0) return editor.notify(t('review.release.none'), 'error');
+    if (!confirm(t(releaseDiff ? 'review.release.confirmDiff' : 'review.release.confirm', { n: results.length }))) return;
+    releasing = true;
+    const count = await release.send(results);
+    releasing = false;
+    if (count !== null) releasedCount = count;
+  }
+
+  async function withdrawResults() {
+    if (!release || !confirm(t('review.release.withdrawConfirm', { n: releasedCount }))) return;
+    if (await release.withdraw()) releasedCount = 0;
+  }
+
   function close() {
     dialog.close();
     onclose();
@@ -268,6 +298,8 @@
   const sheet = $derived(selectedReview?.tasks ?? columns);
   const sheetGoal = (id: string) => sheet?.goals.find((g) => g.id === id);
   const selectedGoal = $derived(selected?.goal ? selectedReview?.tasks.goals.find((g) => g.id === selected!.goal) : undefined);
+  /** Vergleich «abgegeben – erwartet» der gewählten Abgabe (wie ein git diff). */
+  const diff = $derived(selectedReview ? reviewDiff(selectedReview, corrections[selectedReview.name]) : null);
   const selectedMark = $derived(selectedReview && selected?.goal ? selectedReview.marks.find((m) => m.id === selected!.goal) : undefined);
 
   function correction(file: string) {
@@ -487,11 +519,15 @@
         {:else}<strong>{sheet.title}</strong>{/if}
       </p>
     {/if}
-    <ol class="legend muted" bind:this={legend}>
-      {#each sheet?.goals ?? [] as goal (goal.id)}
-        <li class:active={activeColumn === goal.id}><span>{goal.section ? `${goal.section}: ` : ''}{goal.text}{#if withPoints}<span class="pts">{t('tasks.points', { n: goal.points ?? 1 })}</span>{/if}</span></li>
-      {/each}
-    </ol>
+    {#if selectedReview && diff}
+      <ReviewDiff hunks={diff} active={activeColumn} {withPoints} onpick={(goal) => ((selected = { file: selectedReview.name, goal }), showGoal(goal))} />
+    {:else}
+      <ol class="legend muted">
+        {#each sheet?.goals ?? [] as goal (goal.id)}
+          <li class:active={activeColumn === goal.id}><span>{goal.section ? `${goal.section}: ` : ''}{goal.text}{#if withPoints}<span class="pts">{t('tasks.points', { n: goal.points ?? 1 })}</span>{/if}</span></li>
+        {/each}
+      </ol>
+    {/if}
   {/if}
 
   </div>
@@ -499,6 +535,14 @@
     {#if bundle}<button onclick={saveBackup} title={t('review.saveBackupHint')}><Icon name="download" size={16} />{t('review.saveBackup')}</button>{/if}
     <button onclick={saveCorrections} disabled={reviews.length === 0}>{t('review.saveCorrections')}</button>
     <span class="spacer"></span>
+    {#if release}
+      <span class="release">
+        <strong>{t('review.release.label')}</strong>
+        <label title={t('review.release.diffHint')}><input type="checkbox" bind:checked={releaseDiff} />{t('review.release.diff')}</label>
+        <button onclick={releaseResults} disabled={!columns || reviews.length === 0 || running > 0 || releasing} title={t('review.release.hint')}><Icon name="send" size={16} />{groupFilter && groupNames.includes(groupFilter) ? t('review.release.buttonGroup', { group: groupFilter }) : t('review.release.button')}</button>
+        {#if releasedCount}<span class="released"><span class="muted">{t('review.release.count', { n: releasedCount })}</span><button class="quiet" onclick={withdrawResults}>{t('review.release.withdraw')}</button></span>{/if}
+      </span>
+    {/if}
     <button onclick={saveReports} disabled={!columns || reviews.length === 0 || running > 0}><Icon name="book" size={16} />{t('review.reports')}</button>
     <button class="primary" onclick={saveCsv} disabled={!columns || reviews.length === 0 || running > 0}><Icon name="download" size={16} />{t('review.csv')}</button>
   </footer>
@@ -980,11 +1024,34 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
     padding: 14px 24px;
     background: var(--surface);
     border-top: 1px solid var(--border);
+  }
+  /* Eigene Zeile über den Knöpfen: Freigabe für die Lernenden. */
+  .release {
+    order: -1;
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .release .released {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .release label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
   .spacer {
     flex: 1;

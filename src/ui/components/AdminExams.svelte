@@ -62,6 +62,8 @@
     /** Code zum Beenden: Fehlversuche und gesperrt (bis Ablauf bzw. Freigabe). */
     unlockFails?: number;
     unlockLocked?: boolean;
+    /** Resultat für die Lernenden freigegeben. */
+    released?: boolean;
   }
   interface Group {
     id: string;
@@ -95,6 +97,8 @@
     unlock?: { attempts: number; lockMinutes: number };
     seats: Seat[] | number;
     joined?: number;
+    /** Freigegebene Resultate: wann zuletzt, wie viele Plätze. */
+    results?: { released: number; count: number } | null;
   }
   interface Submissions {
     title: string;
@@ -297,7 +301,33 @@
     const parsed = parseBundle(bundleText(data), t('exam.seatWord'))!;
     const label = open?.label ?? '';
     const sessions = new Map(data.submissions.map((x) => [x.seat, x.session]));
+    const examId = open!.id;
     reviewInbox.value = {
+      release: {
+        count: open?.results?.count ?? 0,
+        send: async (results) => {
+          try {
+            const next = await call<Exam>('POST', `exams/${examId}/results`, { results });
+            if (open?.id === examId) open = next;
+            notify('ok', t('admin.exams.released', { n: results.length }));
+            return next.results?.count ?? results.length;
+          } catch (error) {
+            notify('error', examErrorText(error, t));
+            return null;
+          }
+        },
+        withdraw: async () => {
+          try {
+            const next = await call<Exam>('DELETE', `exams/${examId}/results`);
+            if (open?.id === examId) open = next;
+            notify('ok', t('admin.exams.releaseWithdrawn'));
+            return true;
+          } catch (error) {
+            notify('error', examErrorText(error, t));
+            return false;
+          }
+        },
+      },
       title: group ? `${data.title} – ${group.name}` : data.title,
       key: parsed.key,
       files: parsed.files,
@@ -686,6 +716,7 @@
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
+  {#if open.results}<p class="muted small released" role="status"><Icon name="send" size={14} inline /> {t('admin.exams.resultsReleased', { n: open.results.count, date: when(open.results.released) })}</p>{/if}
   {#if unlock && unlock.exam === open.id}
     <div class="unlock" role="status">
       <dl>

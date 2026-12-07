@@ -125,6 +125,15 @@ test('Abgaben mehrerer Lernender auswerten', async ({ page }) => {
   await expect(first).toHaveAttribute('aria-current', 'true');
   await expect(dialog.getByRole('row', { name: /^zwei-subnetze\.json/ })).not.toHaveClass(/active/);
   await expect(first.locator('th')).toHaveCSS('position', 'sticky');
+  // Vergleich wie bei git: erfüllte Abgabe ohne Abweichungen, leere Abgabe mit − und +.
+  const diff = dialog.getByRole('region', { name: 'Vergleich: abgegeben – erwartet' });
+  await diff.getByLabel('Nur Abweichungen').check();
+  await expect(diff).toContainText('keine Abweichungen');
+  await dialog.getByRole('row', { name: /^zwei-subnetze\.json/ }).getByRole('button', { name: 'zwei-subnetze.json' }).click();
+  await expect(diff.locator('.line.del').first()).toContainText('abgegeben:');
+  await expect(diff.locator('.line.add').first()).toContainText('erwartet:');
+  await diff.locator('.goal .head').nth(1).click();
+  await expect(dialog.getByRole('row', { name: /^zwei-subnetze\.json/ }).locator('td.sel')).toHaveCount(1);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Als CSV speichern' }).click();
   expect((await download).suggestedFilename()).toMatch(/_\d{4}-\d{2}-\d{2}_Auswertung\.csv$/);

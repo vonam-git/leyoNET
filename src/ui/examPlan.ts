@@ -110,6 +110,8 @@ export function factorLabel(f: number | null | undefined): string {
 
 /** Fehlercodes des Servers mit eigenem Text (admin.exams.error.<code>). */
 export const EXAM_ERRORS = [
+  'seatOpen',
+  'badReport',
   'notAnExam',
   'labelRequired',
   'badSeats',
