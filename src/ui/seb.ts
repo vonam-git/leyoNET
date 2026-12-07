@@ -241,6 +241,10 @@ export async function sebPlist(o: SebOptions): Promise<string> {
     showReloadButton: c.reload,
     showReloadWarning: true,
     showTaskBar: c.taskbar,
+    // Seitenmenü links (Windows-Taste + A, in SEB ab Werk an): aus. Sonst öffnet es sich während der
+    // Prüfung, z.B. wenn die Windows-Taste hängen bleibt und dann «a» getippt wird. Die Taskleiste
+    // bietet dieselben Knöpfe.
+    showSideMenu: false,
     showTime: c.taskbar && c.clock,
     enableZoomPage: c.zoom,
     enableZoomText: c.zoom,

@@ -105,6 +105,11 @@ describe('Safe Exam Browser', () => {
     expect(plist).not.toContain('/admin');
   });
 
+  it('Seitenmenü (Windows-Taste + A) ist aus', async () => {
+    const plist = await sebPlist({ startUrl: url });
+    expect(plist).toMatch(/<key>showSideMenu<\/key>\s*<false\/>/);
+  });
+
   it('Zwischenablage: Vorgabe erlaubt (clipboardPolicy 0), isoliert nur auf Wunsch; alter Schalter greift nicht mehr', async () => {
     const plain = await sebPlist({ startUrl: url });
     expect(plain).toMatch(/<key>clipboardPolicy<\/key>\s*<integer>0<\/integer>/);
