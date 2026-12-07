@@ -1,5 +1,7 @@
 <script lang="ts">
   import { parseInline, parseRich, type Inline } from '../richText';
+  import { t } from '../../i18n';
+  import { TAG_HEX } from '../tags';
 
   /** Aufgabentext mit einfacher Auszeichnung (Absätze, Listen, fett, Befehle, Adressen); immer als Text ausgegeben. */
   let { text, inline = false }: { text: string; inline?: boolean } = $props();
@@ -7,7 +9,7 @@
   const parts = $derived(inline ? parseInline(text) : []);
 </script>
 
-{#snippet line(items: Inline[])}{#each items as part, i (i)}{#if part.kind === 'bold'}<strong>{part.text}</strong>{:else if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'addr'}<code class="addr">{part.text}</code>{:else}{part.text}{/if}{/each}{/snippet}
+{#snippet line(items: Inline[])}{#each items as part, i (i)}{#if part.kind === 'bold'}<strong>{part.text}</strong>{:else if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'addr'}<code class="addr">{part.text}</code>{:else if part.kind === 'color'}<span class="color-mark"><span class="swatch" style:background={TAG_HEX[part.color]} aria-hidden="true"></span>{t(`color.${part.color}`)}</span>{:else}{part.text}{/if}{/each}{/snippet}
 
 {#if inline}
   {@render line(parts)}
@@ -43,6 +45,20 @@
     border-radius: 4px;
     background: color-mix(in srgb, var(--text) 8%, transparent);
     white-space: nowrap;
+  }
+  .color-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .swatch {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    border-radius: 3px;
+    border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
   }
   code.addr {
     background: color-mix(in srgb, var(--accent) 12%, transparent);

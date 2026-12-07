@@ -7,6 +7,7 @@
  */
 import { hasCli, runningConfig, type Device, type Goal, type Topology } from '../core';
 import { t } from '../i18n';
+import { plainText } from './richText';
 import { CATALOG } from './catalog';
 import { generalSheet, type CatalogEntry } from './catalogKit';
 import { interfaceLabel } from './labels';
@@ -40,7 +41,7 @@ function textBlocks(text: string): Block[] {
     if (list.length) blocks.push({ list });
     list = [];
   };
-  for (const raw of winAnsi(text).split('\n')) {
+  for (const raw of winAnsi(plainText(text, (c) => t(`color.${c}`))).split('\n')) {
     const line = raw.trim().replace(/`([^`]+)`/g, '«$1»');
     if (!line) {
       flush();

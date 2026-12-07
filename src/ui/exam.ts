@@ -38,6 +38,8 @@ import {
   type Topology,
 } from '../core';
 import { t } from '../i18n';
+import { colorMark } from './richText';
+import { TAG_HEX } from './tags';
 
 export interface ExamSite {
   /** Standortname, z.B. «Burgdorf»; daraus entstehen die Gerätenamen. */
@@ -239,14 +241,19 @@ export function checkExamSpec(spec: ExamSpec): SpecIssue | null {
 
 const domainUrl = (spec: ExamSpec) => `http://${spec.intranet.domain}/`;
 
-/** Beschreibung für die Lernenden (erscheint in der Aufgabe und auf dem Blatt). */
+/**
+ * Beschreibung für die Lernenden (erscheint in der Aufgabe und auf dem Blatt). Je Standort ein
+ * Block mit Bereichsfarbe, die Transitnetze als Liste untereinander, ein Hinweis zum
+ * automatischen Routing, der Auftrag und am Schluss die Vertiefung (Intranet und DNS).
+ */
 export function examDescription(spec: ExamSpec): string {
   const lines: string[] = [t('exam.intro', { company: spec.company, seat: spec.sites[0].name })];
+  const heading = (title: string, color: TagColor) => `**${title}** · ${t('exam.areaColor', { color: colorMark(color) })}`;
   spec.sites.forEach((site, i) => {
     const f = siteFacts(site);
     lines.push(
       '',
-      t(i === 0 ? 'exam.seat' : 'exam.branch', { name: site.name }),
+      heading(t(i === 0 ? 'exam.seat' : 'exam.branch', { name: site.name }), site.color),
       t('exam.siteNetwork', { network: f.network }),
       t('exam.siteServer', { server: f.serverName, ip: f.server, start: site.dhcpStart, end: site.dhcpEnd }),
       t('exam.siteNotebooks', { dynamic: site.dynamic, dynamicNames: f.dynamicNames.join(', '), fixed: site.fixed.length, ips: f.fixedNames.map((n, k) => `${n} = ${site.fixed[k]}`).join(', ') }),
@@ -257,8 +264,7 @@ export function examDescription(spec: ExamSpec): string {
   const routers = [s0, s1, s2].map((f) => f.routerName);
   lines.push(
     '',
-    t('exam.task'),
-    t('exam.taskBuild', { example: s0.dynamicNames[0]!, site: spec.sites[0].name }),
+    `**${t('exam.transfersTitle')}**`,
     t('exam.taskTransfers'),
     // Nur beschrieben, keine Adressen: Die Lernenden rechnen die Hostadressen selbst aus
     // (z.B. 10.10.10.4/30 → kleinste .5, zweitkleinste .6).
@@ -267,13 +273,19 @@ export function examDescription(spec: ExamSpec): string {
       return t('exam.transferLine', { network: spec.transfers[k], a: routers[a]!, pa: `eth${pa}`, b: routers[b]!, pb: `eth${pb}` });
     }),
     t('exam.taskPorts'),
-    t('exam.taskIntranet', { site: spec.sites[2].name, router: s2.routerName, network: spec.intranet.network, web: spec.intranet.web, port: `eth${INTRANET_PORT}` }),
-    t('exam.taskDns', { domain: spec.intranet.domain }),
-    t('exam.taskDocument', {
-      colors: [...spec.sites.map((s) => `${s.name} = ${t(`color.${s.color}`)}`), `Intranet = ${t(`color.${spec.intranet.color}`)}`].join(', '),
-    }),
+    '',
+    t('exam.routingNote'),
+    '',
+    `**${t('exam.task')}**`,
+    t('exam.taskBuild', { example: s0.dynamicNames[0]!, site: spec.sites[0].name }),
+    t('exam.taskDocument'),
     t('exam.taskNames'),
     t('exam.taskSubmit'),
+    // Vertiefung am Schluss: Intranet mit Webserver und DNS auf den Servern der Standorte.
+    '',
+    heading(t('exam.deeperTitle'), spec.intranet.color),
+    t('exam.taskIntranet', { site: spec.sites[2].name, router: s2.routerName, network: spec.intranet.network, web: spec.intranet.web, port: `eth${INTRANET_PORT}` }),
+    t('exam.taskDns', { domain: spec.intranet.domain }),
   );
   return lines.join('\n');
 }
@@ -565,6 +577,15 @@ ${pages}
 `;
 }
 
+/** Eine (schon maskierte) Zeile des Auftrags: «**fett**» und Farbmarken als HTML. */
+function sheetLine(line: string): string {
+  return line
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[\[color:([a-z]+)\]\]/g, (m, c: string) =>
+      c in TAG_HEX ? `<span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;background:${TAG_HEX[c as TagColor]}"></span> <strong>${escape(t(`color.${c}`))}</strong>` : m,
+    );
+}
+
 function examPageHtml(spec: ExamSpec): string {
   const tasks = buildExamTasks(spec);
   const sections = [
@@ -573,7 +594,7 @@ function examPageHtml(spec: ExamSpec): string {
   ];
   const description = escape(examDescription(spec))
     .split('\n')
-    .map((l) => (l.trim() ? `<p>${l}</p>` : ''))
+    .map((l) => (l.trim() ? `<p>${sheetLine(l)}</p>` : ''))
     .join('');
   return `<h1>${escape(tasks.title)}</h1>
 <table class="fields"><tr><th>${escape(t('exam.sheet.name'))}</th><td></td><th>${escape(t('exam.sheet.class'))}</th><td></td><th>${escape(t('exam.sheet.date'))}</th><td></td></tr></table>

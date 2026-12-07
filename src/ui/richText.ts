@@ -1,12 +1,28 @@
 /**
  * Einfache Auszeichnung für Aufgabentexte, ohne HTML: Absätze (Leerzeile),
  * Listen («- » bzw. «1. »), **fett**, `Befehl` und automatisch hervorgehobene
- * IP-Adressen. Lange Absätze ohne Umbruch werden in Sätze geteilt, damit
+ * IP-Adressen sowie Farbmarken «[[color:red]]» (Farbe eines Bereichs, nur die festen
+ * Farbnamen). Lange Absätze ohne Umbruch werden in Sätze geteilt, damit
  * grosse Aufträge lesbar bleiben. Das Ergebnis sind Bausteine, die Svelte als
  * Text ausgibt (nie {@html}), damit fremde Aufgabendateien kein HTML einschleusen.
  */
 
-export type Inline = { kind: 'text' | 'bold' | 'code' | 'addr'; text: string };
+export type Inline = { kind: 'text' | 'bold' | 'code' | 'addr'; text: string } | { kind: 'color'; text: string; color: ColorName };
+
+/** Farben, die eine Farbmarke nennen darf (wie die Farbtags der Bereiche). */
+export const COLOR_NAMES = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'] as const;
+export type ColorName = (typeof COLOR_NAMES)[number];
+/** Farbmarke im Text, z.B. «[[color:blue]]». */
+export const colorMark = (color: ColorName) => `[[color:${color}]]`;
+const COLOR_MARK = /^\[\[color:([a-z]+)\]\]$/;
+
+/**
+ * Text ohne Auszeichnung (z.B. für Vorschauen und Arbeitsblätter): «**fett**» ohne Sterne,
+ * Farbmarken als Farbname.
+ */
+export function plainText(text: string, colorName: (color: ColorName) => string): string {
+  return text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[\[color:([a-z]+)\]\]/g, (m, c: string) => ((COLOR_NAMES as readonly string[]).includes(c) ? colorName(c as ColorName) : m));
+}
 export type Block = { kind: 'p'; parts: Inline[] } | { kind: 'ul' | 'ol'; items: Inline[][] };
 
 /** Längere Absätze werden in Sätze geteilt. */
@@ -15,7 +31,7 @@ const SPLIT_FROM = 220;
 const ABBREVIATIONS = /(?:z\.B|d\.h|u\.a|bzw|ca|Nr|usw|evtl|inkl|max|min|z\. B|e\.g|i\.e|etc|vs)\.$/i;
 
 // IPv4 mit optionaler Präfixlänge, IPv6 mit mindestens zwei Doppelpunkten (z.B. 2001:db8::1/64), URLs.
-const TOKEN = /(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s,;)»]+|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d{1,3})?(?![\w:]))/gi;
+const TOKEN = /(\[\[color:[a-z]+\]\]|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s,;)»]+|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d{1,3})?(?![\w:]))/gi;
 
 export function parseInline(text: string): Inline[] {
   const parts: Inline[] = [];
@@ -24,7 +40,12 @@ export function parseInline(text: string): Inline[] {
     const value = match[0];
     const at = match.index ?? 0;
     if (at > last) parts.push({ kind: 'text', text: text.slice(last, at) });
-    if (value.startsWith('**')) parts.push({ kind: 'bold', text: value.slice(2, -2) });
+    if (value.startsWith('[[')) {
+      // Unbekannte Farbe (oder Grossbuchstaben): als gewöhnlicher Text.
+      const color = COLOR_MARK.exec(value)?.[1] ?? '';
+      if ((COLOR_NAMES as readonly string[]).includes(color)) parts.push({ kind: 'color', text: color, color: color as ColorName });
+      else parts.push({ kind: 'text', text: value });
+    } else if (value.startsWith('**')) parts.push({ kind: 'bold', text: value.slice(2, -2) });
     else if (value.startsWith('`')) parts.push({ kind: 'code', text: value.slice(1, -1) });
     else parts.push({ kind: value.startsWith('http') ? 'code' : 'addr', text: value });
     last = at + value.length;

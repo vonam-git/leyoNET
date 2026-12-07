@@ -59,7 +59,20 @@ describe('Prüfungen «Firmennetz mit drei Standorten»', () => {
       expect(text).not.toContain(host(2) + '/');
       expect(text).not.toMatch(new RegExp(`${host(1).replace(/\./g, '\\.')}(?!\\d)`));
     }
-    expect(text).toContain('kleinsten Hostadresse');
+    expect(text).toContain('kleinste Hostadresse');
+  });
+
+  it('Auftrag: Standorte mit Bereichsfarbe, Transitnetze als Liste, Routing-Hinweis, Vertiefung Intranet und DNS am Schluss', () => {
+    const spec = randomExam(21, 'H');
+    const text = examDescription(spec);
+    for (const site of spec.sites) expect(text).toContain(`[[color:${site.color}]]`);
+    // Jede Transitnetz-Zeile ist ein eigener Listenpunkt.
+    for (const net of spec.transfers) expect(text).toMatch(new RegExp(`^• ${net.replace(/\./g, '\\.')}:`, 'm'));
+    expect(text).toContain('automatische Routing');
+    expect(text).toContain('DHCP- und DNS-Server');
+    const deeper = text.indexOf('Vertiefung');
+    expect(deeper).toBeGreaterThan(text.indexOf('**Auftrag**'));
+    expect(text.indexOf(spec.intranet.domain)).toBeGreaterThan(deeper);
   });
 
   it('Transitnetze: vertauschte Anschlüsse kosten nichts, falsch verbundene Router schon', () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainText } from '../richText';
   import { chooseVariant } from '../../core';
   import { t } from '../../i18n';
   import { ensureProjectFeatures } from '../actions';
@@ -28,7 +29,7 @@
 
 <Modal title={pending?.tasks.title ?? t('exam.mode.title')} {onclose} width={480}>
   <form id="exam-start" onsubmit={start}>
-    {#if pending?.tasks.description}<p>{pending.tasks.description}</p>{/if}
+    {#if pending?.tasks.description}<p>{plainText(pending.tasks.description, (c) => t(`color.${c}`))}</p>{/if}
     <label for="exam-seat">{t('exam.mode.chooseSeat')}</label>
     <select id="exam-seat" bind:value={seat}>
       {#each variants as v (v.id)}<option value={v.id}>{t('exam.mode.seat', { seat: v.id })}</option>{/each}

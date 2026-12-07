@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInline, parseRich, sentences } from './richText';
+import { parseInline, parseRich, plainText, sentences } from './richText';
 
 describe('Auszeichnung für Aufgabentexte', () => {
   it('erkennt fett, Code und Adressen', () => {
@@ -30,4 +30,16 @@ describe('Auszeichnung für Aufgabentexte', () => {
   it('lässt HTML als Text stehen', () => {
     expect(parseInline('<img src=x onerror=alert(1)>')).toEqual([{ kind: 'text', text: '<img src=x onerror=alert(1)>' }]);
   });
+
+  it('Farbmarke: nur bekannte Farben, sonst Text; Klartext ohne Auszeichnung', () => {
+    expect(parseInline('Farbe [[color:blue]].')).toEqual([
+      { kind: 'text', text: 'Farbe ' },
+      { kind: 'color', text: 'blue', color: 'blue' },
+      { kind: 'text', text: '.' },
+    ]);
+    expect(parseInline('[[color:evil]]')).toEqual([{ kind: 'text', text: '[[color:evil]]' }]);
+    expect(parseInline('[[color:Blue]]')).toEqual([{ kind: 'text', text: '[[color:Blue]]' }]);
+    expect(plainText('**Bern** · [[color:red]]', (c) => c.toUpperCase())).toBe('Bern · RED');
+  });
 });
+

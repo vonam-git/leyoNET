@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainText } from '../richText';
   import { downloadProject } from '../actions';
   import { usedFeatures } from '../features';
   import { t } from '../../i18n';
@@ -164,7 +165,7 @@
           <strong>{preview.tasks.title}</strong>
           {#if entry.level}<span class="badge">{t('catalog.level', { level: entry.level })}</span>{/if}
           {#if done}<span class="done-badge" title={t('catalog.doneAt', { date: when(done) })}>✓ {t('catalog.done')}</span>{/if}
-          <p class="muted">{preview.tasks.description}</p>
+          <p class="muted">{plainText(preview.tasks.description ?? "", (c) => t(`color.${c}`))}</p>
           <span class="muted small">{t('catalog.goals', { n: preview.tasks.goals.length })}{#if entry.sheet} · {t('catalog.sheet', { name: entry.sheet })}{/if}</span>
           <span class="entry-tags">{#each tags as tag (tag)}<span class="mini">{t(`catalog.tag.${tag}`)}</span>{/each}</span>
         </div>
