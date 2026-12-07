@@ -38,7 +38,7 @@ import {
   type Topology,
 } from '../core';
 import { t } from '../i18n';
-import { colorMark } from './richText';
+import { PAGE_BREAK, colorMark } from './richText';
 import { TAG_HEX } from './tags';
 
 export interface ExamSite {
@@ -270,8 +270,10 @@ export function examDescription(spec: ExamSpec, submit: ExamSubmit = 'server'): 
   const [s0, s1, s2] = spec.sites.map(siteFacts) as [SiteFacts, SiteFacts, SiteFacts];
   const routers = [s0, s1, s2].map((f) => f.routerName);
   lines.push(
-    '',
+    // Seitenumbruch: Standorte auf Seite 1, Transitnetze und Auftrag auf Seite 2.
+    PAGE_BREAK,
     `**${t('exam.transfersTitle')}**`,
+    '',
     t('exam.taskTransfers'),
     // Nur beschrieben, keine Adressen: Die Lernenden rechnen die Hostadressen selbst aus
     // (z.B. 10.10.10.4/30 → kleinste .5, zweitkleinste .6).
@@ -601,7 +603,7 @@ function examPageHtml(spec: ExamSpec): string {
   ];
   const description = escape(examDescription(spec, 'file'))
     .split('\n')
-    .map((l) => (l.trim() ? `<p>${sheetLine(l)}</p>` : ''))
+    .map((l) => (l.trim() === PAGE_BREAK ? '<div class="break"></div>' : l.trim() ? `<p>${sheetLine(l)}</p>` : ''))
     .join('');
   return `<h1>${escape(tasks.title)}</h1>
 <table class="fields"><tr><th>${escape(t('exam.sheet.name'))}</th><td></td><th>${escape(t('exam.sheet.class'))}</th><td></td><th>${escape(t('exam.sheet.date'))}</th><td></td></tr></table>

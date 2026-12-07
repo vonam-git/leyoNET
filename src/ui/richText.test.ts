@@ -41,5 +41,16 @@ describe('Auszeichnung für Aufgabentexte', () => {
     expect(parseInline('[[color:Blue]]')).toEqual([{ kind: 'text', text: '[[color:Blue]]' }]);
     expect(plainText('**Bern** · [[color:red]]', (c) => c.toUpperCase())).toBe('Bern · RED');
   });
+
+  it('Anschlüsse wie Adressen, Seitenumbruch als eigener Block', () => {
+    expect(parseInline('R_Bern eth1 = kleinste')).toEqual([
+      { kind: 'text', text: 'R_Bern ' },
+      { kind: 'addr', text: 'eth1' },
+      { kind: 'text', text: ' = kleinste' },
+    ]);
+    expect(parseInline('Methode')[0]).toEqual({ kind: 'text', text: 'Methode' });
+    expect(parseRich('A\n[[page]]\nB').map((b) => b.kind)).toEqual(['p', 'page', 'p']);
+    expect(plainText('A\n[[page]]\nB', (c) => c)).toBe('A\n\nB');
+  });
 });
 

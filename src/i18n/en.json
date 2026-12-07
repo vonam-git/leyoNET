@@ -1284,7 +1284,7 @@
   "exam.task": "Task",
   "exam.taskBuild": "• Build the three sites according to the concept and connect the routers via the transit networks. The notebooks follow the host name scheme WS (workstation) + site code + number, e.g. {example} = workstation 1 in {site}.",
   "exam.taskTransfers": "Work out the addresses yourself from the transit network:",
-  "exam.transferLine": "• {network}: {a} ({pa}) lowest host address ↔ {b} ({pb}) second lowest",
+  "exam.transferLine": "• {network}: {a} {pa} = lowest host address, {b} {pb} = second lowest host address",
   "exam.hostLowest": "lowest host address",
   "exam.hostSecond": "second lowest host address",
   "exam.taskPorts": "Router ports: eth0 = own LAN, eth1 and eth2 = transit networks as above. Grading checks the addresses and whether the right routers are connected, not the port number.",

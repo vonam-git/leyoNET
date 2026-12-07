@@ -140,6 +140,10 @@ export function examSheetsPdf(o: ExamSheetsPdfOptions): Uint8Array {
     if (sheet?.description) {
       heading(pdf, t('examSheets.task'));
       for (const block of parseRich(sheet.description)) {
+        if (block.kind === 'page') {
+          pdf.newPage(footer);
+          continue;
+        }
         if (block.kind === 'p') pdf.paragraph(runs(block.parts), { size: 10 });
         else block.items.forEach((item, i) => pdf.paragraph(runs(item), { size: 10, indent: 4, bullet: block.kind === 'ol' ? `${i + 1}.` : '•', color: ACCENT }));
         pdf.gap(5);
@@ -148,6 +152,8 @@ export function examSheetsPdf(o: ExamSheetsPdfOptions): Uint8Array {
 
     // --- Ziele nach Teilen, Punkte rechtsbündig -------------------------------------------
     if (sheet?.goals.length) {
+      // Auftrag mit Seitenumbruch (zwei Auftragsseiten): Ziele auf einer eigenen Seite.
+      if (sheet.description && parseRich(sheet.description).some((b) => b.kind === 'page')) pdf.newPage(footer);
       heading(pdf, t('examSheets.goals'));
       let section: string | undefined;
       sheet.goals.forEach((g, i) => {

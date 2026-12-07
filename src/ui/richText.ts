@@ -1,7 +1,8 @@
 /**
  * Einfache Auszeichnung für Aufgabentexte, ohne HTML: Absätze (Leerzeile),
  * Listen («- » bzw. «1. »), **fett**, `Befehl` und automatisch hervorgehobene
- * IP-Adressen sowie Farbmarken «[[color:red]]» (Farbe eines Bereichs, nur die festen
+ * IP-Adressen und Anschlüsse wie «eth0», Seitenumbrüche (Zeile «[[page]]», nur auf gedruckten
+ * Blättern) sowie Farbmarken «[[color:red]]» (Farbe eines Bereichs, nur die festen
  * Farbnamen). Lange Absätze ohne Umbruch werden in Sätze geteilt, damit
  * grosse Aufträge lesbar bleiben. Das Ergebnis sind Bausteine, die Svelte als
  * Text ausgibt (nie {@html}), damit fremde Aufgabendateien kein HTML einschleusen.
@@ -21,9 +22,12 @@ const COLOR_MARK = /^\[\[color:([a-z]+)\]\]$/;
  * Farbmarken als Farbname.
  */
 export function plainText(text: string, colorName: (color: ColorName) => string): string {
-  return text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[\[color:([a-z]+)\]\]/g, (m, c: string) => ((COLOR_NAMES as readonly string[]).includes(c) ? colorName(c as ColorName) : m));
+  return text.replace(/^\s*\[\[page\]\]\s*$/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[\[color:([a-z]+)\]\]/g, (m, c: string) => ((COLOR_NAMES as readonly string[]).includes(c) ? colorName(c as ColorName) : m));
 }
-export type Block = { kind: 'p'; parts: Inline[] } | { kind: 'ul' | 'ol'; items: Inline[][] };
+export type Block = { kind: 'p'; parts: Inline[] } | { kind: 'ul' | 'ol'; items: Inline[][] } | { kind: 'page' };
+
+/** Zeile für einen Seitenumbruch auf gedruckten Blättern (im Fenster ein Trennstrich). */
+export const PAGE_BREAK = '[[page]]';
 
 /** Längere Absätze werden in Sätze geteilt. */
 const SPLIT_FROM = 220;
@@ -31,7 +35,7 @@ const SPLIT_FROM = 220;
 const ABBREVIATIONS = /(?:z\.B|d\.h|u\.a|bzw|ca|Nr|usw|evtl|inkl|max|min|z\. B|e\.g|i\.e|etc|vs)\.$/i;
 
 // IPv4 mit optionaler Präfixlänge, IPv6 mit mindestens zwei Doppelpunkten (z.B. 2001:db8::1/64), URLs.
-const TOKEN = /(\[\[color:[a-z]+\]\]|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s,;)»]+|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d{1,3})?(?![\w:]))/gi;
+const TOKEN = /(\[\[color:[a-z]+\]\]|\beth\d{1,2}(?:\.\d{1,4})?\b|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s,;)»]+|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d{1,3})?(?![\w:]))/gi;
 
 export function parseInline(text: string): Inline[] {
   const parts: Inline[] = [];
@@ -85,6 +89,12 @@ export function parseRich(text: string): Block[] {
       paragraph = [];
     };
     for (const line of lines) {
+      if (line.trim() === PAGE_BREAK) {
+        flush();
+        list = null;
+        blocks.push({ kind: 'page' });
+        continue;
+      }
       const bullet = /^\s*[-•]\s+(.*)$/.exec(line);
       const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
       const item = bullet?.[1] ?? numbered?.[1];

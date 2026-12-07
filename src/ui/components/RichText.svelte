@@ -20,6 +20,8 @@
         <p>{@render line(block.parts)}</p>
       {:else if block.kind === 'ul'}
         <ul>{#each block.items as item, j (j)}<li>{@render line(item)}</li>{/each}</ul>
+      {:else if block.kind === 'page'}
+        <hr class="page" />
       {:else}
         <ol>{#each block.items as item, j (j)}<li>{@render line(item)}</li>{/each}</ol>
       {/if}
@@ -59,6 +61,11 @@
     height: 0.9em;
     border-radius: 3px;
     border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  }
+  hr.page {
+    border: 0;
+    border-top: 1px dashed var(--border);
+    margin: 0.4em 0 0.8em;
   }
   code.addr {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
