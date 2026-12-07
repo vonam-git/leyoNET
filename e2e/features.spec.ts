@@ -148,7 +148,8 @@ test('Bereichsname: Einfügen wie im Safe Exam Browser (ohne input, über maxlen
     el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
   });
   await expect(title).toHaveValue(/^Standort Bern/);
-  expect((await title.inputValue()).length).toBeLessThanOrEqual(80);
+  // Gekürzt wird kurz nach dem Einfügen (pasteGuard.ts, setTimeout 0): darauf warten.
+  await expect.poll(async () => (await title.inputValue()).length).toBeLessThanOrEqual(80);
   // Die Änderung ist im Netz angekommen (sonst bliebe «Bereich 1» stehen).
   await expect(canvas).toContainText('Standort Bern');
   await title.fill('Bern');
