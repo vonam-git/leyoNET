@@ -2485,6 +2485,7 @@
   "examSheets.rulesText": "Einzelarbeit. Erlaubt sind die Hilfe in leyoNET (F1) und das Wiki, sofern die Lehrperson nichts anderes sagt. Gespeichert wird automatisch; ist die Zeit um, wird automatisch abgegeben.",
   "examSheets.task": "Auftrag",
   "examSheets.goals": "Ziele",
+  "examSheets.goalsInApp": "Bewertet werden {n} Ziele. Sie stehen mit ihren Punkten in leyoNET unter «Aufgabe»; hier die Punkte je Teil.",
   "examSheets.pointsShort": "P.",
   "examSheets.footer": "Erstellt mit leyoNET. Das Blatt nach der Prüfung abgeben.",
   "examSheets.pdf.step1": "Link öffnen oder QR-Code scannen",

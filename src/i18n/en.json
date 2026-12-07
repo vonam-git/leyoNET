@@ -2432,6 +2432,7 @@
   "examSheets.rulesText": "Individual work. The help in leyoNET (F1) and the wiki are allowed unless the teacher says otherwise. Work is saved automatically; when time is up, it is submitted automatically.",
   "examSheets.task": "Task",
   "examSheets.goals": "Goals",
+  "examSheets.goalsInApp": "{n} goals are graded. They are listed with their points in leyoNET under «Task»; here are the points per part.",
   "examSheets.pointsShort": "pts",
   "examSheets.footer": "Created with leyoNET. Hand in the sheet after the exam.",
   "examSheets.pdf.step1": "Open the link or scan the QR code",

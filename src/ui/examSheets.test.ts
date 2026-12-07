@@ -3,6 +3,7 @@ import { setLocale } from '../i18n';
 import { examMessage, examSheetsPdf } from './examSheetsPdf';
 import { examLink, takeExamLink } from './invite';
 import { PdfDoc, textWidth, winAnsi } from './pdf';
+import { EXAM_POINTS, buildExamTasks, randomExam } from './exam';
 
 setLocale('de');
 const latin1 = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
@@ -92,3 +93,22 @@ describe('Text für die Klasse', () => {
     expect(takeExamLink()).toBe(false);
   });
 });
+
+describe('Prüfung «Firmennetz»: alles auf zwei Seiten', () => {
+  it('mit und ohne QR-Code und Erklärung zwei Seiten; Bewertung passt sich an', () => {
+    for (const seed of [5, 17, 99, 1234]) {
+      const spec = randomExam(seed, 'A');
+      const tasks = buildExamTasks(spec);
+      const raster = [...spec.sites.map((s) => ({ label: s.name, points: EXAM_POINTS.site })), { label: 'Transitnetze', points: EXAM_POINTS.transit }, { label: 'Dienste', points: EXAM_POINTS.services }];
+      for (const seb of [true, false])
+        for (const declaration of ['', 'Ich bestätige, dass ich die Prüfung selbständig gelöst habe.']) {
+          const pdf = latin1(
+            examSheetsPdf({ title: 'T', label: 'LB3', minutes: 80, link: 'https://app.leyonet.example/', seb, declaration, seats: [{ id: 'A', code: 'ABCD-1234', extra: 0, sheet: { title: tasks.title, description: tasks.description ?? '', goals: tasks.goals.map((g) => ({ text: g.text, points: g.points, section: g.section })), raster } }] }),
+          );
+          expect(pdf.match(/\/Type \/Page\b/g)?.length, `Variante ${seed}, ${seb ? 'SEB' : 'QR'}, ${declaration ? 'mit' : 'ohne'} Erklärung`).toBe(2);
+          expect(pdf).toContain(inPdf('Korrekturraster'));
+        }
+    }
+  });
+});
+
