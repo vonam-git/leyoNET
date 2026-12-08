@@ -6,7 +6,7 @@ schicht: 3 (Vermittlung)
 hilfe: [routing]
 demos: [static]
 uebungen: [static-routes, m117-ue04-a2, m117-ue05, m129-routing-a1, serial-wan]
-verwandt: [routing-grundlagen, router, ospf, routenwahl]
+verwandt: [igp-egp, routing-grundlagen, router, ospf, routenwahl]
 normen: [RFC 1812]
 stichworte: [Metrik, Administrative Distanz, Standardroute, Default Route, Floating Static Route, Reserve-Route, Next Hop, Rückroute, ip route]
 ---
@@ -23,6 +23,10 @@ Router# show ip route
 Die zweite Zeile ist die **Standardroute** (Default Route): alles, wofür es keine genauere Route gibt, meist Richtung Internet. Der Next Hop muss in einem direkt angeschlossenen Netz liegen.
 
 **Die Reihenfolge spielt keine Rolle.** Passen mehrere Routen auf ein Ziel, gewinnt die genaueste, also die mit dem längsten Präfix (Longest Match, RFC 1812). Für 192.168.2.7 gilt darum die /24-Route, auch wenn die Standardroute /0 zuerst eingetragen wurde. Erst bei gleich langem Präfix entscheidet die administrative Distanz. Darum muss die Standardroute nicht «am Schluss» stehen; leyoNET zeigt die Tabelle wie `show ip route` trotzdem nach Präfix sortiert, die Standardroute ganz unten. Dasselbe gilt für IPv6 (Standardroute `::/0`). Statische Routen lassen sich mit ✎ bearbeiten.
+
+## Einordnung
+
+Statische Routen sind **kein Routing-Protokoll** und gehören weder zu den IGP noch zu den EGP: Kein Router tauscht dabei etwas mit anderen aus. Sie sind aber oft die Verbindung zwischen zwei Welten: Ein Firmennetz mit nur einem Provider braucht kein eigenes autonomes System und kommt mit einer statischen Standardroute aus (RFC 1930). Mehr dazu: [[igp-egp]].
 
 ## Beispiel mit zwei Routern
 

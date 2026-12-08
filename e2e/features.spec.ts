@@ -947,7 +947,16 @@ test('Aufgabenfenster loslösen: eigenes Fenster, live verbunden, zurück ins Ha
   // «gross» im Hauptfenster öffnet kein zweites Fenster
   await page.locator('button.enlarge').click();
   await expect(page.locator('.task-window')).toHaveCount(0);
-  await win.getByRole('button', { name: /Zurück ins Hauptfenster/ }).click();
+  // Der Knopf schliesst sein eigenes Fenster. Geht es zu, bevor Playwright den Klick abgeschlossen
+  // meldet, wirft click() «Target … closed»: Das ist hier das erwartete Ergebnis, andere Fehler nicht.
+  const closed = win.waitForEvent('close');
+  await win
+    .getByRole('button', { name: /Zurück ins Hauptfenster/ })
+    .click()
+    .catch((error: Error) => {
+      if (!/closed/i.test(error.message)) throw error;
+    });
+  await closed;
   await expect(page.locator('.task-window')).toHaveCount(1);
   expect(win.isClosed()).toBe(true);
 });

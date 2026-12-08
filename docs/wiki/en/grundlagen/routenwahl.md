@@ -33,12 +33,14 @@ A static route with a **higher** distance (e.g. 200) becomes a **backup route** 
 
 ## Metric per protocol
 
-| Protocol | Metric | Meaning | Standard |
-|---|---|---|---|
-| static | 0 | no rating, the path is given | RFC 1812 |
-| RIP, RIPng | hops | number of routers to the destination, 16 = unreachable | RFC 2453, Section 3.4 |
-| OSPF | cost | sum of the costs of all outgoing interfaces along the path | RFC 2328, Section 16 |
-| BGP | path attributes | local preference, AS path length, MED and more, in order | RFC 4271, Section 9.1 |
+| Protocol | Group | Metric | Meaning | Standard |
+|---|---|---|---|---|
+| static | not a protocol | 0 | no rating, the path is given | RFC 1812 |
+| RIP, RIPng | IGP | hops | number of routers to the destination, 16 = unreachable | RFC 2453, Section 3.4 |
+| OSPF | IGP | cost | sum of the costs of all outgoing interfaces along the path | RFC 2328, Section 16 |
+| BGP | EGP | path attributes | local preference, AS path length, MED and more, in order | RFC 4271, Section 9.1 |
+
+IGPs and EGPs pursue different goals, which is why they calculate so differently: the IGP finds the fastest path in its own network, the EGP the permitted path between organisations ([[igp-egp]]).
 
 **RIP** only counts routers. A path over two fast fibre links is worse for RIP than one over a single slow link. That is why RIP is considered simple but imprecise.
 

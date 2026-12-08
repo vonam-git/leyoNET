@@ -6,7 +6,7 @@ schicht: 3 (Vermittlung)
 hilfe: [autoRouting]
 demos: [gateway, autoRouting]
 uebungen: [two-subnets, auto-routing, m117-ue04-a1]
-verwandt: [statisches-routing, ospf, router, routenwahl]
+verwandt: [igp-egp, statisches-routing, ospf, router, routenwahl]
 stichworte: [Standardgateway, Default Gateway, Routingtabelle, Longest Prefix Match, Administrative Distanz, Transitnetz, dynamisches Routing]
 ---
 ## Im eigenen Netz oder nicht?
@@ -45,6 +45,6 @@ Im Alltag und in Lehrmitteln begegnen dir für dasselbe andere Wörter:
 
 - **Automatisch** (nur in leyoNET, für Einsteiger): ein Häkchen beim Router, und er kennt alle Netze im Plan.
 - **Statisch:** Die Routen von Hand eintragen. Übersichtlich, aber jede Änderung muss auf jedem Router nachgeführt werden ([[statisches-routing]]).
-- **Dynamisch:** Router tauschen ihre Netze selbst aus und reagieren auf Ausfälle: [[ospf]], [[rip]], zwischen Organisationen [[bgp]].
+- **Dynamisch:** Router tauschen ihre Netze selbst aus und reagieren auf Ausfälle. Innerhalb einer Organisation (eines autonomen Systems) laufen **IGPs** wie [[ospf]] und [[rip]], zwischen Organisationen das **EGP** [[bgp]]. Die Einteilung nach den Normen: [[igp-egp]].
 
 > Häufigster Fehler: der **Rückweg**. Router A kennt das Netz hinter Router B, aber B kennt das Netz hinter A nicht. Der Ping kommt an, die Antwort nicht zurück.

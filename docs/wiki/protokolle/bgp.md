@@ -8,11 +8,15 @@ demos: [bgp, datacenter]
 uebungen: [bgp-two-as, datacenter]
 normen: [RFC 4271, RFC 6793]
 protokolle: [BGP-4]
-verwandt: [ospf, provider, netzwerkdesign]
+verwandt: [igp-egp, ospf, provider, netzwerkdesign]
 ---
 ## Wozu
 
 Im Internet betreibt jede Organisation (Provider, Hochschule, grosse Firma) ihr eigenes **autonomes System** (AS) mit einer AS-Nummer. Innerhalb nutzt sie OSPF oder Ähnliches. Zwischen den autonomen Systemen läuft **BGP**: Es kündigt an, welche Netze über welches AS erreichbar sind, und lässt jede Organisation nach eigenen Regeln entscheiden.
+
+## Einordnung
+
+BGP ist das **EGP** (Exterior Gateway Protocol) des Internets: RFC 4271 beschreibt es als Routing-Protokoll zwischen autonomen Systemen. Nach dem Verfahren ist es ein **Pfadvektor-Protokoll**: Zu jedem Netz reist der AS-Pfad mit. Das alte Protokoll namens «EGP» (RFC 904) ist seit den 1990er-Jahren abgelöst. Wie BGP mit OSPF oder RIP im Innern zusammenspielt (eBGP, iBGP, Redistribution): [[igp-egp]].
 
 ## Ablauf
 
