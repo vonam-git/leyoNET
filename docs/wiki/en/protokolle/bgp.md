@@ -6,6 +6,10 @@ kurz: Routing between providers and organisations: autonomous systems, neighbour
 
 On the internet every organisation (provider, university, large company) runs its own **autonomous system** (AS) with an AS number. Inside it uses OSPF or similar. Between the autonomous systems **BGP** runs: it announces which networks are reachable via which AS and lets every organisation decide by its own rules.
 
+## Classification
+
+BGP is the **EGP** (Exterior Gateway Protocol) of the internet: RFC 4271 describes it as a routing protocol between autonomous systems. By method it is a **path vector protocol**: the AS path travels with every network. The old protocol actually named "EGP" (RFC 904) was replaced in the 1990s. How BGP works together with OSPF or RIP inside (eBGP, iBGP, redistribution): [[igp-egp]].
+
 ## Sequence
 
 1. Two routers are configured as **neighbours** and open a TCP connection to port 179.

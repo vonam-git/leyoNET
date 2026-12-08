@@ -7,7 +7,7 @@ hilfe: [routing, ecmp]
 demos: [static, ospf, ecmp, rip]
 uebungen: [static-routes, ospf-triangle, ecmp-ospf, rip-chain]
 normen: [RFC 1812, RFC 2453, RFC 2328, RFC 4271, RFC 2992]
-verwandt: [routing-grundlagen, statisches-routing, ospf, rip, ecmp, bgp]
+verwandt: [igp-egp, routing-grundlagen, statisches-routing, ospf, rip, ecmp, bgp]
 stichworte: [Metrik, Metric, Kosten, Cost, Administrative Distanz, AD, Longest Prefix Match, Longest Match, Hop Count, Routenauswahl, Pfadwahl, Floating Static, Konvergenz]
 ---
 ## Drei Fragen, immer in derselben Reihenfolge
@@ -40,12 +40,14 @@ Eine statische Route mit **höherer** Distanz (z.B. 200) wird zur **Reserve-Rout
 
 ## Metrik je Protokoll
 
-| Protokoll | Metrik | Bedeutung | Norm |
-|---|---|---|---|
-| statisch | 0 | keine Bewertung, der Weg ist vorgegeben | RFC 1812 |
-| RIP, RIPng | Hops | Anzahl Router bis zum Ziel, 16 = unerreichbar | RFC 2453, Abschnitt 3.4 |
-| OSPF | Kosten (Cost) | Summe der Kosten aller ausgehenden Anschlüsse auf dem Weg | RFC 2328, Abschnitt 16 |
-| BGP | Pfadattribute | Local Preference, AS-Pfad-Länge, MED und weitere, der Reihe nach | RFC 4271, Abschnitt 9.1 |
+| Protokoll | Gruppe | Metrik | Bedeutung | Norm |
+|---|---|---|---|---|
+| statisch | kein Protokoll | 0 | keine Bewertung, der Weg ist vorgegeben | RFC 1812 |
+| RIP, RIPng | IGP | Hops | Anzahl Router bis zum Ziel, 16 = unerreichbar | RFC 2453, Abschnitt 3.4 |
+| OSPF | IGP | Kosten (Cost) | Summe der Kosten aller ausgehenden Anschlüsse auf dem Weg | RFC 2328, Abschnitt 16 |
+| BGP | EGP | Pfadattribute | Local Preference, AS-Pfad-Länge, MED und weitere, der Reihe nach | RFC 4271, Abschnitt 9.1 |
+
+IGP und EGP verfolgen verschiedene Ziele, darum rechnen sie so verschieden: das IGP den schnellsten Weg im eigenen Netz, das EGP den erlaubten Weg zwischen Organisationen ([[igp-egp]]).
 
 **RIP** zählt nur Router. Ein Weg über zwei schnelle Glasfaserleitungen ist für RIP schlechter als einer über eine einzige langsame Leitung. Darum gilt RIP als einfach, aber ungenau.
 

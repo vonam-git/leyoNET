@@ -8,12 +8,16 @@ demos: [ospf, ospfv3]
 uebungen: [ospf-triangle, loopback-ospf, m145-ue10]
 normen: [RFC 2328, RFC 5340]
 protokolle: [OSPFv2; OSPFv3]
-verwandt: [rip, statisches-routing, routing-grundlagen, router, routenwahl]
+verwandt: [igp-egp, rip, statisches-routing, routing-grundlagen, router, routenwahl]
 stichworte: [OSPF, OSPFv3, Link State, Kosten, Cost, Metrik, Hello, Dead-Intervall, Area, Backbone, Nachbar, LSA, Router-ID, Dijkstra, SPF, Konvergenz]
 ---
 ## Die Idee
 
 Bei OSPF (Open Shortest Path First) kennt jeder Router die ganze Landkarte seines Bereichs (**Area**): welche Router es gibt und welche Verbindungen mit welchen **Kosten**. Daraus berechnet jeder selbst mit dem **Dijkstra-Algorithmus** die kürzesten Wege. Fällt eine Leitung aus, verbreitet sich die Änderung sofort, und alle rechnen neu.
+
+## Einordnung
+
+OSPF ist ein **IGP** (Interior Gateway Protocol); RFC 2328 nennt es ausdrücklich so: Es verteilt Routen zwischen den Routern **eines** autonomen Systems. Nach dem Verfahren ist es ein **Link-State-Protokoll**, wie IS-IS (ISO/IEC 10589). Übersicht aller Routing-Protokolle: [[igp-egp]].
 
 ## Ablauf
 

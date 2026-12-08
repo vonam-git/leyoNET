@@ -7,6 +7,10 @@ stichworte: [OSPF, OSPFv3, link state, cost, metric, hello, dead interval, area,
 
 With OSPF (Open Shortest Path First) every router knows the whole map of its **area**: which routers exist and which links with which **costs**. From this each computes the shortest paths itself with the **Dijkstra algorithm**. If a line fails, the change spreads immediately and everyone recomputes.
 
+## Classification
+
+OSPF is an **IGP** (Interior Gateway Protocol); RFC 2328 calls it exactly that: it distributes routes between the routers of **one** autonomous system. By method it is a **link-state protocol**, like IS-IS (ISO/IEC 10589). Overview of all routing protocols: [[igp-egp]].
+
 ## Sequence
 
 1. **Hello:** routers regularly send hello packets to `224.0.0.5`. Whoever answers and has the same values (area, network, intervals) becomes a **neighbour**.

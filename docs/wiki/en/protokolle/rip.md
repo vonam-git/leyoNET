@@ -7,6 +7,10 @@ stichworte: [RIP, RIPng, distance vector, hop count, metric, split horizon, pois
 
 With the Routing Information Protocol every router regularly sends its whole table to its neighbours: “I reach network A in 1 hop, network B in 2.” A neighbour adds one and takes over the route if it is better than its own. The metric is **hops** (number of routers); 16 means unreachable. RIP therefore cannot handle more than 15 routers in a row.
 
+## Classification
+
+RIP is an **IGP** (Interior Gateway Protocol): it runs inside one autonomous system. By method it is a **distance vector protocol**. RIPng (RFC 2080) is the same for IPv6. Overview of all routing protocols: [[igp-egp]].
+
 ## Split horizon
 
 A router does not report a route back to the neighbour it learned it from. Otherwise, after a failure, two routers could fool each other with a route that no longer exists, slowly counting the hops up to 16.

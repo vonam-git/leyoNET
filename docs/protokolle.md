@@ -56,6 +56,8 @@ Der Simulator sendet Pakete, die den Standards folgen. Jeder Rahmen lässt sich 
 
 Die Routingtabelle nutzt die übliche **administrative Distanz**: direkt 0, statisch 1, eBGP 20, OSPF 110, RIP 120, iBGP 200. Gewinnt das längste Präfix, bei Gleichstand die kleinere Distanz.
 
+**Einteilung der Routing-Protokolle** (nach RFC 1930 und RFC 4271): Innerhalb eines autonomen Systems laufen **IGPs** (Interior Gateway Protocols): RIP v2 und RIPng (Distanzvektor), OSPFv2 und OSPFv3 (Link State). Zwischen autonomen Systemen läuft das **EGP** (Exterior Gateway Protocol) BGP-4 (Pfadvektor), in leyoNET als eBGP und iBGP. Statische und automatische Routen sind kein Protokoll. IS-IS (ISO/IEC 10589, RFC 1195) und EIGRP (RFC 7868) sind IGPs, die leyoNET nicht simuliert. Übersicht im Wiki: [IGP und EGP](wiki/grundlagen/igp-egp.md).
+
 ## Zugangsleitungen (Modems)
 
 Jedes Modem baut seine Verbindung nach dem passenden Standard auf. Die Schritte erscheinen in der Paketliste als eigene Rahmen. IP-Verkehr fliesst erst, wenn das Modem «online» ist.

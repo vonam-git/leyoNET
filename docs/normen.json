@@ -18,6 +18,10 @@
       "titel": "An Ethernet Address Resolution Protocol",
       "verwendung": "ARP"
     },
+    "904": {
+      "titel": "Exterior Gateway Protocol formal specification",
+      "verwendung": "Historisch (Status HISTORIC): das erste Protokoll EGP, Namensgeber der Gruppe «Exterior Gateway Protocols» (Wiki IGP und EGP)"
+    },
     "919": {
       "titel": "Broadcasting Internet Datagrams",
       "verwendung": "Broadcast 255.255.255.255 (Grundlagen im Wiki)"
@@ -50,6 +54,15 @@
       "titel": "Path MTU Discovery",
       "verwendung": "Wiki: Path MTU Discovery bei IPv4 (DF-Bit, Fragmentation Needed)"
     },
+    "1195": {
+      "titel": "Use of OSI IS-IS for routing in TCP/IP and dual environments",
+      "verwendung": "IS-IS für IP: Beispiel eines Link-State-IGP (Wiki IGP und EGP), nicht simuliert",
+      "aktualisiertDurch": [
+        "1349",
+        "5302",
+        "5304"
+      ]
+    },
     "1332": {
       "titel": "The PPP Internet Protocol Control Protocol (IPCP)",
       "verwendung": "PPP IPCP"
@@ -81,6 +94,14 @@
     "1918": {
       "titel": "Address Allocation for Private Internets",
       "verwendung": "Private Adressbereiche"
+    },
+    "1930": {
+      "titel": "Guidelines for creation, selection, and registration of an Autonomous System (AS)",
+      "verwendung": "Begriff autonomes System, IGP innerhalb und EGP zwischen den AS, wann ein eigenes AS nötig ist (Wiki IGP und EGP)",
+      "aktualisiertDurch": [
+        "6996",
+        "7300"
+      ]
     },
     "1939": {
       "titel": "Post Office Protocol – Version 3",
@@ -286,6 +307,10 @@
       "titel": "OSPF for IPv6",
       "verwendung": "OSPFv3: Hellos über Link-Local, Intra-Area-Prefix-LSA"
     },
+    "5398": {
+      "titel": "Autonomous System (AS) Number Reservation for Documentation Use",
+      "verwendung": "AS-Nummern für Beispiele: 64496–64511 und 65536–65551"
+    },
     "5424": {
       "titel": "The Syslog Protocol",
       "verwendung": "Syslog-Meldungen (Format, Schweregrade, Facility)"
@@ -362,6 +387,10 @@
       "titel": "Special-Purpose IP Address Registries",
       "verwendung": "Besondere IPv4- und IPv6-Adressbereiche (Grundlagen im Wiki)"
     },
+    "6996": {
+      "titel": "Autonomous System (AS) Reservation for Private Use",
+      "verwendung": "Private AS-Nummern 64512–65534 und 4200000000–4294967294"
+    },
     "7217": {
       "titel": "A Method for Generating Semantically Opaque Interface Identifiers with IPv6 Stateless Address Autoconfiguration (SLAAC)",
       "verwendung": "IPv6-Grundkurs: stabile Interface-IDs statt EUI-64"
@@ -381,6 +410,14 @@
     "7513": {
       "titel": "Source Address Validation Solution for DHCP (SAVI-DHCP)",
       "verwendung": "DHCP-Snooping am Switch (vertrauenswürdige Ports)"
+    },
+    "7868": {
+      "titel": "Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)",
+      "verwendung": "EIGRP als Beispiel eines herstellereigenen IGP (Informational), nicht simuliert"
+    },
+    "7938": {
+      "titel": "Use of BGP for Routing in Large-Scale Data Centers",
+      "verwendung": "eBGP im Rechenzentrum (Leaf-Spine, je Switch ein privates AS): Demo Rechenzentrum, Wiki IGP und EGP"
     },
     "8018": {
       "titel": "PKCS #5: Password-Based Cryptography Specification Version 2.1",
@@ -644,6 +681,16 @@
       "geprueft": "2026-12-07",
       "titel": "ASN.1 encoding rules: Specification of Basic Encoding Rules (BER), Canonical Encoding Rules (CER) and Distinguished Encoding Rules (DER)",
       "link": "https://www.itu.int/rec/T-REC-X.690"
+    },
+    {
+      "id": "ISO/IEC 10589",
+      "organisation": "ISO/IEC",
+      "titel": "Intermediate System to Intermediate System intra-domain routeing information exchange protocol (IS-IS)",
+      "verwendung": "IS-IS als Link-State-IGP in der Einteilung der Routing-Protokolle (Wiki IGP und EGP), nicht simuliert",
+      "aktuell": "ISO/IEC 10589:2002",
+      "bemerkung": "Zweite Ausgabe, seither bestätigt; die Erweiterung für IP steht in RFC 1195.",
+      "geprueft": "2026-12-08",
+      "link": "https://standards.iso.org/ittf/PubliclyAvailableStandards/"
     }
   ]
 }

@@ -39,6 +39,6 @@ In practice and in textbooks you will meet other words for the same thing:
 
 - **Automatic** (leyoNET only, for beginners): one tick at the router and it knows all networks in the plan.
 - **Static:** enter the routes by hand. Clear, but every change must be repeated on every router ([[statisches-routing]]).
-- **Dynamic:** routers exchange their networks themselves and react to failures: [[ospf]], [[rip]], between organisations [[bgp]].
+- **Dynamic:** routers exchange their networks themselves and react to failures. Inside one organisation (one autonomous system) **IGPs** such as [[ospf]] and [[rip]] run, between organisations the **EGP** [[bgp]]. The classification according to the standards: [[igp-egp]].
 
 > Most common mistake: the **return path**. Router A knows the network behind router B, but B does not know the network behind A. The ping arrives, the reply does not come back.

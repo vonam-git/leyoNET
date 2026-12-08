@@ -8,12 +8,16 @@ demos: [rip, ripng]
 uebungen: [rip-chain]
 normen: [RFC 2453, RFC 2080]
 protokolle: [RIP v2; RIPng]
-verwandt: [ospf, statisches-routing, udp, routenwahl]
+verwandt: [igp-egp, ospf, statisches-routing, udp, routenwahl]
 stichworte: [RIP, RIPng, Distanzvektor, Distance Vector, Hop Count, Metrik, Split Horizon, Poison Reverse, Count to Infinity, Triggered Update, Konvergenz]
 ---
 ## Die Idee
 
 Beim Routing Information Protocol schickt jeder Router regelmässig seine ganze Tabelle an die Nachbarn: «Netz A erreiche ich in 1 Hop, Netz B in 2.» Ein Nachbar zählt eins dazu und übernimmt die Route, wenn sie besser ist als seine. Die Metrik sind **Hops** (Anzahl Router); 16 heisst unerreichbar. Mehr als 15 Router hintereinander kann RIP also nicht.
+
+## Einordnung
+
+RIP ist ein **IGP** (Interior Gateway Protocol): Es läuft innerhalb eines autonomen Systems. Nach dem Verfahren ist es ein **Distanzvektor-Protokoll**. RIPng (RFC 2080) ist dasselbe für IPv6. Übersicht aller Routing-Protokolle: [[igp-egp]].
 
 ## Split Horizon
 
