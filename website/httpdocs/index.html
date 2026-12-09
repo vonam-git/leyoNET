@@ -21,6 +21,8 @@
   <meta property="og:site_name" content="leyoNET">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/site.css?v=1.16.0">
+  <link rel="stylesheet" href="wiki/farben.css?v=1.16.0">
+  <link rel="stylesheet" href="wiki/aufbau.css?v=1.16.0">
   <script src="js/site.js?v=1.16.0" defer></script>
   <script type="application/ld+json">
   [
@@ -75,10 +77,10 @@
       </a>
       <nav aria-label="Hauptnavigation">
         <ul>
-          <li><a href="#ansicht">Ansicht</a></li>
+          <li><a href="#labor">Labor</a></li>
           <li><a href="#unterricht">Unterricht</a></li>
           <li><a href="#verbund">Verbund</a></li>
-          <li><a href="#technik">Technik</a></li>
+          <li><a href="#funktionen">Funktionen</a></li>
           <li><a href="#download">Download</a></li>
           <li><a href="#module">Module</a></li>
           <li><a href="schulung.html">Schulung</a></li>
@@ -105,6 +107,7 @@
           <p class="lead">leyoNET ist ein kostenloser Netzwerksimulator für den Informatik-Unterricht. Geräte verkabeln, Adressen vergeben, und dann zusehen, wie jedes Paket über die Leitung geht – vom ersten ARP bis zur Antwort.</p>
           <div class="cta">
             <a class="btn btn-ink" href="https://app.leyonet.ch/">Im Browser starten</a>
+            <a class="btn btn-line" href="#labor">Gleich hier ausprobieren</a>
             <a class="btn btn-line" href="https://app.leyonet.ch/?schaufenster">Live-Schaufenster</a>
           </div>
           <ul class="facts">
@@ -174,6 +177,19 @@
       </div>
     </section>
 
+    <!-- Labor: echtes leyoNET im Browser, wird erst auf Klick geladen (js/site.js lädt js/labor.js) -->
+    <section id="labor" class="lab-section" aria-labelledby="labor-title">
+      <div class="wrap">
+        <h2 id="labor-title">Gleich hier ausprobieren</h2>
+        <p class="section-lead">Das ist kein Film: Ein Klick lädt den echten leyoNET-Kern in diese Seite. Pakete laufen über die Kabel, jede Zeile der Paketliste lässt sich auspacken, und auf Routern und Switches wartet die Befehlszeile.</p>
+        <div class="lab-start" data-labor-slot>
+          <p>Acht Netze von Ping bis WLAN-Controller, drei Fehler zum Finden. Rund 260 KB, nichts wird gespeichert.</p>
+          <button class="btn btn-ink" type="button" data-labor-start hidden>Labor starten</button>
+          <a class="btn btn-line" href="labor.html">Labor als eigene Seite</a>
+        </div>
+      </div>
+    </section>
+
     <!-- Echte Ansichten aus dem Programm -->
     <section id="ansicht" class="views">
       <div class="wrap">
@@ -185,7 +201,7 @@
           <button role="tab" id="tab-entwurf" aria-controls="panel-views" aria-selected="false" data-img="entwurf" data-caption="Entwurf: Geräte aus dem Shop ziehen, verkabeln, Netze als farbige Bereiche dokumentieren. Hier ein Layer-3-Switch mit drei VLANs.">Entwurf</button>
           <button role="tab" id="tab-simulation" aria-controls="panel-views" aria-selected="false" data-img="simulation" data-caption="Simulation: Ping über einen Router. Die Paketliste zeigt jeden Rahmen, die Detailansicht seine Schichten aus echten Bytes.">Simulation</button>
           <button role="tab" id="tab-geraet" aria-controls="panel-views" aria-selected="false" data-img="geraetefenster" data-caption="Gerätefenster: Routingtabelle, OSPF-Nachbarn und ARP-Tabelle eines Routers, während OSPF-Hellos durchs Netz laufen.">Gerätefenster</button>
-          <button role="tab" id="tab-katalog" aria-controls="panel-views" aria-selected="false" data-img="katalog" data-caption="Aufgaben-Katalog: über 70 Übungen von einem bis fünf Sternen, mit Themen und Suche. Was gelöst ist, bleibt markiert.">Katalog</button>
+          <button role="tab" id="tab-katalog" aria-controls="panel-views" aria-selected="false" data-img="katalog" data-caption="Aufgaben-Katalog: über 100 Übungen von einem bis fünf Sternen, mit Themen und Suche. Was gelöst ist, bleibt markiert.">Katalog</button>
           <button role="tab" id="tab-dashboard" aria-controls="panel-views" aria-selected="false" data-img="dashboard" data-dark="same" data-caption="Klassen-Verbund: Das Dashboard für den Beamer zeigt, welche Standorte der Klasse angeschlossen, online oder fertig sind – berechnet in der Simulation.">Dashboard</button>
           <button role="tab" id="tab-klasse" aria-controls="panel-views" aria-selected="false" data-img="klasse" data-caption="Klasse im Unterricht: Wer ist online, wer ist fertig, wer braucht Hilfe. Der Fortschritt kommt von selbst aus den Lernzielen; Ansehen, Öffnen und Erkennen je Platz, dazu Sicherheits-Szenarien mit Rangliste.">Klasse</button>
           <button role="tab" id="tab-admin" aria-controls="panel-views" aria-selected="false" data-img="admin" data-caption="Admin-Konsole unter /admin: Übersicht mit laufender Prüfung (wer arbeitet, wer abgegeben hat, Restzeit), Klassen, Sessions und Sicherheit mit Zwei-Faktor-Anmeldung.">Admin-Konsole</button>
@@ -205,12 +221,189 @@
       <div class="wrap">
         <h2 id="numbers-title" class="visually-hidden">leyoNET in Zahlen</h2>
         <dl class="counters">
-          <div><dt>Übungen mit automatischer Prüfung</dt><dd data-count="70" data-suffix="+">70+</dd></div>
+          <div><dt>Übungen mit automatischer Prüfung</dt><dd data-count="100" data-suffix="+">100+</dd></div>
           <div><dt>fertige Demo-Netze, viele Schritt für Schritt</dt><dd data-count="50">50</dd></div>
-          <div><dt>Gerätetypen vom Notebook bis zum Provider</dt><dd data-count="12">12</dd></div>
-          <div><dt>zitierte Normen: RFC, IEEE 802, ITU-T</dt><dd data-count="64">64</dd></div>
-          <div><dt>automatische Tests vor jeder Version</dt><dd data-count="680" data-suffix="+">680+</dd></div>
+          <div><dt>Gerätetypen vom Notebook bis zum WLAN-Controller</dt><dd data-count="15">15</dd></div>
+          <div><dt>zitierte Normen: RFC, IEEE 802, ITU-T</dt><dd data-count="140" data-suffix="+">140+</dd></div>
+          <div><dt>automatische Tests vor jeder Version</dt><dd data-count="1900" data-suffix="+">1900+</dd></div>
         </dl>
+      </div>
+    </section>
+
+    <!-- Funktionsumfang: Filter und Suche (js/site.js), ohne Skript ist alles sichtbar -->
+    <section id="funktionen" class="features" aria-labelledby="funktionen-title">
+      <div class="wrap">
+        <h2 id="funktionen-title">Alles, was leyoNET kann</h2>
+        <p class="section-lead">Vom ersten Kabel bis zum Rechenzentrum: Hier ist der ganze Funktionsumfang. Filtern oder suchen; «P1» bis «P5» zeigt, ab welchem Profil eine Funktion sichtbar ist.</p>
+        <div class="feat-tools" data-feat-tools hidden>
+          <div class="feat-chips" role="group" aria-label="Bereich">
+            <button type="button" class="feat-chip" data-feat-cat="" aria-pressed="true">Alle</button>
+            <button type="button" class="feat-chip" data-feat-cat="build" aria-pressed="false">Netze bauen</button>
+            <button type="button" class="feat-chip" data-feat-cat="switching" aria-pressed="false">Switching</button>
+            <button type="button" class="feat-chip" data-feat-cat="routing" aria-pressed="false">Routing</button>
+            <button type="button" class="feat-chip" data-feat-cat="services" aria-pressed="false">Dienste</button>
+            <button type="button" class="feat-chip" data-feat-cat="wireless" aria-pressed="false">WLAN und Telefonie</button>
+            <button type="button" class="feat-chip" data-feat-cat="security" aria-pressed="false">Sicherheit</button>
+            <button type="button" class="feat-chip" data-feat-cat="ops" aria-pressed="false">Betrieb</button>
+            <button type="button" class="feat-chip" data-feat-cat="teach" aria-pressed="false">Unterricht</button>
+            <button type="button" class="feat-chip feat-chip-new" data-feat-cat="new" aria-pressed="false">Neu</button>
+          </div>
+          <input class="feat-search" type="search" placeholder="Funktion suchen, z.B. VLAN" aria-label="Funktion suchen, z.B. VLAN" autocomplete="off" maxlength="40">
+        </div>
+        <ul class="feat-grid" data-feat-grid>
+          <li class="feat" data-cat="build">
+            <span class="feat-meta"><span class="feat-cat">Netze bauen</span><span class="feat-p" title="ab Profil 1">P1</span></span>
+            <h3>15 Gerätetypen</h3>
+            <p>Notebook, PC, Server, Client-Gruppe bis 500 PCs, IP-Telefon, Kamera, Switch, Layer-3-Switch, Router, Firewall, Access Point, WLAN-Controller, Modem, Internet-Box und Provider.</p>
+          </li>
+          <li class="feat" data-cat="build">
+            <span class="feat-meta"><span class="feat-cat">Netze bauen</span><span class="feat-p" title="ab Profil 2">P2</span></span>
+            <h3>Sieben Verbindungsarten</h3>
+            <p>Twisted Pair, Glasfaser, Funk, seriell mit PPP, Koax mit DOCSIS, DSL und Mobilfunk. Jedes Kabelende mit Link-LED, Kabel lassen sich beschädigen.</p>
+          </li>
+          <li class="feat" data-cat="build">
+            <span class="feat-meta"><span class="feat-cat">Netze bauen</span><span class="feat-p" title="ab Profil 2">P2</span></span>
+            <h3>Stockwerke, Rack und Doku</h3>
+            <p>Bereiche mit berechnetem Netz, VLAN-Farben, Stockwerke, Rack- und Frontansicht, Adressplan als CSV, Kosten in CHF, EUR oder USD.</p>
+          </li>
+          <li class="feat" data-cat="build">
+            <span class="feat-meta"><span class="feat-cat">Netze bauen</span><span class="feat-p" title="ab Profil 1">P1</span></span>
+            <h3>Pakete Byte für Byte</h3>
+            <p>Paketliste mit Anzeigefilter wie in Wireshark, OSI-Ansicht, Aufbau nach Norm, Hex-Ansicht, Export als pcapng. Zeitlupe und Einzelschritt.</p>
+          </li>
+          <li class="feat" data-cat="switching">
+            <span class="feat-meta"><span class="feat-cat">Switching</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>VLANs und Trunks</h3>
+            <p>Access- und Trunk-Ports mit 802.1Q, Router-on-a-Stick, Layer-3-Switch mit SVIs und DHCP-Relay.</p>
+          </li>
+          <li class="feat" data-cat="switching">
+            <span class="feat-meta"><span class="feat-cat">Switching</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>Spanning Tree und Rapid STP</h3>
+            <p>Root-Wahl per BPDU, blockierte Ports, schnelle Umschaltung. Ohne STP zeigt leyoNET den Broadcast-Sturm.</p>
+          </li>
+          <li class="feat" data-cat="switching">
+            <span class="feat-meta"><span class="feat-cat">Switching</span><span class="feat-p" title="ab Profil 4">P4</span></span>
+            <h3>LACP, VXLAN und ACLs</h3>
+            <p>Port-Channel mit LACP, VLANs über geroutete Netze mit VXLAN, Zugriffslisten mit Trefferzählern.</p>
+          </li>
+          <li class="feat" data-cat="routing">
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 2">P2</span></span>
+            <h3>Statisch oder automatisch</h3>
+            <p>Statische Routen mit Distanz und Metrik, Reserve-Routen, und für Einsteiger ein Häkchen «automatisch routen».</p>
+          </li>
+          <li class="feat" data-cat="routing">
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 4">P4</span></span>
+            <h3>OSPF, RIP und BGP</h3>
+            <p>OSPFv2 mit SPF nach Dijkstra, OSPFv3, RIP v2, RIPng und BGP-4 über TCP 179. Konfiguration per Formular oder Befehlszeile.</p>
+          </li>
+          <li class="feat" data-cat="routing">
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 4">P4</span></span>
+            <h3>IPv6 komplett</h3>
+            <p>Dual Stack oder nur IPv6, SLAAC, DHCPv6, Neighbor Discovery, OSPFv3, DS-Lite. Dazu ein eigener Online-Kurs.</p>
+          </li>
+          <li class="feat" data-cat="routing">
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 4">P4</span></span>
+            <h3>VRRP, ECMP und VRF</h3>
+            <p>Virtuelle Gateways mit VRRP, Lastverteilung über gleich gute Wege, getrennte Routingtabellen auf einem Router.</p>
+          </li>
+          <li class="feat" data-cat="routing">
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>NAT in allen Formen</h3>
+            <p>PAT, statisches SNAT und DNAT, Portweiterleitung, 1:1-NAT, CGNAT beim Provider, NAT-Tabelle mit Art jedes Eintrags.</p>
+          </li>
+          <li class="feat" data-cat="services">
+            <span class="feat-meta"><span class="feat-cat">Dienste</span><span class="feat-p" title="ab Profil 1">P1</span></span>
+            <h3>DHCP und DNS</h3>
+            <p>DHCP-Server, Reservierungen, Relay. DNS-Zonen mit A- und MX-Einträgen, Cache mit TTL, nslookup.</p>
+          </li>
+          <li class="feat" data-cat="services">
+            <span class="feat-meta"><span class="feat-cat">Dienste</span><span class="feat-p" title="ab Profil 2">P2</span></span>
+            <h3>Web und E-Mail</h3>
+            <p>HTTP/1.1 bytegenau mit eigenem Browser und editierbaren Seiten, Load Balancer, SMTP, POP3 und IMAP mit ganzem Protokolldialog.</p>
+          </li>
+          <li class="feat" data-cat="services">
+            <span class="feat-meta"><span class="feat-cat">Dienste</span><span class="feat-p" title="ab Profil 2">P2</span></span>
+            <h3>TCP zum Zuschauen</h3>
+            <p>Drei-Wege-Handshake, Sequenznummern, Segmentierung, Wiederholung, Abbau mit FIN. «Follow TCP Stream» in der Paketliste.</p>
+          </li>
+          <li class="feat" data-cat="wireless">
+            <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 2">P2</span></span>
+            <h3>WLAN mit Mesh und Roaming</h3>
+            <p>SSID, WPA2, Band und Kanal; Signal nach Abstand und Stockwerk, Mesh über Funk, Roaming zwischen Access Points.</p>
+          </li>
+          <li class="feat" data-cat="wireless" data-new>
+            <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 4">P4</span><span class="feat-new">neu</span></span>
+            <h3>WLAN-Controller</h3>
+            <p>Profile, AP-Gruppen und Verwaltungsadresse. Access Points treten per CAPWAP bei (DHCP Option 43 oder fest), schalten SSIDs lokal in VLANs und arbeiten weiter, wenn der Controller ausfällt.</p>
+          </li>
+          <li class="feat" data-cat="wireless">
+            <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>Power over Ethernet</h3>
+            <p>PoE Typ 1 bis 4 mit Budget in Watt; Telefone, Kameras und Access Points als gespeiste Geräte.</p>
+          </li>
+          <li class="feat" data-cat="wireless">
+            <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>Telefonie und QoS</h3>
+            <p>SIP-Telefonanlage, RTP mit G.711, Messung von Verlust, Laufzeit und Jitter; DSCP, Warteschlangen und Engpässe.</p>
+          </li>
+          <li class="feat" data-cat="security">
+            <span class="feat-meta"><span class="feat-cat">Sicherheit</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>Firewall und VPN</h3>
+            <p>Zonen, Regeln mit Zustand, IPsec-Tunnel mit IKEv2 und ESP zwischen Standorten.</p>
+          </li>
+          <li class="feat" data-cat="security">
+            <span class="feat-meta"><span class="feat-cat">Sicherheit</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>Angriffe und Abwehr-Einsatz</h3>
+            <p>ARP-Spoofing, falscher DHCP-Server, Portscan, SYN-Flood und Passwort-Raten nach STRIDE; Einsatzkarte mit Zeitmesser und Rangliste.</p>
+          </li>
+          <li class="feat" data-cat="security">
+            <span class="feat-meta"><span class="feat-cat">Sicherheit</span><span class="feat-p" title="ab Profil 4">P4</span></span>
+            <h3>Switch-Schutz</h3>
+            <p>DHCP-Snooping, Port-Sicherheit und IP Source Guard gegen falsche Server, MAC-Flooding und gefälschte Adressen.</p>
+          </li>
+          <li class="feat" data-cat="ops">
+            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span></span>
+            <h3>Befehlszeile wie im Rack</h3>
+            <p>Router, Switches, Firewalls, Controller und Access Points mit Befehlszeile, Tab und ?; SSH vom PC aus.</p>
+          </li>
+          <li class="feat" data-cat="ops" data-new>
+            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span><span class="feat-new">neu</span></span>
+            <h3>Syslog, NTP und SNMP</h3>
+            <p>Ereignisse an den Syslog-Server, Uhren per NTP stellen, Geräte per SNMP überwachen und Traps empfangen.</p>
+          </li>
+          <li class="feat" data-cat="ops" data-new>
+            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span><span class="feat-new">neu</span></span>
+            <h3>TFTP und Datensicherung</h3>
+            <p>Konfigurationen per TFTP sichern und zurückholen, Sicherungsjobs auf Servern, Wiederherstellen nach dem Brand.</p>
+          </li>
+          <li class="feat" data-cat="teach">
+            <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
+            <h3>110 Übungen mit Prüfung</h3>
+            <p>Von einem bis fünf Sternen, mit Arbeitsblatt als PDF, Reihen für M117, M129 und M145 und Fehlersuche-Aufgaben.</p>
+          </li>
+          <li class="feat" data-cat="teach">
+            <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
+            <h3>Fünf Profile</h3>
+            <p>Vom ersten Lehrjahr bis zum Studium: Jedes Profil blendet ein, was die Klasse schon kennt.</p>
+          </li>
+          <li class="feat" data-cat="teach">
+            <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
+            <h3>Klassen und Verbund</h3>
+            <p>Live-Übersicht der Klasse, Hilferufe, gemeinsamer Verbund mit Dashboard für den Beamer.</p>
+          </li>
+          <li class="feat" data-cat="teach">
+            <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
+            <h3>Prüfungen mit Note</h3>
+            <p>Codes je Platz, Varianten, Nachteilsausgleich, Auswertung mit Teilpunkten und Note, Freigabe der Resultate über den Platz-Code.</p>
+          </li>
+          <li class="feat" data-cat="teach">
+            <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
+            <h3>50 Demo-Netze</h3>
+            <p>Zu jedem Protokoll ein fertiges Netz, viele mit Führung Schritt für Schritt durch einen Avatar.</p>
+          </li>
+        </ul>
+        <p class="feat-none" data-feat-none hidden>Nichts gefunden. Im Wiki steht noch mehr.</p>
+        <p class="note">Alle Details im <a class="link" href="wiki/">Wiki</a>, die Befehlsreferenz und die Liste der Normen im Quellcode.</p>
       </div>
     </section>
 

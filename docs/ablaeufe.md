@@ -9,6 +9,7 @@ Ergänzt [`CLAUDE.md`](../CLAUDE.md) um Abläufe, die nicht in jeder Sitzung vor
 - leyoNET ist ein Netzwerk-Simulator für den Informatik-Unterricht (1. Lehrjahr bis Fachhochschule), von Mark und Mika. Überblick: [README](../README.md), Architektur: [entwicklung.md](entwicklung.md).
 - Drei Auslieferungen: Einzeldatei `release/leyonet.html` (eingecheckt, muss zum Code passen), Webversion mit Node-Server auf Plesk ([plesk.md](plesk.md)), Desktop-App (Tauri, [desktop.md](desktop.md)).
 - Website: `website/httpdocs` (leyonet.ch, statisch, Mark lädt sie selbst hoch). Wiki-Quellen in `docs/wiki/`, erzeugt mit `npm run wiki`.
+- Labor der Website: `website/httpdocs/js/labor.js` entsteht bei `npm run build` aus `src/labor/` (Kern, Befehlszeile und Paketdetails, Texte aus `src/i18n` gekürzt). Die Datei ist eingecheckt, die CI prüft, dass sie zum Code passt. Neue Netze im Labor: `src/labor/scenarios.ts`.
 - Versionen: [versionen.md](versionen.md), Release-Texte in `docs/releases/`. Aktuell ist die Version aus `package.json`.
 
 ## Release

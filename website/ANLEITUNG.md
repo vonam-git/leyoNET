@@ -4,7 +4,7 @@ Der Ordner `httpdocs/` enthält die ganze Website. Es sind reine Dateien, ohne D
 
 ## Vorschau auf dem eigenen Rechner
 
-`httpdocs/index.html` doppelklicken. Alle Verweise sind relativ, die Seite sieht lokal gleich aus wie online. Nur die Fehlerseite `404.html` und die Regeln der `.htaccess` (HTTPS, Sicherheits-Köpfe) wirken erst auf dem Server.
+`httpdocs/index.html` doppelklicken. Alle Verweise sind relativ, die Seite sieht lokal gleich aus wie online. Nur die Fehlerseite `404.html` und die Regeln der `.htaccess` (HTTPS, Sicherheits-Köpfe) wirken erst auf dem Server. Das **Labor** (`labor.html`, «Labor starten») lädt `js/labor.js` als Modul; Browser erlauben das nicht über `file://`. Zum Ausprobieren im Ordner `httpdocs` einen kleinen Webserver starten, z.B. `python3 -m http.server 8000`, dann `http://localhost:8000/labor.html`. `js/labor.js` entsteht im Repo mit `npm run build` und wird nicht von Hand geändert.
 
 ## Aufbau
 
@@ -20,7 +20,7 @@ Der Ordner `httpdocs/` enthält die ganze Website. Es sind reine Dateien, ohne D
 Die Website liegt im Repo unter `website/httpdocs/`. Plesk holt sie direkt von GitHub, hochladen muss man nichts mehr.
 
 1. **leyonet.ch → Git → Repository hinzufügen**: `https://github.com/vonam-git/leyoNET.git`, Branch **`main`**, Bereitstellung *automatisch*, Bereitstellungspfad **`leyonet-repo`** (ein eigener Ordner neben `httpdocs`, nicht `httpdocs` selbst).
-2. **Hosting & DNS → Hosting** (bzw. *Hosting-Einstellungen*): Dokumentstamm auf **`leyonet-repo/website/httpdocs`** setzen. So ist nur dieser Ordner öffentlich, nicht der Rest des Repos.
+2. **Hosting & DNS → Hosting** (bzw. *Hosting-Einstellungen*): Dokumentstamm auf **`leyonet-repo/website/httpdocs`** setzen. So ist nur dieser Ordner öffentlich, nicht der Rest des Repos. **Node.js bei leyonet.ch nicht aktivieren:** Die Website braucht keinen Node-Server (auch das Labor läuft im Browser). Ist Node.js eingeschaltet, meldet Plesk «Startdatei … nicht vorhanden»; dann unter *Node.js* auf *Deaktivieren* klicken.
 3. `impressum.html` und `datenschutz.html` mit den echten Angaben hochladen (siehe unten). Den alten Inhalt von `httpdocs` (vor allem `download/` mit den Installern, rund 100 MB) löschen; er wird nicht mehr gebraucht.
 4. **SSL/TLS-Zertifikate → Let's Encrypt** für `leyonet.ch` und `www.leyonet.ch` (oder ein Wildcard-Zertifikat für `*.leyonet.ch`, dann gilt es auch für `app.`).
 5. **Hosting & DNS → Apache & nginx**: Läuft die Domain nur über nginx («Proxy-Modus» aus), greift die `.htaccess` nicht. Dann die Sicherheits-Köpfe unten unter *Zusätzliche nginx-Anweisungen* eintragen.

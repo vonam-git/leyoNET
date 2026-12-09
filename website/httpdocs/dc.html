@@ -20,6 +20,8 @@
   <meta property="og:site_name" content="leyoNET">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/site.css?v=1.16.0">
+  <link rel="stylesheet" href="wiki/farben.css?v=1.16.0">
+  <link rel="stylesheet" href="wiki/aufbau.css?v=1.16.0">
   <script src="js/site.js?v=1.16.0" defer></script>
   <script type="application/ld+json">
   {
@@ -65,6 +67,7 @@
           <li><a href="#ablauf">Ablauf</a></li>
           <li><a href="#levels">Levels</a></li>
           <li><a href="#klasse">Klasse</a></li>
+          <li><a href="#ueben">Üben</a></li>
           <li><a href="#technik">Technik</a></li>
           <li><a href="index.html">Netzwerksimulator</a></li>
         </ul>
@@ -100,6 +103,7 @@
           <li>Kostenlos und quelloffen</li>
           <li>Im Browser, ohne Installation</li>
           <li>Lernende ohne Konto</li>
+          <li>Version 1.0</li>
         </ul>
       </div>
     </section>
@@ -195,6 +199,19 @@
       </div>
     </section>
 
+    <!-- Üben im Labor: dasselbe Netz wie Level 7, direkt auf der Seite (js/labor.js) -->
+    <section id="ueben" class="lab-section" aria-labelledby="ueben-title">
+      <div class="wrap">
+        <h2 id="ueben-title">Level 7 vorher üben</h2>
+        <p class="section-lead">Der Core-Switch aus Level 7 routet zwischen VLANs. Hier läuft dasselbe Netz zweidimensional, mit Paketliste und Befehlszeile: <code>show ip route</code>, <code>show vlan brief</code>, ein Ping quer durch die VLANs. Wer es hier verstanden hat, baut es im Rechenzentrum schneller.</p>
+        <div class="lab-start" data-labor-slot>
+          <p>Gerechnet vom selben Kern wie das Spiel. Rund 260 KB, nichts wird gespeichert.</p>
+          <button class="btn btn-ink" type="button" data-labor-start data-scenario="core" hidden>Labor starten</button>
+          <a class="btn btn-line" href="labor.html">Alle Netze im Labor</a>
+        </div>
+      </div>
+    </section>
+
     <!-- Klasse -->
     <section id="klasse" class="dc-class">
       <div class="wrap dc-split dc-split-rev">
@@ -208,6 +225,7 @@
             <li><b>Fünf Verbund-Aufgaben</b> von «Anschluss ans Alpennetz» (Standardroute) bis «Eigenes autonomes System» (BGP, OSPF, ACL).</li>
             <li><b>Dashboard für den Beamer:</b> Karte, Kacheln und Ticker zeigen, wer angeschlossen, online oder fertig ist.</li>
             <li><b>Abnahme:</b> Die Lehrperson prüft alle Plätze auf Knopfdruck, das Ergebnis erscheint im Spiel.</li>
+            <li><b>Klassen ohne Namen:</b> Pseudonyme, vom Server geprüfte Ergebnisse und ein Admin-Board mit Zwei-Faktor-Anmeldung für Lehrpersonen.</li>
             <li><b>Ehrlich gerechnet:</b> Das Spiel schickt nur Absichten. Der Server spielt sie im selben Kern nach und entscheidet, was funktioniert.</li>
           </ul>
         </div>
@@ -244,7 +262,8 @@
             <li><b>Auf dem leyoNET-Kern:</b> Topologie, Befehlszeile, Simulation und Aufgabenprüfung kommen unverändert aus <a class="link" href="index.html">leyoNET</a>.</li>
             <li><b>Selbst gebaut:</b> Räume und Geräte entstehen in Blender aus Skripten, mit freien Texturen (CC0). Eine Prüfung in jedem Build kontrolliert Herkunft und Lizenz aller Bestandteile.</li>
             <li><b>Quelloffen:</b> AGPL-3.0, wie leyoNET. Der Quelltext liegt auf <a class="link" href="https://github.com/vonam-git/leyoNET-DC">GitHub</a>.</li>
-            <li><b>In Entwicklung:</b> leyoNET DC ist eine frühe Version. Rückmeldungen helfen sehr, am einfachsten über <a class="link" href="impressum.html#kontakt">Kontakt</a>.</li>
+            <li><b>Spielstände und Einstellungen:</b> speichern auf dem Server (mit Klasse) oder als Datei, Tasten frei belegen, Grafikstufe und Tastenhinweise wählen.</li>
+            <li><b>Version 1.0:</b> spielbar vom ersten bis zum letzten Level. Auf dem iPad und auf schwachen Grafikkarten noch wenig erprobt; Rückmeldungen helfen sehr, am einfachsten über <a class="link" href="impressum.html#kontakt">Kontakt</a>.</li>
           </ul>
           <p>leyoNET DC wird von <b>Mark</b> mit Hilfe von KI entwickelt und baut auf dem leyoNET-Kern von Mark und Mika auf.</p>
         </div>
