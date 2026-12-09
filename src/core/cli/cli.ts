@@ -96,6 +96,9 @@ import { formatAclRule, formatFirewallRule, parseRule } from './rules';
 import { TUNNEL_IFACE, type FirewallConfig } from '../model/security';
 import { ipv6Links } from '../sim/ip6';
 import { PING_MAX_COUNT } from '../sim/apps';
+import { apRunningConfig, parseOption43Hex, showApGroups, showApSummary, showCapwapClient, showClientSummary, showWlanSummary, wlcRunningConfig } from './wlc';
+import { assignApGroup, configureHost, removeApGroup, removeWlanProfile, setApGroup, setApMode, setWlanProfile } from '../model/topology';
+import type { WlanProfile, WlanProfileBand } from '../model/types';
 import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Ospf6Config, RipngConfig, OspfConfig, RedistributeSource, RipConfig, RoutedNetwork, StaticRoute, Topology, VrrpGroup } from '../model/types';
 import { formatIp, maskToText, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, formatIp6, parseCidr6, parseIp6 } from '../net/ipv6';
@@ -103,7 +106,7 @@ import { betterRoute, buildRoutes, decodeIface, equalCost, logicalInterfaces, lo
 import type { DeviceState, TftpRequest } from '../sim/simulation';
 import { cliIfaceName, ifaceIdOf, parseIfaceName, usesPortNames } from './names';
 
-export type CliMode = 'user' | 'enable' | 'config' | 'if' | 'vlan' | 'line' | 'router-ospf' | 'router-rip' | 'router-bgp' | 'router-ospf6' | 'router-ripng' | 'acl' | 'nve' | 'dhcp';
+export type CliMode = 'user' | 'enable' | 'config' | 'if' | 'vlan' | 'line' | 'router-ospf' | 'router-rip' | 'router-bgp' | 'router-ospf6' | 'router-ripng' | 'acl' | 'nve' | 'dhcp' | 'wlan' | 'apgroup';
 
 export interface CliSession {
   device: string;
@@ -116,6 +119,9 @@ export interface CliSession {
   acl?: string;
   /** Name des DHCP-Pools im DHCP-Modus. */
   pool?: string;
+  /** WLAN-Controller: WLAN-ID im WLAN-Modus, Name der AP-Gruppe im Gruppenmodus. */
+  wlanId?: number;
+  apGroup?: string;
   /** Nächste Eingabe ist ein Passwort (verdeckt eingeben). */
   awaiting?: 'enable-password';
   /** Über SSH angemeldet (sonst Konsole). */
@@ -143,7 +149,7 @@ export interface CliOutput {
 
 /** Gerätetypen mit Befehlszeile. */
 export function hasCli(type: DeviceType): boolean {
-  return type === 'router' || type === 'firewall' || type === 'switch' || type === 'l3switch';
+  return type === 'router' || type === 'firewall' || type === 'switch' || type === 'l3switch' || type === 'wlc' || type === 'accesspoint';
 }
 
 export function startSession(device: Device, remote = false): { session: CliSession; lines: string[] } {
@@ -187,6 +193,10 @@ export function prompt(topology: Topology, session: CliSession): string {
       return `${name}(config-if-nve)#`;
     case 'dhcp':
       return `${name}(dhcp-config)#`;
+    case 'wlan':
+      return `${name}(config-wlan)#`;
+    case 'apgroup':
+      return `${name}(config-apgroup)#`;
   }
 }
 
@@ -220,7 +230,9 @@ const L3: DeviceType[] = ['router', 'firewall', 'l3switch'];
 const L3_AND_SWITCH: DeviceType[] = [...L3, 'switch'];
 const EXEC: CliMode[] = ['user', 'enable'];
 const ROUTER_MODES: CliMode[] = ['router-ospf', 'router-rip', 'router-bgp', 'router-ospf6', 'router-ripng'];
-const CONFIG_ALL: CliMode[] = ['config', 'if', 'vlan', 'line', 'acl', 'nve', 'dhcp', ...ROUTER_MODES];
+const CONFIG_ALL: CliMode[] = ['config', 'if', 'vlan', 'line', 'acl', 'nve', 'dhcp', 'wlan', 'apgroup', ...ROUTER_MODES];
+const WLC: DeviceType[] = ['wlc'];
+const AP: DeviceType[] = ['accesspoint'];
 
 /** Kurze Erklärungen für Schlüsselwörter mitten in einem Befehl (für «?»). */
 const KEYWORD_HELP: Record<string, string> = {
@@ -402,6 +414,23 @@ function errorLine(error: TopologyError): string {
       return '% Invalid tracking: unknown interface or decrement not between 1 and 253';
     case 'vrrpDuplicate':
       return `% Virtual address ${p.ip ?? ''} already used by another VRRP group on this interface`;
+    case 'invalidSsid':
+      return '% SSID must have 1 to 32 characters';
+    case 'invalidPassword':
+      return '% WPA2 password must have 8 to 63 characters';
+    case 'invalidWlanId':
+      return `% WLAN ID must be 1 to ${p.max ?? 16}`;
+    case 'invalidProfileName':
+    case 'invalidGroupName':
+      return `% Invalid name "${p.value ?? ''}" (letters, digits, . _ -, at most 32 characters)`;
+    case 'duplicateProfileName':
+      return `% Profile name ${p.name ?? ''} is already used by another WLAN`;
+    case 'duplicateSsid':
+      return `% SSID ${p.ssid ?? ''} is already used by another WLAN`;
+    case 'unknownWlan':
+      return `% WLAN ${p.id ?? ''} does not exist`;
+    case 'unknownApGroup':
+      return `% AP group ${p.name ?? ''} does not exist: first "ap group ${p.name ?? 'NAME'}"`;
     default:
       return `% Error: ${error.code}`;
   }
@@ -538,6 +567,8 @@ function exitMode(session: CliSession): Partial<CliOutput> {
     case 'acl':
     case 'nve':
     case 'dhcp':
+    case 'wlan':
+    case 'apgroup':
       return { session: { device: session.device, mode: 'config', ...(session.remote ? { remote: true } : {}) } };
     case 'config':
       return { session: { device: session.device, mode: 'enable', ...(session.remote ? { remote: true } : {}) } };
@@ -1155,6 +1186,18 @@ const COMMANDS: Command[] = [
   { modes: ['dhcp'], types: L3, syntax: 'no default-router', help: 'Hand out no gateway', run: (call) => poolChange(call, { gateway: undefined }) },
   { modes: ['dhcp'], types: L3, syntax: 'dns-server <ip>', help: 'DNS server handed out to clients', run: (call) => poolChange(call, { dns: call.args[0]! }) },
   { modes: ['dhcp'], types: L3, syntax: 'no dns-server', help: 'Hand out no DNS server', run: (call) => poolChange(call, { dns: undefined }) },
+  { modes: ['dhcp'], types: L3, syntax: 'option 43 ip <ip>', help: 'WLAN controller address for access points (DHCP option 43)', run: (call) => poolChange(call, { wlc: call.args[0]! }) },
+  {
+    modes: ['dhcp'],
+    types: L3,
+    syntax: 'option 43 hex <word>',
+    help: 'Option 43 in Cisco format: f104 followed by the controller address in hex',
+    run: (call) => {
+      const ip = parseOption43Hex(call.args[0]!);
+      return ip ? poolChange(call, { wlc: ip }) : ok(['% Expected f104 and 4 bytes, e.g. f104c0a80a05 for 192.168.10.5']);
+    },
+  },
+  { modes: ['dhcp'], types: L3, syntax: 'no option 43', help: 'Hand out no WLAN controller address', run: (call) => poolChange(call, { wlc: undefined }) },
   { modes: ['dhcp'], types: L3, syntax: 'lease <num>', help: 'Lease time in days', run: (call) => poolChange(call, { leaseTime: Number(call.args[0]) * 24 * 3600 }) },
   { modes: ['dhcp'], types: L3, syntax: 'lease <num> <num>', help: 'Lease time in days and hours', run: (call) => poolChange(call, { leaseTime: (Number(call.args[0]) * 24 + Number(call.args[1])) * 3600 }) },
   { modes: ['config', 'acl'], types: SWITCHES, syntax: 'ip access-list extended <word>', help: 'Create or edit a named access list', run: (call) => enterAcl(call, call.args[0]!) },
@@ -1192,6 +1235,54 @@ const COMMANDS: Command[] = [
   },
   { modes: ['config'], types: ROUTERS, syntax: 'no firewall rule <num>', help: 'Remove rule number …', run: (call) => removeFirewallRule(call, Number(call.args[0])) },
   { modes: ['config'], types: ROUTERS, syntax: 'no firewall', help: 'Remove the firewall (let everything through)', run: ({ device, env }) => apply(setFirewall(env.topology, device.id, null)) },
+  // --- WLAN-Controller ----------------------------------------------------------
+  { modes: ['if'], types: WLC, syntax: 'ip address <cidr>', help: 'Management address with prefix length (only eth0)', run: (call) => wlcAddressCli(call, ...splitCidr(call.args[0]!)) },
+  { modes: ['if'], types: WLC, syntax: 'ip address <ip> <mask>', help: 'Management address and netmask (only eth0)', run: (call) => wlcAddressCli(call, call.args[0]!, call.args[1]!) },
+  { modes: ['if'], types: WLC, syntax: 'no ip address', help: 'Remove the management address', run: (call) => wlcAddressCli(call, '', '') },
+  { modes: ['config'], types: WLC, syntax: 'ip default-gateway <ip>', help: 'Gateway for the management address', run: (call) => wlcGatewayCli(call, call.args[0]!) },
+  { modes: ['config'], types: WLC, syntax: 'no ip default-gateway', help: 'Remove the gateway', run: (call) => wlcGatewayCli(call, '') },
+  { modes: ['config'], types: WLC, syntax: 'wlan <num> <word> <text>', help: 'Create or change a WLAN: ID (1-16), profile name, SSID', run: (call) => enterWlan(call, Number(call.args[0]), call.args[1]!, call.args[2]!) },
+  { modes: ['config'], types: WLC, syntax: 'wlan <num>', help: 'Change an existing WLAN', run: (call) => enterWlan(call, Number(call.args[0])) },
+  { modes: ['config'], types: WLC, syntax: 'no wlan <num>', help: 'Delete a WLAN', run: ({ args, device, env }) => apply(removeWlanProfile(env.topology, device.id, Number(args[0]))) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa2 psk <word>', help: 'WPA2 with a pre-shared key (8-63 characters)', run: (call) => wlanChange(call, { password: call.args[0]! }) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa psk set-key ascii 0 <word>', help: 'WPA2 pre-shared key (Cisco syntax)', run: (call) => wlanChange(call, { password: call.args[0]! }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no security wpa', help: 'Open network (no key)', run: (call) => wlanChange(call, { password: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no security', help: 'Open network (no key)', run: (call) => wlanChange(call, { password: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'vlan <vlan>', help: 'VLAN for the clients of this WLAN (local switching at the AP)', run: (call) => wlanChange(call, { vlan: Number(call.args[0]) }) },
+  { modes: ['wlan'], types: WLC, syntax: 'ssid <text>', help: 'Change the SSID', run: (call) => wlanChange(call, { ssid: call.args[0]! }) },
+  {
+    modes: ['wlan'],
+    types: WLC,
+    syntax: 'band <word>',
+    help: 'Frequency band: 2.4, 5 or both',
+    run: (call) => (['2.4', '5', 'both'].includes(call.args[0]!) ? wlanChange(call, { band: call.args[0] as WlanProfileBand }) : ok(['% Band is 2.4, 5 or both'])),
+  },
+  { modes: ['wlan'], types: WLC, syntax: 'radio dot11a', help: 'Only 5 GHz', run: (call) => wlanChange(call, { band: '5' }) },
+  { modes: ['wlan'], types: WLC, syntax: 'radio dot11bg', help: 'Only 2.4 GHz', run: (call) => wlanChange(call, { band: '2.4' }) },
+  { modes: ['wlan'], types: WLC, syntax: 'radio all', help: '2.4 and 5 GHz', run: (call) => wlanChange(call, { band: 'both' }) },
+  { modes: ['wlan'], types: WLC, syntax: 'broadcast-ssid', help: 'Announce the SSID in beacons', run: (call) => wlanChange(call, { hidden: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no broadcast-ssid', help: 'Hidden SSID (clients must know it)', run: (call) => wlanChange(call, { hidden: true }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no shutdown', help: 'Enable the WLAN (always enabled in leyoNET)', run: () => ok() },
+  { modes: ['wlan'], types: WLC, syntax: 'shutdown', help: 'Disable the WLAN', run: ({ session }) => ok([`% leyoNET: WLANs are always enabled; remove it with "no wlan ${session.wlanId ?? ''}"`]) },
+  { modes: ['config'], types: WLC, syntax: 'ap group <word>', help: 'Create or edit an AP group', run: (call) => enterApGroup(call, call.args[0]!) },
+  { modes: ['config'], types: WLC, syntax: 'no ap group <word>', help: 'Delete an AP group (its APs fall back to "default")', run: ({ args, device, env }) => apply(removeApGroup(env.topology, device.id, args[0]!)) },
+  { modes: ['apgroup'], types: WLC, syntax: 'wlan <word>', help: 'Add a WLAN to this group (profile name or ID)', run: (call) => apGroupWlan(call, call.args[0]!, true) },
+  { modes: ['apgroup'], types: WLC, syntax: 'no wlan <word>', help: 'Remove a WLAN from this group', run: (call) => apGroupWlan(call, call.args[0]!, false) },
+  { modes: ['config'], types: WLC, syntax: 'ap name <word> group <word>', help: 'Put an access point (by name) into an AP group', run: ({ args, device, env }) => apply(assignApGroup(env.topology, device.id, args[0]!, args[1]!)) },
+  { modes: ['config'], types: WLC, syntax: 'no ap name <word> group', help: 'Access point back to the group "default"', run: ({ args, device, env }) => apply(assignApGroup(env.topology, device.id, args[0]!, null)) },
+  { modes: EXEC, types: WLC, syntax: 'show wlan summary', help: 'WLANs (profiles) of this controller', run: ({ device }) => ok(showWlanSummary(device)) },
+  { modes: EXEC, types: WLC, syntax: 'show ap summary', help: 'Joined access points', run: ({ device, env }) => ok(showApSummary(device, env.state)) },
+  { modes: EXEC, types: WLC, syntax: 'show client summary', help: 'Wireless clients', run: ({ env }) => ok(showClientSummary(env.state)) },
+  { modes: EXEC, types: WLC, syntax: 'show ap group', help: 'AP groups and their WLANs', run: ({ device }) => ok(showApGroups(device)) },
+  // --- Access Point (CAPWAP) ------------------------------------------------------
+  { modes: EXEC, types: AP, syntax: 'show capwap client', help: 'Join state, controller, WLANs and clients', run: ({ device, env }) => ok(showCapwapClient(device, env.state)) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'capwap ap lightweight', help: 'Let a WLAN controller manage this access point', run: (call) => apModeCli(call, {}) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'capwap ap autonomous', help: 'Standalone access point with its own SSID', run: ({ device, env }) => apply(setApMode(env.topology, device.id, { mode: 'standalone' })) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'capwap ap controller ip address <ip>', help: 'Fixed controller address (otherwise DHCP option 43 or broadcast)', run: (call) => apModeCli(call, { controller: call.args[0]! }) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'clear capwap ap controller ip address', help: 'Find the controller by DHCP option 43 or broadcast', run: (call) => apModeCli(call, { controller: undefined }) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'capwap ap ip address <ip> <mask>', help: 'Fixed management address (otherwise DHCP)', run: (call) => apModeCli(call, { ip: call.args[0]!, mask: call.args[1]! }) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'capwap ap ip default-gateway <ip>', help: 'Gateway for the fixed management address', run: (call) => apModeCli(call, { gateway: call.args[0]! }) },
+  { modes: ['enable', 'config'], types: AP, syntax: 'clear capwap ap ip address', help: 'Management address by DHCP again', run: (call) => apModeCli(call, { ip: undefined, mask: undefined, gateway: undefined }) },
 ];
 
 // --- Zugriffslisten und Firewall ---------------------------------------------------
@@ -2056,6 +2147,70 @@ export function applyConfigText(topology: Topology, deviceId: string, text: stri
   return { topology: current, errors: errors.slice(0, 20) };
 }
 
+// --- WLAN-Controller und Access Point ---------------------------------------------
+
+function wlcAddressCli(call: Call, ip: string, mask: string): Partial<CliOutput> {
+  const { device, env, session } = call;
+  if ((session.targets ?? []).some((id) => id !== 0)) return ok(['% Only eth0 carries the management address']);
+  return apply(configureHost(env.topology, device.id, { ip, mask, gateway: ip ? (device.gateway ?? '') : '' }));
+}
+
+function wlcGatewayCli(call: Call, gateway: string): Partial<CliOutput> {
+  const { device, env } = call;
+  const port = device.interfaces[0];
+  if (gateway && !port?.ip) return ok(['% Set the management address first (interface eth0, ip address)']);
+  return apply(configureHost(env.topology, device.id, { ip: port?.ip ?? '', mask: port?.mask ?? '', gateway }));
+}
+
+function enterWlan(call: Call, id: number, name?: string, ssid?: string): Partial<CliOutput> {
+  const { device, env, session } = call;
+  const existing = device.wlc?.profiles.find((p) => p.id === id);
+  const next: Partial<CliOutput> = { session: { ...session, mode: 'wlan', wlanId: id } };
+  if (name === undefined) return existing ? next : ok([`% WLAN ${id} does not exist; create it with: wlan ${id} <profile> <ssid>`]);
+  const profile: WlanProfile = existing ? { ...existing, name, ssid: ssid!.trim() } : { id, name, ssid: ssid!.trim(), vlan: 1, band: 'both' };
+  const result = setWlanProfile(env.topology, device.id, profile);
+  return result.ok ? { ...apply(result), ...next } : apply(result);
+}
+
+function wlanChange(call: Call, change: Partial<WlanProfile>): Partial<CliOutput> {
+  const { device, env, session } = call;
+  const existing = device.wlc?.profiles.find((p) => p.id === session.wlanId);
+  if (!existing) return ok(['% WLAN no longer exists']);
+  const next = { ...existing, ...change };
+  for (const key of Object.keys(change) as (keyof WlanProfile)[]) if (change[key] === undefined) delete next[key];
+  return apply(setWlanProfile(env.topology, device.id, next));
+}
+
+function enterApGroup(call: Call, name: string): Partial<CliOutput> {
+  const { device, env, session } = call;
+  const existing = device.wlc?.groups?.find((g) => g.name.toLowerCase() === name.toLowerCase());
+  const next: Partial<CliOutput> = { session: { ...session, mode: 'apgroup', apGroup: existing?.name ?? name } };
+  if (existing) return next;
+  const result = setApGroup(env.topology, device.id, { name, profiles: [] });
+  return result.ok ? { ...apply(result), ...next } : apply(result);
+}
+
+function apGroupWlan(call: Call, ref: string, add: boolean): Partial<CliOutput> {
+  const { device, env, session } = call;
+  const config = device.wlc;
+  const group = config?.groups?.find((g) => g.name === session.apGroup);
+  if (!group) return ok(['% AP group no longer exists']);
+  const profile = config?.profiles.find((p) => p.name.toLowerCase() === ref.toLowerCase() || String(p.id) === ref);
+  if (!profile) return ok([`% No WLAN "${ref}"`]);
+  const profiles = add ? [...new Set([...group.profiles, profile.id])] : group.profiles.filter((id) => id !== profile.id);
+  return apply(setApGroup(env.topology, device.id, { ...group, profiles }));
+}
+
+/** Betriebsart «verwaltet» mit geänderten Angaben (undefined entfernt eine Angabe). */
+function apModeCli(call: Call, change: { controller?: string; ip?: string; mask?: string; gateway?: string }): Partial<CliOutput> {
+  const { device, env } = call;
+  const w = device.wlan;
+  const current = { controller: w?.mode === 'managed' ? w.controller : undefined, ip: w?.mode === 'managed' ? w.ip : undefined, mask: w?.mode === 'managed' ? w.mask : undefined, gateway: w?.mode === 'managed' ? w.gateway : undefined };
+  const next = { ...current, ...change };
+  if (next.gateway && !next.ip) return ok(['% Set a fixed address first: capwap ap ip address <ip> <mask>']);
+  return apply(setApMode(env.topology, device.id, { mode: 'managed', ...Object.fromEntries(Object.entries(next).filter(([, v]) => v)) }));
+}
+
 // --- Anzeigen ----------------------------------------------------------------
 
 function showVersion(device: Device): string[] {
@@ -2600,10 +2755,13 @@ export function runningConfig(device: Device): string[] {
     if (p.network && p.mask) lines.push(` network ${p.network} ${p.mask}`);
     if (p.gateway) lines.push(` default-router ${p.gateway}`);
     if (p.dns) lines.push(` dns-server ${p.dns}`);
+    if (p.wlc) lines.push(` option 43 ip ${p.wlc}`);
     if (p.leaseTime !== undefined && p.leaseTime !== 86400) lines.push(` lease ${Math.floor(p.leaseTime / 86400)} ${Math.floor((p.leaseTime % 86400) / 3600)}`);
   }
   lines.push('!');
-  for (const p of device.interfaces) {
+  if (device.type === 'accesspoint') lines.push(...apRunningConfig(device));
+  // Access Point: nur die Kabelbuchse; die Funkplätze haben keine Einstellungen.
+  for (const p of device.type === 'accesspoint' ? device.interfaces.slice(0, 1) : device.interfaces) {
     lines.push(`interface ${cliIfaceName(device, p.index)}`);
     if (p.description) lines.push(` description ${p.description}`);
     if (p.vrf) lines.push(` vrf forwarding ${p.vrf}`);
@@ -2671,6 +2829,7 @@ export function runningConfig(device: Device): string[] {
     const gw = device.routes?.find((r) => parseMask(r.mask) === 0)?.gateway;
     if (gw) lines.push(`ip default-gateway ${gw}`, '!');
   }
+  if (device.type === 'wlc') lines.push(...wlcRunningConfig(device));
   for (const r of device.type === 'switch' ? [] : (device.routes ?? [])) {
     const prefix = parseMask(r.mask);
     const via = r.gateway ?? (r.iface !== undefined ? cliIfaceName(device, r.iface) : '');

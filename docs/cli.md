@@ -1,6 +1,6 @@
 # Befehlszeile (CLI) für Router und Switches
 
-Router, Firewalls, Switches und Layer-3-Switches lassen sich zusätzlich zu den Formularen über eine Befehlszeile konfigurieren. Die Syntax ist an **FRRouting (vtysh)** angelehnt, mit den aus dem Unterricht bekannten Modi. Es ist eine eigene, vereinfachte Nachbildung (siehe [Lizenzen](#lizenzen)).
+Router, Firewalls, Switches, Layer-3-Switches, WLAN-Controller und Access Points lassen sich zusätzlich zu den Formularen über eine Befehlszeile konfigurieren. Die Syntax ist an **FRRouting (vtysh)** angelehnt, mit den aus dem Unterricht bekannten Modi. Es ist eine eigene, vereinfachte Nachbildung (siehe [Lizenzen](#lizenzen)).
 
 ## Zugang
 
@@ -44,6 +44,8 @@ Switch(config-ext-nacl)#
 | Switch | `port1`, `port2` … (wie auf der Frontplatte); auch `gi0/1` oder `fa0/1`. SFP-Einschübe für Glasfaser zählen separat: `sfp1`, `sfp2` … (auch `te0/1`) |
 | Layer-3-Switch | wie Switch, dazu `vlan10` bzw. `interface vlan 10` |
 | Switch (Verwaltung) | `interface vlan 1` (oder ein anderes VLAN) als Verwaltungsadresse |
+| WLAN-Controller | `eth0` (Verwaltungsadresse), `eth1` … `eth3` (ohne Funktion in der Simulation) |
+| Access Point | `port1` (Kabelbuchse); die Funkplätze haben keine Einstellungen |
 
 ## Befehle
 
@@ -372,6 +374,65 @@ show ip dhcp binding                                 ! vergebene Adressen (Simul
 ```
 
 Der Pool, in dessen Netz das Interface liegt, an dem die Anfrage ankommt, vergibt die Adresse; über ein Relay entscheidet die GIADDR. Steht am Interface ein Relay («ip helper-address»), geht die Anfrage an den Server, nicht an den Pool. Eigene Interface-Adressen vergibt ein Pool nie.
+
+DHCP-Option 43 (Adresse des WLAN-Controllers für Access Points) im Pool:
+
+```
+ip dhcp pool AP
+ network 10.0.1.0 255.255.255.0
+ option 43 ip 10.0.1.5        ! oder im Cisco-Format: option 43 hex f1040a000105
+no option 43
+```
+
+### WLAN-Controller
+
+Syntax angelehnt an Cisco-Controller, vereinfacht. Ein WLAN ist ein Profil mit ID (1–16), Profilname und SSID.
+
+```
+WLC(config)#             wlan 1 BUERO Büro            ap group Lager
+WLC(config-wlan)#        WLC(config-apgroup)#
+```
+
+```
+interface eth0
+ ip address 10.0.1.5 255.255.255.0       ! Verwaltungsadresse
+ip default-gateway 10.0.1.1
+wlan 1 BUERO Büro                        ! ID, Profilname, SSID (darf Leerzeichen haben)
+ security wpa2 psk geheim123             ! auch: security wpa psk set-key ascii 0 …
+ vlan 10                                 ! VLAN der Clients (lokales Switching am AP)
+ band both                               ! 2.4 | 5 | both (auch radio dot11bg | dot11a | all)
+ no broadcast-ssid                       ! versteckte SSID
+ no shutdown
+no wlan 2
+ap group Lager                           ! ohne Gruppe strahlen APs alle WLANs aus («default»)
+ wlan BUERO                              ! Profilname oder ID
+ no wlan BUERO
+ap name AP1 group Lager                  ! Zuordnung nach AP-Namen
+no ap name AP1 group                     ! zurück zu «default»
+no ap group Lager
+```
+
+| Befehl | Zeigt |
+|---|---|
+| `show wlan summary` | WLANs mit SSID, VLAN, Band, Sicherheit |
+| `show ap summary` | beigetretene Access Points mit Adresse, Zustand (Join, Run, Down), Gruppe, Funkband, Clients (Simulation) |
+| `show client summary` | WLAN-Clients mit Access Point, SSID und VLAN (Simulation) |
+| `show ap group` | AP-Gruppen, ihre WLANs und die Zuordnungen |
+
+### Access Point (CAPWAP)
+
+Wie bei echten Lightweight-APs im privilegierten Modus (`AP1#`); in gespeicherten Konfigurationen auch im Konfigurationsmodus.
+
+```
+capwap ap lightweight                          ! vom Controller verwalten lassen (leyoNET)
+capwap ap autonomous                           ! eigenständig mit eigener SSID
+capwap ap controller ip address 10.0.1.5       ! Controller fest (sonst DHCP-Option 43 oder Broadcast)
+clear capwap ap controller ip address
+capwap ap ip address 10.0.1.21 255.255.255.0   ! feste Verwaltungsadresse (sonst DHCP)
+capwap ap ip default-gateway 10.0.1.1
+clear capwap ap ip address
+show capwap client                             ! Zustand, Controller, WLANs, Clients
+```
 
 ### Layer-3-Switch
 
