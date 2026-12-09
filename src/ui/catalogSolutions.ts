@@ -65,7 +65,7 @@ import {
 import { CATALOG } from './catalog';
 import { CASE_1, CASE_2, firstOf, lastOf, routerOf, type CaseStudy } from './catalogM129Cases';
 import { LAB_ANSWERS, solveLab2, solveLab4, solveLab5, solveOspf, solveRip, solveRouting1Saved, solveRouting2, solveRouting3, solveSub1, solveSub2, solveSub3 } from './catalogM129';
-import { ADVANCED_ANSWERS, solveDatacenter, solveGuest, solveLoopback, solveVrf } from './catalogAdvanced';
+import { ADVANCED_ANSWERS, solveDatacenter, solveGuest, solveLoopback, solveRouterAcl, solveVrf } from './catalogAdvanced';
 import { LINKS_ANSWERS, solveLacpUplink, solveVxlan } from './catalogLinks';
 import { M145_ANSWERS, solveFaults, solveLag, solveMgmt, solveUe02, solveUe03, solveUe04, solveUe06, solveUe07, solveUe07b, solveUe08, solveUe09, solveUe10, solveUe11 } from './catalogM145';
 import { readdressUe03, solveHolzer, solveUe03a1, solveUe04a1, solveUe04a2, solveUe05, solveWatch1, solveWatch2 } from './catalogM117';
@@ -191,6 +191,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'm129-lab-a5': solveLab5,
   'loopback-ospf': solveLoopback,
   'acl-guest': solveGuest,
+  'acl-router': solveRouterAcl,
   'vrf-customers': solveVrf,
   datacenter: solveDatacenter,
   'm145-ue02': solveUe02,

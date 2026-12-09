@@ -7,14 +7,9 @@ import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps } from './wlan';
 import { BROADCAST_MAC, LACP_MAC, STP_MAC, type EthernetFrame, type LacpPdu, type LinkControl, type RstpFlags, type StpBpdu } from './frames';
 import type { NodeContext, SimNode } from './simulation';
-import { aclVerdict } from './firewall';
+import { AclCounters, type AclState } from './firewall';
 
-/** Zähler einer Zugriffsliste: Treffer je Regel, implizites deny. */
-export interface AclState {
-  name: string;
-  hits: number[];
-  implicitDeny: number;
-}
+export type { AclState };
 
 /** Lebensdauer eines gelernten Eintrags (5 Minuten virtuelle Zeit). */
 export const MAC_TTL = 300_000;
@@ -163,7 +158,7 @@ export class SwitchNode implements SimNode {
   #stormSince: number | null = null;
   #lastLoop = 0;
   #seen = new WeakMap<object, number>();
-  #aclHits = new Map<string, { rules: object; hits: number[]; implicitDeny: number }>();
+  #acl = new AclCounters(() => this.ctx, () => this.#device?.acls);
   /** LACP: zuletzt gehörter Partner je Port. */
   #lacpPartner = new Map<number, { system: string; key: number; port: number; state: number; expires: number }>();
   /** Zuletzt gemeldeter Zustand je Channel-Port (für Konsolenmeldungen bei Änderungen). */
@@ -852,36 +847,12 @@ export class SwitchNode implements SimNode {
   /** Zugriffsliste am Eingangsport prüfen («ip access-group NAME in»). Fehlt die Liste, geht alles durch. */
   #aclAllows(inPort: number, frame: EthernetFrame): boolean {
     const name = this.#device?.interfaces[inPort]?.aclIn;
-    return !name || this.aclCheck(name, frame, `Port ${inPort + 1}`);
+    return !name || this.aclCheck(name, frame.payload, `Port ${inPort + 1}`);
   }
 
-  /**
-   * Rahmen gegen die benannte Liste prüfen, Treffer zählen und Verworfenes melden.
-   * `where` ist der Port oder das VLAN-Interface (für die Meldung). Fehlt die Liste, geht alles durch.
-   */
-  aclCheck(name: string, frame: EthernetFrame, where: string): boolean {
-    const acl = this.#device?.acls?.find((a) => a.name === name);
-    if (!acl) return true;
-    const verdict = aclVerdict(acl, frame);
-    if (!verdict) return true;
-    let counter = this.#aclHits.get(name);
-    if (!counter || counter.rules !== acl.rules) {
-      counter = { rules: acl.rules, hits: acl.rules.map(() => 0), implicitDeny: 0 };
-      this.#aclHits.set(name, counter);
-    }
-    if (verdict.rule >= 0) counter.hits[verdict.rule] = (counter.hits[verdict.rule] ?? 0) + 1;
-    else counter.implicitDeny++;
-    if (!verdict.allowed) this.ctx.print('acl.denied', { acl: name, port: where, what: verdict.what, src: verdict.src, rule: verdict.rule >= 0 ? String(verdict.rule + 1) : 'deny' });
-    return verdict.allowed;
-  }
-
-  #aclState(): AclState[] {
-    const device = this.#device;
-    return (device?.acls ?? []).map((acl) => {
-      const c = this.#aclHits.get(acl.name);
-      const fresh = c && c.rules === acl.rules;
-      return { name: acl.name, hits: fresh ? [...c.hits] : acl.rules.map(() => 0), implicitDeny: fresh ? c.implicitDeny : 0 };
-    });
+  /** Rahmen gegen die benannte Liste prüfen (Port oder VLAN-Interface `where`); fehlt die Liste, geht alles durch. */
+  aclCheck(name: string, payload: EthernetFrame['payload'], where: string): boolean {
+    return this.#acl.check(name, payload, where);
   }
 
   /** Funkplatz eines Access Points: Rahmen annehmen? (verwaltete Access Points: nur von angemeldeten Clients) */
@@ -937,7 +908,7 @@ export class SwitchNode implements SimNode {
       .filter((e) => e.expires > now && (e.port === OVERLAY_PORT || this.ctx.isConnected(e.port)))
       .sort((a, b) => a.vlan - b.vlan || a.port - b.port || a.mac.localeCompare(b.mac));
     const storm = this.storm;
-    const acls = this.#aclState();
+    const acls = this.#acl.state();
     const channels = this.#channelState();
     const violations = [...this.#violations.entries()].sort((a, b) => a[0] - b[0]).map(([port, v]) => ({ port, ...v }));
     const bindings = [...this.#bindings.values()].filter((b) => b.expires > now).map(({ mac, ip, port, vlan }) => ({ mac, ip, port, vlan }));

@@ -55,15 +55,17 @@ export interface VpnTunnel {
 }
 
 /**
- * Zugriffsliste (ACL) eines Switches: benannte Liste von Regeln wie bei der
- * Firewall, aber zustandslos und mit implizitem «deny» am Ende. Sie wirkt auf
- * IP-Pakete, die an einem Port hereinkommen, dem sie zugewiesen ist
- * (`aclIn` am Anschluss). ARP, Spanning Tree und IPv6 Neighbor Discovery
- * gehen immer durch, sonst fände niemand mehr seinen Nachbarn.
+ * Zugriffsliste (ACL) eines Switches oder Routers: benannte Liste von Regeln
+ * wie bei der Firewall, aber zustandslos und mit implizitem «deny» am Ende.
+ * Sie wirkt auf IP-Pakete an einem Anschluss, dem sie zugewiesen ist
+ * (`aclIn`, am Router auch `aclOut`). ARP, Spanning Tree und IPv6 Neighbor
+ * Discovery gehen immer durch, sonst fände niemand mehr seinen Nachbarn.
  */
 export interface AccessList {
-  /** Name, z.B. «GAESTE» (Buchstaben, Ziffern, «-» und «_»). */
+  /** Name, z.B. «GAESTE» (Buchstaben, Ziffern, «-» und «_»); nummerierte Listen heissen «10», «101». */
   name: string;
+  /** Standard-ACL: Regeln prüfen nur die Quelle (Protokoll «ip», Ziel «any»). Fehlt = erweitert (extended). */
+  standard?: true;
   /** Regeln von oben nach unten; `iface` wird nicht verwendet. */
   rules: FirewallRule[];
 }
@@ -150,9 +152,20 @@ export function checkAccessList(acl: AccessList): Check<AccessList> {
     const { iface: _ignored, ...rest } = rule;
     const checked = checkFirewallRule(rest, 0);
     if (!checked.ok) return checked;
+    // Standard-ACL: nur die Quelle zählt.
+    if (acl.standard && (checked.value.protocol !== 'any' || checked.value.dst !== 'any' || checked.value.port !== undefined)) return bad('aclStandardSourceOnly', 'rules');
     rules.push(checked.value);
   }
-  return { ok: true, value: { name: acl.name, rules } };
+  return { ok: true, value: { name: acl.name, ...(acl.standard ? { standard: true as const } : {}), rules } };
+}
+
+/** Nummer einer klassischen Cisco-ACL: 1–99 und 1300–1999 Standard, 100–199 und 2000–2699 erweitert; sonst null. */
+export function numberedAclKind(name: string): 'standard' | 'extended' | null {
+  if (!/^\d{1,4}$/.test(name)) return null;
+  const n = Number(name);
+  if ((n >= 1 && n <= 99) || (n >= 1300 && n <= 1999)) return 'standard';
+  if ((n >= 100 && n <= 199) || (n >= 2000 && n <= 2699)) return 'extended';
+  return null;
 }
 
 /** Netz in CIDR mit Netzadresse, z.B. «192.168.1.0/24». */

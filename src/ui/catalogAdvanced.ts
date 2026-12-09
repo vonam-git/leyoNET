@@ -1,6 +1,6 @@
 /**
- * Übungen zu den neueren Funktionen: Loopbacks mit OSPF, Zugriffsliste am
- * Switch, VRFs beim Provider und ein Rechenzentrum mit BGP und VXLAN.
+ * Übungen zu den neueren Funktionen: Loopbacks mit OSPF, Zugriffslisten am
+ * Switch und am Router, VRFs beim Provider und ein Rechenzentrum mit BGP und VXLAN.
  */
 import {
   addVrf,
@@ -70,6 +70,37 @@ export function solveGuest(topology: Topology): Topology {
   return unwrap(setPortAccessList(t, id(t, 'Switch Büro'), 1, 'GAST'));
 }
 
+// --- Zugriffsliste am Router ------------------------------------------------------------------
+
+function routerAclStart(): Topology {
+  return new Start()
+    .router('Router', 0, 0, ['192.168.1.1/24', '192.168.2.1/24'])
+    .add('switch', 'Switch Schulzimmer', -320, 0)
+    .add('pc', 'PC Lehrperson', -620, -120)
+    .add('notebook', 'Notebook Lernende', -620, 140)
+    .add('server', 'Webserver', 320, 0)
+    .link('PC Lehrperson', 'Switch Schulzimmer')
+    .link('Notebook Lernende', 'Switch Schulzimmer')
+    .apply((t, n) => unwrap(connect(t, n('Switch Schulzimmer'), n('Router'), 'tp', { b: 0 })).topology)
+    .apply((t, n) => unwrap(connect(t, n('Router'), n('Webserver'), 'tp', { a: 1 })).topology)
+    .host('PC Lehrperson', '192.168.1.10', '24', '192.168.1.1')
+    .host('Notebook Lernende', '192.168.1.50', '24', '192.168.1.1')
+    .host('Webserver', '192.168.2.80', '24', '192.168.2.1')
+    .web('Webserver', '<h1>Lernplattform</h1>').topology;
+}
+
+/** Erweiterte ACL nahe bei der Quelle: am LAN-Anschluss eingehend. */
+export function solveRouterAcl(topology: Topology): Topology {
+  const r = id(topology, 'Router');
+  const t = unwrap(
+    setAccessList(topology, r, 'SCHULZIMMER', [
+      { action: 'allow', protocol: 'any', src: '192.168.1.10', dst: 'any' },
+      { action: 'allow', protocol: 'tcp', src: '192.168.1.0/24', dst: '192.168.2.80', port: 80 },
+    ]),
+  );
+  return unwrap(setPortAccessList(t, r, 0, 'SCHULZIMMER', 'in'));
+}
+
 // --- VRF beim Provider -------------------------------------------------------------------------
 
 const SITES = [
@@ -108,6 +139,7 @@ export function solveVrf(topology: Topology): Topology {
 
 export const ADVANCED_ANSWERS: Record<string, Record<string, string>> = {
   'vrf-customers': { 'ziel-3': 'Jede VRF hat ihre eigene Routingtabelle' },
+  'acl-router': { 'ziel-4': 'Nahe bei der Quelle' },
 };
 
 export const ADVANCED: CatalogEntry[] = [
@@ -136,6 +168,21 @@ export const ADVANCED: CatalogEntry[] = [
         goal('aclGuest', 1, { type: 'http', from: 'Notebook Gast', url: 'http://192.168.1.80/' }),
         goal('aclGuest', 2, { type: 'noPing', from: 'Notebook Gast', to: 'PC Büro' }),
         goal('aclGuest', 3, { type: 'ping', from: 'PC Büro', to: 'Webserver' }),
+      ]),
+    }),
+  },
+  {
+    id: 'acl-router',
+    features: ['net.acl', 'service.web', 'net.cli'],
+    stars: 3,
+    level: 4,
+    build: () => ({
+      topology: routerAclStart(),
+      tasks: task('aclRouter', 3, [
+        goal('aclRouter', 1, { type: 'http', from: 'Notebook Lernende', url: 'http://192.168.2.80/' }),
+        goal('aclRouter', 2, { type: 'noPing', from: 'Notebook Lernende', to: 'Webserver' }),
+        goal('aclRouter', 3, { type: 'ping', from: 'PC Lehrperson', to: 'Webserver' }),
+        goal('aclRouter', 4, { type: 'answer', kind: 'choice', options: ['Nahe bei der Quelle', 'Nahe beim Ziel', 'Immer am Internet-Anschluss', 'Egal, sie wirkt überall gleich'], accept: ['Nahe bei der Quelle'] }),
       ]),
     }),
   },

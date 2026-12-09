@@ -41,7 +41,7 @@ class SviRouter extends RouterNode {
     if (ref.kind !== 'svi') return true;
     const svi = this.ctx.device()?.svis?.find((s) => s.vlan === ref.vlan);
     const name = direction === 'in' ? svi?.aclIn : svi?.aclOut;
-    return !name || this.owner.aclCheck(name, { dst: '', src: '', payload: packet } as unknown as EthernetFrame, `Vlan${ref.vlan} ${direction}`);
+    return !name || this.owner.aclCheck(name, packet, `Vlan${ref.vlan} ${direction}`);
   }
 
   /** VXLAN: Pakete an UDP 4789 der eigenen Adresse auspacken und ins VLAN geben. */

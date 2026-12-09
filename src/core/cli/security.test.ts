@@ -79,10 +79,10 @@ describe('CLI: Zugriffslisten auf dem Switch', () => {
     expect(show).toContain('    20 permit udp any any eq 53');
   });
 
-  it('Fehler werden gemeldet; Router kennen keine ACL', () => {
+  it('Fehler werden gemeldet; das Firewall-Gerät kennt keine ACL', () => {
     const net = new NetBuilder();
     const sw = net.add('switch', 'SW1');
-    const r = net.add('router', 'R1');
+    const r = net.add('firewall', 'FW1');
     expect(run(net.topology, sw, ['en', 'conf t', 'ip access-list extended A', 'permit tcp any'] ).output[0]).toMatch(/Invalid destination/);
     expect(run(net.topology, sw, ['en', 'conf t', 'ip access-list extended A', 'no 50']).output[0]).toMatch(/No entry/);
     expect(run(net.topology, sw, ['en', 'conf t', 'ip access-list extended b@d']).output[0]).toMatch(/^% Invalid access list name/);
@@ -168,5 +168,84 @@ describe('CLI: IP Source Guard', () => {
     expect(shown).toContain('Total number of bindings: 1');
     const off = run(topology, sw, ['enable', 'conf t', 'interface port2', 'no ip verify source', 'end']).topology;
     expect(getDevice(off, sw)!.interfaces[1]!.ipSourceGuard).toBeUndefined();
+  });
+});
+
+describe('CLI: Zugriffslisten auf dem Router', () => {
+  it('benannte Standard-Liste, nummerierte Listen, in und out an Anschluss und Subinterface', () => {
+    const net = new NetBuilder();
+    const r = net.router('R1', ['192.168.1.1/24', '192.168.2.1/24']);
+    const { topology, output, prompts } = run(net.topology, r, [
+      'enable',
+      'conf t',
+      'ip access-list standard VERWALTUNG',
+      'permit host 192.168.1.5',
+      'deny 192.168.1.0 0.0.0.255',
+      'permit any',
+      'exit',
+      'access-list 101 deny tcp any host 192.168.2.80 eq 23',
+      'access-list 101 permit ip any any',
+      'access-list 10 permit 192.168.1.0 0.0.0.255',
+      'interface eth0',
+      'ip access-group 101 in',
+      'interface eth1',
+      'ip access-group VERWALTUNG out',
+      'interface eth0.20',
+      'encapsulation dot1q 20',
+      'ip address 192.168.20.1/24',
+      'ip access-group 10 in',
+      'ip access-group 10 out',
+      'end',
+    ]);
+    expect(output).toEqual([]);
+    expect(prompts[2]).toBe('R1(config-std-nacl)#');
+    const device = getDevice(topology, r)!;
+    expect(device.acls).toEqual([
+      {
+        name: 'VERWALTUNG',
+        standard: true,
+        rules: [
+          { action: 'allow', protocol: 'any', src: '192.168.1.5', dst: 'any' },
+          { action: 'deny', protocol: 'any', src: '192.168.1.0/24', dst: 'any' },
+          { action: 'allow', protocol: 'any', src: 'any', dst: 'any' },
+        ],
+      },
+      {
+        name: '101',
+        rules: [
+          { action: 'deny', protocol: 'tcp', src: 'any', dst: '192.168.2.80', port: 23 },
+          { action: 'allow', protocol: 'any', src: 'any', dst: 'any' },
+        ],
+      },
+      { name: '10', standard: true, rules: [{ action: 'allow', protocol: 'any', src: '192.168.1.0/24', dst: 'any' }] },
+    ]);
+    expect(device.interfaces[0]!.aclIn).toBe('101');
+    expect(device.interfaces[1]!.aclOut).toBe('VERWALTUNG');
+    expect(device.subinterfaces?.[0]).toMatchObject({ aclIn: '10', aclOut: '10' });
+    const show = run(topology, r, ['show access-lists']).output.join('\n');
+    expect(show).toContain('Standard IP access list VERWALTUNG  (eth1 out)');
+    expect(show).toContain('    10 permit host 192.168.1.5');
+    expect(show).toContain('Extended IP access list 101  (eth0 in)');
+    expect(show).toContain('Standard IP access list 10  (eth0.20 in, eth0.20 out)');
+    expect(show).toContain('(implicit deny any)');
+    const config = runningConfig(device).join('\n');
+    expect(config).toContain('ip access-list standard VERWALTUNG\n permit host 192.168.1.5\n deny 192.168.1.0 0.0.0.255\n permit any');
+    expect(config).toContain('access-list 101 deny tcp any host 192.168.2.80 eq 23');
+    // Zuweisung wieder entfernen.
+    const removed = run(topology, r, ['en', 'conf t', 'int eth0.20', 'no ip access-group']).topology;
+    expect(getDevice(removed, r)!.subinterfaces?.[0]?.aclIn).toBeUndefined();
+    expect(getDevice(removed, r)!.subinterfaces?.[0]?.aclOut).toBeUndefined();
+  });
+
+  it('Fehler: falsche Nummer, falscher Typ, Ziel in einer Standard-Liste, out am Switch-Port', () => {
+    const net = new NetBuilder();
+    const r = net.router('R1', ['192.168.1.1/24', '192.168.2.1/24']);
+    const sw = net.add('switch', 'SW1');
+    expect(run(net.topology, r, ['en', 'conf t', 'access-list 500 permit any']).output[0]).toMatch(/Invalid access list number/);
+    expect(run(net.topology, r, ['en', 'conf t', 'ip access-list extended 10']).output[0]).toMatch(/reserved for standard/);
+    expect(run(net.topology, r, ['en', 'conf t', 'ip access-list standard A', 'exit', 'ip access-list extended A']).output[0]).toMatch(/is standard/);
+    expect(run(net.topology, r, ['en', 'conf t', 'access-list 10 permit tcp any any']).output[0]).toMatch(/Invalid source/);
+    expect(run(net.topology, r, ['en', 'conf t', 'ip access-list standard A']).output).toEqual([]);
+    expect(run(net.topology, sw, ['en', 'conf t', 'int port1', 'ip access-group A out']).output[0]).toMatch(/only on VLAN interfaces/);
   });
 });

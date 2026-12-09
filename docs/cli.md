@@ -27,8 +27,8 @@ Router>                    enable
 Router#                    configure terminal
 Router(config)#            interface eth0          vlan 10          line vty               router ospf | rip | bgp 65001 | ospf6 | ripng
 Router(config-if)#         Router(config-vlan)#    Router(config-line)#   Router(config-router)#
-Switch(config)#            ip access-list extended NAME
-Switch(config-ext-nacl)#
+Switch(config)#            ip access-list extended NAME     ip access-list standard NAME (auch auf dem Router)
+Switch(config-ext-nacl)#   Router(config-std-nacl)#
 ```
 
 `exit` geht eine Stufe zurück, `end` direkt zu `Router#`, `disable` zurück zu `Router>`.
@@ -78,7 +78,7 @@ Switch(config-ext-nacl)#
 | `show spanning-tree` | Variante (STP/RSTP), Root-Bridge, Port-Rollen und -Zustände (Switch) |
 | `show vrrp`, `show vrrp brief` | VRRP-Gruppen mit Zustand, Priorität und Master (Router, Firewall, Layer-3-Switch) |
 | `show power inline` | PoE-Budget, Verbrauch und gespeiste Geräte je Port (Switch mit PoE) |
-| `show access-lists` (auch `show ip access-lists`) | Zugriffslisten mit Ports und Treffern (Switch) |
+| `show access-lists` (auch `show ip access-lists`) | Zugriffslisten mit Anschlüssen, Richtung und Treffern (Switch, Router) |
 | `show firewall` | Firewall-Regeln mit Trefferzählern, blockierte Pakete, gemerkte Verbindungen (Router, Firewall) |
 | `ping 192.168.1.10` | vier Echo-Anfragen vom Gerät aus (Simulation) |
 | `ping 192.168.1.10 repeat 10`, `ping … source 10.0.0.1` | Anzahl (1–1000) bzw. eigene Absenderadresse (beides kombinierbar) |
@@ -317,7 +317,7 @@ interface fa0/2
 
 DHCP-Snooping folgt RFC 7513 (SAVI-DHCP): Offer, Ack und Nak von nicht vertrauenswürdigen Ports verwirft der Switch, Anfragen nur, wenn die Client-MAC im DHCP-Paket die Absender-MAC ist. Die Port-Sicherheit verwirft Rahmen weiterer Absender («restrict»). Verstösse erscheinen in der Konsole und mit `logging host` beim Syslog-Server (Switch mit Verwaltungsadresse).
 
-### Zugriffslisten (Switch und Layer-3-Switch)
+### Zugriffslisten (Switch, Layer-3-Switch und Router)
 
 Benannte, erweiterte ACLs wie bei Cisco. Zustandslos, erste passende Regel gilt, am Ende implizit `deny ip any any`; ARP, STP und IPv6 Neighbor Discovery gehen immer durch.
 
@@ -337,6 +337,22 @@ interface vlan 10                     ! Layer-3-Switch: am VLAN-Interface
  ip access-group VLAN10-IN in         ! alles aus dem VLAN (auch an den Switch selbst, z.B. DHCP)
  ip access-group VLAN10-OUT out       ! alles, was ins VLAN geroutet wird
  no ip access-group                   ! beide entfernen
+```
+
+Auf dem **Router** hängen Listen an Anschlüssen und Subinterfaces, eingehend und ausgehend. `in` prüft auch Pakete an den Router selbst, `out` nur weitergeleitete (nach NAT). Dazu kommen Standard-Listen (nur Quelle) und nummerierte Listen wie bei Cisco:
+
+```
+ip access-list standard VERWALTUNG    ! Standard-Liste: nur die Quelle
+ permit host 192.168.1.5
+ deny 192.168.1.0 0.0.0.255
+ permit any
+access-list 10 permit 192.168.1.0 0.0.0.255           ! nummeriert, 1-99 und 1300-1999 Standard
+access-list 101 deny tcp any host 192.168.2.80 eq 23  ! 100-199 und 2000-2699 erweitert
+no access-list 10                     ! nummerierte Liste löschen
+interface eth0
+ ip access-group 101 in
+interface eth0.20
+ ip access-group VERWALTUNG out
 ```
 
 | Teil | Möglichkeiten |

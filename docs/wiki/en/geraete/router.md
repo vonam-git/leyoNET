@@ -15,7 +15,7 @@ A router connects different networks. Every interface lies in its own network an
 | NAT, port forwarding, SNAT/DNAT | [[nat]] |
 | subinterfaces for VLANs (router on a stick) | [[vlan]] |
 | DHCP relay and DHCP pools | [[dhcp]] |
-| packet filter, IPsec VPN, VRF | [[paketfilter]], [[ipsec-vpn]], [[vrf]] |
+| packet filter, access lists (ACL, in/out), IPsec VPN, VRF | [[paketfilter]], [[acl]], [[ipsec-vpn]], [[vrf]] |
 | serial lines (HDLC, PPP) | [[ppp-hdlc]] |
 | loopbacks, command line, SSH | [[ssh]] |
 

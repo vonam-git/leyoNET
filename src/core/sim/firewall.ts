@@ -172,8 +172,7 @@ export class Firewall {
  * unterliegt (kein IP, ARP, Spanning Tree, IPv6 Neighbor Discovery, RA, DHCPv6-Steuerung
  * über ICMPv6), sonst die Nummer der passenden Regel (-1 = implizites deny) und das Ergebnis.
  */
-export function aclVerdict(acl: AccessList, frame: EthernetFrame): { allowed: boolean; rule: number; what: string; src: string } | null {
-  const p = frame.payload;
+export function aclVerdict(acl: AccessList, p: EthernetFrame['payload']): { allowed: boolean; rule: number; what: string; src: string } | null {
   let flow: Flow;
   if (p.kind === 'ipv4') flow = flowOf(p);
   else if (p.kind === 'ipv6') {
@@ -188,4 +187,54 @@ export function aclVerdict(acl: AccessList, frame: EthernetFrame): { allowed: bo
   const allowed = rule >= 0 && acl.rules[rule]!.action === 'allow';
   const what = flow.protocol === 'tcp' || flow.protocol === 'udp' ? `${flow.protocol.toUpperCase()} ${flow.dst}:${flow.dstPort}` : `${flow.protocol.toUpperCase()} ${flow.dst}`;
   return { allowed, rule, what, src: flow.src };
+}
+
+/** Zähler einer Zugriffsliste: Treffer je Regel, implizites deny. */
+export interface AclState {
+  name: string;
+  hits: number[];
+  implicitDeny: number;
+}
+
+/**
+ * Zugriffslisten eines Geräts prüfen und Treffer zählen (Switch und Router).
+ * Ändern sich die Regeln einer Liste, beginnen ihre Zähler wieder bei 0.
+ */
+export class AclCounters {
+  #hits = new Map<string, { rules: object; hits: number[]; implicitDeny: number }>();
+
+  constructor(
+    private readonly ctx: () => NodeContext,
+    private readonly acls: () => readonly AccessList[] | undefined,
+  ) {}
+
+  /**
+   * Paket gegen die benannte Liste prüfen, Treffer zählen und Verworfenes melden.
+   * `where` ist der Anschluss mit Richtung (für die Meldung). Fehlt die Liste, geht alles durch.
+   */
+  check(name: string, payload: EthernetFrame['payload'], where: string): boolean {
+    const acl = this.acls()?.find((a) => a.name === name);
+    if (!acl) return true;
+    const verdict = aclVerdict(acl, payload);
+    if (!verdict) return true;
+    let counter = this.#hits.get(name);
+    if (!counter || counter.rules !== acl.rules) {
+      // Zähler gelöschter Listen wegräumen (höchstens so viele Einträge wie Listen).
+      for (const known of this.#hits.keys()) if (!this.acls()?.some((a) => a.name === known)) this.#hits.delete(known);
+      counter = { rules: acl.rules, hits: acl.rules.map(() => 0), implicitDeny: 0 };
+      this.#hits.set(name, counter);
+    }
+    if (verdict.rule >= 0) counter.hits[verdict.rule] = (counter.hits[verdict.rule] ?? 0) + 1;
+    else counter.implicitDeny++;
+    if (!verdict.allowed) this.ctx().print('acl.denied', { acl: name, port: where, what: verdict.what, src: verdict.src, rule: verdict.rule >= 0 ? String(verdict.rule + 1) : 'deny' });
+    return verdict.allowed;
+  }
+
+  state(): AclState[] {
+    return (this.acls() ?? []).map((acl) => {
+      const c = this.#hits.get(acl.name);
+      const fresh = c && c.rules === acl.rules;
+      return { name: acl.name, hits: fresh ? [...c.hits] : acl.rules.map(() => 0), implicitDeny: fresh ? c.implicitDeny : 0 };
+    });
+  }
 }

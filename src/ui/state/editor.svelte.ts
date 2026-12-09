@@ -89,6 +89,7 @@ import {
   setFirewall,
   setAccessList,
   setPortAccessList,
+  setSubinterfaceAccessList,
   type FirewallRule,
   addVpnTunnel,
   removeVpnTunnel,
@@ -1088,9 +1089,9 @@ class Editor {
     return this.#applyForm(setFirewall(this.topology, id, config));
   }
 
-  /** Zugriffsliste eines Switches anlegen/ersetzen; `rules: null` löscht sie. */
-  setAccessList(id: string, name: string, rules: FirewallRule[] | null): TopologyError | null {
-    return this.#applyForm(setAccessList(this.topology, id, name, rules));
+  /** Zugriffsliste eines Switches oder Routers anlegen/ersetzen; `rules: null` löscht sie. `standard` nur beim Anlegen. */
+  setAccessList(id: string, name: string, rules: FirewallRule[] | null, standard?: boolean): TopologyError | null {
+    return this.#applyForm(setAccessList(this.topology, id, name, rules, standard));
   }
 
   setDhcpPool(id: string, name: string, pool: DhcpPool | null): TopologyError | null {
@@ -1105,8 +1106,12 @@ class Editor {
     return this.#applyForm(setSviAccessList(this.topology, id, vlan, direction, name));
   }
 
-  setPortAccessList(id: string, iface: number, name: string | null): TopologyError | null {
-    return this.#applyForm(setPortAccessList(this.topology, id, iface, name));
+  setPortAccessList(id: string, iface: number, name: string | null, direction: 'in' | 'out' = 'in'): TopologyError | null {
+    return this.#applyForm(setPortAccessList(this.topology, id, iface, name, direction));
+  }
+
+  setSubinterfaceAccessList(id: string, parent: number, vlan: number, direction: 'in' | 'out', name: string | null): TopologyError | null {
+    return this.#applyForm(setSubinterfaceAccessList(this.topology, id, parent, vlan, direction, name));
   }
 
   addVpnTunnel(id: string, tunnel: VpnTunnel): TopologyError | null {
