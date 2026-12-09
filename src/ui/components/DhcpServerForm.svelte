@@ -5,15 +5,17 @@
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
   import { editor } from '../state/editor.svelte';
+  import { ui } from '../state/ui.svelte';
 
   /** Entwurfsmodus, Rechner: DHCP-Server-Dienst einrichten. */
   let { device }: { device: Device } = $props();
 
-  type Field = 'start' | 'end' | 'gateway' | 'dns' | 'leaseTime';
-  const fields: Field[] = ['start', 'end', 'gateway', 'dns', 'leaseTime'];
+  type Field = 'start' | 'end' | 'gateway' | 'dns' | 'wlc' | 'leaseTime';
+  /** Option 43 (WLAN-Controller) nur mit eingeschaltetem Controller oder wenn schon gesetzt. */
+  const fields = $derived<Field[]>(ui.has('device.wlc') || device.dhcpServer?.wlc ? ['start', 'end', 'gateway', 'dns', 'wlc', 'leaseTime'] : ['start', 'end', 'gateway', 'dns', 'leaseTime']);
 
   let enabled = $state(false);
-  let draft = $state<Record<Field, string>>({ start: '', end: '', gateway: '', dns: '', leaseTime: '' });
+  let draft = $state<Record<Field, string>>({ start: '', end: '', gateway: '', dns: '', wlc: '', leaseTime: '' });
   let error = $state<{ field?: string; text: string } | null>(null);
 
   // Nur geänderte gespeicherte Werte übernehmen, angefangene Eingaben bleiben (draftSync.ts).
@@ -27,6 +29,7 @@
         end: s?.end ?? '',
         gateway: s?.gateway ?? '',
         dns: s?.dns ?? '',
+        wlc: s?.wlc ?? '',
         leaseTime: String(s?.leaseTime ?? DEFAULT_LEASE_TIME),
       },
     };
@@ -48,6 +51,7 @@
         leaseTime: Number(draft.leaseTime),
         ...(draft.gateway.trim() ? { gateway: draft.gateway } : {}),
         ...(draft.dns.trim() ? { dns: draft.dns } : {}),
+        ...(draft.wlc.trim() ? { wlc: draft.wlc.trim() } : {}),
       };
     }
     const failure = editor.setDhcpServer(device.id, config);

@@ -41,7 +41,10 @@
     if (report(editor.setDhcpPool(device.id, pool.name, pool))) draft = empty();
   }
 
-  function change(pool: DhcpPool, field: 'network' | 'gateway' | 'dns', value: string) {
+  /** Spalte für DHCP-Option 43 (WLAN-Controller) nur mit Controller-Funktion oder wenn schon gesetzt. */
+  const option43 = $derived(ui.has('device.wlc') || pools.some((p) => p.wlc));
+
+  function change(pool: DhcpPool, field: 'network' | 'gateway' | 'dns' | 'wlc', value: string) {
     const next: DhcpPool = { ...pool };
     if (field === 'network') {
       delete next.network;
@@ -95,6 +98,7 @@
             <th scope="col">{t('dhcpPool.network')}</th>
             <th scope="col">{t('dhcpPool.gateway')}</th>
             <th scope="col">DNS</th>
+            {#if option43}<th scope="col" title={t('dhcpServer.field.wlc')}>{t('dhcpPool.wlc')}</th>{/if}
             <th scope="col"><span class="visually-hidden">{t('routing.actions')}</span></th>
           </tr>
         </thead>
@@ -105,6 +109,7 @@
               <td><input value={cidr(p)} placeholder="192.168.10.0/24" disabled={!editor.editable} aria-label={t('dhcpPool.networkOf', { name: p.name })} onchange={(e) => change(p, 'network', e.currentTarget.value)} /></td>
               <td><input value={p.gateway ?? ''} placeholder="192.168.10.1" disabled={!editor.editable} aria-label={t('dhcpPool.gatewayOf', { name: p.name })} onchange={(e) => change(p, 'gateway', e.currentTarget.value)} /></td>
               <td><input value={p.dns ?? ''} placeholder="192.0.2.53" disabled={!editor.editable} aria-label={t('dhcpPool.dnsOf', { name: p.name })} onchange={(e) => change(p, 'dns', e.currentTarget.value)} /></td>
+              {#if option43}<td><input value={p.wlc ?? ''} placeholder="10.0.1.5" disabled={!editor.editable} aria-label={t('dhcpPool.wlcOf', { name: p.name })} onchange={(e) => change(p, 'wlc', e.currentTarget.value)} /></td>{/if}
               <td><button type="button" class="small" disabled={!editor.editable} onclick={() => report(editor.setDhcpPool(device.id, p.name, null))} aria-label={t('dhcpPool.remove', { name: p.name })} title={t('dhcpPool.remove', { name: p.name })}>✕</button></td>
             </tr>
           {/each}

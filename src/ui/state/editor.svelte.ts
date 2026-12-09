@@ -128,6 +128,15 @@ import {
   setTrunkNative,
   setWifiClient,
   setWlan,
+  setApMode,
+  setWlanProfile,
+  removeWlanProfile,
+  setApGroup,
+  removeApGroup,
+  assignApGroup,
+  type ApGroup,
+  type ApModeInput,
+  type WlanProfile,
   updateArea,
   insertSfpModule,
   isRackable,
@@ -1027,6 +1036,30 @@ class Editor {
 
   setWlan(id: string, config: WlanConfig | null): TopologyError | null {
     return this.#applyForm(setWlan(this.topology, id, config));
+  }
+
+  setApMode(id: string, input: ApModeInput): TopologyError | null {
+    return this.#applyForm(setApMode(this.topology, id, input));
+  }
+
+  setWlanProfile(id: string, profile: WlanProfile): TopologyError | null {
+    return this.#applyForm(setWlanProfile(this.topology, id, profile));
+  }
+
+  removeWlanProfile(id: string, wlanId: number): TopologyError | null {
+    return this.#applyForm(removeWlanProfile(this.topology, id, wlanId));
+  }
+
+  setApGroup(id: string, group: ApGroup): TopologyError | null {
+    return this.#applyForm(setApGroup(this.topology, id, group));
+  }
+
+  removeApGroup(id: string, name: string): TopologyError | null {
+    return this.#applyForm(removeApGroup(this.topology, id, name));
+  }
+
+  assignApGroup(id: string, apName: string, group: string | null): TopologyError | null {
+    return this.#applyForm(assignApGroup(this.topology, id, apName, group));
   }
 
   setWifiClient(id: string, client: WifiClient | null): TopologyError | null {

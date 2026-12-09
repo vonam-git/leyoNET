@@ -37,6 +37,8 @@ const ICONS: Record<string, IconShape[]> = {
   switch: [rect(-25, -12, 50, 24, 4), line('M-14 -5 H14 M9 -8 L14 -5 L9 -2 M14 5 H-14 M-9 2 L-14 5 L-9 8')],
   l3switch: [rect(-25, -12, 50, 24, 4), line('M-14 -5 H6 M1 -8 L6 -5 L1 -2 M6 5 H-14 M-9 2 L-14 5 L-9 8'), circle(16, 0, 6), line('M13 0 H19 M16 -3 V3')],
   accesspoint: [rect(-20, 2, 40, 13, 4), line('M-11 -7 Q0 -17 11 -7 M-6.5 -3 Q0 -9 6.5 -3'), circle(0, 1, 2, 'fill'), line('M-12 9 H-10 M-6 9 H-4')],
+  // WLAN-Controller: flaches Rackgerät mit Funkbögen und drei Verbindungen zu Access Points.
+  wlc: [rect(-24, 0, 48, 14, 3), line('M-11 -9 Q0 -19 11 -9 M-6 -5 Q0 -11 6 -5'), circle(0, -2, 2, 'fill'), line('M-16 7 H-12 M-8 7 H-4 M8 7 H16')],
   router: [circle(0, 0, 20), line('M-5 -5 L-12 -12 M-12 -7 V-12 H-7 M5 5 L12 12 M12 7 V12 H7 M5 -5 L12 -12 M7 -12 H12 V-7 M-5 5 L-12 12 M-7 12 H-12 V7')],
   // Firewall: Mauer aus versetzten Ziegeln.
   firewall: [rect(-21, -16, 42, 32, 3), line('M-21 -5.3 H21 M-21 5.3 H21 M-7 -16 V-5.3 M7 -16 V-5.3 M-14 -5.3 V5.3 M0 -5.3 V5.3 M14 -5.3 V5.3 M-7 5.3 V16 M7 5.3 V16')],

@@ -155,7 +155,8 @@
     const device = el ? getDevice(editor.topology, el.getAttribute('data-hover')!.slice(7)) : undefined;
     if (!device) return;
     if (editor.acting && DEVICE_SPECS[device.type].role === 'endpoint') openDesktop(device.id);
-    else if (hasCli(device.type) && ui.has('net.cli')) openCli(device.id);
+    // Access Points: Einstellungen (SSID) wichtiger als die Befehlszeile; diese gibt es im Fenster.
+    else if (hasCli(device.type) && device.type !== 'accesspoint' && ui.has('net.cli')) openCli(device.id);
     else dialogs.showDevice(device.id);
   }
 

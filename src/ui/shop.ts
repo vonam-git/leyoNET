@@ -6,6 +6,7 @@ import {
   setDhcpServer,
   setPoe,
   setPowerSource,
+  setApMode,
   type PoeStandard,
   setDnsServerEnabled,
   setMailServerEnabled,
@@ -158,6 +159,11 @@ export const SHOP: readonly ShopItem[] = [
 
   device('accesspoint', 'wireless', 'accesspoint'),
   device('accesspointPoe', 'wireless', 'accesspoint', { prepare: (topology, id) => step(topology, (t) => setPowerSource(t, id, 'poe')), features: ['net.poe'] }),
+  device('accesspointManaged', 'wireless', 'accesspoint', {
+    prepare: (topology, id) => step(step(topology, (t) => setPowerSource(t, id, 'poe')), (t) => setApMode(t, id, { mode: 'managed' })),
+    features: ['net.poe', 'device.wlc'],
+  }),
+  device('wlc', 'wireless', 'wlc'),
 
   device('internet', 'internet', 'internet'),
   device('cpe', 'internet', 'cpe'),

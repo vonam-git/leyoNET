@@ -45,6 +45,7 @@
   import VpnConfig from './VpnConfig.svelte';
   import VrrpConfig from './VrrpConfig.svelte';
   import WlanConfig from './WlanConfig.svelte';
+  import WlcConfig from './WlcConfig.svelte';
 
   /**
    * Fenster mit den erweiterten Einstellungen eines Geräts: alle Parameter
@@ -71,7 +72,7 @@
   );
   const position = $derived(device ? order.findIndex((d) => d.id === device.id) : -1);
 
-  type TabId = 'general' | 'addresses' | 'ports' | 'routing' | 'nat' | 'relay' | 'dhcp' | 'switching' | 'wlan' | 'mail' | 'services' | 'modem' | 'group' | 'state' | 'firewall' | 'acl' | 'vrf' | 'vpn' | 'poe' | 'qos' | 'voip' | 'security' | 'redundancy' | 'operations';
+  type TabId = 'general' | 'addresses' | 'ports' | 'routing' | 'nat' | 'relay' | 'dhcp' | 'switching' | 'wlan' | 'mail' | 'services' | 'modem' | 'group' | 'state' | 'firewall' | 'acl' | 'vrf' | 'vpn' | 'poe' | 'qos' | 'voip' | 'security' | 'redundancy' | 'operations' | 'wlans' | 'aps' | 'clients';
 
   const tabs = $derived.by((): TabId[] => {
     if (!device) return [];
@@ -105,6 +106,7 @@
     if (role === 'endpoint' && ui.has('service.mail') && d.type !== 'clientgroup' && d.type !== 'ipphone' && d.type !== 'camera') list.push('mail');
     if (canHostServices(d.type)) list.push('services');
     if (d.type === 'modem' || d.type === 'cpe') list.push('modem');
+    if (d.type === 'wlc') list.push('wlans', 'aps', 'clients');
     return list;
   });
 
@@ -113,7 +115,7 @@
     return wanted && tabs.includes(wanted) ? wanted : (tabs[0] ?? 'general');
   });
 
-  const HELP: Partial<Record<TabId, string>> = { routing: 'routing', nat: 'nat', relay: 'dhcp', dhcp: 'dhcp', wlan: 'wlan', mail: 'mail', switching: 'vlan', services: 'dhcp', firewall: 'firewall', acl: 'acl', vrf: 'vrf', vpn: 'vpn', poe: 'poe', qos: 'qos', voip: 'voip', security: 'l2security', redundancy: 'vrrp', operations: 'ntp' };
+  const HELP: Partial<Record<TabId, string>> = { routing: 'routing', nat: 'nat', relay: 'dhcp', dhcp: 'dhcp', wlan: 'wlan', wlans: 'wlc', aps: 'wlc', clients: 'wlc', mail: 'mail', switching: 'vlan', services: 'dhcp', firewall: 'firewall', acl: 'acl', vrf: 'vrf', vpn: 'vpn', poe: 'poe', qos: 'qos', voip: 'voip', security: 'l2security', redundancy: 'vrrp', operations: 'ntp' };
 
   // Gerät gelöscht oder Projekt gewechselt: schliessen.
   $effect(() => {
@@ -355,6 +357,8 @@
           <Services {device} />
         {:else if tab === 'modem'}
           <ModemConfig {device} />
+        {:else if tab === 'wlans' || tab === 'aps' || tab === 'clients'}
+          <WlcConfig {device} section={tab} />
         {/if}
       {/key}
     </div>
