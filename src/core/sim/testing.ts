@@ -192,6 +192,7 @@ export function describe(topology: Topology, entry: PacketLogEntry): string {
     if (msg.kind === 'syslog') return `${route} Syslog ${msg.msgid} ${p.src}>${p.dst}`;
     if (msg.kind === 'ntp') return `${route} NTP mode${msg.mode} ${p.src}>${p.dst}`;
     if (msg.kind === 'snmp') return `${route} SNMP ${msg.pdu} ${p.src}>${p.dst}`;
+    if (msg.kind === 'capwap') return `${route} CAPWAP ${msg.type}${msg.wlan ? ` ${msg.wlan.ssid}` : ''} ${p.src}>${p.dst}`;
     if (msg.kind === 'tftp') return `${route} TFTP ${msg.op}${msg.block !== undefined ? ` ${msg.block}` : ''} ${p.src}>${p.dst}`;
     return `${route} DHCP ${msg.op} ${p.src}>${p.dst}`;
   }

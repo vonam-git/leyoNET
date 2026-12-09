@@ -48,7 +48,9 @@ export type DemoCheck =
   /** Der SNMP-Manager erreicht das überwachte Gerät. */
   | { kind: 'snmp'; device: string; target: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
-  | { kind: 'file'; device: string; file: 'config' | 'backup' };
+  | { kind: 'file'; device: string; file: 'config' | 'backup' }
+  /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
+  | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
 
 /**
  * Schritt einer geführten Demo. Den Text spricht der Avatar
@@ -319,6 +321,15 @@ export const DEMOS: readonly Demo[] = [
     ] },
   { id: 'ppp', file: 'seriell-ppp.json', topic: 'access', layers: [1, 2], actions: [{ at: 1500, device: 'PC Zürich', command: 'ping 192.168.2.10' }], check: { kind: 'ping', device: 'PC Zürich' }, until: 10_000 },
   { id: 'wlan', file: 'wlan-mesh.json', topic: 'access', layers: [1, 2], actions: [{ at: 600, device: 'Notebook OG', command: 'ping 192.168.50.5' }], check: { kind: 'ping', device: 'Notebook OG' }, until: 10_000 },
+  { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
+    tour: [
+      { sim: false, highlight: 'WLC', window: { device: 'WLC', tab: 'wlans' } },
+      { highlight: 'Switch PoE', window: { device: 'Switch PoE', tab: 'switching' } },
+      { highlight: 'Core', window: { device: 'Core', tab: 'relay' } },
+      { sim: true, pause: false, highlight: 'AP 1' },
+      { highlight: 'WLC', window: { device: 'WLC', tab: 'aps' } },
+      { action: { at: 0, device: 'Notebook Büro', command: 'ping 10.0.10.50' }, highlight: 'Notebook Büro', window: { device: 'WLC', tab: 'clients' } },
+    ] },
   // Sicherheit
   { id: 'firewall', file: 'firewall.json', topic: 'security', layers: [3, 4], actions: [{ at: 600, device: 'Aussen', browse: 'http://203.0.113.80/' }, { at: 3000, device: 'Aussen', command: 'ping 192.168.1.10' }], check: { kind: 'browser', device: 'Aussen', contains: 'DMZ' }, until: 9000,
     tour: [

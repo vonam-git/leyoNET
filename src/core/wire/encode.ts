@@ -33,6 +33,8 @@ import {
   type SnmpMessage,
   type SnmpVarbind,
   type TftpMessage,
+  type CapwapMessage,
+  type CapwapType,
   RTP_PAYLOAD_BYTES,
   type TcpSegment,
   type UdpDatagram,
@@ -373,6 +375,87 @@ function tftp(m: TftpMessage): Part {
   return p;
 }
 
+// --- CAPWAP (RFC 5415) mit Bindung an IEEE 802.11 (RFC 5416) -------------------------------------
+
+/** Nachrichtentypen: CAPWAP selbst (Enterprise 0), IEEE 802.11 mit Enterprise 13277 (13277·256 + n). */
+const CAPWAP_MESSAGE: Record<CapwapType, number> = {
+  'Discovery Request': 1,
+  'Discovery Response': 2,
+  'Join Request': 3,
+  'Join Response': 4,
+  'Configuration Status Request': 5,
+  'Configuration Status Response': 6,
+  'WTP Event Request': 9,
+  'WTP Event Response': 10,
+  'Change State Event Request': 11,
+  'Change State Event Response': 12,
+  'Echo Request': 13,
+  'Echo Response': 14,
+  'WLAN Configuration Request': 3398913,
+  'WLAN Configuration Response': 3398914,
+};
+const CAPWAP_DISCOVERY_TYPE = { broadcast: 0, static: 1, dhcp: 2 } as const;
+const CAPWAP_RESULT: Record<number, string> = { 0: 'Success', 2: 'Join Failure', 4: 'Unrecognized Request' };
+/** Unternehmensnummer für Dokumentation und Beispiele (RFC 5612), für die herstellerspezifischen Elemente. */
+const CAPWAP_VENDOR = 32473;
+
+function hexBytes(text: string, length: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < length; i++) out.push(parseInt(text.slice(i * 2, i * 2 + 2), 16) || 0);
+  return out;
+}
+
+function capwap(m: CapwapMessage): Part {
+  const p = new Part();
+  // Kopf (Abschnitt 4.3): Preamble (Version 0, Typ 0 = ohne DTLS), HLEN 2 (8 Bytes), RID 0, WBID 1 (IEEE 802.11), keine Flags.
+  p.u8('capwap.preamble', 0, '0 (version 0, no DTLS)');
+  p.field('capwap.header', 'HLEN 2, RID 0, WBID 1 (IEEE 802.11), Flags 0', [0x10, 0x02, 0x00]);
+  p.u16('capwap.fragmentId', 0);
+  p.u16('capwap.fragmentOffset', 0);
+  // Steuernachricht (Abschnitt 4.5.1).
+  const type = CAPWAP_MESSAGE[m.type];
+  p.u32('capwap.messageType', type, `${type} (${m.type})`);
+  p.u8('capwap.seq', m.seq);
+  const lengthAt = p.length;
+  p.u16('capwap.elementLength', 0);
+  p.u8('capwap.flags', 0);
+  const start = p.length;
+  const element = (key: string, code: number, shown: string, value: number[]) => p.field(key, shown, [...u16(code), ...u16(value.length), ...value]);
+  const text = (s: string) => utf8(s).slice(0, 512);
+  if (m.discovery !== undefined) element('capwap.discoveryType', 20, `${CAPWAP_DISCOVERY_TYPE[m.discovery]} (${m.discovery})`, [CAPWAP_DISCOVERY_TYPE[m.discovery]]);
+  if (m.result !== undefined) element('capwap.resultCode', 33, `${m.result} (${CAPWAP_RESULT[m.result] ?? '?'})`, u32(m.result));
+  if (m.acName !== undefined) element('capwap.acName', 4, m.acName, text(m.acName));
+  if (m.wtpName !== undefined) element('capwap.wtpName', 45, m.wtpName, text(m.wtpName));
+  if (m.sessionId) element('capwap.sessionId', 35, m.sessionId, hexBytes(m.sessionId, 16));
+  if (m.radio) {
+    // IEEE 802.11 WTP Radio Information (RFC 5416, 6.25): Bits b=1, a=2, g=4, n=8.
+    const bits = m.radio === '2.4' ? 0x0d : 0x0a;
+    element('capwap.radioInfo', 1048, m.radio === '2.4' ? 'Radio 1: 2.4 GHz (b, g, n)' : 'Radio 1: 5 GHz (a, n)', [1, ...u32(bits)]);
+  }
+  if (m.type === 'Configuration Status Request') element('capwap.radioAdmin', 31, 'Radio 1: Enabled', [1, 1]);
+  if (m.type === 'Change State Event Request') element('capwap.radioOper', 32, 'Radio 1: Enabled', [1, 2, 0]);
+  if (m.group !== undefined) element('capwap.vendor', 37, `AP group ${m.group}`, [...u32(CAPWAP_VENDOR), ...u16(1), ...text(m.group)]);
+  if (m.wlan && m.wlanOp === 'delete') {
+    element('capwap.deleteWlan', 1027, `WLAN ${m.wlan.id}`, [1, m.wlan.id]);
+  } else if (m.wlan) {
+    // IEEE 802.11 Add WLAN (RFC 5416, 6.1). Den WPA2-Schlüssel schützt in echt DTLS.
+    const w = m.wlan;
+    const key = w.key ? utf8(w.key) : [];
+    const capability = 0x8000 | (w.key ? 0x0800 : 0);
+    const value = [1, w.id, ...u16(capability), 0, w.key ? 1 : 0, ...u16(key.length), ...key, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, w.hidden ? 0 : 1, ...text(w.ssid)];
+    element('capwap.addWlan', 1024, `WLAN ${w.id} "${w.ssid}"${w.key ? ', WPA2-PSK' : ', open'}${w.hidden ? ', hidden' : ''}, local bridging`, value);
+    element('capwap.vendor', 37, `VLAN ${w.vlan}`, [...u32(CAPWAP_VENDOR), ...u16(2), ...u16(w.vlan)]);
+  }
+  if (m.station?.op === 'delete') {
+    element('capwap.deleteStation', 18, m.station.mac, [1, 6, ...macBytes(m.station.mac)]);
+  } else if (m.station) {
+    element('capwap.station', 1036, `${m.station.mac}, WLAN ${m.station.wlanId}`, [1, ...u16(1), 0, ...macBytes(m.station.mac), ...u16(0x8000), m.station.wlanId, 0x0c]);
+  }
+  p.patch(lengthAt, u16(p.length - start + 3));
+  p.close(7, 'CAPWAP', 0, { note: 'wire.note.capwap' });
+  return p;
+}
+
 function rip(m: RipMessage): Part {
   const p = new Part();
   p.u8('rip.command', m.command === 'request' ? 1 : 2, m.command === 'request' ? '1 (Request)' : '2 (Response)');
@@ -472,7 +555,7 @@ function readable(data: string): string {
 }
 
 function portName(port: number): string {
-  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', ...TCP_APPS };
+  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 5246: 'CAPWAP Control', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', ...TCP_APPS };
   return names[port] ? `${port} (${names[port]})` : String(port);
 }
 
@@ -489,7 +572,7 @@ function udp(d: UdpDatagram, srcIp: string, dstIp: string, v6 = false): Part {
   const p = new Part();
   const m = d.payload;
   const inner =
-    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : rip(m);
+    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : rip(m);
   p.u16('udp.srcPort', d.srcPort, portName(d.srcPort));
   p.u16('udp.dstPort', d.dstPort, portName(d.dstPort));
   p.u16('udp.length', 8 + inner.length);

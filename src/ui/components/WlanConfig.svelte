@@ -1,22 +1,38 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DraftSync } from '../draftSync';
-  import { CHANNELS, type Device, type WlanBand } from '../../core';
+  import { CHANNELS, getDevice, type Device, type WlanBand } from '../../core';
+  import { simStore } from '../state/sim.svelte';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
   import { editor } from '../state/editor.svelte';
   import { ui } from '../state/ui.svelte';
 
-  /** Access Point: Funknetz (SSID, WPA2-Passwort, Band, Kanal) und Mesh-Betrieb. */
+  /**
+   * Access Point: Funknetz (SSID, WPA2-Passwort, Band, Kanal) und Mesh-Betrieb; oder verwaltet
+   * von einem WLAN-Controller (CAPWAP): dann kommen die SSIDs vom Controller.
+   */
   let { device }: { device: Device } = $props();
 
-  let draft = $state({ enabled: false, ssid: '', password: '', band: '5' as WlanBand, channel: 36, mesh: false });
+  let draft = $state({ enabled: false, ssid: '', password: '', band: '5' as WlanBand, channel: 36, mesh: false, managed: false, controller: '', ip: '', mask: '', gateway: '' });
   let error = $state<{ field?: string; text: string } | null>(null);
 
   const sync = new DraftSync<typeof draft>();
   $effect(() => {
     const w = device.wlan;
-    const next: typeof draft = { enabled: !!w, ssid: w?.ssid ?? '', password: w?.password ?? '', band: w?.band ?? '5', channel: w?.channel ?? 36, mesh: !!w?.mesh };
+    const next: typeof draft = {
+      enabled: !!w,
+      ssid: w?.ssid ?? '',
+      password: w?.password ?? '',
+      band: w?.band ?? '5',
+      channel: w?.channel ?? 36,
+      mesh: !!w?.mesh,
+      managed: w?.mode === 'managed',
+      controller: w?.controller ?? '',
+      ip: w?.ip ?? '',
+      mask: w?.mask ?? '',
+      gateway: w?.gateway ?? '',
+    };
     const id = device.id;
     untrack(() => {
       const r = sync.sync(id, draft, next);
@@ -25,7 +41,29 @@
     });
   });
 
+  const showModes = $derived(ui.has('device.wlc') || draft.managed);
+  const capwap = $derived((simStore.tick, editor.acting && draft.managed ? simStore.sim?.getDeviceState(device.id).capwap : undefined));
+
+  function report(failure: { field?: string; code: string; params?: Record<string, unknown> } | null, quiet: boolean): boolean {
+    if (failure) {
+      if (!quiet) error = { field: failure.field, text: t(`error.${failure.code}`, failure.params as never) };
+      return false;
+    }
+    error = null;
+    return true;
+  }
+
+  function saveManaged(quiet: boolean): boolean {
+    const ok = report(editor.setApMode(device.id, { mode: 'managed', controller: draft.controller, ip: draft.ip, mask: draft.mask, gateway: draft.gateway }), quiet);
+    if (!ok) return false;
+    const w = getDevice(editor.topology, device.id)?.wlan;
+    if (w && (w.band !== draft.band || w.channel !== draft.channel)) return report(editor.setWlan(device.id, { ...w, band: draft.band, channel: draft.channel }), quiet);
+    return true;
+  }
+
   function save(quiet = false): boolean {
+    if (draft.managed) return saveManaged(quiet);
+    if (device.wlan?.mode === 'managed' && !report(editor.setApMode(device.id, { mode: 'standalone' }), quiet)) return false;
     const failure = editor.setWlan(
       device.id,
       draft.enabled ? { ssid: draft.ssid, password: draft.password || undefined, band: draft.band, channel: draft.channel, mesh: draft.mesh } : null,
@@ -46,11 +84,41 @@
 
 <h3>{t('wlan.title')}</h3>
 <form use:autosave={save} onsubmit={(e) => (e.preventDefault(), save(false))}>
+  {#if showModes}
+    <div class="row">
+      <span>{t('wlan.mode')}</span>
+      <div class="seg" role="radiogroup" aria-label={t('wlan.mode')}>
+        <button type="button" role="radio" aria-checked={!draft.managed} onclick={() => ((draft.managed = false), save(false))}>{t('wlan.mode.standalone')}</button>
+        <button type="button" role="radio" aria-checked={draft.managed} onclick={() => ((draft.managed = true), save(false))}>{t('wlan.mode.managed')}</button>
+      </div>
+    </div>
+  {/if}
+  {#if draft.managed}
+    <label class="row">
+      <span>{t('wlan.controller')}</span>
+      <input bind:value={draft.controller} placeholder={t('wlan.controller.auto')} autocomplete="off" spellcheck="false" aria-invalid={error?.field === 'controller'} />
+    </label>
+    <label class="row">
+      <span>{t('wlan.apIp')}</span>
+      <input bind:value={draft.ip} placeholder="DHCP" autocomplete="off" spellcheck="false" aria-invalid={error?.field === 'ip'} />
+    </label>
+    {#if draft.ip.trim()}
+      <label class="row">
+        <span>{t('config.mask')}</span>
+        <input bind:value={draft.mask} placeholder="255.255.255.0" autocomplete="off" spellcheck="false" aria-invalid={error?.field === 'mask'} />
+      </label>
+      <label class="row">
+        <span>{t('config.gateway')}</span>
+        <input bind:value={draft.gateway} autocomplete="off" spellcheck="false" aria-invalid={error?.field === 'gateway'} />
+      </label>
+    {/if}
+  {:else}
   <label class="toggle">
     <input type="checkbox" bind:checked={draft.enabled} />
     {t('wlan.enable')}
   </label>
-  {#if draft.enabled}
+  {/if}
+  {#if draft.enabled && !draft.managed}
     <label class="row">
       <span>{t('wlan.ssid')}</span>
       <input bind:value={draft.ssid} maxlength="32" placeholder="Schulnetz" aria-invalid={error?.field === 'ssid'} />
@@ -81,6 +149,29 @@
       </label>
     {/if}
     <p class="muted">{t(draft.mesh ? 'wlan.meshHint' : 'wlan.hint')}</p>
+  {/if}
+  {#if draft.managed}
+    <div class="row">
+      <span>{t('wlan.band')}</span>
+      <div class="seg" role="radiogroup" aria-label={t('wlan.band')}>
+        <button type="button" role="radio" aria-checked={draft.band === '2.4'} onclick={() => (setBand('2.4'), save(false))}>2,4 GHz</button>
+        <button type="button" role="radio" aria-checked={draft.band === '5'} onclick={() => (setBand('5'), save(false))}>5 GHz</button>
+      </div>
+    </div>
+    <label class="row">
+      <span>{t('wlan.channel')}</span>
+      <select bind:value={draft.channel}>
+        {#each CHANNELS[draft.band] as c (c)}
+          <option value={c}>{c}</option>
+        {/each}
+      </select>
+    </label>
+    <p class="muted">{t('wlan.managedHint')}</p>
+    {#if capwap}
+      <p class="status">
+        {t(`wlan.capwap.${capwap.phase}`)}{capwap.controller ? ` · ${capwap.acName ?? ''} ${capwap.controller}` : ''}{capwap.wlans.length ? ` · ${capwap.wlans.map((w) => `${w.ssid} (VLAN ${w.vlan})`).join(', ')}` : ''}
+      </p>
+    {/if}
   {/if}
   {#if error}<p class="error" role="alert">{error.text}</p>{/if}
 </form>
@@ -137,6 +228,10 @@
   }
   .muted {
     color: var(--muted);
+    font-size: 0.75rem;
+    margin: 0;
+  }
+  .status {
     font-size: 0.75rem;
     margin: 0;
   }

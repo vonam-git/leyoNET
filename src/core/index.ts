@@ -67,3 +67,6 @@ export { SIM_EPOCH, isoTime, type ClockState } from './sim/clock';
 export { TRAP_OID, type SnmpAgentState, type SnmpManagerState, type MonitoredDevice, type ReceivedTrap, type TrapKind } from './sim/snmp';
 export type { BackupState } from './sim/backup';
 export type { TftpResult } from './sim/tftp';
+export * from './model/wlc';
+export { CAPWAP_TIMERS, type CapwapApState, type WlcApState, type WlcClientState, type WlcState, type WtpPhase } from './sim/capwap';
+export * from './sim/wlc-report';

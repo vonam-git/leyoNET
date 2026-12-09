@@ -17,6 +17,8 @@ export interface Lease {
   mask: string;
   gateway?: string;
   dns?: string;
+  /** Option 43: Adresse des WLAN-Controllers. */
+  wlc?: string;
   server: string;
   expires: number;
 }
@@ -154,6 +156,7 @@ export class DhcpClient {
       expires: this.#ctx.now + leaseTime * 1000,
       ...(msg.gateway ? { gateway: msg.gateway } : {}),
       ...(msg.dns ? { dns: msg.dns } : {}),
+      ...(msg.wlc ? { wlc: msg.wlc } : {}),
     };
     const renewing = this.#state === 'renewing';
     this.#state = 'bound';
@@ -358,6 +361,7 @@ export class DhcpServer {
             leaseTime,
             ...(scope.gateway ? { gateway: scope.gateway } : {}),
             ...(scope.dns ? { dns: scope.dns } : {}),
+            ...(scope.wlc ? { wlc: scope.wlc } : {}),
           }),
     };
     // Antworten auf weitergeleitete Anfragen gehen an das Relay (Port 67), das sie im Client-Netz verteilt.

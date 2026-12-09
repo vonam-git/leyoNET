@@ -181,6 +181,18 @@ Alles läuft nur in der Simulation im Browser; es geht nie ein echtes Paket hina
 - **Sicherungen enthalten Passwörter** (Postfächer): Die Hilfe sagt, den Sicherungsserver ins Verwaltungsnetz zu stellen. Wer das Projekt hat, hat ohnehin alle Daten.
 - Tests in `src/core/sim/operations.test.ts`.
 
+## WLAN-Controller (ab 1.16.0)
+
+Auch der Controller läuft nur in der Simulation im Browser. Geprüft wurde, was eine manipulierte Projektdatei oder ein simulierter Teilnehmer damit anstellen könnte:
+
+- **Projektdatei:** Controller-Daten (`wlc`) nur an Geräten vom Typ `wlc`, die Betriebsart «managed» nur am Access Point. Gelesen mit denselben Prüfungen wie im Formular (`checkWlcConfig`, `checkApMode`): höchstens 16 Profile, 16 AP-Gruppen und 200 Zuordnungen, WLAN-ID 1–16, Namen nur `[A-Za-z0-9_.-]` (1–32 Zeichen), SSID 1–32 Zeichen und eindeutig, WPA2-Schlüssel leer oder 8–63 Zeichen, VLAN 1–4094, Gruppen verweisen nur auf vorhandene Profile. Adressen (Controller, DHCP-Option 43, feste AP-Adresse) müssen gültige IPv4-Adressen sein.
+- **Schlüssel im Klartext:** Die WPA2-Schlüssel der Profile stehen wie bei den Access Points im Projekt; wer das Projekt hat, hat ohnehin alle Daten. In der Simulation geht der Schlüssel im CAPWAP-Paket lesbar über die Leitung (kein DTLS); die Paketansicht und die Hilfe sagen, dass der Steuerkanal in echt verschlüsselt ist. `wlcReport` gibt keine Schlüssel heraus (nur «gesetzt»).
+- **CAPWAP in der Simulation:** Ein Access Point übernimmt WLAN-Aufträge nur von dem Controller, dem er beigetreten ist, und nur nach dem Beitritt. Immer nur eine Anfrage offen, höchstens 64 in der Warteschlange, Wiederholung höchstens 5-mal. Der Controller merkt sich höchstens 200 aktive Access Points (weitere: Join Response «Join Failure»), räumt getrennte auf und höchstens 2000 Clients; Meldungen nicht beigetretener Access Points ignoriert er.
+- **Befehlszeile:** Die Befehle am Controller und am AP rufen dieselben Prüfungen auf wie Formular und Projektdatei; `option 43 hex` nimmt nur das Format `f1` + Länge + 4-Byte-Adressen an. Eingelesene Konfigurationen (`copy … running-config`) bleiben bei höchstens 5000 Zeilen und 20 Fehlermeldungen.
+- **Oberfläche:** Die Reiter WLANs, Access Points und Clients speichern nur über die geprüften Setter; Texte (SSID, Namen) gibt Svelte als Text aus, nie als HTML. Der Reiter «Clients» zeigt nur Daten aus der eigenen Simulation.
+- **Prüfbaustein `apJoined`:** läuft wie `ping` in einer eigenen, auf 25 s Simulationszeit begrenzten Simulation; eine Aufgabendatei mit vielen solchen Zielen kostet nicht mehr als gleich viele Ping-Ziele.
+- Tests in `src/core/model/wlc.test.ts`, `src/core/sim/capwap.test.ts`, `src/core/cli/wlc-cli.test.ts`, Demo-Test und Oberflächentest in `e2e/features.spec.ts`.
+
 ## Netzscanner und Dauerping
 
 Beide (auch der UDP-Scan und Ziele über IPv6, die Optionen `repeat` und `source` und `traceroute` auf der Befehlszeile der Router) arbeiten nur in der Simulation im Browser: Sie senden nie ein echtes Paket (die CSP verbietet jede Verbindung, in der Webversion ausser zum eigenen Server). Grenzen, damit eine Eingabe den Browser nicht lahmlegt: höchstens 256 Adressen, 1024 Ports und 4096 Proben je Suche, 1000 Echo-Anfragen (Dauerping bis Strg+C, die Konsole behält 500 Zeilen). Aus Projektdateien wird nur der Wahrheitswert «installiert» gelesen, und nur bei PC, Notebook und Server; Suchen und Pings stehen nie in einer Datei. Beim Prüfen von Aufgaben läuft die Suche in einer eigenen, zeitlich begrenzten Simulation.

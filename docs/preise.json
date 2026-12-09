@@ -99,6 +99,11 @@
       "max": 600,
       "beschreibung": "Business-Access-Point Wi-Fi 5/6"
     },
+    "wlc": {
+      "min": 1500,
+      "max": 9000,
+      "beschreibung": "WLAN-Controller-Appliance 1 HE (KMU/Schule, bis rund 50 Access Points, ohne Lizenzabo)"
+    },
     "ipphone": {
       "min": 80,
       "max": 400,

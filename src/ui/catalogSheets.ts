@@ -144,7 +144,7 @@ function otherChanges(before: Device | undefined, after: Device, shown: Set<stri
 }
 
 const SETTINGS_FIELDS = ['gateway', 'dns', 'dhcp', 'ipv6Auto', 'gateway6', 'routes', 'dhcpServer', 'dnsServer', 'webServer', 'mailServer', 'wlan', 'wifi', 'scanner', 'arpGuard', 'synCookies', 'loadBalancer'];
-const CLI_FIELDS = ['routes', 'vlans', 'vlanNames', 'svis', 'subinterfaces', 'loopbacks', 'vrfs', 'vxlan', 'acls', 'dhcpPools', 'dhcpExcluded', 'ospf', 'rip', 'bgp', 'stp', 'stpPriority', 'stpMode', 'vrrp', 'ipRouting', 'routingMode'];
+const CLI_FIELDS = ['routes', 'vlans', 'vlanNames', 'svis', 'subinterfaces', 'loopbacks', 'vrfs', 'vxlan', 'acls', 'dhcpPools', 'dhcpExcluded', 'ospf', 'rip', 'bgp', 'stp', 'stpPriority', 'stpMode', 'vrrp', 'ipRouting', 'routingMode', 'wlc'];
 
 /** Konfigurationsänderungen der Musterlösung, je Gerät, als Textzeilen. */
 export function solutionLines(start: Topology, solved: Topology): string[] {
@@ -154,7 +154,7 @@ export function solutionLines(start: Topology, solved: Topology): string[] {
     const before = start.devices.find((x) => x.id === d.id);
     const lines: string[] = [];
     if (!before) lines.push(`neues Gerät (${t(`device.${d.type}`)})`);
-    if (hasCli(d.type)) {
+    if (hasCli(d.type) && d.type !== 'accesspoint') {
       const a = before ? stanzas(runningConfig(before)) : new Map<string, string[]>();
       const b = stanzas(runningConfig(d));
       for (const [head, stanza] of b) {

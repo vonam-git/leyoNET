@@ -481,6 +481,8 @@ export class SwitchNode implements SimNode {
     // Steuermeldungen der Leitung (802.11-Anmeldung) gehen nie weiter.
     if (frame.payload.kind === 'link') return this.#onLinkControl(inPort, frame);
     if (frame.payload.kind === 'ppp') return;
+    // Verwalteter Access Point: Funkplätze ohne angemeldeten Client nehmen nichts an.
+    if (!this.radioAdmits(inPort)) return;
 
     // Gesperrte Ports verwerfen sofort; dort ankommende Rahmen kreisen nicht (zählen nicht zum Sturm).
     const inState = this.#state(inPort);
@@ -882,16 +884,39 @@ export class SwitchNode implements SimNode {
     });
   }
 
+  /** Funkplatz eines Access Points: Rahmen annehmen? (verwaltete Access Points: nur von angemeldeten Clients) */
+  protected radioAdmits(_port: number): boolean {
+    return true;
+  }
+
+  /**
+   * Funknetz, das der Access Point dem Client an diesem Funkplatz anbietet (null = keine Antwort).
+   * Eigenständig: die eigene SSID. Verwaltete Access Points überschreiben das (Netze vom Controller).
+   */
+  protected wlanFor(_port: number, _requested: string | undefined, _client: string): { ssid: string; secured: boolean } | null {
+    const wlan = this.#device?.wlan;
+    return wlan ? { ssid: wlan.ssid, secured: !!wlan.password } : null;
+  }
+
+  /** Ein Client hat sich angemeldet (Association bzw. Reassociation Request). */
+  protected associated(_port: number, _client: string, _ssid: string) {}
+
   /** Access Point: Anmeldung eines Clients beantworten (Probe, Authentication, Association, 4-Way-Handshake). */
   #onLinkControl(port: number, frame: EthernetFrame) {
     const device = this.#device;
     const control = frame.payload;
     if (!device || device.type !== 'accesspoint' || !device.wlan || port === 0 || control.kind !== 'link' || control.tech !== 'wlan') return;
+    const requested = typeof control.fields?.ssid === 'string' ? control.fields.ssid : undefined;
+    const wlan = this.wlanFor(port, requested, frame.src);
+    if (!wlan) return;
     const reassociation = control.message.startsWith('Reassociation');
-    const steps = wlanSteps(!!device.wlan.password, reassociation, device.wlan.ssid);
+    const steps = wlanSteps(wlan.secured, reassociation, wlan.ssid);
     const index = wlanStepIndex(steps, control, 'sta');
     if (index < 0) return;
-    if (control.message.endsWith('Request') && control.message.includes('ssociation')) this.ctx.print('wlan.associated', { client: frame.src, port });
+    if (control.message.endsWith('Request') && control.message.includes('ssociation')) {
+      this.ctx.print('wlan.associated', { client: frame.src, port });
+      this.associated(port, frame.src, wlan.ssid);
+    }
     const mac = device.interfaces[port]?.mac ?? '';
     let delay = 0;
     for (const step of wlanRun(steps, index + 1, 'ap')) {

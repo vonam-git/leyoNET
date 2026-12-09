@@ -311,6 +311,18 @@
       "titel": "Autonomous System (AS) Number Reservation for Documentation Use",
       "verwendung": "AS-Nummern für Beispiele: 64496–64511 und 65536–65551"
     },
+    "5415": {
+      "titel": "Control And Provisioning of Wireless Access Points (CAPWAP) Protocol Specification",
+      "verwendung": "WLAN-Controller: Beitritt der Access Points (Discovery, Join, Configuration Status, Change State Event, Echo), Nachrichtenaufbau"
+    },
+    "5416": {
+      "titel": "Control and Provisioning of Wireless Access Points (CAPWAP) Protocol Binding for IEEE 802.11",
+      "verwendung": "WLAN-Controller: WLAN-Konfiguration (Add WLAN) und Station-Meldungen"
+    },
+    "5417": {
+      "titel": "Control And Provisioning of Wireless Access Points (CAPWAP) Access Controller DHCP Option",
+      "verwendung": "Genormte DHCP-Option 138 für die Controller-Adresse (leyoNET verwendet wie verbreitet Option 43)"
+    },
     "5424": {
       "titel": "The Syslog Protocol",
       "verwendung": "Syslog-Meldungen (Format, Schweregrade, Facility)"

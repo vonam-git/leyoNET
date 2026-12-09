@@ -52,6 +52,8 @@ export interface DhcpMessage {
   mask?: string;
   gateway?: string;
   dns?: string;
+  /** Option 43 (herstellerspezifisch): Adresse des WLAN-Controllers für Access Points. */
+  wlc?: string;
   /** Lease-Dauer in Sekunden. */
   leaseTime?: number;
   /** Adresse des DHCP-Relays, über das die Anfrage kam ("giaddr"); fehlt bei direkter Anfrage. */
@@ -226,6 +228,65 @@ export interface SnmpMessage {
 export const SNMP_PORT = 161;
 export const SNMP_TRAP_PORT = 162;
 
+/** CAPWAP-Steuerkanal (RFC 5415): UDP 5246 beim Controller (AC). */
+export const CAPWAP_CONTROL_PORT = 5246;
+
+/** Steuernachrichten nach RFC 5415 und der Bindung an IEEE 802.11 (RFC 5416), soweit leyoNET sie verwendet. */
+export const CAPWAP_TYPES = [
+  'Discovery Request',
+  'Discovery Response',
+  'Join Request',
+  'Join Response',
+  'Configuration Status Request',
+  'Configuration Status Response',
+  'Change State Event Request',
+  'Change State Event Response',
+  'Echo Request',
+  'Echo Response',
+  'WTP Event Request',
+  'WTP Event Response',
+  'WLAN Configuration Request',
+  'WLAN Configuration Response',
+] as const;
+export type CapwapType = (typeof CAPWAP_TYPES)[number];
+
+/** WLAN, wie es der Controller einem Access Point aufträgt (IEEE 802.11 Add WLAN, RFC 5416 Abschnitt 6.1). */
+export interface CapwapWlan {
+  id: number;
+  ssid: string;
+  /** WPA2-PSK; fehlt = offenes Netz. Im echten CAPWAP schützt DTLS den Steuerkanal. */
+  key?: string;
+  /** Herstellerspezifisch (Vendor Specific Payload): VLAN für lokales Switching. */
+  vlan: number;
+  hidden?: boolean;
+}
+
+export interface CapwapMessage {
+  kind: 'capwap';
+  type: CapwapType;
+  /** Sequenznummer (0–255): ordnet die Antwort der Anfrage zu. */
+  seq: number;
+  /** Discovery Request: wie der Access Point den Controller kennt. */
+  discovery?: 'static' | 'dhcp' | 'broadcast';
+  /** Name des Access Points (WTP Name). */
+  wtpName?: string;
+  /** Join Request: Funkband des Access Points (IEEE 802.11 WTP Radio Information). */
+  radio?: '2.4' | '5';
+  /** Name des Controllers (AC Name). */
+  acName?: string;
+  /** Result Code (0 = Success, 2 = Join Failure, 4 = Unrecognized Request). */
+  result?: number;
+  /** Join Request: Session ID (16 Bytes, als Hex). */
+  sessionId?: string;
+  /** Join Response: AP-Gruppe (herstellerspezifisch). */
+  group?: string;
+  /** WLAN Configuration Request: «add» richtet ein WLAN ein, «delete» entfernt es. */
+  wlanOp?: 'add' | 'delete';
+  wlan?: CapwapWlan;
+  /** WTP Event Request: Client an- oder abgemeldet (IEEE 802.11 Station bzw. Delete Station). */
+  station?: { mac: string; wlanId: number; op: 'add' | 'delete' };
+}
+
 /** TFTP (RFC 1350), UDP 69: Datei lesen (RRQ) oder schreiben (WRQ) in Blöcken zu 512 Bytes, jeder wird bestätigt. */
 export interface TftpMessage {
   kind: 'tftp';
@@ -242,7 +303,7 @@ export interface TftpMessage {
 export const TFTP_PORT = 69;
 export const TFTP_BLOCK = 512;
 
-export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage;
+export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage;
 
 export interface UdpDatagram {
   kind: 'udp';

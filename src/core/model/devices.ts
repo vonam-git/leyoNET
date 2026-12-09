@@ -21,6 +21,7 @@ export const DEVICE_TYPES: readonly DeviceType[] = [
   'router',
   'firewall',
   'accesspoint',
+  'wlc',
   'modem',
   'cpe',
   'internet',
@@ -45,6 +46,8 @@ export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
   firewall: { role: 'routing', defaultInterfaces: 4, minInterfaces: 2, maxInterfaces: 8 },
   // Anschluss 0 ist der LAN-Port (Kabel), alle weiteren sind Funkverbindungen.
   accesspoint: { role: 'distribution', defaultInterfaces: 9, minInterfaces: 3, maxInterfaces: 33 },
+  // WLAN-Controller: Appliance mit Verwaltungsadresse an Anschluss 0; weitere Anschlüsse (Redundanz) sind in der Simulation ohne Funktion.
+  wlc: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 4 },
   modem: { role: 'routing', defaultInterfaces: 2, minInterfaces: 2, maxInterfaces: 2 },
   // CPE (Internet-Box): Anschluss 0 ist WAN zum Provider, 1–4 sind LAN-Buchsen (ein Netz, interner Switch).
   cpe: { role: 'routing', defaultInterfaces: 5, minInterfaces: 5, maxInterfaces: 5 },
@@ -89,7 +92,7 @@ export function routingModeOf(device: Device): RoutingMode {
 
 /** Geräte, die in ein Rack eingebaut werden können. */
 export function isRackable(type: DeviceType): boolean {
-  return type === 'switch' || type === 'l3switch' || isRouterLike(type) || type === 'modem' || type === 'server';
+  return type === 'switch' || type === 'l3switch' || isRouterLike(type) || type === 'modem' || type === 'server' || type === 'wlc';
 }
 
 /** Endgeräte mit Diensten (DHCP, DNS, Web, Mail): Server, und Rechner als Kompromiss für einfache Netze. */
