@@ -551,6 +551,61 @@
     });
   }
 
+  /* --- Funktionsumfang: nach Bereich filtern und suchen (ohne Skript ist alles sichtbar) ---- */
+  const featGrid = document.querySelector('[data-feat-grid]');
+  const featTools = document.querySelector('[data-feat-tools]');
+  if (featGrid && featTools) {
+    featTools.hidden = false;
+    const chips = [...featTools.querySelectorAll('[data-feat-cat]')];
+    const search = featTools.querySelector('.feat-search');
+    const none = document.querySelector('[data-feat-none]');
+    const items = [...featGrid.querySelectorAll('.feat')];
+    let cat = '';
+    const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const apply = () => {
+      const words = norm(search.value.trim()).split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const item of items) {
+        const inCat = !cat || (cat === 'new' ? item.hasAttribute('data-new') : item.dataset.cat === cat);
+        const text = norm(item.textContent);
+        const ok = inCat && words.every((w) => text.includes(w));
+        item.hidden = !ok;
+        if (ok) shown++;
+      }
+      none.hidden = shown > 0;
+    };
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        cat = chip.dataset.featCat;
+        for (const c of chips) c.setAttribute('aria-pressed', String(c === chip));
+        apply();
+      });
+    }
+    search.addEventListener('input', apply);
+  }
+
+  /* --- Labor: echtes leyoNET erst auf Klick laden (js/labor.js, eigene Datei, gleiche Herkunft) -- */
+  const labStart = document.querySelector('[data-labor-start]');
+  if (labStart) {
+    labStart.hidden = false;
+    labStart.addEventListener('click', () => {
+      const slot = labStart.closest('[data-labor-slot]');
+      const lab = document.createElement('div');
+      lab.className = 'lab';
+      lab.dataset.labor = '';
+      lab.dataset.scenario = labStart.dataset.scenario || 'ping';
+      slot.replaceWith(lab);
+      // Pfad und Version wie bei diesem Skript (auch aus en/ heraus).
+      const self = document.querySelector('script[src*="js/site.js"]');
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = self.getAttribute('src').replace('site.js', 'labor.js');
+      document.head.append(script);
+      // Anonym mitzählen wie die Klicks auf Downloads (siehe unten, nur auf leyonet.ch).
+      if (counting) report({ e: 'click', c: 'labor' });
+    }, { once: true });
+  }
+
   /* --- Anonyme Besucherzählung ---------------------------------------------------------
      Meldet an den eigenen Server (app.leyonet.ch) nur: welche Seite, beim ersten Aufruf eines
      Besuchs zusätzlich die Herkunftsseite (nur der Rechnername), Sprache, Zeitzone (ergibt das

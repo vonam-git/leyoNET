@@ -3551,6 +3551,7 @@
   "admin.web.click.sha256": "Prüfsummen",
   "admin.web.click.app": "Web-App öffnen",
   "admin.web.click.schaufenster": "Schaufenster",
+  "admin.web.click.labor": "Labor auf der Website gestartet",
   "admin.web.click.dc": "leyoNET DC",
   "admin.web.click.github": "Quellcode auf GitHub",
   "admin.web.click.releases": "Alle Versionen (GitHub)",

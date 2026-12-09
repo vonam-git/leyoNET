@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network lab in your browser – leyoNET network simulator</title>
+  <meta name="description" content="Try networks right in your browser: ping, DHCP, VLAN, OSPF, NAT and a WLAN controller with a real packet list, command line and troubleshooting tasks.">
+  <link rel="canonical" href="https://leyonet.ch/en/labor.html">
+  <link rel="alternate" hreflang="de" href="https://leyonet.ch/labor.html">
+  <link rel="alternate" hreflang="en" href="https://leyonet.ch/en/labor.html">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leyonet.ch/en/labor.html">
+  <meta property="og:title" content="leyoNET lab: try networks in your browser">
+  <meta property="og:description" content="Follow packets, configure routers on the command line, find faults – no installation, no account.">
+  <meta property="og:image" content="https://leyonet.ch/img/og.png">
+  <link rel="stylesheet" href="../css/site.css?v=1.16.0">
+  <link rel="stylesheet" href="../wiki/farben.css?v=1.16.0">
+  <link rel="stylesheet" href="../wiki/aufbau.css?v=1.16.0">
+  <script src="../js/site.js?v=1.16.0" defer></script>
+  <script type="module" src="../js/labor.js?v=1.16.0"></script>
+</head>
+<body class="lern-page labor-page">
+  <a class="skip" href="#inhalt">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html" aria-label="leyoNET home page">
+        <svg viewBox="30 50 470 100" role="img" aria-hidden="true" class="logo">
+          <g stroke="#8a8f98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M48 66v50"/><path d="M140 85l18 25 22-25M158 110l-14 26"/>
+          </g>
+          <g fill="#8a8f98">
+            <circle cx="48" cy="66" r="5"/><circle cx="48" cy="116" r="5"/>
+            <circle cx="140" cy="85" r="5"/><circle cx="180" cy="85" r="5"/><circle cx="144" cy="136" r="5"/>
+            <text x="76" y="120" font-family="'Courier New', Courier, monospace" font-size="88">e</text>
+            <text x="188" y="120" font-family="'Courier New', Courier, monospace" font-size="88">o</text>
+          </g>
+          <text x="244" y="120" fill="currentColor" font-family="'Courier New', Courier, monospace" font-size="112" font-weight="700">NET</text>
+        </svg>
+      </a>
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="#labor" aria-current="page">Lab</a></li>
+          <li><a href="#aufgaben">Tasks</a></li>
+          <li><a href="index.html#funktionen">Features</a></li>
+          <li><a href="schulung.html">Training</a></li>
+          <li><a href="kurs-ipv6.html">IPv6</a></li>
+          <li><a href="../wiki/en/">Wiki</a></li>
+          <li><a href="index.html">Network simulator</a></li>
+        </ul>
+      </nav>
+      <a class="lang-switch" href="../labor.html" hreflang="de" lang="de" title="Deutsche Fassung">DE</a>
+      <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <a class="btn btn-ink btn-small" href="https://app.leyonet.ch/">Start the full simulator</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <section class="lern-section labor-intro">
+      <div class="wrap">
+        <h1><span class="hero-kicker">Network lab</span> Try it, right here.</h1>
+        <p class="section-lead">Not a video, not an animation: this is leyoNET. The same simulation as in the program runs here in your browser. Choose a network, watch the packets travel, click a device and type commands. Every packet in the list can be unpacked layer by layer, down to the last byte.</p>
+      </div>
+    </section>
+
+    <section id="labor" class="lab-section" aria-label="Lab">
+      <div class="wrap">
+        <noscript><p class="lern-note">The lab needs JavaScript. Without JavaScript, leyoNET runs as a file or app (see the home page).</p></noscript>
+        <div class="lab" data-labor data-scenario="ping"></div>
+      </div>
+    </section>
+
+    <section id="aufgaben" class="lern-section">
+      <div class="wrap">
+        <h2>Three faults to find</h2>
+        <p class="section-lead">In the menu «Choose a network», the group «Find the fault» holds three small tasks. Something is broken in each network. Use ping, ipconfig and the command line to find the fault, fix it, and «Check» tells you whether it works now.</p>
+        <div class="teach-grid">
+          <article class="teach-item">
+            <h3>No way out</h3>
+            <p>PC 1 only reaches its own network. What is missing in its settings?</p>
+          </article>
+          <article class="teach-item">
+            <h3>Network gone</h3>
+            <p>An interface on the router is down. Use <code>show ip interface brief</code> and <code>no shutdown</code>, just like on a real router.</p>
+          </article>
+          <article class="teach-item">
+            <h3>Wrong port</h3>
+            <p>A switch port sits in the wrong VLAN. Find it with <code>show vlan brief</code>, fix it with <code>switchport access vlan</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lern-section">
+      <div class="wrap">
+        <h2>The program does much more</h2>
+        <p class="section-lead">The lab shows eight networks. In the full simulator you build your own networks from 15 device types, work through more than 70 exercises with automatic checking and run exams with your class. All free, without an account and without tracking.</p>
+        <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/">Start leyoNET in the browser</a> <a class="btn btn-line" href="index.html#funktionen">All features</a> <a class="btn btn-line" href="index.html#download">Download</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>leyoNET is developed by Mark and Mika in Switzerland. The lab runs on the same core as the app.</p>
+      <ul>
+        <li><a href="index.html">leyoNET</a></li>
+        <li><a href="../wiki/en/">Wiki</a></li>
+        <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
+        <li><a href="../impressum.html#kontakt">Contact</a></li>
+        <li><a href="../impressum.html">Legal notice</a></li>
+        <li><a href="../datenschutz.html">Privacy</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

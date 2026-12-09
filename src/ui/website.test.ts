@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SCENARIOS } from '../labor/scenarios';
 
 /** Website leyonet.ch (website/httpdocs/): nur eigene Dateien, Downloads passen zum Desktop-Workflow. */
 const root = join(__dirname, '..', '..');
@@ -212,6 +213,43 @@ describe('Website leyonet.ch', () => {
     // Keine Gerätemerkmale für Fingerabdrücke (nur grobe Gerätegrösse).
     expect(js).not.toMatch(/userAgent|canvas\.toDataURL|getContext\(|hardwareConcurrency|deviceMemory|plugins/);
     expect(readFileSync(join(site, '.htaccess'), 'utf8')).toMatch(/connect-src https:\/\/app\.leyonet\.ch;/);
+  });
+
+  it('Labor: eigene Seite de/en, Skript nur als eigene Datei, Szenarien gibt es, in Sitemap und Datenschutz', () => {
+    const ids = SCENARIOS.map((sc) => sc.id);
+    const list = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1]);
+    for (const page of ['labor.html', 'en/labor.html']) {
+      const html = read(page);
+      const pre = page.startsWith('en/') ? '../' : '';
+      expect(html).toContain(`<script type="module" src="${pre}js/labor.js?v=`);
+      for (const css of ['farben', 'aufbau']) expect(html).toContain(`href="${pre}wiki/${css}.css?v=`);
+      for (const [, sc] of html.matchAll(/data-labor data-scenario="([\w-]+)"/g)) expect(ids).toContain(sc);
+      expect(read('sitemap.xml')).toContain(`<loc>https://leyonet.ch/${page}</loc>`);
+    }
+    expect(list(read('en/labor.html'), /\sid="([\w-]+)"/g)).toEqual(list(read('labor.html'), /\sid="([\w-]+)"/g));
+    // Nur die Labor-Seiten binden das Skript ein; Start-, DC-Seiten laden es erst auf Klick (site.js).
+    for (const page of pages) expect(/<script[^>]+labor\.js/.test(read(page)), page).toBe(page === 'labor.html' || page === 'en/labor.html');
+    for (const page of ['index.html', 'en/index.html', 'dc.html', 'en/dc.html']) {
+      const html = read(page);
+      expect(html, page).toContain('data-labor-start');
+      for (const [, sc] of html.matchAll(/data-labor-start data-scenario="([\w-]+)"/g)) expect(ids).toContain(sc);
+      for (const css of ['farben', 'aufbau']) expect(html, page).toMatch(new RegExp(`href="(\\.\\./)?wiki/${css}\\.css\\?v=`));
+    }
+    for (const page of ['index.html', 'en/index.html']) expect(read(page)).toContain('href="labor.html"');
+    // Gleiche Herkunft und Version wie site.js, keine fremde Adresse.
+    expect(read('js/site.js')).toContain("self.getAttribute('src').replace('site.js', 'labor.js')");
+    expect(read('datenschutz.vorlage.html')).toContain('labor.html');
+  });
+
+  it('Funktionsumfang: de und en mit denselben Karten und Bereichen, jeder Bereich hat einen Filter', () => {
+    const cards = (html: string) => [...html.matchAll(/<li class="feat" data-cat="([\w-]+)"( data-new)?>/g)].map((m) => `${m[1]}${m[2] ? '+' : ''}`);
+    const de = read('index.html');
+    const en = read('en/index.html');
+    expect(cards(de).length).toBeGreaterThanOrEqual(25);
+    expect(cards(en)).toEqual(cards(de));
+    const chips = [...de.matchAll(/data-feat-cat="([\w-]*)"/g)].map((m) => m[1]);
+    for (const c of cards(de)) expect(chips).toContain(c.replace('+', ''));
+    expect(de).toContain('id="funktionen"');
   });
 
   it('keine persönlichen Kontaktdaten im Repo: Impressum und Datenschutz als Vorlage mit Platzhaltern, nur info@leyonet.ch', () => {

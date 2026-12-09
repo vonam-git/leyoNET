@@ -29,7 +29,7 @@ const GITHUB_RETRY_MS = 5 * 60_000;
 const MAX_GITHUB_BYTES = 4 * 1024 * 1024;
 
 /** Ziele von Links auf der Website, die gezählt werden (alles andere wird ignoriert). */
-const CLICKS = new Set(['windows-setup', 'windows-msi', 'macos', 'linux-appimage', 'linux-deb', 'linux-rpm', 'html', 'arbeitsblaetter', 'sha256', 'app', 'schaufenster', 'dc', 'github', 'releases']);
+const CLICKS = new Set(['windows-setup', 'windows-msi', 'macos', 'linux-appimage', 'linux-deb', 'linux-rpm', 'html', 'arbeitsblaetter', 'sha256', 'app', 'schaufenster', 'labor', 'dc', 'github', 'releases']);
 
 /**
  * Zeitzone → Land (ISO 3166). Nur eine Annäherung: Der Browser meldet die Zeitzone des Geräts.

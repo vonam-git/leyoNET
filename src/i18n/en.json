@@ -3490,6 +3490,7 @@
   "admin.web.click.sha256": "Checksums",
   "admin.web.click.app": "Open web app",
   "admin.web.click.schaufenster": "Showcase",
+  "admin.web.click.labor": "Lab started on the website",
   "admin.web.click.dc": "leyoNET DC",
   "admin.web.click.github": "Source code on GitHub",
   "admin.web.click.releases": "All versions (GitHub)",

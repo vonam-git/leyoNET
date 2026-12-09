@@ -38,6 +38,13 @@ jobs:
             exit 1
           fi
 
+      - name: Labor der Website ist aktuell
+        run: |
+          if ! git diff --quiet -- website/httpdocs/js/labor.js; then
+            echo "::error file=website/httpdocs/js/labor.js::Das Labor-Skript passt nicht zum Code. Lokal 'npm run build' ausführen und das Ergebnis committen."
+            exit 1
+          fi
+
       # Datenschutz, Sicherheit, Lizenzen (dieselbe Liste zeigt die Admin-Konsole).
       - name: Release-Prüfungen
         run: cat release/checks.json >> "$GITHUB_STEP_SUMMARY" || true
