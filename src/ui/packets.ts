@@ -1,4 +1,4 @@
-import { BROADCAST_MAC, TCP_APPS, asIpv4View, type TcpSegment, type UdpDatagram, decodeBgp, getDevice, normalizeIp6, protocolOf, type EthernetFrame, type Ipv4Packet, type Ipv6Packet, type PacketLogEntry, type Topology } from '../core';
+import { BROADCAST_MAC, TCP_APPS, asIpv4View, type CapwapMessage, type TcpSegment, type UdpDatagram, decodeBgp, getDevice, normalizeIp6, protocolOf, type EthernetFrame, type Ipv4Packet, type Ipv6Packet, type PacketLogEntry, type Topology } from '../core';
 import { t } from '../i18n';
 import { interfaceLabel } from './labels';
 
@@ -167,6 +167,7 @@ export function infoOf(frame: EthernetFrame): string {
     if (msg.op === 'ERROR') return access + t('packets.tftp.ERROR', { code: msg.code ?? 0, message: msg.message ?? '' });
     return access + t(`packets.tftp.${msg.op}`, { block: msg.block ?? 0, bytes: msg.data?.length ?? 0 });
   }
+  if (msg.kind === 'capwap') return access + capwapInfo(msg);
   if (msg.kind === 'dhcpv6') return access + t(`packets.dhcp6.${msg.type}`, { address: msg.address ?? '', xid: hex(msg.xid) });
   return access + t(`packets.dhcp.${msg.op}`, { ip: msg.yourIp ?? msg.requestedIp ?? '', xid: hex(msg.xid) });
 }
@@ -464,6 +465,19 @@ export function parseFilter(text: string): FilterResult {
 }
 
 /** Name eines Standard-Traps aus seiner OID (RFC 3418, RFC 2863). */
+/** CAPWAP: Nachrichtentyp (Fachbegriff, nicht übersetzt) und das Wichtigste daraus. */
+function capwapInfo(msg: CapwapMessage): string {
+  const details: string[] = [];
+  if (msg.wtpName) details.push(t('packets.capwap.ap', { name: msg.wtpName }));
+  if (msg.acName && msg.type !== 'Configuration Status Request') details.push(t('packets.capwap.ac', { name: msg.acName }));
+  if (msg.discovery) details.push(t(`packets.capwap.discovery.${msg.discovery}`));
+  if (msg.group) details.push(t('packets.capwap.group', { name: msg.group }));
+  if (msg.result !== undefined && msg.result !== 0) details.push(t('packets.capwap.failed', { code: msg.result }));
+  if (msg.wlan) details.push(t(msg.wlanOp === 'delete' ? 'packets.capwap.wlanDelete' : 'packets.capwap.wlan', { id: msg.wlan.id, ssid: msg.wlan.ssid, vlan: msg.wlan.vlan }));
+  if (msg.station) details.push(t(msg.station.op === 'delete' ? 'packets.capwap.stationDelete' : 'packets.capwap.station', { mac: msg.station.mac, id: msg.station.wlanId }));
+  return `${msg.type}${details.length ? ` · ${details.join(' · ')}` : ''}`;
+}
+
 function snmpTrapName(oid: string | number | undefined): string {
   const names: Record<string, string> = { '1.3.6.1.6.3.1.1.5.1': 'coldStart', '1.3.6.1.6.3.1.1.5.3': 'linkDown', '1.3.6.1.6.3.1.1.5.4': 'linkUp', '1.3.6.1.6.3.1.1.5.5': 'authenticationFailure' };
   return names[String(oid)] ?? String(oid ?? '');

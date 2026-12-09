@@ -1,3 +1,5 @@
+import { ApNode, WlcNode } from './ap';
+import type { CapwapApState, WlcState } from './capwap';
 import { DEVICE_SPECS } from '../model/devices';
 import { linkStatus } from '../model/links';
 import { cableAt, getCable, getDevice, otherEnd } from '../model/topology';
@@ -112,6 +114,10 @@ export interface DeviceState {
   channels?: ChannelState[];
   /** Client-Gruppe: Adressen der einzelnen Rechner. */
   group?: GroupMemberState[];
+  /** Verwalteter Access Point: Beitritt zum Controller (CAPWAP), Funknetze und Clients. */
+  capwap?: CapwapApState;
+  /** WLAN-Controller: beigetretene Access Points und Clients. */
+  wlc?: WlcState;
   /** Modem: Zustand der Zugangsleitung. */
   modem?: ModemState;
   ospf?: OspfState;
@@ -245,7 +251,7 @@ export class Simulation {
     const order = (d: Device) => (DEVICE_SPECS[d.type].role === 'endpoint' ? 1 : 0);
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !operations) continue;
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !operations) continue;
       this.#node(device.id)?.boot?.();
     }
   }
@@ -471,7 +477,9 @@ export class Simulation {
     const ctx = this.#context(id);
     const node: SimNode =
       device.type === 'accesspoint'
-        ? new SwitchNode(ctx)
+        ? new ApNode(ctx)
+        : device.type === 'wlc'
+          ? new WlcNode(ctx)
         : device.type === 'l3switch' || device.type === 'switch'
           ? new L3SwitchNode(ctx)
         : device.type === 'modem'

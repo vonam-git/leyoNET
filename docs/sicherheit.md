@@ -186,8 +186,9 @@ Alles läuft nur in der Simulation im Browser; es geht nie ein echtes Paket hina
 Auch der Controller läuft nur in der Simulation im Browser. Geprüft wurde, was eine manipulierte Projektdatei oder ein simulierter Teilnehmer damit anstellen könnte:
 
 - **Projektdatei:** Controller-Daten (`wlc`) nur an Geräten vom Typ `wlc`, die Betriebsart «managed» nur am Access Point. Gelesen mit denselben Prüfungen wie im Formular (`checkWlcConfig`, `checkApMode`): höchstens 16 Profile, 16 AP-Gruppen und 200 Zuordnungen, WLAN-ID 1–16, Namen nur `[A-Za-z0-9_.-]` (1–32 Zeichen), SSID 1–32 Zeichen und eindeutig, WPA2-Schlüssel leer oder 8–63 Zeichen, VLAN 1–4094, Gruppen verweisen nur auf vorhandene Profile. Adressen (Controller, DHCP-Option 43, feste AP-Adresse) müssen gültige IPv4-Adressen sein.
-- **Schlüssel im Klartext:** Die WPA2-Schlüssel der Profile stehen wie bei den Access Points im Projekt; wer das Projekt hat, hat ohnehin alle Daten.
-- Tests in `src/core/model/wlc.test.ts`.
+- **Schlüssel im Klartext:** Die WPA2-Schlüssel der Profile stehen wie bei den Access Points im Projekt; wer das Projekt hat, hat ohnehin alle Daten. In der Simulation geht der Schlüssel im CAPWAP-Paket lesbar über die Leitung (kein DTLS); die Paketansicht und die Hilfe sagen, dass der Steuerkanal in echt verschlüsselt ist. `wlcReport` gibt keine Schlüssel heraus (nur «gesetzt»).
+- **CAPWAP in der Simulation:** Ein Access Point übernimmt WLAN-Aufträge nur von dem Controller, dem er beigetreten ist, und nur nach dem Beitritt. Immer nur eine Anfrage offen, höchstens 64 in der Warteschlange, Wiederholung höchstens 5-mal. Der Controller merkt sich höchstens 200 aktive Access Points (weitere: Join Response «Join Failure»), räumt getrennte auf und höchstens 2000 Clients; Meldungen nicht beigetretener Access Points ignoriert er.
+- Tests in `src/core/model/wlc.test.ts` und `src/core/sim/capwap.test.ts`.
 
 ## Netzscanner und Dauerping
 

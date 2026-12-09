@@ -12,7 +12,7 @@ import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
 import { ALERT_MSGID, MAX_SYSLOG, SYSLOG_PORT, SYSLOG_SEVERITY, type SyslogEntry, type SyslogMessage } from './syslog';
-import { DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
+import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
 import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
@@ -103,7 +103,15 @@ interface WlanSession {
   steps: WlanStep[];
   done: boolean;
   onDone: () => void;
+  /** Der Access Point hat geantwortet (sonst sucht der Client weiter). */
+  answered?: boolean;
+  /** Bisherige Suchen ohne Antwort. */
+  probes?: number;
 }
+
+/** Ohne Antwort auf den Probe Request sucht der Client erneut: zuerst nach 3 s, dann alle 10 s (aktives Scannen). */
+const PROBE_RETRY = 3_000;
+const PROBE_RETRY_SLOW = 10_000;
 
 /** Endgerät: IP-Stack plus Anwendungen und Dienste. */
 export class HostNode extends IpNode {
@@ -264,9 +272,17 @@ export class HostNode extends IpNode {
     return true;
   }
 
+  /** CAPWAP-Steuernachrichten (WLAN-Controller bzw. Verwaltung eines Access Points); ohne Empfänger ist der Port zu. */
+  capwapHandler: ((packet: Ipv4Packet, message: CapwapMessage) => void) | null = null;
+
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     const msg = datagram.payload;
     if (this.scanner.onUdp(packet, datagram)) return;
+    if (msg.kind === 'capwap') {
+      if (this.capwapHandler && datagram.dstPort === CAPWAP_CONTROL_PORT) this.capwapHandler(packet, msg);
+      else if (packet.dst !== '255.255.255.255') this.portUnreachable(packet, index);
+      return;
+    }
     if (msg.kind === 'dns') {
       if (datagram.dstPort === DNS_PORT) {
         // Kein DNS-Server auf diesem Gerät: Port geschlossen (z.B. UDP-Scan).
@@ -474,6 +490,13 @@ export class HostNode extends IpNode {
     const wlan = this.#wlan;
     const peer = this.#wirelessPeer();
     if (!wlan || !peer) return;
+    // Erster Schritt (Probe Request): Antwortet kein Access Point (z.B. ein verwalteter ohne Funknetze), später nochmals.
+    if (index === 0) {
+      const probes = (wlan.probes = (wlan.probes ?? 0) + 1);
+      this.ctx.schedule(probes < 3 ? PROBE_RETRY : PROBE_RETRY_SLOW, () => {
+        if (this.#wlan === wlan && !wlan.answered && !wlan.done) this.#wlanSend(0);
+      });
+    }
     const run = wlanRun(wlan.steps, index, 'sta');
     let delay = 0;
     run.forEach((step, i) => {
@@ -500,6 +523,7 @@ export class HostNode extends IpNode {
       if (!wlan || control.tech !== 'wlan') return;
       const index = wlanStepIndex(wlan.steps, control, 'ap');
       if (index < 0) return;
+      wlan.answered = true;
       if (index === wlan.steps.length - 1) this.#wlanDone(wlan);
       else this.#wlanSend(index + 1);
       return;
