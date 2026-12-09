@@ -66,6 +66,8 @@ export type Check =
   | { type: 'modemOnline'; device: string }
   /** Gerät wird per PoE gespeist (IEEE 802.3, Klausel 33/145). */
   | { type: 'poePowered'; device: string }
+  /** Verwalteter Access Point ist per CAPWAP beim WLAN-Controller beigetreten (Zustand Run). */
+  | { type: 'apJoined'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Telefongespräch (SIP, RTP) gelingt, optional unter Last (iperf) und mit höchstens `maxLoss` % Verlust. */
@@ -164,6 +166,7 @@ export const CHECK_TYPES = [
   'seenAs',
   'modemOnline',
   'poePowered',
+  'apJoined',
   'configSaved',
   'call',
   'verbundSite',
@@ -672,6 +675,16 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       if (!device) return missing(check.device);
       const state = poeReport(topology).devices.get(device.id);
       return state?.powered ? { id, passed: true } : fail(id, 'noPoe', { name: device.name });
+    }
+    case 'apJoined': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (device.type !== 'accesspoint' || device.wlan?.mode !== 'managed') return fail(id, 'apStandalone', { name: device.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const capwap = sim.getDeviceState(device.id).capwap;
+      if (capwap?.phase === 'run' && capwap.connected) return { id, passed: true };
+      return fail(id, capwap?.ip ? 'apNotJoined' : 'apNoAddress', { name: device.name });
     }
     case 'call': {
       const from = need(check.from);
@@ -1186,6 +1199,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'modemOnline':
         case 'configSaved':
         case 'poePowered':
+        case 'apJoined':
           check = { type, device: str(c.device, `${cp}.device`) };
           break;
         case 'verbundSite':

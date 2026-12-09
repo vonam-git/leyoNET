@@ -39,6 +39,7 @@ const BY_FEATURE: Record<string, string> = {
   'net.cli': 'cli',
   'net.ssh': 'ssh',
   'medium.wireless': 'wlan',
+  'device.wlc': 'wlan',
   'medium.fiber': 'glasfaser',
   'medium.access': 'internetzugang',
   'device.modem': 'internetzugang',
@@ -67,6 +68,7 @@ const BY_CHECK: Record<string, string> = {
   areaNote: 'subnetting',
   inNetwork: 'subnetting',
   budget: 'planung',
+  apJoined: 'wlan',
 };
 
 export function tagsOf(entry: CatalogEntry, topology: Topology, checks: readonly string[]): string[] {

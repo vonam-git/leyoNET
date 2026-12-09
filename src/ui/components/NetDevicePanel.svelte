@@ -43,6 +43,20 @@
 {/if}
 {#if isSwitchType(device.type) || device.type === 'accesspoint'}
   <p class="muted">{t(device.type === 'accesspoint' ? 'ap.explain' : 'switch.explain')}</p>
+  {#if deviceState?.capwap}
+    {@const c = deviceState.capwap}
+    <h3>{t('wlan.mode.managed')} (CAPWAP)</h3>
+    <dl class="facts">
+      <dt>{t('live.state')}</dt>
+      <dd class:ok={c.connected}>{t(`wlan.capwap.${c.phase}`)}{!c.connected && c.wlans.length ? ` · ${t('wlan.capwap.keeping')}` : ''}</dd>
+      <dt>{t('wlan.controller')}</dt>
+      <dd class="mono">{c.controller ? `${c.acName ?? ''} ${c.controller}` : '–'}</dd>
+      <dt>{t('wlan.apIp')}</dt>
+      <dd class="mono">{c.ip ?? '–'}</dd>
+      <dt>{t('deviceDialog.tab.wlans')}</dt>
+      <dd>{c.wlans.length ? c.wlans.map((w) => `${w.ssid} (VLAN ${w.vlan})`).join(', ') : '–'}</dd>
+    </dl>
+  {/if}
   {#if deviceState?.stp}
     {@const stp = deviceState.stp}
     <h3>{t('switch.stp')}</h3>

@@ -998,3 +998,22 @@ test('Datensicherung: Sicherung erscheint beim Sicherungsserver', async ({ page 
   await backup.getByRole('tab', { name: /^Datensicherung/ }).click();
   await expect(backup.locator('td code').first()).toContainText('Webserver', { timeout: 60_000 });
 });
+
+test('WLAN-Controller: WLANs im Fenster, Access Points treten in der Simulation bei, Clients im VLAN', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openProject(page, example('wlan-controller'));
+  await page.getByRole('button', { name: /^AP 1,/ }).click();
+  await expect(page.getByRole('radio', { name: 'Controller' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: /^WLC,/ }).click();
+  await page.keyboard.press('e');
+  const dialog = page.getByRole('dialog', { name: 'WLC' });
+  await dialog.getByRole('tab', { name: 'WLANs' }).click();
+  await expect(dialog.locator('table')).toContainText('Gäste');
+  await dialog.getByRole('tab', { name: 'Access Points' }).click();
+  // Das Fenster liegt über der Umschaltung: per Ereignis wechseln, Fenster bleibt offen.
+  await page.getByRole('radio', { name: 'Simulation' }).dispatchEvent('click');
+  await expect(dialog.getByRole('cell', { name: 'In Betrieb' })).toHaveCount(3, { timeout: 20_000 });
+  await dialog.getByRole('tab', { name: 'Clients' }).click();
+  await expect(dialog.locator('table')).toContainText('Gast-Notebook', { timeout: 20_000 });
+  await expect(dialog.locator('table')).toContainText('10.0.30.');
+});

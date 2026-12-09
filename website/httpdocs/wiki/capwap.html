@@ -9,13 +9,13 @@
   <link rel="alternate" hreflang="de" href="https://leyonet.ch/wiki/capwap.html">
   <link rel="alternate" hreflang="en" href="https://leyonet.ch/wiki/en/capwap.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/site.css?v=1.15.0">
-  <link rel="stylesheet" href="farben.css?v=1.15.0">
-  <link rel="stylesheet" href="aufbau.css?v=1.15.0">
-  <link rel="stylesheet" href="wiki.css?v=1.15.0">
-  <script src="../js/site.js?v=1.15.0" defer></script>
-  <script src="suche.js?v=1.15.0" defer></script>
-  <script src="wiki.js?v=1.15.0" defer></script>
+  <link rel="stylesheet" href="../css/site.css?v=1.16.0">
+  <link rel="stylesheet" href="farben.css?v=1.16.0">
+  <link rel="stylesheet" href="aufbau.css?v=1.16.0">
+  <link rel="stylesheet" href="wiki.css?v=1.16.0">
+  <script src="../js/site.js?v=1.16.0" defer></script>
+  <script src="suche.js?v=1.16.0" defer></script>
+  <script src="wiki.js?v=1.16.0" defer></script>
 </head>
 <body class="wiki">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -86,8 +86,8 @@
       <p class="crumbs"><a href="index.html">Wiki</a> › <a href="index.html#protokolle">Protokolle</a></p>
       <div class="page-head"><div><h1>CAPWAP</h1>
       <p class="lead">Wie ein Access Point seinen WLAN-Controller findet, beitritt und von ihm die WLANs bekommt.</p></div></div>
-      <dl class="facts"><div><dt>Schicht</dt><dd>7 (über UDP 5246)</dd></div><div><dt>Norm</dt><dd>RFC 5415, RFC 5416, RFC 5417 …</dd></div></dl>
-      <nav class="toc" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ol><li><a href="#wozu">Wozu</a></li><li><a href="#beitritt-schritt-fuer-schritt">Beitritt Schritt für Schritt</a></li><li><a href="#lokales-switching-und-vlans">Lokales Switching und VLANs</a></li><li><a href="#fehlersuche">Fehlersuche</a></li><li><a href="#in-leyonet">So geht es in leyoNET</a></li><li><a href="#vereinfachungen">Was leyoNET vereinfacht</a></li><li><a href="#normen">Normen</a></li><li><a href="#weiter">Weiterlesen</a></li></ol></nav>
+      <dl class="facts"><div><dt>Schicht</dt><dd>7 (über UDP 5246)</dd></div><div><dt>Norm</dt><dd>RFC 5415, RFC 5416, RFC 5417 …</dd></div><div><dt>Beispiel ansehen</dt><dd><a href="#beispiel">Demo ansehen</a></dd></div></dl>
+      <nav class="toc" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ol><li><a href="#wozu">Wozu</a></li><li><a href="#beitritt-schritt-fuer-schritt">Beitritt Schritt für Schritt</a></li><li><a href="#lokales-switching-und-vlans">Lokales Switching und VLANs</a></li><li><a href="#fehlersuche">Fehlersuche</a></li><li><a href="#in-leyonet">So geht es in leyoNET</a></li><li><a href="#beispiel">Beispiel ansehen</a></li><li><a href="#ueben">Üben</a></li><li><a href="#vereinfachungen">Was leyoNET vereinfacht</a></li><li><a href="#normen">Normen</a></li><li><a href="#weiter">Weiterlesen</a></li></ol></nav>
       <article class="prose">
 <h2 id="wozu">Wozu</h2>
 <p>CAPWAP (Control And Provisioning of Wireless Access Points) ist das Protokoll zwischen Access Point (in der Norm <strong>WTP</strong>, Wireless Termination Point) und WLAN-Controller (<strong>AC</strong>, Access Controller). Der Access Point bekommt darüber seine ganze Funkkonfiguration und meldet, welche Clients bei ihm angemeldet sind. Die Nachrichten laufen über UDP an Port 5246.</p>
@@ -104,6 +104,10 @@
 <p>In grösseren Netzen stellt man die Funknetze nicht an jedem Access Point einzeln ein, sondern an einem <strong>WLAN-Controller</strong>. Die Access Points laufen im Betrieb <strong>Controller</strong> (Lightweight-AP) und holen ihre Konfiguration mit CAPWAP (RFC 5415, 802.11-Teil RFC 5416).</p>
 <ul><li><strong>Controller finden:</strong> feste Adresse am AP, sonst die DHCP-Option 43 aus dem Pool (Feld «WLC»), sonst ein Broadcast im eigenen Netz.</li><li><strong>Beitritt:</strong> Discovery → Join → Configuration Status → Change State → Run. Danach schickt der Controller jedes WLAN mit «Add WLAN». Alles erscheint in der Paketliste.</li><li><strong>WLAN = Profil:</strong> SSID, WPA2-Schlüssel, VLAN, Band. Der AP gibt den Verkehr jeder SSID in ihrem VLAN auf die Kabelbuchse (lokales Switching, wie FlexConnect). Am Switch muss der Port des AP darum ein <strong>Trunk</strong> sein; die Verwaltung des AP läuft im nativen VLAN.</li><li><strong>AP-Gruppen:</strong> beschränken Access Points auf bestimmte WLANs (z.B. im Lager nur «Gäste»).</li><li><strong>Ausfall:</strong> Fällt der Controller aus, behält der AP seine Funknetze, angemeldete Clients bleiben. Der Zustand lautet «nicht verbunden», bis er wieder beitritt.</li></ul>
 <p>Befehlszeile: am Controller <code>wlan 1 BUERO Büro</code>, <code>security wpa2 psk …</code>, <code>vlan 10</code>, <code>show ap summary</code>; am AP <code>capwap ap controller ip address 10.0.1.5</code>, <code>show capwap client</code> (<a href="fehlersuche.html">Befehlszeile</a>).</p></div></section>
+<section aria-labelledby="beispiel"><h2 id="beispiel">Beispiel ansehen</h2>
+<ul class="cards"><li class="card"><strong>WLAN-Controller</strong><p>Ein Controller verwaltet drei Access Points am PoE-Switch: SSID «Büro» im VLAN 10, «Gäste» im VLAN 30.</p><p class="muted">Die Access Points holen per DHCP ihre Adresse und mit Option 43 die Adresse des Controllers, treten per CAPWAP bei und strahlen danach beide SSIDs aus. Das Notebook im Büro landet im VLAN 10, das Gast-Notebook im VLAN 30.</p><p class="card-actions"><a class="btn btn-small btn-ink" href="https://app.leyonet.ch/?schaufenster=wlc">Live ansehen</a> <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/beispiele/wlan-controller.json">Projektdatei</a></p></li></ul><p class="muted">«Live ansehen» öffnet das Netz in leyoNET, die Simulation läuft in einer Schleife. In der App findest du es unter Datei → Demo-Netze, mit Führung Schritt für Schritt.</p></section>
+<section aria-labelledby="ueben"><h2 id="ueben">Üben</h2>
+<ul class="exercises"><li><span class="stars" aria-label="4 von 5 Sternen">★★★★☆</span> <strong>WLAN mit Controller</strong> <span class="muted">· 4 Ziele</span> · <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/arbeitsblaetter/Uebung_wlan-controller.pdf">Arbeitsblatt</a></li></ul><p class="muted">In leyoNET unter Werkzeuge → Aufgaben-Katalog. Jede Übung prüft sich selbst.</p></section>
 <section aria-labelledby="vereinfachungen"><h2 id="vereinfachungen">Was leyoNET vereinfacht</h2>
 <div class="table-wrap"><table><thead><tr><th>Protokoll</th><th>Schicht</th><th>Vereinfachung in der Simulation</th></tr></thead><tbody><tr><td>CAPWAP</td><td>7</td><td>Nur der Steuerkanal (UDP 5246): Discovery, Join, Configuration Status, Change State, Echo, WTP Event und 802.11 WLAN Configuration (Add/Delete WLAN, Station) mit echtem Kopf und Elementen; ohne DTLS, ohne Datenkanal (lokales Switching am AP wie FlexConnect, jede SSID in ihrem VLAN auf dem Trunk), WPA2-Schlüssel im Element «Add WLAN»; Controller per fester Adresse, DHCP-Option 43 (Typ 0xF1) oder Broadcast; Echo alle 30 s, Ausfall nach 5 Wiederholungen zu 3 s; Verwaltung des AP im nativen VLAN; Ports 2–4 des Controllers ohne Funktion</td></tr></tbody></table></div></section>
 <section aria-labelledby="normen"><h2 id="normen">Normen</h2>
@@ -120,7 +124,7 @@
   </div>
   <footer class="foot">
     <div class="wrap foot-row">
-      <p>leyoNET Wiki · Stand Version 1.15.0 · Texte unter derselben Lizenz wie leyoNET (AGPL-3.0).</p>
+      <p>leyoNET Wiki · Stand Version 1.16.0 · Texte unter derselben Lizenz wie leyoNET (AGPL-3.0).</p>
       <ul>
         <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
         <li><a href="https://patreon.com/leyonet">Patreon</a></li>

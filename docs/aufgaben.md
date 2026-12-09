@@ -72,6 +72,7 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `modemOnline` (sim.) | `device` | das Modem seine Zugangsleitung aufgebaut hat |
 | `call` (sim.) | `from` (IP-Telefon), `to` (Telefon, Rufnummer oder IP), `loadFrom`?, `loadTo`?, `loadKbps`?, `maxLoss`? (Standard 5) | ein Gespräch zustande kommt und höchstens `maxLoss` % Sprachpakete verliert, auf Wunsch während `loadFrom` mit `loadKbps` kbit/s an `loadTo` sendet (iperf) |
 | `poePowered` | `device` | das Gerät (IP-Telefon, Kamera, Access Point) per PoE Strom bekommt: PoE am Switch eingeschaltet, Klasse passt zum Typ, Budget reicht |
+| `apJoined` (sim.) | `device` | der Access Point im Betrieb «Controller» per CAPWAP beim WLAN-Controller beigetreten ist (Zustand Run) |
 | `groupLeases` (sim.) | `device` (Client-Gruppe), `min`? (Standard: alle) | so viele Mitglieder der Gruppe eine Adresse per DHCP haben |
 | `budget` | `max` (CHF) | die Richtpreise aller Geräte, Kabel und Module zusammen höchstens `max` ergeben |
 | `failover` (sim.) | `from`, `to`, `a`, `b`, `within`? (ms, Standard 5000), `url`? | der Ping (mit `url`: die Webseite) klappt, dann alle Kabel zwischen `a` und `b` ausfallen und es nach `within` ms wieder klappt (STP, RSTP, VRRP, ECMP, Load Balancer) |

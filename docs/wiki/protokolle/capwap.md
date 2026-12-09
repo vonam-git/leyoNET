@@ -6,6 +6,8 @@ schicht: 7 (über UDP 5246)
 hilfe: [wlc]
 normen: [RFC 5415, RFC 5416, RFC 5417, RFC 2132]
 protokolle: [CAPWAP]
+demos: [wlc]
+uebungen: [wlan-controller]
 verwandt: [wlan-controller, access-point, wlan, dhcp, vlan]
 stichworte: [CAPWAP, WLC, Lightweight AP, FlexConnect, Option 43, AP-Gruppe, Controller]
 ---

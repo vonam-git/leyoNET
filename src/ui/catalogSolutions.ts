@@ -6,6 +6,8 @@ import {
   Simulation,
   addDevice,
   addDnsRecord,
+  setWlcConfig,
+  setApMode,
   setPoe,
   setPowerSource,
   setQos,
@@ -419,6 +421,25 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setPortTrunk(t, sw, 2, true));
     t = unwrap(setSubinterface(t, r, 0, 10, '192.168.10.1', '24'));
     return unwrap(setSubinterface(t, r, 0, 20, '192.168.20.1', '24'));
+  },
+  'wlan-controller': (t) => {
+    const id = (n: string) => byName(t, n);
+    const pool = t.devices.find((d) => d.name === 'Core')!.dhcpPools!.find((p) => p.name === 'MGMT')!;
+    t = unwrap(setDhcpPool(t, id('Core'), 'MGMT', { ...pool, wlc: '10.0.1.5' }));
+    t = unwrap(
+      setWlcConfig(t, id('WLC'), {
+        profiles: [
+          { id: 1, name: 'BUERO', ssid: 'Büro', password: 'Buero-2026', vlan: 10, band: 'both' },
+          { id: 2, name: 'GAESTE', ssid: 'Gäste', password: 'Willkommen', vlan: 30, band: 'both' },
+        ],
+      }),
+    );
+    for (const [ap, port] of [['AP 1', 1], ['AP 2', 2]] as const) {
+      t = unwrap(setApMode(t, id(ap), { mode: 'managed' }));
+      t = unwrap(setPortTrunk(t, id('Switch PoE'), port, true));
+    }
+    t = unwrap(connect(t, id('Notebook Büro'), id('AP 1'), 'wireless')).topology;
+    return unwrap(connect(t, id('Gast-Notebook'), id('AP 2'), 'wireless')).topology;
   },
   'buero-einrichten': (t) => {
     const id = (n: string) => byName(t, n);

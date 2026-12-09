@@ -5,6 +5,8 @@ symbol: wlc
 reihenfolge: 9
 schicht: 2 und 7
 hilfe: [device.wlc]
+demos: [wlc]
+uebungen: [wlan-controller]
 verwandt: [capwap, access-point, wlan, vlan]
 ---
 ## Wozu

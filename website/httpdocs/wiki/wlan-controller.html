@@ -9,13 +9,13 @@
   <link rel="alternate" hreflang="de" href="https://leyonet.ch/wiki/wlan-controller.html">
   <link rel="alternate" hreflang="en" href="https://leyonet.ch/wiki/en/wlan-controller.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/site.css?v=1.15.0">
-  <link rel="stylesheet" href="farben.css?v=1.15.0">
-  <link rel="stylesheet" href="aufbau.css?v=1.15.0">
-  <link rel="stylesheet" href="wiki.css?v=1.15.0">
-  <script src="../js/site.js?v=1.15.0" defer></script>
-  <script src="suche.js?v=1.15.0" defer></script>
-  <script src="wiki.js?v=1.15.0" defer></script>
+  <link rel="stylesheet" href="../css/site.css?v=1.16.0">
+  <link rel="stylesheet" href="farben.css?v=1.16.0">
+  <link rel="stylesheet" href="aufbau.css?v=1.16.0">
+  <link rel="stylesheet" href="wiki.css?v=1.16.0">
+  <script src="../js/site.js?v=1.16.0" defer></script>
+  <script src="suche.js?v=1.16.0" defer></script>
+  <script src="wiki.js?v=1.16.0" defer></script>
 </head>
 <body class="wiki">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -86,8 +86,8 @@
       <p class="crumbs"><a href="index.html">Wiki</a> › <a href="index.html#geraete">Geräte</a></p>
       <div class="page-head with-icon"><span class="page-icon"><svg class="dev-icon role-endpoint" viewBox="-28 -24 56 48" width="72" height="62" aria-hidden="true" focusable="false"><rect x="-24" y="0" width="48" height="14" rx="3"/><path class="line" d="M-11 -9 Q0 -19 11 -9 M-6 -5 Q0 -11 6 -5"/><circle class="fill" cx="0" cy="-2" r="2"/><path class="line" d="M-16 7 H-12 M-8 7 H-4 M8 7 H16"/></svg></span><div><h1>WLAN-Controller</h1>
       <p class="lead">Verwaltet viele Access Points zentral: WLANs mit SSID, Schlüssel und VLAN, AP-Gruppen, Übersicht über Access Points und Clients.</p></div></div>
-      <dl class="facts"><div><dt>Schicht</dt><dd>2 und 7</dd></div></dl>
-      <nav class="toc" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ol><li><a href="#wozu">Wozu</a></li><li><a href="#einstellungen">Einstellungen</a></li><li><a href="#aufbau-im-netz">Aufbau im Netz</a></li><li><a href="#in-leyonet">So geht es in leyoNET</a></li><li><a href="#weiter">Weiterlesen</a></li></ol></nav>
+      <dl class="facts"><div><dt>Schicht</dt><dd>2 und 7</dd></div><div><dt>Beispiel ansehen</dt><dd><a href="#beispiel">Demo ansehen</a></dd></div></dl>
+      <nav class="toc" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ol><li><a href="#wozu">Wozu</a></li><li><a href="#einstellungen">Einstellungen</a></li><li><a href="#aufbau-im-netz">Aufbau im Netz</a></li><li><a href="#in-leyonet">So geht es in leyoNET</a></li><li><a href="#beispiel">Beispiel ansehen</a></li><li><a href="#ueben">Üben</a></li><li><a href="#weiter">Weiterlesen</a></li></ol></nav>
       <article class="prose">
 <h2 id="wozu">Wozu</h2>
 <p>Mit zwei Access Points stellt man SSID und Passwort noch von Hand ein. Mit dreissig wird das fehleranfällig: Ein Tippfehler im Passwort, und ein Stockwerk hat kein WLAN. Ein <strong>WLAN-Controller</strong> hält die Funknetze an einer Stelle. Die Access Points laufen im Betrieb <strong>Controller</strong> (Lightweight-AP), melden sich beim Controller an und übernehmen von ihm alle WLANs. Ändert man ein Passwort am Controller, gilt es sofort an allen Access Points.</p>
@@ -100,6 +100,10 @@
 <p class="muted">Derselbe Text wie in der Hilfe der App (Taste F1).</p>
 <div class="help-block"><h3>WLAN-Controller</h3>
 <p>Verwaltet Access Points zentral, siehe <a href="capwap.html">WLAN-Controller (CAPWAP)</a>. Er braucht nur eine Verwaltungsadresse; die WLANs, AP-Gruppen und Clients stehen in seinem Fenster in den Reitern <strong>WLANs</strong>, <strong>Access Points</strong> und <strong>Clients</strong>.</p></div></section>
+<section aria-labelledby="beispiel"><h2 id="beispiel">Beispiel ansehen</h2>
+<ul class="cards"><li class="card"><strong>WLAN-Controller</strong><p>Ein Controller verwaltet drei Access Points am PoE-Switch: SSID «Büro» im VLAN 10, «Gäste» im VLAN 30.</p><p class="muted">Die Access Points holen per DHCP ihre Adresse und mit Option 43 die Adresse des Controllers, treten per CAPWAP bei und strahlen danach beide SSIDs aus. Das Notebook im Büro landet im VLAN 10, das Gast-Notebook im VLAN 30.</p><p class="card-actions"><a class="btn btn-small btn-ink" href="https://app.leyonet.ch/?schaufenster=wlc">Live ansehen</a> <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/beispiele/wlan-controller.json">Projektdatei</a></p></li></ul><p class="muted">«Live ansehen» öffnet das Netz in leyoNET, die Simulation läuft in einer Schleife. In der App findest du es unter Datei → Demo-Netze, mit Führung Schritt für Schritt.</p></section>
+<section aria-labelledby="ueben"><h2 id="ueben">Üben</h2>
+<ul class="exercises"><li><span class="stars" aria-label="4 von 5 Sternen">★★★★☆</span> <strong>WLAN mit Controller</strong> <span class="muted">· 4 Ziele</span> · <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/arbeitsblaetter/Uebung_wlan-controller.pdf">Arbeitsblatt</a></li></ul><p class="muted">In leyoNET unter Werkzeuge → Aufgaben-Katalog. Jede Übung prüft sich selbst.</p></section>
 <section aria-labelledby="weiter"><h2 id="weiter">Weiterlesen</h2>
 <ul class="related"><li><a href="capwap.html">CAPWAP</a> <span class="muted">Wie ein Access Point seinen WLAN-Controller findet, beitritt und von ihm die WLANs bekommt.</span></li><li><a href="access-point.html">Access Point</a> <span class="muted">Spannt ein WLAN auf: SSID, Band, Kanal und WPA2-Passwort, mehrere Access Points für Roaming und Mesh über Stockwerke.</span></li><li><a href="wlan.html">WLAN</a> <span class="muted">Funknetze nach 802.11: SSID, Anmeldung mit Authentication, Association und 4-Way-Handshake, Signalstärke, Roaming und Mesh.</span></li><li><a href="vlan.html">VLAN und Trunks</a> <span class="muted">Ein Switch, mehrere getrennte Netze: Access-Ports, Trunks mit 802.1Q-Tag, natives VLAN und Routing zwischen VLANs.</span></li></ul></section>
       </article>
@@ -112,7 +116,7 @@
   </div>
   <footer class="foot">
     <div class="wrap foot-row">
-      <p>leyoNET Wiki · Stand Version 1.15.0 · Texte unter derselben Lizenz wie leyoNET (AGPL-3.0).</p>
+      <p>leyoNET Wiki · Stand Version 1.16.0 · Texte unter derselben Lizenz wie leyoNET (AGPL-3.0).</p>
       <ul>
         <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
         <li><a href="https://patreon.com/leyonet">Patreon</a></li>

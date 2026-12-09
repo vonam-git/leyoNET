@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Simulation, formatIp, parseProject, type Topology } from '../core';
+import { Simulation, formatIp, parseProject, wlcReport, type Topology } from '../core';
 import de from '../i18n/de.json';
 import en from '../i18n/en.json';
 import { DEMOS, demoProject, type Demo } from './demos';
@@ -111,6 +111,12 @@ describe('Demo-Netze', () => {
       case 'file':
         expect(stored.devices.find((d) => d.id === id(check.device))?.files?.filter((f) => f.kind === check.file).length ?? 0).toBeGreaterThan(0);
         break;
+      case 'wlc': {
+        const report = wlcReport(stored, sim, id(check.device));
+        expect(report?.aps.filter((a) => a.phase === 'run').length).toBeGreaterThanOrEqual(check.aps);
+        for (const vlan of check.vlans) expect(report?.clients.some((c) => c.vlan === vlan && c.ip), `VLAN ${vlan}`).toBe(true);
+        break;
+      }
       case 'syslog':
         expect((sim.getDeviceState(id(check.device)) as { syslog?: { msgid: string }[] }).syslog?.map((m) => m.msgid)).toContain(check.msgid);
         break;

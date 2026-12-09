@@ -13,7 +13,8 @@
 
   const remaining = (expires: number) => t('actions.seconds', { s: Math.ceil((expires - now) / 1000) });
   // Die VLAN-Spalte nur zeigen, wenn VLANs überhaupt genutzt werden.
-  const showVlan = $derived(device.interfaces.some((i) => i.vlan || i.trunk));
+  // Verwalteter Access Point: Trunk zum Switch, jede SSID in ihrem VLAN.
+  const showVlan = $derived(device.interfaces.some((i) => i.vlan || i.trunk) || device.wlan?.mode === 'managed');
 </script>
 
 {#if arp}

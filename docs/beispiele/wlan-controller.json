@@ -1,0 +1,519 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "l3switch",
+        "name": "Core",
+        "position": {
+          "x": 0,
+          "y": -260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:01:01",
+            "vlan": 10
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:01:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:01:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:01:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:01:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:01:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:01:07",
+            "trunk": true
+          }
+        ],
+        "vlanDb": [
+          10,
+          30
+        ],
+        "svis": [
+          {
+            "vlan": 1,
+            "ip": "10.0.1.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "vlan": 10,
+            "ip": "10.0.10.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "vlan": 30,
+            "ip": "10.0.30.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dhcpPools": [
+          {
+            "name": "MGMT",
+            "network": "10.0.1.0",
+            "mask": "255.255.255.0",
+            "gateway": "10.0.1.1",
+            "wlc": "10.0.1.5"
+          },
+          {
+            "name": "BUERO",
+            "network": "10.0.10.0",
+            "mask": "255.255.255.0",
+            "gateway": "10.0.10.1"
+          },
+          {
+            "name": "GAESTE",
+            "network": "10.0.30.0",
+            "mask": "255.255.255.0",
+            "gateway": "10.0.30.1"
+          }
+        ],
+        "dhcpExcluded": [
+          {
+            "start": "10.0.1.1",
+            "end": "10.0.1.19"
+          },
+          {
+            "start": "10.0.10.1",
+            "end": "10.0.10.99"
+          },
+          {
+            "start": "10.0.30.1",
+            "end": "10.0.30.9"
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "wlc",
+        "name": "WLC",
+        "position": {
+          "x": -320,
+          "y": -260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "10.0.1.5",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.1.1",
+        "wlc": {
+          "profiles": [
+            {
+              "id": 1,
+              "name": "BUERO",
+              "ssid": "Büro",
+              "password": "Buero-2026",
+              "vlan": 10,
+              "band": "both"
+            },
+            {
+              "id": 2,
+              "name": "GAESTE",
+              "ssid": "Gäste",
+              "password": "Willkommen",
+              "vlan": 30,
+              "band": "both"
+            }
+          ]
+        }
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "Server",
+        "position": {
+          "x": 320,
+          "y": -260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "10.0.10.50",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.10.1"
+      },
+      {
+        "id": "d4",
+        "type": "switch",
+        "name": "Switch PoE",
+        "position": {
+          "x": 0,
+          "y": -80
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "trunk": true
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:04:01",
+            "trunk": true
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:04:02",
+            "trunk": true
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:04:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:04:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:04:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:04:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:04:07",
+            "trunk": true
+          }
+        ],
+        "vlanDb": [
+          10,
+          30
+        ],
+        "poe": {
+          "standard": "at",
+          "budget": 120
+        }
+      },
+      {
+        "id": "d5",
+        "type": "accesspoint",
+        "name": "AP 1",
+        "position": {
+          "x": -320,
+          "y": 80
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:05:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:05:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:05:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:05:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:05:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:05:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:05:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:05:08"
+          }
+        ],
+        "power": "poe",
+        "wlan": {
+          "ssid": "",
+          "band": "5",
+          "channel": 36,
+          "mode": "managed"
+        }
+      },
+      {
+        "id": "d6",
+        "type": "accesspoint",
+        "name": "AP 2",
+        "position": {
+          "x": 0,
+          "y": 80
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:06:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:06:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:06:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:06:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:06:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:06:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:06:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:06:08"
+          }
+        ],
+        "power": "poe",
+        "wlan": {
+          "ssid": "",
+          "band": "5",
+          "channel": 44,
+          "mode": "managed"
+        }
+      },
+      {
+        "id": "d7",
+        "type": "accesspoint",
+        "name": "AP 3",
+        "position": {
+          "x": 320,
+          "y": 80
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:07:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:07:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:07:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:07:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:07:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:07:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:07:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:07:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:07:08"
+          }
+        ],
+        "power": "poe",
+        "wlan": {
+          "ssid": "",
+          "band": "5",
+          "channel": 52,
+          "mode": "managed"
+        }
+      },
+      {
+        "id": "d8",
+        "type": "notebook",
+        "name": "Notebook Büro",
+        "position": {
+          "x": -380,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:08:00"
+          }
+        ],
+        "dhcp": true,
+        "wifi": {
+          "ssid": "Büro",
+          "password": "Buero-2026"
+        }
+      },
+      {
+        "id": "d9",
+        "type": "notebook",
+        "name": "Gast-Notebook",
+        "position": {
+          "x": 380,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:09:00"
+          }
+        ],
+        "dhcp": true,
+        "wifi": {
+          "ssid": "Gäste",
+          "password": "Willkommen"
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c10",
+        "a": {
+          "device": "d2",
+          "iface": 0
+        },
+        "b": {
+          "device": "d1",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c11",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d1",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c12",
+        "a": {
+          "device": "d4",
+          "iface": 7
+        },
+        "b": {
+          "device": "d1",
+          "iface": 7
+        }
+      },
+      {
+        "id": "c13",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d4",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c14",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d4",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c15",
+        "a": {
+          "device": "d7",
+          "iface": 0
+        },
+        "b": {
+          "device": "d4",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c16",
+        "a": {
+          "device": "d8",
+          "iface": 0
+        },
+        "b": {
+          "device": "d5",
+          "iface": 1
+        },
+        "medium": "wireless"
+      },
+      {
+        "id": "c17",
+        "a": {
+          "device": "d9",
+          "iface": 0
+        },
+        "b": {
+          "device": "d7",
+          "iface": 1
+        },
+        "medium": "wireless"
+      }
+    ],
+    "nextId": 18
+  },
+  "configuration": {}
+}
+
