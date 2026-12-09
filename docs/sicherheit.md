@@ -181,6 +181,14 @@ Alles läuft nur in der Simulation im Browser; es geht nie ein echtes Paket hina
 - **Sicherungen enthalten Passwörter** (Postfächer): Die Hilfe sagt, den Sicherungsserver ins Verwaltungsnetz zu stellen. Wer das Projekt hat, hat ohnehin alle Daten.
 - Tests in `src/core/sim/operations.test.ts`.
 
+## WLAN-Controller (ab 1.16.0)
+
+Auch der Controller läuft nur in der Simulation im Browser. Geprüft wurde, was eine manipulierte Projektdatei oder ein simulierter Teilnehmer damit anstellen könnte:
+
+- **Projektdatei:** Controller-Daten (`wlc`) nur an Geräten vom Typ `wlc`, die Betriebsart «managed» nur am Access Point. Gelesen mit denselben Prüfungen wie im Formular (`checkWlcConfig`, `checkApMode`): höchstens 16 Profile, 16 AP-Gruppen und 200 Zuordnungen, WLAN-ID 1–16, Namen nur `[A-Za-z0-9_.-]` (1–32 Zeichen), SSID 1–32 Zeichen und eindeutig, WPA2-Schlüssel leer oder 8–63 Zeichen, VLAN 1–4094, Gruppen verweisen nur auf vorhandene Profile. Adressen (Controller, DHCP-Option 43, feste AP-Adresse) müssen gültige IPv4-Adressen sein.
+- **Schlüssel im Klartext:** Die WPA2-Schlüssel der Profile stehen wie bei den Access Points im Projekt; wer das Projekt hat, hat ohnehin alle Daten.
+- Tests in `src/core/model/wlc.test.ts`.
+
 ## Netzscanner und Dauerping
 
 Beide (auch der UDP-Scan und Ziele über IPv6, die Optionen `repeat` und `source` und `traceroute` auf der Befehlszeile der Router) arbeiten nur in der Simulation im Browser: Sie senden nie ein echtes Paket (die CSP verbietet jede Verbindung, in der Webversion ausser zum eigenen Server). Grenzen, damit eine Eingabe den Browser nicht lahmlegt: höchstens 256 Adressen, 1024 Ports und 4096 Proben je Suche, 1000 Echo-Anfragen (Dauerping bis Strg+C, die Konsole behält 500 Zeilen). Aus Projektdateien wird nur der Wahrheitswert «installiert» gelesen, und nur bei PC, Notebook und Server; Suchen und Pings stehen nie in einer Datei. Beim Prüfen von Aufgaben läuft die Suche in einer eigenen, zeitlich begrenzten Simulation.

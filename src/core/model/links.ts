@@ -1,6 +1,7 @@
 import { isPowered } from './poe';
 import { cableAt, getDevice } from './topology';
 import type { Cable, Device, Endpoint, Medium, ModemKind, Topology } from './types';
+import { servedWlans } from './wlc';
 
 /**
  * Zustand einer Verbindung, wie ihn die LEDs an echten Geräten zeigen:
@@ -92,7 +93,7 @@ export function signalBetween(a: Device, b: Device): number {
   return Math.max(0, Math.min(100, Math.round(signal)));
 }
 
-function wirelessStatus(a: Device, b: Device): LinkStatus {
+function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
   const apA = a.type === 'accesspoint';
   const apB = b.type === 'accesspoint';
   if (!apA && !apB) return { up: false, reason: 'wirelessUnsupported' };
@@ -108,8 +109,11 @@ function wirelessStatus(a: Device, b: Device): LinkStatus {
     if ((ap.wlan.password ?? '') !== (other.wlan.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
   } else {
     if (!canUseWifi(other)) return { up: false, reason: 'wirelessUnsupported' };
-    if (!other.wifi || other.wifi.ssid !== ap.wlan.ssid) return { up: false, reason: 'ssidMismatch', signal };
-    if ((other.wifi.password ?? '') !== (ap.wlan.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
+    // Verwaltete Access Points strahlen die Profile ihres Controllers aus (siehe wlc.ts).
+    const wifi = other.wifi;
+    const net = wifi ? servedWlans(t, ap).find((w) => w.ssid === wifi.ssid) : undefined;
+    if (!wifi || !net) return { up: false, reason: 'ssidMismatch', signal };
+    if ((wifi.password ?? '') !== (net.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
   }
   if (signal < MIN_SIGNAL) return { up: false, reason: 'outOfRange', signal };
   return { up: true, signal };
@@ -159,7 +163,7 @@ export function linkStatus(t: Topology, cable: Cable): LinkStatus {
     return { up: true };
   }
   if (ia?.sfpSlot || ib?.sfpSlot) return { up: false, reason: 'wrongPort' };
-  if (medium === 'wireless') return wirelessStatus(a, b);
+  if (medium === 'wireless') return wirelessStatus(t, a, b);
   return { up: true };
 }
 

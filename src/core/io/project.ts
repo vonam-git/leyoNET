@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig } from '../model/types';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -7,7 +7,7 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -482,6 +482,7 @@ function readDevice(v: unknown, path: string): Device {
       if (po.mask !== undefined) pool.mask = str(po.mask, `${p}.mask`);
       if (po.gateway !== undefined) pool.gateway = str(po.gateway, `${p}.gateway`);
       if (po.dns !== undefined) pool.dns = str(po.dns, `${p}.dns`);
+      if (po.wlc !== undefined) pool.wlc = str(po.wlc, `${p}.wlc`);
       if (po.leaseTime !== undefined) pool.leaseTime = int(po.leaseTime, `${p}.leaseTime`);
       if (checkDhcpPool(pool) || names.has(pool.name) || (pool.network === undefined) !== (pool.mask === undefined)) throw new Invalid(p);
       names.add(pool.name);
@@ -507,6 +508,7 @@ function readDevice(v: unknown, path: string): Device {
     const server: DhcpServerConfig = { start: ip(s.start, `${p}.start`), end: ip(s.end, `${p}.end`), leaseTime };
     if (s.gateway !== undefined) server.gateway = ip(s.gateway, `${p}.gateway`);
     if (s.dns !== undefined) server.dns = ip(s.dns, `${p}.dns`);
+    if (s.wlc !== undefined) server.wlc = ip(s.wlc, `${p}.wlc`);
     if (s.scopes !== undefined) {
       server.scopes = arr(s.scopes, `${p}.scopes`).map((raw, i) => {
         const sp = `${p}.scopes[${i}]`;
@@ -519,6 +521,7 @@ function readDevice(v: unknown, path: string): Device {
           mask: maskToText(prefix),
           ...(sc.gateway !== undefined ? { gateway: ip(sc.gateway, `${sp}.gateway`) } : {}),
           ...(sc.dns !== undefined ? { dns: ip(sc.dns, `${sp}.dns`) } : {}),
+          ...(sc.wlc !== undefined ? { wlc: ip(sc.wlc, `${sp}.wlc`) } : {}),
         };
       });
     }
@@ -820,6 +823,22 @@ function readDevice(v: unknown, path: string): Device {
     device.wlan = { ssid: text(w.ssid, `${p}.ssid`, 32), band: w.band, channel };
     if (w.password !== undefined) device.wlan.password = text(w.password, `${p}.password`, 63);
     if (w.mesh !== undefined && bool(w.mesh, `${p}.mesh`)) device.wlan.mesh = true;
+    if (w.mode !== undefined) {
+      if (w.mode !== 'standalone' && w.mode !== 'managed') throw new Invalid(`${p}.mode`);
+      if (w.mode === 'managed') {
+        if (type !== 'accesspoint') throw new Invalid(`${p}.mode`);
+        const input = {
+          mode: 'managed' as const,
+          ...(w.controller !== undefined ? { controller: str(w.controller, `${p}.controller`) } : {}),
+          ...(w.ip !== undefined ? { ip: str(w.ip, `${p}.ip`) } : {}),
+          ...(w.mask !== undefined ? { mask: str(w.mask, `${p}.mask`) } : {}),
+          ...(w.gateway !== undefined ? { gateway: str(w.gateway, `${p}.gateway`) } : {}),
+        };
+        const r = setApMode({ devices: [device], cables: [], nextId: 0 }, device.id, input);
+        if (!r.ok || !r.value.devices[0]?.wlan) throw new Invalid(p);
+        device.wlan = r.value.devices[0].wlan;
+      }
+    }
   }
   if (o.wifi !== undefined) {
     const p = `${path}.wifi`;
@@ -1106,6 +1125,43 @@ function readDevice(v: unknown, path: string): Device {
       single = r.value;
     });
     if (single.devices[0]?.vrrp) device.vrrp = single.devices[0].vrrp;
+  }
+  if (o.wlc !== undefined) {
+    const p = `${path}.wlc`;
+    if (type !== 'wlc') throw new Invalid(p);
+    const w = obj(o.wlc, p);
+    const config: WlcConfig = {
+      profiles: arr(w.profiles, `${p}.profiles`).map((raw, i) => {
+        const pp = `${p}.profiles[${i}]`;
+        const pr = obj(raw, pp);
+        const band = str(pr.band, `${pp}.band`);
+        if (band !== '2.4' && band !== '5' && band !== 'both') throw new Invalid(`${pp}.band`);
+        return {
+          id: int(pr.id, `${pp}.id`),
+          name: text(pr.name, `${pp}.name`, 32),
+          ssid: text(pr.ssid, `${pp}.ssid`, 32),
+          ...(pr.password !== undefined ? { password: text(pr.password, `${pp}.password`, 63) } : {}),
+          vlan: vlanNumber(pr.vlan, `${pp}.vlan`),
+          band,
+          ...(pr.hidden !== undefined && bool(pr.hidden, `${pp}.hidden`) ? { hidden: true } : {}),
+        };
+      }),
+    };
+    if (w.groups !== undefined) {
+      config.groups = arr(w.groups, `${p}.groups`).map((raw, i) => {
+        const g = obj(raw, `${p}.groups[${i}]`);
+        return { name: text(g.name, `${p}.groups[${i}].name`, 32), profiles: arr(g.profiles, `${p}.groups[${i}].profiles`).map((id, j) => int(id, `${p}.groups[${i}].profiles[${j}]`)) };
+      });
+    }
+    if (w.aps !== undefined) {
+      config.aps = arr(w.aps, `${p}.aps`).map((raw, i) => {
+        const a = obj(raw, `${p}.aps[${i}]`);
+        return { ap: text(a.ap, `${p}.aps[${i}].ap`, 32), group: text(a.group, `${p}.aps[${i}].group`, 32) };
+      });
+    }
+    const r = setWlcConfig({ devices: [device], cables: [], nextId: 0 }, device.id, config);
+    if (!r.ok || !r.value.devices[0]?.wlc) throw new Invalid(p);
+    device.wlc = r.value.devices[0].wlc;
   }
   if (o.loadBalancer !== undefined) {
     const lb = obj(o.loadBalancer, `${path}.loadBalancer`);

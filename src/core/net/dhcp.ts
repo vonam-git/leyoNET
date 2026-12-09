@@ -10,7 +10,7 @@ export const MAX_DHCP_RESERVATIONS = 50;
 
 export interface DhcpIssue {
   code: string;
-  field: 'start' | 'end' | 'gateway' | 'dns' | 'leaseTime' | 'server' | 'mac' | 'ip';
+  field: 'start' | 'end' | 'gateway' | 'dns' | 'wlc' | 'leaseTime' | 'server' | 'mac' | 'ip';
   params?: Record<string, string | number>;
 }
 
@@ -45,6 +45,7 @@ export function checkDhcpServer(device: Device, config: DhcpServerConfig): DhcpI
     return { code: 'invalidIp', field: 'gateway', params: { value: config.gateway } };
   }
   if (config.dns && parseIp(config.dns) === null) return { code: 'invalidIp', field: 'dns', params: { value: config.dns } };
+  if (config.wlc && parseIp(config.wlc) === null) return { code: 'invalidIp', field: 'wlc', params: { value: config.wlc } };
   if (!Number.isInteger(config.leaseTime) || config.leaseTime < MIN_LEASE_TIME || config.leaseTime > MAX_LEASE_TIME) {
     return { code: 'dhcpLeaseTime', field: 'leaseTime', params: { min: MIN_LEASE_TIME, max: MAX_LEASE_TIME } };
   }
@@ -76,6 +77,7 @@ export function normalizeDhcpServer(config: DhcpServerConfig): DhcpServerConfig 
   const result: DhcpServerConfig = { start: config.start.trim(), end: config.end.trim(), leaseTime: config.leaseTime };
   if (config.gateway?.trim()) result.gateway = config.gateway.trim();
   if (config.dns?.trim()) result.dns = config.dns.trim();
+  if (config.wlc?.trim()) result.wlc = config.wlc.trim();
   if (config.scopes?.length) result.scopes = config.scopes.map(normalizeScope);
   if (config.reservations?.length) result.reservations = config.reservations.map((r) => ({ mac: normalizeMac(r.mac) ?? r.mac, ip: r.ip.trim() }));
   return result;
@@ -83,7 +85,7 @@ export function normalizeDhcpServer(config: DhcpServerConfig): DhcpServerConfig 
 
 export interface ScopeIssue {
   code: string;
-  field: 'start' | 'end' | 'mask' | 'gateway' | 'dns';
+  field: 'start' | 'end' | 'mask' | 'gateway' | 'dns' | 'wlc';
   params?: Record<string, string | number>;
 }
 
@@ -105,6 +107,7 @@ export function checkDhcpScope(scope: DhcpScope): ScopeIssue | null {
   }
   if (scope.gateway && parseIp(scope.gateway) === null) return { code: 'invalidIp', field: 'gateway', params: { value: scope.gateway } };
   if (scope.dns && parseIp(scope.dns) === null) return { code: 'invalidIp', field: 'dns', params: { value: scope.dns } };
+  if (scope.wlc && parseIp(scope.wlc) === null) return { code: 'invalidIp', field: 'wlc', params: { value: scope.wlc } };
   return null;
 }
 
@@ -112,6 +115,7 @@ export function normalizeScope(scope: DhcpScope): DhcpScope {
   const result: DhcpScope = { start: scope.start.trim(), end: scope.end.trim(), mask: maskToText(parseMask(scope.mask) ?? 24) };
   if (scope.gateway?.trim()) result.gateway = scope.gateway.trim();
   if (scope.dns?.trim()) result.dns = scope.dns.trim();
+  if (scope.wlc?.trim()) result.wlc = scope.wlc.trim();
   return result;
 }
 
@@ -125,6 +129,8 @@ export interface ResolvedScope {
   excluded?: [number, number][];
   gateway?: string;
   dns?: string;
+  /** DHCP-Option 43: Adresse des WLAN-Controllers. */
+  wlc?: string;
 }
 
 /**
@@ -147,7 +153,7 @@ export function scopeFor(device: Device, giaddr?: string): ResolvedScope | null 
       const ip = parseIp(r.ip);
       if (ip !== null && networkOf(ip, ownPrefix) === networkOf(ownIp, ownPrefix)) reserved.set(r.mac.toUpperCase(), ip);
     }
-    return { start, end, prefix: ownPrefix, reserved, ...(config.gateway ? { gateway: config.gateway } : {}), ...(config.dns ? { dns: config.dns } : {}) };
+    return { start, end, prefix: ownPrefix, reserved, ...(config.gateway ? { gateway: config.gateway } : {}), ...(config.dns ? { dns: config.dns } : {}), ...(config.wlc ? { wlc: config.wlc } : {}) };
   }
   for (const scope of config.scopes ?? []) {
     const start = parseIp(scope.start);
@@ -155,7 +161,7 @@ export function scopeFor(device: Device, giaddr?: string): ResolvedScope | null 
     const prefix = parseMask(scope.mask);
     if (start === null || end === null || prefix === null) continue;
     if (networkOf(relay, prefix) !== networkOf(start, prefix)) continue;
-    return { start, end, prefix, reserved: new Map(), ...(scope.gateway ? { gateway: scope.gateway } : {}), ...(scope.dns ? { dns: scope.dns } : {}) };
+    return { start, end, prefix, reserved: new Map(), ...(scope.gateway ? { gateway: scope.gateway } : {}), ...(scope.dns ? { dns: scope.dns } : {}), ...(scope.wlc ? { wlc: scope.wlc } : {}) };
   }
   return null;
 }
@@ -181,7 +187,7 @@ export function checkDhcpPool(pool: DhcpPool): { code: string; field: string; pa
     const prefix = pool.mask !== undefined ? parseMask(pool.mask) : null;
     if (prefix === null || prefix > 30 || prefix < 8) return { code: 'invalidMask', field: 'mask', params: { value: pool.mask ?? '' } };
   }
-  for (const field of ['gateway', 'dns'] as const) {
+  for (const field of ['gateway', 'dns', 'wlc'] as const) {
     const v = pool[field];
     if (v !== undefined && parseIp(v) === null) return { code: 'invalidIp', field, params: { value: v } };
   }
@@ -201,6 +207,7 @@ export function normalizePool(pool: DhcpPool): DhcpPool {
   }
   if (pool.gateway) result.gateway = pool.gateway.trim();
   if (pool.dns) result.dns = pool.dns.trim();
+  if (pool.wlc) result.wlc = pool.wlc.trim();
   if (pool.leaseTime !== undefined) result.leaseTime = pool.leaseTime;
   return result;
 }
@@ -225,6 +232,7 @@ export function poolScopeFor(device: Device, clientNet: number, ownIps: readonly
       excluded,
       ...(pool.gateway ? { gateway: pool.gateway } : {}),
       ...(pool.dns ? { dns: pool.dns } : {}),
+      ...(pool.wlc ? { wlc: pool.wlc } : {}),
     };
     return { scope, leaseTime: pool.leaseTime ?? POOL_LEASE_TIME, pool };
   }

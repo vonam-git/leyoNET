@@ -28,6 +28,8 @@ export const PRICES = {
   firewallBase: 650,
   firewallPort: 40,
   accesspoint: 320,
+  /** WLAN-Controller-Appliance für KMU/Schule (bis rund 50 Access Points, ohne Lizenzabo). */
+  wlc: 3900,
   /** IP-Tischtelefon (SIP, PoE) und IP-Kamera (Dome, PoE). */
   ipphone: 180,
   camera: 260,
@@ -78,6 +80,8 @@ export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'varian
       return PRICES.firewallBase + copper * PRICES.firewallPort;
     case 'accesspoint':
       return PRICES.accesspoint;
+    case 'wlc':
+      return PRICES.wlc;
     case 'modem':
       return device.modem ? PRICES.modem[device.modem.kind] : PRICES.legacyModem;
     case 'cpe':

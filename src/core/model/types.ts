@@ -20,6 +20,7 @@ export type DeviceType =
   | 'router'
   | 'firewall'
   | 'accesspoint'
+  | 'wlc'
   | 'modem'
   | 'cpe'
   | 'internet';
@@ -379,6 +380,8 @@ export interface Device {
   wlan?: WlanConfig;
   /** Endgeräte: Funknetz, mit dem sie sich verbinden. */
   wifi?: WifiClient;
+  /** Nur WLAN-Controller: WLAN-Profile, AP-Gruppen und Zuordnungen. */
+  wlc?: WlcConfig;
   /** Stockwerk (Index in `Topology.floors`); fehlt = Stockwerk 0. */
   floor?: number;
   /** Zugang zur Befehlszeile (Router und Switches). */
@@ -576,7 +579,11 @@ export interface VlanName {
 
 export type WlanBand = '2.4' | '5';
 
+/** Betriebsart eines Access Points: eigenständig (eigene SSID) oder vom WLAN-Controller verwaltet (CAPWAP, RFC 5415). */
+export type ApMode = 'standalone' | 'managed';
+
 export interface WlanConfig {
+  /** Eigenständig: ausgestrahlte SSID. Verwaltet: ohne Bedeutung (leer), die SSIDs kommen vom Controller. */
   ssid: string;
   /** WPA2-Passwort; leer = offenes Netz. Nur für die Simulation, Klartext. */
   password?: string;
@@ -584,6 +591,56 @@ export interface WlanConfig {
   channel: number;
   /** Mesh: verbindet sich drahtlos mit anderen Mesh-Access-Points derselben SSID. */
   mesh?: boolean;
+  /** Betriebsart; fehlt = «standalone» (Verhalten wie vor Version 1.16). */
+  mode?: ApMode;
+  /** Verwaltet: Adresse des Controllers, fest eingetragen («capwap ap controller ip address»); fehlt = per DHCP-Option 43. */
+  controller?: string;
+  /** Verwaltet: feste Verwaltungsadresse des Access Points; fehlt = per DHCP. */
+  ip?: string;
+  mask?: string;
+  gateway?: string;
+}
+
+/** Frequenzband eines WLAN-Profils auf dem Controller. */
+export type WlanProfileBand = '2.4' | '5' | 'both';
+
+/** WLAN-Profil auf dem Controller («wlan <id> <profil> <ssid>»). */
+export interface WlanProfile {
+  /** WLAN-ID 1–16. */
+  id: number;
+  /** Profilname, z.B. «BUERO». */
+  name: string;
+  ssid: string;
+  /** WPA2-PSK; fehlt = offenes Netz. Nur für die Simulation, Klartext. */
+  password?: string;
+  /** VLAN, in das der Access Point den Verkehr der Clients schaltet (lokales Switching). */
+  vlan: number;
+  band: WlanProfileBand;
+  /** SSID wird nicht in Beacons angekündigt (Clients müssen sie kennen). */
+  hidden?: boolean;
+}
+
+/** AP-Gruppe: welche WLANs die Access Points der Gruppe ausstrahlen. */
+export interface ApGroup {
+  name: string;
+  /** WLAN-IDs der Profile. */
+  profiles: number[];
+}
+
+/** Zuordnung eines Access Points (Gerätename) zu einer AP-Gruppe. */
+export interface ApAssignment {
+  ap: string;
+  group: string;
+}
+
+/**
+ * WLAN-Controller: verwaltet Access Points per CAPWAP (RFC 5415, Bindung an IEEE 802.11 nach RFC 5416).
+ * Access Points ohne eigene Zuordnung gehören zur Gruppe «default»; gibt es sie nicht, strahlen sie alle Profile aus.
+ */
+export interface WlcConfig {
+  profiles: WlanProfile[];
+  groups?: ApGroup[];
+  aps?: ApAssignment[];
 }
 
 export interface WifiClient {
@@ -704,6 +761,8 @@ export interface DhcpServerConfig {
   end: string;
   gateway?: string;
   dns?: string;
+  /** DHCP-Option 43: Adresse des WLAN-Controllers für Access Points (CAPWAP, RFC 5415 Abschnitt 3.3). */
+  wlc?: string;
   /** Lease-Dauer in Sekunden. */
   leaseTime: number;
   /** Weitere Bereiche für entfernte Netze, die über ein DHCP-Relay angefragt werden. */
@@ -726,6 +785,8 @@ export interface DhcpPool {
   mask?: string;
   gateway?: string;
   dns?: string;
+  /** DHCP-Option 43: Adresse des WLAN-Controllers («option 43 ip …»). */
+  wlc?: string;
   /** Gültigkeit in Sekunden; fehlt = 1 Tag wie auf Cisco-Geräten. */
   leaseTime?: number;
 }
@@ -742,6 +803,8 @@ export interface DhcpScope {
   mask: string;
   gateway?: string;
   dns?: string;
+  /** DHCP-Option 43: Adresse des WLAN-Controllers. */
+  wlc?: string;
 }
 
 export interface StaticRoute {

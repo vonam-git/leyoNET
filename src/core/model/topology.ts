@@ -67,7 +67,11 @@ import type {
   SnmpManagerConfig,
   BackupJob,
   StoredFile,
+  ApGroup,
+  WlanProfile,
+  WlcConfig,
 } from './types';
+import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -233,7 +237,17 @@ export type ErrorCode =
   | 'invalidCommunity'
   | 'invalidInterval'
   | 'invalidFileName'
-  | 'storageFull';
+  | 'storageFull'
+  | 'notAWlc'
+  | 'invalidWlanId'
+  | 'invalidProfileName'
+  | 'duplicateWlanId'
+  | 'duplicateProfileName'
+  | 'duplicateSsid'
+  | 'unknownWlan'
+  | 'unknownApGroup'
+  | 'invalidGroupName'
+  | 'duplicateGroup';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
 export interface TopologyError {
@@ -440,7 +454,16 @@ export function renameDevice(t: Topology, id: string, name: string): Result<Topo
   const checked = checkName(t, name, id);
   if (!checked.ok) return checked;
   if (checked.value === device.name) return ok(t);
-  return ok(updateDevice(t, id, (d) => ({ ...d, name: checked.value })));
+  const renamed = updateDevice(t, id, (d) => ({ ...d, name: checked.value }));
+  if (device.type !== 'accesspoint') return ok(renamed);
+  // Zuordnungen zu AP-Gruppen auf Controllern gelten nach AP-Namen: mit umbenennen.
+  const old = device.name.toLowerCase();
+  return ok({
+    ...renamed,
+    devices: renamed.devices.map((d) =>
+      d.wlc?.aps?.some((a) => a.ap.toLowerCase() === old) ? { ...d, wlc: { ...d.wlc, aps: d.wlc.aps.map((a) => (a.ap.toLowerCase() === old ? { ...a, ap: checked.value } : a)) } } : d,
+    ),
+  });
 }
 
 export function removeDevice(t: Topology, id: string): Result<Topology> {
@@ -1965,8 +1988,10 @@ export function setWlan(t: Topology, id: string, config: WlanConfig | null): Res
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (device.type !== 'accesspoint') return fail('wirelessNeedsAccessPoint');
+  // Verwaltet: Betriebsart und Controller bleiben, wenn nur Funkeinstellungen geändert werden.
+  const managed = config && (config.mode ?? device.wlan?.mode) === 'managed';
   if (config) {
-    const ssid = checkSsid(config.ssid);
+    const ssid = managed && !config.ssid.trim() ? null : checkSsid(config.ssid);
     if (ssid) return { ok: false, error: { code: ssid, field: 'ssid' } };
     const pw = checkWifiPassword(config.password);
     if (pw) return { ok: false, error: { code: pw, field: 'password' } };
@@ -1979,9 +2004,123 @@ export function setWlan(t: Topology, id: string, config: WlanConfig | null): Res
       const wlan: WlanConfig = { ssid: config.ssid.trim(), band: config.band, channel: config.channel };
       if (config.password) wlan.password = config.password;
       if (config.mesh) wlan.mesh = true;
+      if (managed) {
+        const previous = d.wlan;
+        wlan.mode = 'managed';
+        for (const key of ['controller', 'ip', 'mask', 'gateway'] as const) {
+          const value = key in config ? config[key] : previous?.[key];
+          if (value) wlan[key] = value;
+        }
+      }
       return { ...rest, wlan };
     }),
   );
+}
+
+/**
+ * Betriebsart eines Access Points: «standalone» (eigene SSID) oder «managed» (vom WLAN-Controller
+ * verwaltet). Funkband und Kanal bleiben; ohne Funkeinstellungen gelten 5 GHz, Kanal 36.
+ */
+export function setApMode(t: Topology, id: string, input: ApModeInput): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'accesspoint') return fail('wirelessNeedsAccessPoint');
+  const issue = checkApMode(input);
+  if (issue) return { ok: false, error: { code: issue.code as ErrorCode, params: issue.params, field: issue.field } };
+  const base: WlanConfig = device.wlan ? { ...device.wlan } : { ssid: '', band: '5', channel: 36 };
+  delete base.mode;
+  delete base.controller;
+  delete base.ip;
+  delete base.mask;
+  delete base.gateway;
+  if (input.mode === 'standalone') {
+    // Zurück zum eigenständigen Betrieb: ohne SSID ist das Funknetz aus.
+    return ok(updateDevice(t, id, (d) => (base.ssid ? { ...d, wlan: base } : without(d, 'wlan'))));
+  }
+  const wlan: WlanConfig = { ...base, mode: 'managed' };
+  if (input.controller?.trim()) wlan.controller = input.controller.trim();
+  if (input.ip?.trim()) {
+    wlan.ip = input.ip.trim();
+    wlan.mask = maskToText(parseMask(input.mask!.trim())!);
+    if (input.gateway?.trim()) wlan.gateway = input.gateway.trim();
+  }
+  return ok(updateDevice(t, id, (d) => ({ ...d, wlan })));
+}
+
+/** Ganze Konfiguration eines WLAN-Controllers setzen (`null` entfernt sie). */
+export function setWlcConfig(t: Topology, id: string, config: WlcConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'wlc') return fail('notAWlc');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'wlc')));
+  const issue = checkWlcConfig(config);
+  if (issue) return { ok: false, error: { code: issue.code as ErrorCode, params: issue.params, field: issue.field } };
+  const next = normalizeWlc(config);
+  return ok(updateDevice(t, id, (d) => ({ ...d, wlc: next })));
+}
+
+const wlcOf = (d: Device): WlcConfig => d.wlc ?? { profiles: [] };
+
+/** WLAN-Profil anlegen oder ändern (gleiche WLAN-ID ersetzt). */
+export function setWlanProfile(t: Topology, id: string, profile: WlanProfile): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'wlc') return fail('notAWlc');
+  const config = wlcOf(device);
+  const profiles = config.profiles.some((p) => p.id === profile.id) ? config.profiles.map((p) => (p.id === profile.id ? profile : p)) : [...config.profiles, profile];
+  return setWlcConfig(t, id, { ...config, profiles });
+}
+
+/** WLAN-Profil entfernen; es verschwindet auch aus den AP-Gruppen. */
+export function removeWlanProfile(t: Topology, id: string, wlanId: number): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'wlc') return fail('notAWlc');
+  const config = wlcOf(device);
+  if (!config.profiles.some((p) => p.id === wlanId)) return fail('unknownWlan', { id: wlanId });
+  const groups = config.groups?.map((g) => ({ ...g, profiles: g.profiles.filter((p) => p !== wlanId) }));
+  return setWlcConfig(t, id, { ...config, profiles: config.profiles.filter((p) => p.id !== wlanId), ...(groups ? { groups } : {}) });
+}
+
+/** AP-Gruppe anlegen oder ändern (gleicher Name ersetzt). */
+export function setApGroup(t: Topology, id: string, group: ApGroup): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'wlc') return fail('notAWlc');
+  const config = wlcOf(device);
+  const list = config.groups ?? [];
+  const same = (g: ApGroup) => g.name.toLowerCase() === group.name.toLowerCase();
+  const groups = list.some(same) ? list.map((g) => (same(g) ? group : g)) : [...list, group];
+  return setWlcConfig(t, id, { ...config, groups });
+}
+
+/** AP-Gruppe entfernen; ihre Access Points fallen in die Gruppe «default» zurück. */
+export function removeApGroup(t: Topology, id: string, name: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'wlc') return fail('notAWlc');
+  const config = wlcOf(device);
+  const key = name.toLowerCase();
+  if (!config.groups?.some((g) => g.name.toLowerCase() === key)) return fail('unknownApGroup', { name });
+  const groups = config.groups.filter((g) => g.name.toLowerCase() !== key);
+  const aps = (config.aps ?? []).filter((a) => a.group.toLowerCase() !== key);
+  const { groups: _g, aps: _a, ...rest } = config;
+  return setWlcConfig(t, id, { ...rest, ...(groups.length ? { groups } : {}), ...(aps.length ? { aps } : {}) });
+}
+
+/** Access Point (nach Name) einer AP-Gruppe zuordnen; `null` oder «default» hebt die Zuordnung auf. */
+export function assignApGroup(t: Topology, id: string, apName: string, group: string | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'wlc') return fail('notAWlc');
+  const config = wlcOf(device);
+  const name = apName.trim();
+  if (!name) return fail('nameEmpty');
+  const rest = (config.aps ?? []).filter((a) => a.ap.toLowerCase() !== name.toLowerCase());
+  const target = group === null || group.toLowerCase() === DEFAULT_AP_GROUP ? null : (config.groups?.find((g) => g.name.toLowerCase() === group.toLowerCase())?.name ?? group);
+  const aps = target ? [...rest, { ap: name, group: target }] : rest;
+  const { aps: _a, ...base } = config;
+  return setWlcConfig(t, id, { ...base, ...(aps.length ? { aps } : {}) });
 }
 
 /** WLAN-Profil eines Endgeräts (SSID und Passwort) setzen oder entfernen. */
@@ -2798,7 +2937,8 @@ export function roamingTarget(t: Topology, clientId: string): RoamingDecision | 
   let best: RoamingDecision | null = null;
   for (const ap of t.devices) {
     if (ap.type !== 'accesspoint' || ap.id === currentAp.id || !ap.wlan) continue;
-    if (ap.wlan.ssid !== client.wifi.ssid || (ap.wlan.password ?? '') !== (client.wifi.password ?? '')) continue;
+    const wifi = client.wifi;
+    if (!servedWlans(t, ap).some((w) => w.ssid === wifi.ssid && (w.password ?? '') === (wifi.password ?? ''))) continue;
     const signal = signalBetween(client, ap);
     if (signal < MIN_SIGNAL || signal < current + ROAMING_MARGIN) continue;
     const free = ap.interfaces.find((i) => i.index > 0 && !i.shutdown && !cableAt(t, { device: ap.id, iface: i.index }));
