@@ -7,7 +7,7 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -27,6 +27,7 @@ import type {
   NetInterface,
   SfpModule,
   StaticRoute,
+  SubInterface,
   TagColor,
   Topology,
   WebFile,
@@ -409,10 +410,11 @@ function readDevice(v: unknown, path: string): Device {
       if (vlan < 2 || vlan > 4094) throw new Invalid(`${p}.nativeVlan`);
       iface.nativeVlan = vlan;
     }
-    if (io.aclIn !== undefined) {
-      const name = str(io.aclIn, `${p}.aclIn`);
-      if (!ACL_NAME.test(name)) throw new Invalid(`${p}.aclIn`);
-      iface.aclIn = name;
+    for (const key of ['aclIn', 'aclOut'] as const) {
+      if (io[key] === undefined) continue;
+      const name = str(io[key], `${p}.${key}`);
+      if (!ACL_NAME.test(name)) throw new Invalid(`${p}.${key}`);
+      iface[key] = name;
     }
     if (io.dhcpTrusted !== undefined && bool(io.dhcpTrusted, `${p}.dhcpTrusted`)) iface.dhcpTrusted = true;
     if (io.ipSourceGuard !== undefined && bool(io.ipSourceGuard, `${p}.ipSourceGuard`)) iface.ipSourceGuard = true;
@@ -769,7 +771,14 @@ function readDevice(v: unknown, path: string): Device {
       const vlan = vlanNumber(si.vlan, `${p}.vlan`);
       if (seen.has(`${parent}.${vlan}`)) throw new Invalid(`${p}.vlan`);
       seen.add(`${parent}.${vlan}`);
-      return { parent, vlan, ...readAddress(si, p) };
+      const sub: SubInterface = { parent, vlan, ...readAddress(si, p) };
+      for (const key of ['aclIn', 'aclOut'] as const) {
+        if (si[key] === undefined) continue;
+        const name = str(si[key], `${p}.${key}`);
+        if (!ACL_NAME.test(name)) throw new Invalid(`${p}.${key}`);
+        sub[key] = name;
+      }
+      return sub;
     });
   }
   if (o.loopbacks !== undefined) {
@@ -941,7 +950,7 @@ function readDevice(v: unknown, path: string): Device {
     device.firewall = checked.value;
   }
   if (o.acls !== undefined) {
-    if (!isSwitchType(type)) throw new Invalid(`${path}.acls`);
+    if (!canAccessList(type)) throw new Invalid(`${path}.acls`);
     const list = arr(o.acls, `${path}.acls`);
     if (list.length > MAX_ACLS) throw new Invalid(`${path}.acls`);
     const names = new Set<string>();
@@ -950,6 +959,7 @@ function readDevice(v: unknown, path: string): Device {
       const a = obj(raw, p);
       const acl: AccessList = {
         name: str(a.name, `${p}.name`),
+        ...(a.standard !== undefined && bool(a.standard, `${p}.standard`) ? { standard: true as const } : {}),
         rules: arr(a.rules, `${p}.rules`).map((rr, i) => {
           const r = obj(rr, `${p}.rules[${i}]`);
           return {

@@ -114,6 +114,8 @@ export interface Ip6Host {
   dynamicRoutes6?(): Route6[];
   /** DS-Lite: getunneltes IPv4-Paket an eine eigene Adresse. true = erledigt. */
   onTunnel?(packet: Ipv6Packet, inner: Ipv4Packet, index: number): boolean;
+  /** Router-ACL am Anschluss: «in» beim Empfang, «out» beim Weiterleiten; false = verwerfen. */
+  acl6?(packet: Ipv6Packet, index: number, direction: 'in' | 'out'): boolean;
 }
 
 interface Pending {
@@ -380,6 +382,8 @@ export class Ip6Stack {
       if (this.#groups(iface).includes(dst)) this.#deliver(index, packet, srcMac, true);
       return;
     }
+    // Router-ACL «in» (Neighbor Discovery und Multicast gehen immer durch).
+    if (this.host.acl6 && !this.host.acl6(packet, index, 'in')) return;
     if (this.isOwn(dst)) return this.#deliver(index, packet, srcMac, false);
     if (this.host.forwarding) this.#forward(iface, packet);
   }
@@ -621,6 +625,7 @@ export class Ip6Stack {
     const out = route && this.interfaces().find((i) => i.index === route.iface);
     if (!route || !out) return this.#error(inIface, packet, 'destUnreachable', 'net');
     const forwarded = { ...packet, hopLimit: packet.hopLimit - 1 };
+    if (this.host.acl6 && !this.host.acl6(forwarded, out.index, 'out')) return;
     this.#resolve(
       out.index,
       route.via ?? dst,

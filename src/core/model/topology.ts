@@ -10,7 +10,7 @@ import { MIN_SIGNAL, portMedium, signalBetween } from './links';
 import { macFor, normalizeMac } from './mac';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
-import { MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type VpnTunnel } from './security';
+import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type VpnTunnel } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   DhcpExcluded,
@@ -132,6 +132,7 @@ export type ErrorCode =
   | 'invalidAclName'
   | 'notAclCapable'
   | 'unknownAcl'
+  | 'aclStandardSourceOnly'
   | 'ipv6Link'
   | 'unknownRoute'
   | 'networkHasHostBits'
@@ -2653,40 +2654,66 @@ export function setFirewall(t: Topology, id: string, config: FirewallConfig | nu
   return ok(updateDevice(t, id, (d) => ({ ...d, firewall: checked.value })));
 }
 
-/** Geräte mit Zugriffslisten (ACL) an den Ports: Switches. */
+/** Geräte mit Zugriffslisten (ACL): Switches (an Ports und VLAN-Interfaces) und Router (an Anschlüssen und Subinterfaces, in und out). */
 export function canAccessList(type: DeviceType): boolean {
-  return isSwitchType(type);
+  return isSwitchType(type) || type === 'router';
 }
 
-/** Zugriffsliste anlegen oder ersetzen (gleicher Name); `rules: null` löscht sie. Zuweisungen an Ports bleiben stehen. */
-export function setAccessList(t: Topology, id: string, name: string, rules: AccessList['rules'] | null): Result<Topology> {
+/**
+ * Zugriffsliste anlegen oder ersetzen (gleicher Name); `rules: null` löscht sie. Zuweisungen an Ports bleiben stehen.
+ * `standard`: Standard-ACL (nur Quelle); fehlt = wie bisher, bei einer neuen Liste nach der Nummer (1–99 Standard).
+ */
+export function setAccessList(t: Topology, id: string, name: string, rules: AccessList['rules'] | null, standard?: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canAccessList(device.type)) return fail('notAclCapable');
+  const existing = device.acls?.find((a) => a.name === name);
   const others = (device.acls ?? []).filter((a) => a.name !== name);
   if (rules === null) {
-    if (others.length === (device.acls ?? []).length) return fail('unknownAcl', { name });
+    if (!existing) return fail('unknownAcl', { name });
     return ok(updateDevice(t, id, (d) => (others.length ? { ...d, acls: others } : without(d, 'acls'))));
   }
-  const checked = checkAccessList({ name, rules });
+  const isStandard = standard ?? (existing ? !!existing.standard : numberedAclKind(name) === 'standard');
+  const checked = checkAccessList({ name, rules, ...(isStandard ? { standard: true as const } : {}) });
   if (!checked.ok) return { ok: false, error: checked.error };
-  const exists = others.length !== (device.acls ?? []).length;
-  if (!exists && others.length >= MAX_ACLS) return fail('tooMany', { max: MAX_ACLS });
-  const acls = exists ? (device.acls ?? []).map((a) => (a.name === name ? checked.value : a)) : [...others, checked.value];
+  if (!existing && others.length >= MAX_ACLS) return fail('tooMany', { max: MAX_ACLS });
+  const acls = existing ? (device.acls ?? []).map((a) => (a.name === name ? checked.value : a)) : [...others, checked.value];
   return ok(updateDevice(t, id, (d) => ({ ...d, acls })));
 }
 
-/** Zugriffsliste einem Port für eingehende Pakete zuweisen; null entfernt die Zuweisung. */
-export function setPortAccessList(t: Topology, id: string, iface: number, name: string | null): Result<Topology> {
+const aclNameError = (name: string): Result<Topology> => ({ ok: false, error: { code: 'invalidAclName', field: 'name', params: { value: name.slice(0, 40) } } });
+
+/**
+ * Zugriffsliste einem Anschluss zuweisen; null entfernt die Zuweisung.
+ * Switch: nur «in» (Pakete, die am Port hereinkommen). Router: «in» und «out».
+ */
+export function setPortAccessList(t: Topology, id: string, iface: number, name: string | null, direction: 'in' | 'out' = 'in'): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
-  if (!canAccessList(device.type)) return fail('notAclCapable');
+  if (!canAccessList(device.type) || (direction === 'out' && device.type !== 'router')) return fail('notAclCapable');
   if (!device.interfaces[iface]) return fail('unknownInterface');
-  if (name !== null && !/^[A-Za-z0-9_-]{1,32}$/.test(name)) return { ok: false, error: { code: 'invalidAclName', field: 'name', params: { value: name.slice(0, 40) } } };
+  if (name !== null && !ACL_NAME.test(name)) return aclNameError(name);
+  const key = direction === 'in' ? 'aclIn' : 'aclOut';
   return ok(
     updateDevice(t, id, (d) => ({
       ...d,
-      interfaces: d.interfaces.map((i) => (i.index !== iface ? i : name === null ? without(i, 'aclIn') : { ...i, aclIn: name })),
+      interfaces: d.interfaces.map((i) => (i.index !== iface ? i : name === null ? without(i, key) : { ...i, [key]: name })),
+    })),
+  );
+}
+
+/** Router: Zugriffsliste an ein Subinterface («interface eth0.10») binden; null entfernt. */
+export function setSubinterfaceAccessList(t: Topology, id: string, parent: number, vlan: number, direction: 'in' | 'out', name: string | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'router') return fail('notAclCapable');
+  if (!device.subinterfaces?.some((s) => s.parent === parent && s.vlan === vlan)) return fail('unknownSubinterface');
+  if (name !== null && !ACL_NAME.test(name)) return aclNameError(name);
+  const key = direction === 'in' ? 'aclIn' : 'aclOut';
+  return ok(
+    updateDevice(t, id, (d) => ({
+      ...d,
+      subinterfaces: (d.subinterfaces ?? []).map((s) => (s.parent !== parent || s.vlan !== vlan ? s : name === null ? without(s, key) : { ...s, [key]: name })),
     })),
   );
 }
@@ -2696,8 +2723,9 @@ export function setSviAccessList(t: Topology, id: string, vlan: number, directio
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canAccessList(device.type)) return fail('notAclCapable');
+  if (!isSwitchType(device.type)) return fail('notAclCapable');
   if (!device.svis?.some((s) => s.vlan === vlan)) return fail('unknownSubinterface');
-  if (name !== null && !/^[A-Za-z0-9_-]{1,32}$/.test(name)) return { ok: false, error: { code: 'invalidAclName', field: 'name', params: { value: name.slice(0, 40) } } };
+  if (name !== null && !ACL_NAME.test(name)) return aclNameError(name);
   const key = direction === 'in' ? 'aclIn' : 'aclOut';
   return ok(
     updateDevice(t, id, (d) => ({

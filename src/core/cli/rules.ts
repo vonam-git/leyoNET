@@ -91,8 +91,12 @@ function ciscoAddress(value: string): string {
   return parseIp(net) !== null ? `${net} ${prefixWildcard(Number(prefix))}` : value;
 }
 
-/** Zeile einer Zugriffsliste im Stil von Cisco, z.B. «permit tcp 192.168.10.0 0.0.0.255 host 192.168.10.80 eq 80». */
-export function formatAclRule(rule: FirewallRule): string {
+/**
+ * Zeile einer Zugriffsliste im Stil von Cisco, z.B. «permit tcp 192.168.10.0 0.0.0.255 host 192.168.10.80 eq 80»;
+ * Standard-Liste nur mit Quelle, z.B. «permit 192.168.1.0 0.0.0.255».
+ */
+export function formatAclRule(rule: FirewallRule, standard?: boolean): string {
+  if (standard) return `${rule.action === 'allow' ? 'permit' : 'deny'} ${ciscoAddress(rule.src)}`;
   const proto = rule.protocol === 'any' ? 'ip' : rule.protocol;
   const port = rule.port !== undefined ? ` eq ${rule.port}` : '';
   return `${rule.action === 'allow' ? 'permit' : 'deny'} ${proto} ${ciscoAddress(rule.src)} ${ciscoAddress(rule.dst)}${port}`;

@@ -125,8 +125,10 @@ export interface NetInterface {
   channel?: number;
   /** Nur Switch: Aushandlung im Port-Channel: LACP aktiv, passiv oder fest ohne LACP («on»). Fehlt = aktiv. */
   channelMode?: ChannelMode;
-  /** Nur Switch: Name der Zugriffsliste für eingehende Pakete («ip access-group NAME in»). */
+  /** Switch und Router: Name der Zugriffsliste für eingehende Pakete («ip access-group NAME in»). */
   aclIn?: string;
+  /** Nur Router: Zugriffsliste für Pakete, die der Router über diesen Anschluss hinausschickt («ip access-group NAME out»). */
+  aclOut?: string;
   /** Nur Switch mit DHCP-Snooping: An diesem Port darf ein DHCP-Server antworten («ip dhcp snooping trust», RFC 7513 «DHCP-Trust»). */
   dhcpTrusted?: boolean;
   /** Nur Switch: Port-Sicherheit, höchstens so viele MAC-Adressen an diesem Port («switchport port-security maximum»); weitere werden verworfen. */
@@ -186,6 +188,10 @@ export interface SubInterface {
   mask?: string;
   dhcpRelay?: string;
   vrf?: string;
+  /** Zugriffsliste für Pakete aus diesem VLAN («ip access-group NAME in»). */
+  aclIn?: string;
+  /** Zugriffsliste für Pakete, die in dieses VLAN geroutet werden («ip access-group NAME out»). */
+  aclOut?: string;
 }
 
 /** Loopback-Interface eines Routers oder Layer-3-Switches («interface loopback0»): immer aktiv, z.B. für die Router-ID. */
@@ -411,7 +417,7 @@ export interface Device {
   staticNat?: StaticNat[];
   /** Router, Internet-Box, Endgeräte: Paketfilter (Router: weitergeleitete Pakete, Endgerät: eingehende). */
   firewall?: FirewallConfig;
-  /** Nur Switches: benannte Zugriffslisten (ACL), zugewiesen über `aclIn` am Port. */
+  /** Switches und Router: benannte Zugriffslisten (ACL), zugewiesen über `aclIn`/`aclOut` am Anschluss. */
   acls?: AccessList[];
   /** Nur Router: IPsec-Tunnel zu anderen Standorten (Site-to-Site-VPN). */
   vpn?: VpnTunnel[];

@@ -79,6 +79,7 @@ import {
   setRipng,
   setAccessList,
   setPortAccessList,
+  setSubinterfaceAccessList,
   setSviAccessList,
   setDhcpPool,
   setDhcpExcluded,
@@ -93,7 +94,7 @@ import {
 } from '../model/topology';
 import { vrrpMac } from '../sim/frames';
 import { formatAclRule, formatFirewallRule, parseRule } from './rules';
-import { TUNNEL_IFACE, type FirewallConfig } from '../model/security';
+import { TUNNEL_IFACE, numberedAclKind, type FirewallConfig } from '../model/security';
 import { ipv6Links } from '../sim/ip6';
 import { PING_MAX_COUNT } from '../sim/apps';
 import { apRunningConfig, parseOption43Hex, showApGroups, showApSummary, showCapwapClient, showClientSummary, showWlanSummary, wlcRunningConfig } from './wlc';
@@ -188,7 +189,7 @@ export function prompt(topology: Topology, session: CliSession): string {
     case 'router-ripng':
       return `${name}(config-router)#`;
     case 'acl':
-      return `${name}(config-ext-nacl)#`;
+      return device?.acls?.find((a) => a.name === session.acl)?.standard ? `${name}(config-std-nacl)#` : `${name}(config-ext-nacl)#`;
     case 'nve':
       return `${name}(config-if-nve)#`;
     case 'dhcp':
@@ -226,6 +227,8 @@ const ROUTERS: DeviceType[] = ['router', 'firewall'];
 /** IPv6-Befehle: Router und Layer-3-Switch (dort auf den VLAN-Interfaces). */
 const ROUTERS6: DeviceType[] = ['router', 'firewall', 'l3switch'];
 const SWITCHES: DeviceType[] = ['switch', 'l3switch'];
+/** Zugriffslisten (ACL): Switches und Router. */
+const ACL_TYPES: DeviceType[] = [...SWITCHES, 'router'];
 const L3: DeviceType[] = ['router', 'firewall', 'l3switch'];
 const L3_AND_SWITCH: DeviceType[] = [...L3, 'switch'];
 const EXEC: CliMode[] = ['user', 'enable'];
@@ -312,8 +315,9 @@ const KEYWORD_HELP: Record<string, string> = {
   'exit-address-family': 'Leave the address family',
   'access-list': 'Access list (ACL)',
   'access-lists': 'Access lists (ACL) with hit counters',
-  'access-group': 'Apply an access list to this port',
+  'access-group': 'Apply an access list to this interface',
   extended: 'Extended access list (protocol, source, destination, port)',
+  standard: 'Standard access list (source address only)',
   permit: 'Let matching packets through',
   deny: 'Drop matching packets',
   remark: 'Comment',
@@ -398,6 +402,8 @@ function errorLine(error: TopologyError): string {
       return `% Invalid access list name: ${p.value ?? ''} (letters, digits, - and _)`;
     case 'unknownAcl':
       return `% Access list ${p.name ?? ''} not found`;
+    case 'aclStandardSourceOnly':
+      return '% A standard access list checks only the source address';
     case 'tooMany':
       return `% Too many entries (max. ${p.max ?? ''})`;
     case 'unknownVrrp':
@@ -518,20 +524,23 @@ function onlySvis(call: Call): boolean {
   return targets.length > 0 && targets.every((id) => decodeIface(id).kind === 'svi');
 }
 
-/** «ip access-group»: an Ports nur «in»; an VLAN-Interfaces «in» und «out». */
+/** «ip access-group»: Switch-Ports nur «in»; VLAN-Interfaces, Router-Anschlüsse und Subinterfaces «in» und «out». */
 function accessGroup(call: Call, direction: 'in' | 'out' | 'both', name: string | null): Partial<CliOutput> {
   const targets = call.session.targets ?? [];
-  const steps = targets.map((id) => (t: Topology): Result<Topology> => {
+  const router = call.device.type === 'router';
+  const both = (set: (t: Topology, dir: 'in' | 'out', value: string | null) => Result<Topology>) => (t: Topology): Result<Topology> => {
+    if (direction !== 'both') return set(t, direction, name);
+    const first = set(t, 'in', null);
+    return first.ok ? set(first.value, 'out', null) : first;
+  };
+  const steps = targets.map((id) => {
     const ref = decodeIface(id);
-    if (ref.kind === 'svi') {
-      if (direction !== 'both') return setSviAccessList(t, call.device.id, ref.vlan, direction, name);
-      const first = setSviAccessList(t, call.device.id, ref.vlan, 'in', null);
-      return first.ok ? setSviAccessList(first.value, call.device.id, ref.vlan, 'out', null) : first;
-    }
-    if (ref.kind !== 'port' || direction === 'out') return { ok: false, error: { code: 'notAclCapable' } };
-    return setPortAccessList(t, call.device.id, id, name);
+    if (ref.kind === 'svi') return both((t, dir, value) => setSviAccessList(t, call.device.id, ref.vlan, dir, value));
+    if (ref.kind === 'sub') return both((t, dir, value) => setSubinterfaceAccessList(t, call.device.id, ref.port, ref.vlan, dir, value));
+    if (ref.kind === 'port') return router ? both((t, dir, value) => setPortAccessList(t, call.device.id, ref.port, value, dir)) : (t: Topology) => setPortAccessList(t, call.device.id, ref.port, name);
+    return (): Result<Topology> => ({ ok: false, error: { code: 'notAclCapable' } });
   });
-  if (direction === 'out' && targets.some((id) => decodeIface(id).kind !== 'svi')) return ok(['% Outgoing access lists only on VLAN interfaces (interface vlan N)']);
+  if (!router && direction === 'out' && targets.some((id) => decodeIface(id).kind !== 'svi')) return ok(['% Outgoing access lists only on VLAN interfaces (interface vlan N)']);
   return applyAll(call.env.topology, steps);
 }
 
@@ -1171,8 +1180,8 @@ const COMMANDS: Command[] = [
   },
   { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show logging', help: 'Syslog settings', run: ({ device }) => ok([device.syslog ? `Syslog logging: enabled\n    Logging to ${device.syslog} (udp port 514, RFC 5424)` : 'Syslog logging: disabled (logging host <ip>)']) },
   // --- Zugriffslisten (Switches) ---------------------------------------------
-  { modes: EXEC, types: SWITCHES, syntax: 'show access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
-  { modes: EXEC, types: SWITCHES, syntax: 'show ip access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
+  { modes: EXEC, types: ACL_TYPES, syntax: 'show access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
+  { modes: EXEC, types: ACL_TYPES, syntax: 'show ip access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
   // --- DHCP-Pools (Router, Layer-3-Switch) ----------------------------------
   { modes: ['config', 'dhcp'], types: L3, syntax: 'ip dhcp pool <word>', help: 'Create or edit a DHCP pool', run: (call) => enterPool(call, call.args[0]!) },
   { modes: ['config'], types: L3, syntax: 'no ip dhcp pool <word>', help: 'Delete a DHCP pool', run: ({ device, env, args }) => apply(setDhcpPool(env.topology, device.id, args[0]!, null)) },
@@ -1200,23 +1209,35 @@ const COMMANDS: Command[] = [
   { modes: ['dhcp'], types: L3, syntax: 'no option 43', help: 'Hand out no WLAN controller address', run: (call) => poolChange(call, { wlc: undefined }) },
   { modes: ['dhcp'], types: L3, syntax: 'lease <num>', help: 'Lease time in days', run: (call) => poolChange(call, { leaseTime: Number(call.args[0]) * 24 * 3600 }) },
   { modes: ['dhcp'], types: L3, syntax: 'lease <num> <num>', help: 'Lease time in days and hours', run: (call) => poolChange(call, { leaseTime: (Number(call.args[0]) * 24 + Number(call.args[1])) * 3600 }) },
-  { modes: ['config', 'acl'], types: SWITCHES, syntax: 'ip access-list extended <word>', help: 'Create or edit a named access list', run: (call) => enterAcl(call, call.args[0]!) },
+  { modes: ['config', 'acl'], types: ACL_TYPES, syntax: 'ip access-list extended <word>', help: 'Create or edit a named access list', run: (call) => enterAcl(call, call.args[0]!, false) },
+  { modes: ['config', 'acl'], types: ACL_TYPES, syntax: 'ip access-list standard <word>', help: 'Create or edit a standard access list (source only)', run: (call) => enterAcl(call, call.args[0]!, true) },
   {
     modes: ['config'],
-    types: SWITCHES,
+    types: ACL_TYPES,
     syntax: 'no ip access-list extended <word>',
     help: 'Delete an access list',
     run: ({ device, env, args }) => apply(setAccessList(env.topology, device.id, args[0]!, null)),
   },
-  { modes: ['acl'], syntax: 'permit <text>', help: 'permit <ip|tcp|udp|icmp> <src> <dst> [eq <port>]', run: (call) => aclRule(call, `permit ${call.args[0]!}`) },
-  { modes: ['acl'], syntax: 'deny <text>', help: 'deny <ip|tcp|udp|icmp> <src> <dst> [eq <port>]', run: (call) => aclRule(call, `deny ${call.args[0]!}`) },
+  {
+    modes: ['config'],
+    types: ACL_TYPES,
+    syntax: 'no ip access-list standard <word>',
+    help: 'Delete an access list',
+    run: ({ device, env, args }) => apply(setAccessList(env.topology, device.id, args[0]!, null)),
+  },
+  { modes: ['config'], types: ACL_TYPES, syntax: 'access-list <num> permit <text>', help: 'Numbered access list: 1-99 standard, 100-199 extended', run: (call) => numberedAcl(call, `permit ${call.args[1]!}`) },
+  { modes: ['config'], types: ACL_TYPES, syntax: 'access-list <num> deny <text>', help: 'Numbered access list: 1-99 standard, 100-199 extended', run: (call) => numberedAcl(call, `deny ${call.args[1]!}`) },
+  { modes: ['config'], types: ACL_TYPES, syntax: 'access-list <num> remark <text>', help: 'Comment (not stored)', run: () => ok() },
+  { modes: ['config'], types: ACL_TYPES, syntax: 'no access-list <num>', help: 'Delete a numbered access list', run: ({ device, env, args }) => apply(setAccessList(env.topology, device.id, args[0]!, null)) },
+  { modes: ['acl'], syntax: 'permit <text>', help: 'permit <ip|tcp|udp|icmp> <src> <dst> [eq <port>]; standard list: permit <src>', run: (call) => aclRule(call, `permit ${call.args[0]!}`) },
+  { modes: ['acl'], syntax: 'deny <text>', help: 'deny <ip|tcp|udp|icmp> <src> <dst> [eq <port>]; standard list: deny <src>', run: (call) => aclRule(call, `deny ${call.args[0]!}`) },
   { modes: ['acl'], syntax: 'no <num>', help: 'Remove the entry with this sequence number', run: (call) => removeAclRule(call, Number(call.args[0])) },
   { modes: ['acl'], syntax: 'remark <text>', help: 'Comment (not stored)', run: () => ok() },
-  { modes: ['if'], types: SWITCHES, syntax: 'ip access-group <word> in', help: 'Filter incoming packets (port, or traffic from the VLAN on an SVI)', run: (call) => accessGroup(call, 'in', call.args[0]!) },
-  { modes: ['if'], types: SWITCHES, syntax: 'ip access-group <word> out', help: 'Filter packets routed into the VLAN (SVI only)', run: (call) => accessGroup(call, 'out', call.args[0]!) },
-  { modes: ['if'], types: SWITCHES, syntax: 'no ip access-group <word> in', help: 'Remove the incoming access list', run: (call) => accessGroup(call, 'in', null) },
-  { modes: ['if'], types: SWITCHES, syntax: 'no ip access-group <word> out', help: 'Remove the outgoing access list', run: (call) => accessGroup(call, 'out', null) },
-  { modes: ['if'], types: SWITCHES, syntax: 'no ip access-group', help: 'Remove all access lists here', run: (call) => accessGroup(call, 'both', null) },
+  { modes: ['if'], types: ACL_TYPES, syntax: 'ip access-group <word> in', help: 'Filter incoming packets (port, router interface, or traffic from the VLAN on an SVI)', run: (call) => accessGroup(call, 'in', call.args[0]!) },
+  { modes: ['if'], types: ACL_TYPES, syntax: 'ip access-group <word> out', help: 'Filter outgoing packets (router interface, or packets routed into the VLAN on an SVI)', run: (call) => accessGroup(call, 'out', call.args[0]!) },
+  { modes: ['if'], types: ACL_TYPES, syntax: 'no ip access-group <word> in', help: 'Remove the incoming access list', run: (call) => accessGroup(call, 'in', null) },
+  { modes: ['if'], types: ACL_TYPES, syntax: 'no ip access-group <word> out', help: 'Remove the outgoing access list', run: (call) => accessGroup(call, 'out', null) },
+  { modes: ['if'], types: ACL_TYPES, syntax: 'no ip access-group', help: 'Remove all access lists here', run: (call) => accessGroup(call, 'both', null) },
   // --- Firewall (Router und Firewall) -----------------------------------------
   { modes: EXEC, types: ROUTERS, syntax: 'show firewall', help: 'Firewall rules with hit counters', run: ({ device, env }) => ok(showFirewall(device, env)) },
   // --- Site-to-Site-VPN (IPsec mit IKEv2, RFC 4301, RFC 7296) --------------------
@@ -1324,21 +1345,44 @@ function showDhcpBinding(env: CliEnv): string[] {
   return table(['IP address', 'Hardware address', 'Expires in'], leases.map((l) => [l.ip, l.mac, `${Math.max(0, Math.round((l.expires - now) / 1000))} s`]));
 }
 
-function enterAcl(call: Call, name: string): Partial<CliOutput> {
+function enterAcl(call: Call, name: string, standard: boolean): Partial<CliOutput> {
   const { device, env, session } = call;
   const next: CliSession = { device: session.device, mode: 'acl', acl: name, ...(session.remote ? { remote: true } : {}) };
-  if (device.acls?.some((a) => a.name === name)) return { session: next };
-  const created = setAccessList(env.topology, device.id, name, []);
+  const existing = device.acls?.find((a) => a.name === name);
+  if (existing) return !!existing.standard === standard ? { session: next } : ok([`% Access list ${name} is ${existing.standard ? 'standard' : 'extended'}; delete it first to change the type`]);
+  const kind = numberedAclKind(name);
+  if (kind && (kind === 'standard') !== standard) return ok([`% Access list number ${name} is reserved for ${kind} lists`]);
+  const created = setAccessList(env.topology, device.id, name, [], standard);
   return created.ok ? { topology: created.value, session: next } : { lines: [errorLine(created.error)] };
+}
+
+/** Regel einer Standard- oder erweiterten Liste lesen: Standard nur «permit|deny <Quelle>». */
+function parseAclRule(text: string, standard: boolean) {
+  const tokens = tokenize(text);
+  if (!standard) return parseRule(tokens);
+  if (tokens.length < 2) return { ok: false as const, error: '% Expected a source: any, host A or A wildcard' };
+  return parseRule([tokens[0]!, 'ip', ...tokens.slice(1), 'any']);
 }
 
 function aclRule(call: Call, text: string): Partial<CliOutput> {
   const { device, env, session } = call;
   const acl = device.acls?.find((a) => a.name === session.acl);
   if (!acl) return ok(['% Access list no longer exists']);
-  const parsed = parseRule(tokenize(text));
+  const parsed = parseAclRule(text, !!acl.standard);
   if (!parsed.ok) return ok([parsed.error]);
   return apply(setAccessList(env.topology, device.id, acl.name, [...acl.rules, parsed.rule]));
+}
+
+/** «access-list 10 permit 192.168.1.0 0.0.0.255», «access-list 101 deny tcp any any eq 23»: nummerierte Liste ergänzen. */
+function numberedAcl(call: Call, text: string): Partial<CliOutput> {
+  const { device, env, args } = call;
+  const name = args[0]!;
+  const kind = numberedAclKind(name);
+  if (!kind) return ok([`% Invalid access list number: ${name} (1-99 and 1300-1999 standard, 100-199 and 2000-2699 extended)`]);
+  const parsed = parseAclRule(text, kind === 'standard');
+  if (!parsed.ok) return ok([parsed.error]);
+  const existing = device.acls?.find((a) => a.name === name);
+  return apply(setAccessList(env.topology, device.id, name, [...(existing?.rules ?? []), parsed.rule], kind === 'standard'));
 }
 
 function removeAclRule(call: Call, sequence: number): Partial<CliOutput> {
@@ -1392,22 +1436,38 @@ function showPortSecurity(device: Device, env: CliEnv): string[] {
   ];
 }
 
+/** Alle Stellen, an denen eine Zugriffsliste hängt: «port1 in», «eth0.10 out», «vlan10 in». */
+function aclBindings(device: Device): { name: string; where: string }[] {
+  const out: { name: string; where: string }[] = [];
+  const add = (name: string | undefined, where: string) => name && out.push({ name, where });
+  for (const i of device.interfaces) {
+    add(i.aclIn, `${cliIfaceName(device, i.index)} in`);
+    add(i.aclOut, `${cliIfaceName(device, i.index)} out`);
+  }
+  for (const s of device.subinterfaces ?? []) {
+    add(s.aclIn, `${cliIfaceName(device, subifId(s.parent, s.vlan))} in`);
+    add(s.aclOut, `${cliIfaceName(device, subifId(s.parent, s.vlan))} out`);
+  }
+  for (const v of device.svis ?? []) {
+    add(v.aclIn, `vlan${v.vlan} in`);
+    add(v.aclOut, `vlan${v.vlan} out`);
+  }
+  return out;
+}
+
 function showAccessLists(device: Device, env: CliEnv): string[] {
   const acls = device.acls ?? [];
   if (acls.length === 0) return ['(no access lists)'];
   const lines: string[] = [];
+  const bindings = aclBindings(device);
   for (const acl of acls) {
     const live = env.state?.acls?.find((a) => a.name === acl.name);
-    const ports = [
-      ...device.interfaces.filter((i) => i.aclIn === acl.name).map((i) => `${cliIfaceName(device, i.index)} in`),
-      ...(device.svis ?? []).flatMap((v) => [...(v.aclIn === acl.name ? [`vlan${v.vlan} in`] : []), ...(v.aclOut === acl.name ? [`vlan${v.vlan} out`] : [])]),
-    ];
-    lines.push(`Extended IP access list ${acl.name}${ports.length ? `  (${ports.join(', ')})` : ''}`);
-    acl.rules.forEach((rule, i) => lines.push(`    ${(i + 1) * 10} ${formatAclRule(rule)}${live ? ` (${live.hits[i] ?? 0} matches)` : ''}`));
-    lines.push(`    (implicit deny ip any any${live ? `, ${live.implicitDeny} matches` : ''})`);
+    const ports = bindings.filter((b) => b.name === acl.name).map((b) => b.where);
+    lines.push(`${acl.standard ? 'Standard' : 'Extended'} IP access list ${acl.name}${ports.length ? `  (${ports.join(', ')})` : ''}`);
+    acl.rules.forEach((rule, i) => lines.push(`    ${(i + 1) * 10} ${formatAclRule(rule, acl.standard)}${live ? ` (${live.hits[i] ?? 0} matches)` : ''}`));
+    lines.push(`    (implicit deny${acl.standard ? ' any' : ' ip any any'}${live ? `, ${live.implicitDeny} matches` : ''})`);
   }
-  const bound = [...device.interfaces.map((i) => i.aclIn), ...(device.svis ?? []).flatMap((v) => [v.aclIn, v.aclOut])];
-  const dangling = [...new Set(bound.filter((n): n is string => !!n && !acls.some((a) => a.name === n)))];
+  const dangling = [...new Set(bindings.map((b) => b.name).filter((n) => !acls.some((a) => a.name === n)))];
   for (const name of dangling) lines.push(`% Access list ${name} is applied but does not exist (everything passes)`);
   return lines;
 }
@@ -2734,8 +2794,12 @@ export function runningConfig(device: Device): string[] {
       const vni = device.vxlan?.vnis.find((x) => x.vlan === v)?.vni;
       lines.push('!', `vlan ${v}`, ...(name ? [` name ${name}`] : []), ...(vni ? [` vn-segment ${vni}`] : []));
     }
-    for (const acl of device.acls ?? []) lines.push('!', `ip access-list extended ${acl.name}`, ...acl.rules.map((r) => ` ${formatAclRule(r)}`));
     if (device.dhcpSnooping) lines.push('ip dhcp snooping');
+  }
+  for (const acl of device.acls ?? []) {
+    // Nummerierte Listen wie bei Cisco als «access-list 10 …», benannte als Block.
+    if (numberedAclKind(acl.name)) lines.push('!', ...acl.rules.map((r) => `access-list ${acl.name} ${formatAclRule(r, acl.standard)}`));
+    else lines.push('!', `ip access-list ${acl.standard ? 'standard' : 'extended'} ${acl.name}`, ...acl.rules.map((r) => ` ${formatAclRule(r, acl.standard)}`));
   }
   if (device.syslog) lines.push(`logging host ${device.syslog}`);
   if (device.ntp) lines.push(`ntp server ${device.ntp}`);
@@ -2782,6 +2846,8 @@ export function runningConfig(device: Device): string[] {
       if (p.dhcpRelay) lines.push(` ip helper-address ${p.dhcpRelay}`);
       if (p.serial) lines.push(` encapsulation ${p.encapsulation ?? 'hdlc'}`);
       if (p.nat) lines.push(' ip nat outside');
+      if (p.aclIn) lines.push(` ip access-group ${p.aclIn} in`);
+      if (p.aclOut) lines.push(` ip access-group ${p.aclOut} out`);
       if (p.ospfCost) lines.push(` ip ospf cost ${p.ospfCost}`);
       if (p.ipv6) lines.push(` ipv6 address ${p.ipv6}`);
       if (p.dhcp6) lines.push(' ipv6 nd managed-config-flag');
@@ -2797,6 +2863,8 @@ export function runningConfig(device: Device): string[] {
     if (s.vrf) lines.push(` vrf forwarding ${s.vrf}`);
     if (s.ip && s.mask) lines.push(` ip address ${s.ip}/${parseMask(s.mask)}`);
     if (s.dhcpRelay) lines.push(` ip helper-address ${s.dhcpRelay}`);
+    if (s.aclIn) lines.push(` ip access-group ${s.aclIn} in`);
+    if (s.aclOut) lines.push(` ip access-group ${s.aclOut} out`);
     lines.push(...vrrpConfig(device, subifId(s.parent, s.vlan)));
     lines.push('!');
   }

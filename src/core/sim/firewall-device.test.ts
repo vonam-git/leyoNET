@@ -122,9 +122,9 @@ describe('Zugriffslisten (ACL) auf Switches', () => {
     expect(getDevice(net.topology, sw)!.acls).toBeUndefined();
   });
 
-  it('Projektdatei mit ACL auf einem Router wird abgelehnt', () => {
+  it('Projektdatei mit ACL auf einem Endgerät wird abgelehnt', () => {
     const net = new NetBuilder();
-    net.add('router', 'R');
+    net.add('pc', 'PC');
     const data = JSON.parse(serializeProject(net.topology));
     data.topology.devices[0].acls = [{ name: 'X', rules: [] }];
     expect(parseProject(JSON.stringify(data)).ok).toBe(false);

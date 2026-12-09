@@ -38,6 +38,7 @@ Ausfüllbare PDFs zu **allen** Übungen im Aufgaben-Katalog (Werkzeuge » Aufgab
 | Arbeitsblatt | Übung im Katalog | Sterne |
 |---|---|---|
 | [Uebung_acl-guest](Uebung_acl-guest.pdf) | Gast-Port mit Zugriffsliste | ★★★ |
+| [Uebung_acl-router](Uebung_acl-router.pdf) | Zugriffsliste am Router | ★★★ |
 | [Uebung_auto-routing](Uebung_auto-routing.pdf) | Drei Router, automatisch geroutet | ★ |
 | [Uebung_bgp-two-as](Uebung_bgp-two-as.pdf) | Zwei autonome Systeme mit BGP | ★★★★★ |
 | [Uebung_budget-office](Uebung_budget-office.pdf) | Büro mit Budget | ★ |

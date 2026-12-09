@@ -717,6 +717,25 @@ test('Firewall als Gerät und ACL am Switch im Formular', async ({ page }) => {
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 });
 
+test('ACL am Router: Standard-Liste anlegen und ausgehend zuweisen', async ({ page }) => {
+  await page.getByRole('button', { name: 'P2' }).click();
+  await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
+  await page.keyboard.press('Escape');
+  await shop(page, 'Router', /^Router 2 Port/);
+  await page.keyboard.press('e');
+  const r = page.getByRole('dialog', { name: 'Router' });
+  await r.getByRole('tab', { name: 'ACL' }).click();
+  await r.getByLabel('Neue Zugriffsliste').fill('10');
+  await r.getByRole('button', { name: 'Anlegen' }).click();
+  await expect(r.locator('.list header')).toContainText('Standard');
+  await r.getByLabel('Quelle', { exact: true }).fill('192.168.1.0/24');
+  await r.getByRole('button', { name: 'Regel zu 10 hinzufügen' }).click();
+  await expect(r.locator('tr.rule').filter({ hasText: '192.168.1.0/24' })).toContainText('Erlauben (permit)');
+  await r.getByRole('combobox', { name: /eth1.* out/ }).selectOption('10');
+  await expect(r).toContainText(/an eth1.* out/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+});
+
 test('Textfeld (Bereich) mit gegliedertem Text', async ({ page }) => {
   await shop(page, 'Bereiche', /^Textfeld/);
   const canvas = page.getByRole('application');

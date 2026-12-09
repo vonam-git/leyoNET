@@ -48,7 +48,8 @@ import { SnmpAgent } from './snmp';
 import { Tftp } from './tftp';
 import { NTP_PORT, SNMP_PORT } from './frames';
 export { asIpv4View };
-import { Firewall } from './firewall';
+import { AclCounters, Firewall } from './firewall';
+import { cliIfaceName } from '../cli/names';
 import { Vpn, type VpnState } from './vpn';
 import { matchesAddress } from '../model/security';
 
@@ -110,6 +111,8 @@ export class IpNode implements SimNode {
   readonly v6: Ip6Stack;
   /** Paketfilter (nur aktiv, wenn das Gerät eine Firewall hat). */
   readonly firewall: Firewall;
+  /** Router: Zugriffslisten (ACL) an Anschlüssen und Subinterfaces, mit Trefferzählern. */
+  readonly acl: AclCounters;
   /** Uhr des Geräts, gestellt per NTP. */
   readonly clock: DeviceClock;
   /** SNMP-Agent (nur aktiv mit `snmp` in der Konfiguration). */
@@ -132,6 +135,7 @@ export class IpNode implements SimNode {
   constructor(readonly ctx: NodeContext) {
     const self = this;
     this.firewall = new Firewall(ctx, () => ctx.device()?.firewall);
+    this.acl = new AclCounters(() => ctx, () => ctx.device()?.acls);
     const management = {
       ctx,
       device: () => ctx.device(),
@@ -170,6 +174,7 @@ export class IpNode implements SimNode {
           return local ? this.firewall.allowsLocal(asIpv4View(packet, p), inIndex) : this.firewall.allows(asIpv4View(packet, p), inIndex);
         },
         onTunnel: (packet, inner, index) => this.onTunnel(packet, inner, index),
+        acl6: (packet, index, direction) => this.aclAllows(index, direction, packet),
       },
       () => this.effectiveDevice(),
     );
@@ -285,7 +290,23 @@ export class IpNode implements SimNode {
     const ipv6 = this.v6.state();
     const firewall = this.firewall.state();
     const device = this.ctx.device();
-    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}) };
+    const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
+    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}) };
+  }
+
+  /**
+   * Router: Zugriffsliste am Anschluss oder Subinterface prüfen («ip access-group NAME in|out»).
+   * «in» gilt für Pakete, die dort hereinkommen (weitergeleitete und solche an den Router selbst),
+   * «out» für Pakete, die der Router dort hinaus weiterleitet; selbst erzeugte Pakete prüft «out» nicht
+   * (wie bei Cisco). Ohne Zuweisung oder ohne die Liste geht alles durch.
+   */
+  protected aclAllows(index: number, direction: 'in' | 'out', packet: Ipv4Packet | Ipv6Packet): boolean {
+    const device = this.ctx.device();
+    if (device?.type !== 'router' || !device.acls?.length) return true;
+    const ref = decodeIface(index);
+    const holder = ref.kind === 'port' ? device.interfaces[ref.port] : ref.kind === 'sub' ? device.subinterfaces?.find((s) => s.parent === ref.port && s.vlan === ref.vlan) : undefined;
+    const name = direction === 'in' ? holder?.aclIn : holder?.aclOut;
+    return !name || this.acl.check(name, packet, `${cliIfaceName(device, index)} ${direction}`);
   }
 
   /**
@@ -529,6 +550,8 @@ export class IpNode implements SimNode {
       return;
     }
     const broadcast = dst === LIMITED_BROADCAST || (iface !== undefined && dst === broadcastOf(iface.ip, iface.prefix));
+    // Router-ACL «in»: vor NAT und Routing (Reihenfolge wie bei Cisco), Broadcasts gehen immer durch.
+    if (this.forwarding && !broadcast && !this.aclAllows(index, 'in', packet)) return;
     if (this.forwarding && iface && this.intercept(iface, packet)) return;
     // NAT: Antworten an die Internet-Adresse des Routers gehen an den internen Rechner weiter.
     const translated = this.forwarding && iface ? this.inbound(iface, packet) : null;
@@ -615,7 +638,8 @@ export class IpNode implements SimNode {
       return;
     }
     const forwarded = this.outbound(inIface, out, { ...packet, ttl: packet.ttl - 1 });
-    if (!forwarded) return;
+    // Router-ACL «out»: nach der Adressübersetzung (NAT), wie bei Cisco.
+    if (!forwarded || !this.aclAllows(out.index, 'out', forwarded)) return;
     this.#resolve(out.index, route.via ?? dst, {
       onMac: (mac) => this.sendFrame(out.index, { src: out.mac, dst: mac, payload: forwarded }),
       onFail: () => this.#icmpError(inIface, packet, 'destUnreachable', 'host'),

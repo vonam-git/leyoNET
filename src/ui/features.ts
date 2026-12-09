@@ -186,14 +186,14 @@ export function usedFeatures(t: Topology): string[] {
     if (d.cli?.ssh) used.add('net.ssh');
     if (d.dhcpPools?.length) used.add('service.dhcp');
     if (d.svis?.some((v) => v.dhcpRelay)) used.add('net.dhcpRelay');
-    if (d.svis?.some((v) => v.aclIn || v.aclOut)) used.add('net.acl');
+    if (d.svis?.some((v) => v.aclIn || v.aclOut) || d.subinterfaces?.some((v) => v.aclIn || v.aclOut)) used.add('net.acl');
     for (const i of d.interfaces) {
       // Von Hand gesetzte MAC (ab Werk immer 02:00:…).
       if (!i.mac.startsWith('02:00:')) used.add('net.macEdit');
       if (i.trunk || (i.vlan && i.vlan !== 1)) used.add('net.vlan');
       if (i.nat) used.add('net.nat');
       if (i.dhcpRelay) used.add('net.dhcpRelay');
-      if (i.aclIn) used.add('net.acl');
+      if (i.aclIn || i.aclOut) used.add('net.acl');
       if (i.channel) used.add('net.lag');
       if (i.serial) used.add('medium.serial');
       if (i.cgnat) used.add('net.cgnat');

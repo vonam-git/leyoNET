@@ -115,7 +115,7 @@ Zwischen zwei Geräten dürfen mehrere Kabel liegen; die Fläche zeichnet sie ne
 
 Ab Profil 4 (oder einzeln «Port-Channel») bündelt man die Kabel zu einem **Port-Channel** (Link Aggregation): Im Reiter **Switching** auf beiden Switches dieselbe Channel-Nummer bei den Ports eintragen, Modus «LACP aktiv» (oder auf einer Seite passiv). Die Switches handeln das Bündel mit LACP aus, Spanning Tree sieht es als einen Port. Fällt ein Kabel aus, läuft alles über die übrigen. Ports mit abweichender VLAN-/Trunk-Einstellung, zu einem anderen Switch oder ohne Partner bleiben ausgestellt. Befehlszeile: `channel-group 1 mode active`, `interface port-channel 1`, `show etherchannel summary`. Demo «Port-Channel mit LACP».
 
-## Zugriffslisten (ACL) auf Switches
+## Zugriffslisten (ACL) auf Switches und Routern
 
 Ab Profil 4 (oder einzeln «Zugriffslisten (ACL)») hat jeder Switch im Fenster **Erweitert … → ACL** benannte Zugriffslisten. Eine Liste wirkt erst, wenn sie einem Port zugewiesen ist; dann prüft der Switch jedes IP-Paket, das an diesem Port **hereinkommt**. Die erste passende Regel gilt, am Ende steht ein **implizites Verweigern**. Anders als die Firewall ist die ACL **zustandslos**: Antworten prüft der Switch am Port, über den sie hereinkommen. ARP, Spanning Tree und IPv6 Neighbor Discovery gehen immer durch. In der Simulation zählt der Reiter die Treffer, die Konsole des Switches meldet verworfene Pakete.
 
@@ -130,6 +130,16 @@ interface port1
 ```
 
 Adressen: `any`, `host 192.168.10.80`, Netz mit Wildcard-Maske (`192.168.10.0 0.0.0.255`) oder Präfix (`192.168.10.0/24`). `no 20` löscht im ACL-Modus den Eintrag 20, `show access-lists` zeigt Listen, Ports und Treffer.
+
+**Am Router** gibt es denselben Reiter **ACL**. Eine Liste hängt an einem Anschluss oder Subinterface, je Richtung eine: **in** prüft, was dort hereinkommt (auch Ping oder SSH an den Router selbst), **out** prüft, was der Router dort hinaus weiterleitet (nach NAT; eigene Pakete des Routers nicht). Neben erweiterten Listen gibt es **Standard-Listen**, die nur die Quelle prüfen (Häkchen «Standard» beim Anlegen, auf der Befehlszeile `ip access-list standard NAME` oder nummeriert `access-list 10 permit 192.168.1.0 0.0.0.255`). Broadcasts und Multicast (DHCP-Anfragen, OSPF, RIP) gehen immer durch.
+
+```
+access-list 101 deny tcp any host 192.168.2.80 eq 23
+access-list 101 permit ip any any
+!
+interface eth0
+ ip access-group 101 in
+```
 
 ## VPN zwischen zwei Standorten
 
