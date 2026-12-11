@@ -49,7 +49,7 @@ test('Router über die Befehlszeile konfigurieren (OSPF)', async ({ page }) => {
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Router 2 Port/);
+  await shop(page, 'Router', /^Router \(2 Interfaces\)/);
   await page.getByRole('complementary', { name: 'Eigenschaften' }).getByRole('button', { name: /Befehlszeile \(CLI\)/ }).first().click();
   const cli = page.getByLabel('CLI-Befehl eingeben');
   for (const line of ['enable', 'conf t', 'int eth0', 'ip address 10.1.1.1/24', 'exit', 'router ospf', 'network 10.1.1.0/24 area 0', 'end', 'show ip route', 'show ip protocols']) {
@@ -66,7 +66,7 @@ test('Befehlszeile: Fokus, mehrzeilig einfügen, Verlauf über den Moduswechsel,
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Router 2 Port/);
+  await shop(page, 'Router', /^Router \(2 Interfaces\)/);
   await page.getByRole('complementary', { name: 'Eigenschaften' }).getByRole('button', { name: /Befehlszeile \(CLI\)/ }).first().click();
   const cli = page.getByLabel('CLI-Befehl eingeben');
   await expect(cli).toBeFocused();
@@ -721,7 +721,7 @@ test('ACL am Router: Standard-Liste anlegen und ausgehend zuweisen', async ({ pa
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Router 2 Port/);
+  await shop(page, 'Router', /^Router \(2 Interfaces\)/);
   await page.keyboard.press('e');
   const r = page.getByRole('dialog', { name: 'Router' });
   await r.getByRole('tab', { name: 'ACL' }).click();

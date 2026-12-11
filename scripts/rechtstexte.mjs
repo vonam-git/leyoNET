@@ -1,14 +1,15 @@
 // Erzeugt website/httpdocs/impressum.html und datenschutz.html aus den Vorlagen (*.vorlage.html).
 // Die Ortsangabe (PLZ Ort) steht nie im Repository und wird nie ausgegeben. Sie kommt aus
 //   1. der Umgebungsvariable LEYONET_ORT oder
-//   2. der Datei ~/leyonet-privat/ort.txt (eine Zeile, z.B. «8000 Musterort»).
+//   2. der Datei ort.txt im privaten Ordner (eine Zeile, z.B. «8000 Musterort»; Ordner siehe
+//      scripts/privat.mjs: LEYONET_PRIVAT, ~/KI_Workspace/leyonet-privat oder ~/leyonet-privat).
 // Die erzeugten Dateien sind in .gitignore. Aufruf: node scripts/rechtstexte.mjs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { PRIVAT_KANDIDATEN, privatDir } from './privat.mjs';
 
 const dir = new URL('../website/httpdocs/', import.meta.url);
-const file = join(homedir(), 'leyonet-privat', 'ort.txt');
+const file = join(privatDir() ?? PRIVAT_KANDIDATEN[0], 'ort.txt');
 const ort = (process.env.LEYONET_ORT ?? (existsSync(file) ? readFileSync(file, 'utf8') : '')).trim();
 
 if (!/^\d{4,5} [\p{L} .'-]{2,60}$/u.test(ort)) {
