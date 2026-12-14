@@ -482,6 +482,54 @@ test('Codes raten: nach 30 Fehlversuchen pro Minute gebremst (je Adresse, nicht 
 
 /** Anmelden von eigener Adresse aus (die Anmeldung ist pro Adresse begrenzt). */
 let anmeldeNr = 0;
+test('Prüfung: Sicherung zurück auf den Server laden (beendet, nur auswerten und freigeben)', async () => {
+  const { token } = await anmelden('test-admin-passwort');
+  const key = { meta: { format: 'netzwerk-simulator-pruefungsschluessel', version: 1 }, key: { id: 'P-BAK', title: 'Rekurs', code: 'WXYZ', variants: [{ id: '01', tasks: { title: 'V1', goals: [] } }] } };
+  const work = project(2);
+  const backup = {
+    label: 'INF22a Rekurs',
+    title: 'Rekurs',
+    minutes: 45,
+    started: Date.now() - 86_400_000,
+    key,
+    seats: [{ id: '01', submitted: Date.now() - 80_000_000, extra: 10, group: 'INF22a' }, { id: '02', submitted: null, group: 'INF22b' }],
+    submissions: [{ seat: '01', updated: Date.now() - 80_000_000, project: work }],
+    corrections: { '01': { comment: 'Nachkorrektur', points: { 1: 2 } }, XX: { comment: 'fremder Platz' } },
+  };
+  // Ohne Anmeldung, ohne Schlüssel, mit kaputter Abgabe oder unsinnigem Platz: abgewiesen.
+  assert.equal((await call('POST', '/api/admin/exams/restore', backup)).status, 401);
+  assert.equal((await call('POST', '/api/admin/exams/restore', { ...backup, key: null }, token)).data.error, 'keyMismatch');
+  assert.equal((await call('POST', '/api/admin/exams/restore', { ...backup, submissions: [{ seat: '01', project: { meta: {} } }] }, token)).data.error, 'badSubmission');
+  assert.equal((await call('POST', '/api/admin/exams/restore', { ...backup, seats: [{ id: '../x' }] }, token)).data.error, 'badSeats');
+  assert.equal((await call('POST', '/api/admin/exams/restore', { ...backup, submissions: [backup.submissions[0], backup.submissions[0]] }, token)).data.error, 'badSubmission');
+
+  const restored = await call('POST', '/api/admin/exams/restore', backup, token);
+  assert.equal(restored.status, 201);
+  const exam = restored.data;
+  assert.equal(exam.state, 'ended');
+  assert.ok(exam.restored);
+  assert.deepEqual(exam.groups.map((g) => g.name), ['INF22a', 'INF22b']);
+  assert.deepEqual(exam.seats.map((s) => [s.id, s.state, s.extra]), [['01', 'closed', 10], ['02', 'closed', 0]]);
+  // Abgaben, Schlüssel und Nachkorrektur wie vorher; der fremde Platz fällt weg.
+  const subs = (await call('GET', `/api/admin/exams/${exam.id}/submissions`, null, token)).data;
+  assert.equal(subs.key.key.code, 'WXYZ');
+  assert.deepEqual(subs.submissions.map((x) => x.seat), ['01']);
+  assert.deepEqual(subs.submissions[0].project.topology, work.topology);
+  assert.deepEqual(Object.keys(subs.corrections), ['01']);
+  // Neue Platz-Codes: Beitreten geht nicht mehr, nur das Resultat nach der Freigabe.
+  const seat = exam.seats[0];
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: seat.code })).data.exam.state, 'closed');
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token)).data.error, 'restoredExam');
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/groups`, { name: 'Nachprüfung', seats: 1 }, token)).data.error, 'restoredExam');
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seats/01/reopen`, {}, token)).data.error, 'restoredExam');
+  const report = { points: 3, max: 5, grade: 4, comment: '', hunks: [] };
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: '01', report }] }, token)).status, 200);
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat.code })).data.report.grade, 4);
+  // Löschen entfernt auch die zurückgeladenen Abgaben.
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}/submissions`, null, token)).status, 404);
+});
+
 test('Prüfung: Resultate freigeben, mit dem Platz-Code ansehen, Freigabe zurückziehen', async () => {
   const { token } = await anmelden('test-admin-passwort');
   const learner = { ...project(0), tasks: { title: 'Resultat', goals: [], exam: { id: 'P-RES', variant: '1' } } };

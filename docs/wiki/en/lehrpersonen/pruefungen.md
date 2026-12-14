@@ -30,6 +30,7 @@ In the admin console (`/admin`) → Exams → **New exam**, either **create it h
 - **Corrections** are saved on the server as you go, so they are not lost when the browser closes.
 - **Archive** downloads an archive file (key, all submissions, corrections, releases) and then deletes the exam on the server, only after you confirm. For an **appeal**: “Import backup or archive”, then open each submission with **“View in simulator”**. The file stays with you.
 - **Dossier (ZIP)** for your records: overview with grading scale, task, grading with checks, starting network as a plan (SVG), configuration, address plan, exam file, key and the offline file of exactly this version. Without submissions, seat codes and names; this way the exam can be opened in years without a server.
+- **Load back onto the server** (at the top of the exams): put a backup or archive back into the cockpit as an ended exam, with submissions, key and corrections. Useful for an appeal or to release results after archiving. The seat codes are new; print new seat cards for «View result». Starting or a make-up exam is no longer possible.
 
 ### Groups, time factor and time window
 

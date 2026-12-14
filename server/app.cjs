@@ -46,6 +46,8 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const MAX_EXAM_BODY = 12 * 1024 * 1024;
 /** Freigegebene Resultate aller Plätze (je Bericht höchstens 32 KB, siehe results.cjs). */
 const MAX_RESULTS_BODY = 8 * 1024 * 1024;
+/** Sicherung oder Archiv zurückladen: alle Abgaben einer Prüfung (bis 75 Plätze à rund 300 KB). */
+const MAX_RESTORE_BODY = 24 * 1024 * 1024;
 const MAX_FEEDBACK_TEXT = 2000;
 /**
  * Schutz gegen Überlastung ohne Anmeldung: Gesamtzahl der Sessions und Platz für
@@ -1031,6 +1033,7 @@ function examSummary(exam, withSeats = false) {
     started: exam.started || null,
     groups: exam.groups.map((g) => ({ id: g.id, name: g.name, factor: g.factor || 1, started: g.started || null, released: g.released || null, closesAt: g.closesAt || null, ended: g.ended || null, state: groupState(exam, g, now), seats: exam.seats.filter((s) => s.group === g.id).length })),
     created: exam.created,
+    restored: exam.restored || null,
     expires: exam.expires,
     hasKey: !!exam.key,
     seb: exam.seb ? { key: exam.seb.key || null, quitLink: !!exam.seb.quitLink, secrets: !!exam.sebSecrets } : null,
@@ -2307,6 +2310,89 @@ async function adminExams(req, res, parts, method, who) {
   if (parts.length === 0 && method === 'GET') {
     return json(res, 200, list(dirs.exams).filter((e) => canSee(who, e.owner)).sort((a, b) => b.created - a.created).map((e) => examSummary(normalizeExam(e))));
   }
+  // Sicherung oder Archiv zurück auf den Server: eine beendete Prüfung mit allen Abgaben, Schlüssel und
+  // Nachkorrektur (z.B. für einen Rekurs oder um weiter zu korrigieren). Die Platz-Codes sind neu (die
+  // Sicherung enthält keine), Lernende können also nicht mehr beitreten.
+  if (parts[0] === 'restore' && parts.length === 1 && method === 'POST') {
+    const body = await readBody(req, MAX_RESTORE_BODY);
+    const label = typeof body.label === 'string' ? body.label.trim().slice(0, 60) : '';
+    if (!label) return fail(res, 400, 'labelRequired');
+    const k = body.key;
+    if (!k || typeof k !== 'object' || !k.meta || k.meta.format !== 'netzwerk-simulator-pruefungsschluessel' || !k.key || typeof k.key.id !== 'string' || !k.key.id || k.key.id.length > 200 || !Array.isArray(k.key.variants)) return fail(res, 400, 'keyMismatch');
+    const minutes = Number.isInteger(body.minutes) && body.minutes >= 0 && body.minutes <= MAX_EXAM_MINUTES ? body.minutes : 0;
+    const now = Date.now();
+    const started = Number.isFinite(body.started) && body.started > 0 && body.started <= now ? Math.floor(body.started) : now;
+    const SEAT_ID = /^[A-Za-z0-9-]{1,12}$/;
+    const givenSeats = Array.isArray(body.seats) ? body.seats : [];
+    const submissions = Array.isArray(body.submissions) ? body.submissions : [];
+    if (givenSeats.length > MAX_EXAM_SEATS || submissions.length > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
+    // Plätze: aus den Angaben je Platz, ergänzt um Plätze mit Abgabe.
+    const seatInfo = new Map();
+    for (const x of givenSeats) {
+      if (!x || typeof x.id !== 'string' || !SEAT_ID.test(x.id)) return fail(res, 400, 'badSeats');
+      seatInfo.set(x.id, x);
+    }
+    for (const x of submissions) {
+      if (!x || typeof x.seat !== 'string' || !SEAT_ID.test(x.seat) || !validProject(x.project) || projectSize(x.project) > MAX_BODY) return fail(res, 400, 'badSubmission');
+      if (!seatInfo.has(x.seat)) seatInfo.set(x.seat, { id: x.seat });
+    }
+    if (!seatInfo.size || seatInfo.size > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
+    if (new Set(submissions.map((x) => x.seat)).size !== submissions.length) return fail(res, 400, 'badSubmission');
+    const projectBytes = submissions.reduce((n, x) => n + projectSize(x.project), 0);
+    if (who.role !== 'super') {
+      const own = list(dirs.exams).filter((e) => e.owner === who.tenant);
+      const bytes = own.reduce((sum, e) => sum + Buffer.byteLength(JSON.stringify(e)), 0) + Buffer.byteLength(JSON.stringify(k));
+      if (own.length >= MAX_EXAMS_PER_TENANT || bytes > MAX_EXAM_MB_PER_TENANT * 1024 * 1024) return fail(res, 507, 'quotaExceeded');
+    }
+    if (!fits(projectBytes, submissions.length)) return fail(res, 507, 'storageFull');
+    const groupNames = [...new Set([...seatInfo.values()].map((x) => (typeof x.group === 'string' ? x.group.trim().slice(0, MAX_GROUP_NAME) : '')))].slice(0, MAX_EXAM_GROUPS);
+    const groups = groupNames.map((name, i) => ({ id: `g${i + 1}`, name, prefix: '', started, ended: now }));
+    const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim().slice(0, 160) : label;
+    const variants = k.key.variants.slice(0, 200).map((v) => ({ id: String(v && v.id).slice(0, 12), title: String((v && v.tasks && v.tasks.title) || title).slice(0, 160) }));
+    const exam = {
+      id: crypto.randomBytes(8).toString('hex'),
+      examId: k.key.id,
+      label,
+      title,
+      minutes,
+      mode: 'together',
+      created: now,
+      started,
+      restored: now,
+      expires: now + EXAM_DAYS * 86_400_000,
+      // Nur noch zum Ansehen: eine leere Prüfungsdatei mit den Varianten aus dem Schlüssel.
+      learner: { meta: { format: 'netzwerk-simulator', version: 1 }, topology: { devices: [], cables: [], nextId: 1 }, tasks: { title, goals: [], exam: { id: k.key.id, variants } } },
+      key: encryptKey(k),
+      groups,
+      seats: [],
+      owner: ownerOf(who),
+    };
+    const submitted = new Map(submissions.map((x) => [x.seat, x]));
+    for (const [id, x] of seatInfo) {
+      const sub = submitted.get(id);
+      const at = Number.isFinite(x.submitted) && x.submitted > 0 ? Math.floor(x.submitted) : sub && Number.isFinite(sub.updated) ? Math.floor(sub.updated) : started;
+      const group = groups[Math.max(0, groupNames.indexOf(typeof x.group === 'string' ? x.group.trim().slice(0, MAX_GROUP_NAME) : ''))];
+      exam.seats.push({ id, code: uniqueSeatCode(), group: group.id, extra: Number.isInteger(x.extra) && x.extra >= 0 && x.extra <= MAX_EXAM_MINUTES ? x.extra : 0, until: at, submitted: at });
+    }
+    saveExam(exam);
+    for (const x of submissions) {
+      let code = newCode();
+      while (indexes.sessions.has(code) || fs.existsSync(fileFor(dirs.sessions, code))) code = newCode();
+      const updated = Number.isFinite(x.updated) && x.updated > 0 && x.updated <= now ? Math.floor(x.updated) : now;
+      store('sessions', code, { code, created: now, updated, expires: exam.expires, classCode: null, exam: { id: exam.id, seat: x.seat }, project: x.project });
+    }
+    // Nachkorrektur je Platz (geprüft wie beim Speichern aus der Auswertung).
+    if (body.corrections && typeof body.corrections === 'object' && !Array.isArray(body.corrections)) {
+      const all = {};
+      for (const [id, c] of Object.entries(body.corrections).slice(0, MAX_EXAM_SEATS)) {
+        if (!seatInfo.has(id)) continue;
+        const clean = cleanCorrection(c);
+        if (clean && Object.keys(clean).length) all[id] = clean;
+      }
+      if (Object.keys(all).length && Buffer.byteLength(JSON.stringify(all)) <= MAX_CORRECTIONS_BYTES) writeJson(correctionsFile(exam.id), { id: exam.id, expires: exam.expires, seats: all });
+    }
+    return json(res, 201, examSummary(exam, true));
+  }
   if (parts.length === 0 && method === 'POST') {
     const body = await readBody(req, MAX_EXAM_BODY);
     const learner = body.learner;
@@ -2397,6 +2483,9 @@ async function adminExams(req, res, parts, method, who) {
     removeExam(exam);
     return json(res, 200, { ok: true });
   }
+  // Zurückgeladene Prüfung (aus Sicherung oder Archiv): nur noch auswerten, korrigieren und Resultate
+  // freigeben. Kein Start, keine neuen Plätze, keine Nachprüfung (die Prüfungsdatei fehlt).
+  if (exam.restored && method === 'POST' && !(parts[1] === 'results' || parts[1] === 'corrections')) return fail(res, 409, 'restoredExam');
   // Safe Exam Browser verlangen (neuer Schlüssel) oder nicht mehr verlangen.
   if (parts[1] === 'seb' && parts.length === 2 && method === 'POST') {
     if (examState(exam, now) === 'ended') return fail(res, 409, 'examEnded');

@@ -96,6 +96,8 @@
     state: 'ready' | 'running' | 'ended';
     started: number | null;
     created: number;
+    /** Aus Sicherung oder Archiv zurückgeladen: nur noch auswerten und freigeben. */
+    restored?: number | null;
     expires: number;
     hasKey: boolean;
     /** Nur im Safe Exam Browser; key fehlt, sobald die Prüfung beendet ist. */
@@ -442,6 +444,44 @@
     }
   }
 
+  /**
+   * Sicherung oder Archiv zurück auf den Server laden: als beendete Prüfung mit allen Abgaben, Schlüssel
+   * und Nachkorrektur, z.B. für einen Rekurs oder um Resultate (wieder) freizugeben. Die Platz-Codes
+   * sind neu; Lernende brauchen für das Resultat eine neue Platzkarte.
+   */
+  async function restoreBackup() {
+    const file = await pickFile('.json,application/json');
+    if (!file) return;
+    const parsed = parseBundle(file.text, '');
+    if (!parsed) return notify('error', t('admin.exams.backupInvalid'));
+    if (!parsed.key) return notify('error', t('admin.exams.restoreNoKey'));
+    const label = prompt(t('admin.exams.restoreLabel'), parsed.label || parsed.title)?.trim();
+    if (!label) return;
+    let corrections: unknown = undefined;
+    try {
+      corrections = (JSON.parse(file.text) as { corrections?: unknown }).corrections;
+    } catch {
+      /* bereits von parseBundle geprüft */
+    }
+    try {
+      const exam = await call<Exam>('POST', 'exams/restore', {
+        label,
+        title: parsed.title,
+        minutes: parsed.exam?.minutes ?? 0,
+        started: parsed.exam?.started ?? null,
+        key: JSON.parse(parsed.key),
+        seats: parsed.exam?.seats ?? [],
+        submissions: parsed.raw.submissions,
+        ...(corrections ? { corrections } : {}),
+      });
+      await load();
+      open = exam;
+      notify('ok', t('admin.exams.restored', { label, n: parsed.files.length }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
   /** Sicherung einlesen: öffnet die Auswertung mit allen Abgaben, Schlüssel und Korrektur. */
   async function importBackup() {
     const file = await pickFile('.json,application/json');
@@ -736,6 +776,7 @@
 
 <div class="row top-actions">
   <button onclick={importBackup} title={t('admin.exams.importHint')}><Icon name="upload" size={16} />{t('admin.exams.import')}</button>
+  <button onclick={restoreBackup} title={t('admin.exams.restoreHint')}><Icon name="upload" size={16} />{t('admin.exams.restore')}</button>
 </div>
 <details class="create-box" bind:open={createOpen}>
 <summary><Icon name="plus" size={16} />{t('admin.exams.createTitle')}</summary>
@@ -805,6 +846,7 @@
     <div>
       <h3>{open.label} <span class="pill {open.state === 'running' ? 'live' : open.state === 'ready' ? 'ok' : ''}">{#if open.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${open.state}`)}</span></h3>
       {#if open.title !== open.label}<p class="muted small">{open.title}</p>{/if}
+      {#if open.restored}<p class="muted small">{t('admin.exams.restoredNote', { date: new Date(open.restored).toLocaleDateString() })}</p>{/if}
     </div>
     {#if open.state !== 'ready'}
       <div class="progress">
@@ -823,6 +865,9 @@
     {/if}
     {#if open.state !== 'ended'}
       <button onclick={showSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
+    {/if}
+    {#if open.state !== 'ended' || open.restored}
+      <!-- Zurückgeladen: neue Platz-Codes, damit die Lernenden ihr Resultat ansehen können. -->
       <button onclick={() => printCards()}><Icon name="tag" size={16} />{t('admin.exams.print')}</button>
     {/if}
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>

@@ -244,3 +244,11 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Pfadangriff oder Schadcode über Namen im ZIP (Titel, Gerätenamen) | Dateinamen nur ASCII aus festen Bausteinen (`asciiName`), Pfade bereinigt (`safeZipName`: kein «..», keine Laufwerke, keine Steuerzeichen), gleiche Namen nummeriert. Netzplan-SVG maskiert alle Texte und enthält kein Skript; PDF-Texte werden wie in `pdf.ts` maskiert, CSV mit `csvCell` (gegen Formeln). Tests in `src/ui/examDossier.test.ts`. |
 | Speicher erschöpfen mit riesigem Dossier | Läuft nur im Browser der Lehrperson; ZIP ohne ZIP64 bricht über 4 GB ab. Der Server liefert nur vorhandene Dateien. |
 
+## Sicherung zurückladen (ab 1.17.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Fremde oder manipulierte Sicherung hochladen (`POST /api/admin/exams/restore`) | Nur mit Admin-Token; die Prüfung gehört danach der angemeldeten Lehrperson. Jede Abgabe muss ein leyoNET-Projekt sein (`validProject`, höchstens 1 MB), Platz-Kennungen nur `A-Z a-z 0-9 -` (höchstens 12 Zeichen), keine doppelten Plätze, höchstens 75 Plätze, Nachkorrektur wie beim normalen Speichern bereinigt (`cleanCorrection`), fremde Plätze fallen weg. Der Schlüssel wird wie sonst verschlüsselt abgelegt. |
+| Speicher füllen mit grossen Sicherungen | Anfrage höchstens 24 MB, Kontingent je Lehrperson (Anzahl und MB) und Gesamtspeicher (`fits`) wie beim Anlegen; die Prüfung läuft nach 60 Tagen ab. |
+| Alte Platz-Codes wiederverwenden oder mit einer zurückgeladenen Prüfung weiterarbeiten | Die Sicherung enthält keine Platz-Codes; der Server vergibt neue. Alle Plätze sind abgegeben (Zustand «closed»), Beitreten liefert keine Session. Start, neue Gruppen, Wiederöffnen, Zeit und Einstellungen antworten mit `restoredExam` (409); nur Resultate und Nachkorrektur sind erlaubt. Test in `server/app.test.cjs`. |
+
