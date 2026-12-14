@@ -64,10 +64,36 @@ At home there is no phone system: the phone registers directly with the **SIP pr
 
 That way calls between two home networks work, even if both use the same private addresses.
 
+## Phone system features
+
+A company phone system does more than connect calls. It decides where a call goes, in this order:
+
+| Feature | What happens | SIP |
+|---|---|---|
+| **Hunt group** (e.g. 200 Reception) | All members ring at once; whoever answers first gets the call. Or one after another, each for the ring time. | INVITE to all, CANCEL to the others (487) |
+| **Forward always** | Calls go straight to another target. | 181 Call Is Being Forwarded |
+| **Forward when busy** | The phone is already in a call or has Do not disturb on. | 486 Busy Here, then the new target |
+| **Forward on no answer** | After the ring time (e.g. 10 s) the call moves on. | CANCEL, then the new target |
+| **Voicemail** (number e.g. 800) | Via a forward it records a message; dialled directly you listen to your own messages. | 200 OK from the phone system, NOTIFY message-summary (RFC 3842) |
+| **Dial plan** | Numbers outside the phone system: outside (SIP trunk) or blocked. | 403 Forbidden or on to the trunk |
+
+The **dial plan** uses patterns: digits, X for any one digit, a dot at the end for any number of further digits. The first matching rule applies, so `0900.` (block) comes before `0.` (outside). **Emergency numbers** (112, 117, 118, 144) need their own rule because they are dialled without a zero.
+
+### Hold and transfer
+
+- **Hold:** the phone sends a new INVITE in the same call (re-INVITE) with `a=sendonly` in the SDP (RFC 3264). The other side answers with `a=recvonly` and both stop sending voice. Resume: `a=sendrecv` again.
+- **Blind transfer:** the phone sends `REFER` with `Refer-To: <sip:203@…>` (RFC 3515). The other side answers `202 Accepted`, reports progress with `NOTIFY` and then dials the new target itself. The transferring phone hangs up.
+
+### Audio sample
+
+The phone in leyoNET plays key tones (DTMF according to ITU-T Q.23), ringback and busy tones, and has an **audio sample**: a synthetic voice encoded with G.711 µ-law like in a real phone. Each 20 ms piece belongs to one RTP packet of the simulation. If the packet was lost or arrived more than 60 ms after the fastest one (the **jitter buffer** does not wait longer), the piece is missing. This lets you hear the difference between 0 % and 5 % loss.
+
 ## In leyoNET
 
 - Phone: settings → Telephony: number and address of the phone system or SIP provider. In the simulation a double click opens the **phone** with a keypad: enter the number, call, hang up. On the command line: `call 202`, `call 192.168.1.22`, `hangup`.
 - SIP provider: a server with a public address and the phone system enabled; behind NAT it relays the voice itself.
-- Server: settings → Telephony → “Enable phone system”; in the simulation the registered numbers are listed there.
+- Server: settings → Telephony → “Enable phone system”; in the simulation the registered numbers are listed there. Below: voicemail, ring time, hunt groups, forwarding and dial plan (with “Swiss template”), and in the simulation the voicemail messages.
+- Phone: “Answer automatically” (off = rings until you press “Answer”) and “Do not disturb”. On the phone: answer, decline, hold, transfer, sound, listen; the envelope icon shows new messages.
+- Exercise series **Telephony** (its own tab in the exercise catalogue) and the check “Call reaches the right place”: who answers when a phone is away or busy.
 - Packet list: filter `sip` or `rtp`; the bytes show the SIP text and the RTP header.
 - Check “Phone call”, optionally under load.

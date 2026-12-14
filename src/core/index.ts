@@ -38,7 +38,7 @@ export type { DnsCacheEntry } from './sim/dns';
 export type { ConnectionInfo } from './sim/host';
 export type { ArpEntry } from './sim/ip';
 export type { AddressState } from './sim/host';
-export { rateCall, RTP_PORT, DEFAULT_CALL_SECONDS, type CallState, type CallStats, type CallQuality, type VoipState } from './sim/voip';
+export { rateCall, RTP_PORT, DEFAULT_CALL_SECONDS, type CallState, type CallStats, type CallQuality, type VoipState, type VoicemailMessage, TRACE_PACKETS } from './sim/voip';
 export type { LeaseRecord } from './sim/dhcp';
 export { COMMANDS, parseInterfaceCommand } from './sim/commands';
 export { parsePing, PING_MAX_COUNT, type PingOptions } from './sim/apps';

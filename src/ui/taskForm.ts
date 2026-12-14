@@ -100,6 +100,13 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'loadKbps', kind: 'number', optional: true },
     { key: 'maxLoss', kind: 'number', optional: true },
   ],
+  dial: [
+    { key: 'from', kind: 'device', label: 'callFrom' },
+    { key: 'number', kind: 'text', label: 'dialNumber' },
+    { key: 'expect', kind: 'text', label: 'dialExpect' },
+    { key: 'away', kind: 'devices', optional: true, label: 'dialAway' },
+    { key: 'busy', kind: 'devices', optional: true, label: 'dialBusy' },
+  ],
   verbundSite: [{ key: 'level', kind: 'choice', optional: true, label: 'verbundLevel', options: ['online', 'services'] }],
   verbundWeb: [{ key: 'from', kind: 'device' }],
   verbundVpn: [{ key: 'from', kind: 'device' }],

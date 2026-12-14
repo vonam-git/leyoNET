@@ -1,0 +1,29 @@
+---
+titel: Telephony
+kurz: Exercise series on a company phone system: hunt groups, forwarding and voicemail, dial plan with emergency numbers and blocks, hold and transfer. With measurements and an audio sample on the phone.
+---
+## What it is about
+
+Since the switch to All IP, every line in Switzerland makes calls over the data network. Companies run a phone system for this: it connects the phones in the building, distributes calls to groups, forwards them, records messages and decides which numbers may go outside. This series builds such a system step by step, always in the same small company network: phone system 192.168.20.5 and four phones 201 to 204.
+
+The theory is on the page [[telefonie]], the device on [[ip-telefon]].
+
+## Stage A: phone system in the building
+
+1. **Hunt group:** one number for reception, all at once or one after another.
+2. **Forwarding and voicemail:** when busy, on no answer, always; record and listen to messages.
+3. **Dial plan:** emergency numbers out, premium numbers and international blocked, the order of the rules.
+4. **Hold and transfer:** watch the re-INVITE with `a=sendonly`, REFER and 202 in the packet log.
+
+## The exercise series
+
+{{reihe telefonie}}
+
+> In the leyoNET catalogue the **Telephony** tab shows these exercises.
+
+## Teaching tips
+
+- In the simulation the phone opens with a double-click. It plays key tones, ringback and busy tones; the “Sound” checkbox turns them off (e.g. in the classroom).
+- The **audio sample** on the phone makes measurements audible: first a call without load, then with the exercise “Telephony with QoS” under load without QoS. Learners hear the dropouts and see loss, delay and jitter next to it.
+- Turn off “Answer automatically”: the phone then rings, and the packet log shows how the phone system sends CANCEL after the ring time and forwards the call.
+- The check “Call reaches the right place” also works in exams: it sets phones to “away” or “busy” for the check and looks at who answers.

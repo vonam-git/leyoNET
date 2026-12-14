@@ -252,3 +252,14 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Speicher füllen mit grossen Sicherungen | Anfrage höchstens 24 MB, Kontingent je Lehrperson (Anzahl und MB) und Gesamtspeicher (`fits`) wie beim Anlegen; die Prüfung läuft nach 60 Tagen ab. |
 | Alte Platz-Codes wiederverwenden oder mit einer zurückgeladenen Prüfung weiterarbeiten | Die Sicherung enthält keine Platz-Codes; der Server vergibt neue. Alle Plätze sind abgegeben (Zustand «closed»), Beitreten liefert keine Session. Start, neue Gruppen, Wiederöffnen, Zeit und Einstellungen antworten mit `restoredExam` (409); nur Resultate und Nachkorrektur sind erlaubt. Test in `server/app.test.cjs`. |
 
+
+## Telefonanlage Stufe A (ab 1.18.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Projekt- oder Prüfungsdatei mit riesiger Anlage (Tausende Rufgruppen, Mitglieder, Regeln) legt den Browser lahm | `cleanPbx` prüft beim Einlesen und im Editor: höchstens 20 Rufgruppen à 20 Mitglieder, 50 Umleitungen, 100 Comboxen, 30 Wählplan-Regeln; Rufnummern 2–15 Ziffern, Muster `^[0-9X]{1,15}\.?$` (Prüfung in linearer Zeit, kein regulärer Ausdruck aus der Datei). Falsche Typen (Text statt Liste, `null`) ergeben einen Fehler statt einer Ausnahme. Tests in `src/core/sim/pbx.test.ts`. |
+| Umleitungsschleife (201 → 202 → 201) hält die Simulation an | Höchstens 5 Umleitungen je Anruf, dann 480. Test «Umleitungsschleife endet mit 480». |
+| Speicher füllen über die Combox oder lange Gespräche | Höchstens 20 Nachrichten je Combox (älteste fällt weg), Aufnahme höchstens 60 s; je Gespräch höchstens 30 000 Laufzeiten für die Hörprobe, an die Oberfläche gehen nur die letzten 500. |
+| Prüfbaustein «Anruf landet richtig» als Bremse (viele Ziele in einer Prüfungsdatei) | Jede Prüfung simuliert höchstens 60 s und endet früher, sobald der Anruf vorbei ist; gleiche Grössenordnung wie «Telefongespräch». |
+| Töne und Hörprobe als Weg nach aussen | WebAudio erzeugt alles im Browser (Oszillatoren, selbst berechnete Abtastwerte); keine Aufnahmen, keine Dateien, keine Verbindungen (CSP `connect-src 'none'` bleibt). Ton erst nach einem Klick (Wähltaste, Hörprobe), abschaltbar im Telefon. |
+| Texte aus der Datei (Gruppenname, Rufnummern) als HTML | Svelte gibt sie als Text aus; Meldungen der Konsole ebenso. |

@@ -139,7 +139,9 @@ export interface VxlanMessage {
 export const VXLAN_PORT = 4789;
 
 /** SIP (RFC 3261): Anfrage (REGISTER, INVITE, ACK, BYE) oder Antwort (Statuscode), als Text über UDP 5060. */
-export type SipMethod = 'REGISTER' | 'INVITE' | 'ACK' | 'BYE';
+export type SipMethod = 'REGISTER' | 'INVITE' | 'ACK' | 'BYE' | 'CANCEL' | 'REFER' | 'NOTIFY';
+/** Richtung der Sprache im SDP (RFC 3264, Abschnitt 8.4): Halten = sendonly bzw. inactive. */
+export type MediaDirection = 'sendrecv' | 'sendonly' | 'recvonly' | 'inactive';
 export interface SipMessage {
   kind: 'sip';
   method?: SipMethod;
@@ -154,9 +156,15 @@ export interface SipMessage {
   /** Adresse, unter der der Absender erreichbar ist. */
   contact?: string;
   /** Session Description (RFC 8866): Adresse und Port für die Sprache, Codec G.711 µ-law. */
-  sdp?: { ip: string; port: number };
+  sdp?: { ip: string; port: number; direction?: MediaDirection };
   /** Weg über die Telefonanlage (Via), damit Antworten zurückfinden. */
   via: string[];
+  /** Weiterverbinden (REFER, RFC 3515): neues Ziel, z.B. «sip:203@192.168.10.5». */
+  referTo?: string;
+  /** Ereignis bei NOTIFY (RFC 6665): «refer» (Stand des Weiterverbindens) oder «message-summary» (Combox, RFC 3842). */
+  event?: string;
+  /** Rumpf ohne SDP, z.B. «Messages-Waiting: yes» oder «SIP/2.0 200 OK» (sipfrag). */
+  body?: string;
 }
 export const SIP_PORT = 5060;
 

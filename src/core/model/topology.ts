@@ -38,6 +38,7 @@ import type {
   PoeConfig,
   QosConfig,
   VoipConfig,
+  PbxConfig,
   PortForward,
   PowerSource,
   StaticRoute,
@@ -153,6 +154,7 @@ export type ErrorCode =
   | 'notAPhone'
   | 'invalidPhoneNumber'
   | 'duplicatePhoneNumber'
+  | 'invalidPbx'
   | 'notPowerable'
   | 'invalidPoeBudget'
   | 'invalidPoeClass'
@@ -3169,7 +3171,110 @@ export function setVoip(t: Topology, id: string, config: VoipConfig | null): Res
   if (t.devices.some((d) => d.id !== id && d.voip?.number === number)) return fail('duplicatePhoneNumber', { value: number });
   const server = config.server?.trim() ?? '';
   if (server && parseIp(server) === null) return { ok: false, error: { code: 'invalidIp', params: { value: server }, field: 'server' } };
-  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}) } })));
+  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}) } })));
+}
+
+/** Grenzen der Telefonanlage (Rufgruppen, Mitglieder, Umleitungen, Comboxen, Wählplan-Regeln). */
+export const PBX_LIMITS = { groups: 20, members: 20, forwards: 50, boxes: 100, rules: 30 } as const;
+/** Muster im Wählplan: Ziffern, X für eine beliebige Ziffer, «.» am Ende für beliebig viele weitere. */
+export const DIAL_PATTERN = /^[0-9X]{1,15}\.?$/;
+
+/** Passt eine gewählte Nummer auf ein Muster des Wählplans? */
+export function matchesDialPattern(pattern: string, number: string): boolean {
+  const open = pattern.endsWith('.');
+  const body = open ? pattern.slice(0, -1) : pattern;
+  if (open ? number.length < body.length : number.length !== body.length) return false;
+  for (let i = 0; i < body.length; i++) if (body[i] !== 'X' && body[i] !== number[i]) return false;
+  return true;
+}
+
+/**
+ * Prüft und bereinigt die Einstellungen einer Telefonanlage. Liefert eine Fehlermeldung mit dem
+ * betroffenen Feld oder die bereinigte Konfiguration.
+ */
+export function cleanPbx(config: PbxConfig): Result<PbxConfig> {
+  const bad = (field: string, value = '') => ({ ok: false as const, error: { code: 'invalidPbx' as const, params: { field, value }, field } });
+  const num = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const out: PbxConfig = {};
+  const used = new Set<string>();
+  const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const arr = (v: unknown): unknown[] | null => (v === undefined ? [] : Array.isArray(v) ? v : null);
+  if (config.voicemail !== undefined && !isObj(config.voicemail)) return bad('voicemail');
+  if (config.voicemail) {
+    const number = num(config.voicemail.number);
+    if (!PHONE_NUMBER.test(number)) return bad('voicemail', number);
+    const rawBoxes = arr(config.voicemail.boxes);
+    if (!rawBoxes) return bad('boxes');
+    const boxes = [...new Set(rawBoxes.map(num))];
+    if (boxes.length > PBX_LIMITS.boxes) return bad('boxes', String(boxes.length));
+    for (const b of boxes) if (!PHONE_NUMBER.test(b) || b === number) return bad('boxes', b);
+    out.voicemail = { number, boxes };
+    used.add(number);
+  }
+  if (config.groups !== undefined && !Array.isArray(config.groups)) return bad('groups');
+  if (config.forwards !== undefined && !Array.isArray(config.forwards)) return bad('forwards');
+  if (config.dialPlan !== undefined && !Array.isArray(config.dialPlan)) return bad('dialPlan');
+  if (config.groups?.length) {
+    if (config.groups.length > PBX_LIMITS.groups) return bad('groups', String(config.groups.length));
+    out.groups = [];
+    for (const g of config.groups) {
+      if (!isObj(g)) return bad('group');
+      const number = num(g.number);
+      if (!PHONE_NUMBER.test(number) || used.has(number)) return bad('group', number);
+      used.add(number);
+      const rawMembers = arr(g.members);
+      if (!rawMembers) return bad('members', number);
+      const members = [...new Set(rawMembers.map(num))];
+      if (members.length === 0 || members.length > PBX_LIMITS.members) return bad('members', number);
+      for (const m of members) if (!PHONE_NUMBER.test(m) || m === number) return bad('members', m);
+      const name = typeof g.name === 'string' ? g.name.trim().slice(0, 40) : '';
+      out.groups.push({ number, ...(name ? { name } : {}), members, ...(g.mode === 'sequential' ? { mode: 'sequential' as const } : {}) });
+    }
+  }
+  if (config.forwards?.length) {
+    if (config.forwards.length > PBX_LIMITS.forwards) return bad('forwards', String(config.forwards.length));
+    out.forwards = [];
+    const seen = new Set<string>();
+    for (const f of config.forwards) {
+      if (!isObj(f)) return bad('forwardFrom');
+      const from = num(f.from);
+      const to = num(f.to);
+      if (!PHONE_NUMBER.test(from)) return bad('forwardFrom', from);
+      if (!PHONE_NUMBER.test(to) || to === from) return bad('forwardTo', to);
+      if (f.when !== 'always' && f.when !== 'busy' && f.when !== 'noAnswer') return bad('forwardWhen', String(f.when));
+      if (seen.has(`${from}/${f.when}`)) return bad('forwardFrom', from);
+      seen.add(`${from}/${f.when}`);
+      out.forwards.push({ from, when: f.when, to });
+    }
+  }
+  if (config.dialPlan?.length) {
+    if (config.dialPlan.length > PBX_LIMITS.rules) return bad('dialPlan', String(config.dialPlan.length));
+    out.dialPlan = [];
+    for (const r of config.dialPlan) {
+      if (!isObj(r)) return bad('pattern');
+      const pattern = num(r.pattern).toUpperCase();
+      if (!DIAL_PATTERN.test(pattern)) return bad('pattern', pattern);
+      if (r.action !== 'trunk' && r.action !== 'block') return bad('action', String(r.action));
+      out.dialPlan.push({ pattern, action: r.action });
+    }
+  }
+  if (config.ringSeconds !== undefined) {
+    if (!Number.isInteger(config.ringSeconds) || config.ringSeconds < 3 || config.ringSeconds > 60) return bad('ringSeconds', String(config.ringSeconds));
+    if (config.ringSeconds !== 10) out.ringSeconds = config.ringSeconds;
+  }
+  return ok(out);
+}
+
+/** Telefonanlage einrichten (Rufgruppen, Umleitungen, Combox, Wählplan); null = alles löschen. */
+export function setPbx(t: Topology, id: string, config: PbxConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!device.sipServer) return fail('notAServer');
+  if (config === null) return ok(updateDevice(t, id, (d) => without(d, 'pbx')));
+  const clean = cleanPbx(config);
+  if (!clean.ok) return clean;
+  const empty = Object.keys(clean.value).length === 0;
+  return ok(updateDevice(t, id, (d) => (empty ? without(d, 'pbx') : { ...d, pbx: clean.value })));
 }
 
 /** Server: Telefonanlage (SIP) ein- oder ausschalten. */
@@ -3177,7 +3282,7 @@ export function setSipServer(t: Topology, id: string, enabled: boolean): Result<
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canHostServices(device.type)) return fail('notAServer');
-  return ok(updateDevice(t, id, (d) => (enabled ? { ...d, sipServer: true } : without(d, 'sipServer'))));
+  return ok(updateDevice(t, id, (d) => (enabled ? { ...d, sipServer: true } : without(without(d, 'sipServer'), 'pbx'))));
 }
 
 /** Grösse der gespeicherten Konfiguration (Text) höchstens. */

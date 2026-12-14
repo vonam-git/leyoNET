@@ -191,6 +191,10 @@
       "titel": "SIP: Session Initiation Protocol",
       "verwendung": "Telefonie: REGISTER, INVITE, ACK, BYE, Registrar und Proxy"
     },
+    "3264": {
+      "titel": "An Offer/Answer Model with the Session Description Protocol (SDP)",
+      "verwendung": "Halten: re-INVITE mit a=sendonly bzw. a=sendrecv (Abschnitt 8.4)"
+    },
     "3339": {
       "titel": "Date and Time on the Internet: Timestamps",
       "verwendung": "Zeitstempel in Syslog-Meldungen und Dateien"
@@ -207,6 +211,10 @@
       "titel": "Management Information Base (MIB) for the Simple Network Management Protocol (SNMP)",
       "verwendung": "MIB-II system-Gruppe, Standard-Traps"
     },
+    "3515": {
+      "titel": "The Session Initiation Protocol (SIP) Refer Method",
+      "verwendung": "Weiterverbinden ohne Rückfrage (REFER, Refer-To, 202 Accepted, NOTIFY mit sipfrag)"
+    },
     "3550": {
       "titel": "RTP: A Transport Protocol for Real-Time Applications",
       "verwendung": "Sprachpakete (RTP-Kopf), Jitter nach Abschnitt 6.4.1"
@@ -222,6 +230,10 @@
     "3596": {
       "titel": "DNS Extensions to Support IP Version 6",
       "verwendung": "AAAA-Einträge, Rückwärtsauflösung unter ip6.arpa"
+    },
+    "3842": {
+      "titel": "A Message Summary and Message Waiting Indication Event Package for the Session Initiation Protocol (SIP)",
+      "verwendung": "Nachrichtenanzeige der Combox (NOTIFY message-summary)"
     },
     "3849": {
       "titel": "IPv6 Address Prefix Reserved for Documentation",
@@ -382,6 +394,10 @@
     "6598": {
       "titel": "IANA-Reserved IPv4 Prefix for Shared Address Space",
       "verwendung": "CGNAT 100.64.0.0/10"
+    },
+    "6665": {
+      "titel": "SIP-Specific Event Notification",
+      "verwendung": "NOTIFY und Event-Kopf (Combox, Stand des Weiterverbindens)"
     },
     "6724": {
       "titel": "Default Address Selection for Internet Protocol Version 6 (IPv6)",
@@ -663,6 +679,16 @@
       "geprueft": "2026-11-16",
       "titel": "Pulse code modulation (PCM) of voice frequencies",
       "link": "https://www.itu.int/rec/T-REC-G.711"
+    },
+    {
+      "id": "ITU-T Q.23",
+      "organisation": "ITU-T",
+      "verwendung": "Wähltöne (DTMF) der Telefon-App: je Taste eine Zeilen- und eine Spaltenfrequenz",
+      "aktuell": "ITU-T Q.23 (11/1988)",
+      "bemerkung": "Gültig; die Frequenzen sind seit Jahrzehnten unverändert.",
+      "geprueft": "2026-12-14",
+      "titel": "Technical features of push-button telephone sets",
+      "link": "https://www.itu.int/rec/T-REC-Q.23"
     },
     {
       "id": "ITU-T G.114",

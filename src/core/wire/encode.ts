@@ -154,9 +154,27 @@ function dns(m: DnsMessage): Part {
 
 /** SIP (RFC 3261) als Text; Rumpf mit SDP (RFC 8866) bei INVITE und 200 OK. */
 export function sipText(m: SipMessage): string {
-  const REASONS: Record<number, string> = { 100: 'Trying', 180: 'Ringing', 200: 'OK', 404: 'Not Found', 480: 'Temporarily Unavailable', 486: 'Busy Here' };
+  const REASONS: Record<number, string> = {
+    100: 'Trying',
+    180: 'Ringing',
+    181: 'Call Is Being Forwarded',
+    200: 'OK',
+    202: 'Accepted',
+    403: 'Forbidden',
+    404: 'Not Found',
+    480: 'Temporarily Unavailable',
+    486: 'Busy Here',
+    487: 'Request Terminated',
+    503: 'Service Unavailable',
+    603: 'Decline',
+  };
   const start = m.method ? `${m.method} ${m.uri} SIP/2.0` : `SIP/2.0 ${m.status} ${REASONS[m.status ?? 0] ?? ''}`.trimEnd();
-  const body = m.sdp ? ['v=0', `o=- ${m.cseq} 1 IN IP4 ${m.sdp.ip}`, 's=leyoNET', `c=IN IP4 ${m.sdp.ip}`, 't=0 0', `m=audio ${m.sdp.port} RTP/AVP 0`, 'a=rtpmap:0 PCMU/8000', ''].join('\r\n') : '';
+  const body = m.sdp
+    ? ['v=0', `o=- ${m.cseq} 1 IN IP4 ${m.sdp.ip}`, 's=leyoNET', `c=IN IP4 ${m.sdp.ip}`, 't=0 0', `m=audio ${m.sdp.port} RTP/AVP 0`, 'a=rtpmap:0 PCMU/8000', `a=${m.sdp.direction ?? 'sendrecv'}`, ''].join('\r\n')
+    : m.body
+      ? `${m.body}\r\n`
+      : '';
+  const type = m.sdp ? 'application/sdp' : m.body ? (m.event === 'message-summary' ? 'application/simple-message-summary' : 'message/sipfrag') : '';
   const headers = [
     start,
     ...m.via.map((v) => `Via: SIP/2.0/UDP ${v}`),
@@ -165,7 +183,9 @@ export function sipText(m: SipMessage): string {
     `Call-ID: ${m.callId}`,
     `CSeq: ${m.cseq} ${m.cseqMethod}`,
     ...(m.contact ? [`Contact: <sip:${m.contact}>`] : []),
-    ...(m.sdp ? ['Content-Type: application/sdp'] : []),
+    ...(m.referTo ? [`Refer-To: <${m.referTo}>`] : []),
+    ...(m.event ? [`Event: ${m.event}`] : []),
+    ...(type ? [`Content-Type: ${type}`] : []),
     `Content-Length: ${body.length}`,
   ];
   return `${headers.join('\r\n')}\r\n\r\n${body}`;

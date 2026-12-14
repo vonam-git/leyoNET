@@ -5,6 +5,7 @@
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
   import { openDesktop } from '../state/desktop.svelte';
+  import PbxSettings from './PbxSettings.svelte';
 
   /**
    * Telefonie (SIP, RFC 3261): beim IP-Telefon Rufnummer, Telefonanlage und Markierung, in der
@@ -25,7 +26,7 @@
   function save() {
     error = null;
     if (!number.trim() && !server.trim()) return editor.apply(setVoip(editor.topology, device.id, null));
-    const r = setVoip(editor.topology, device.id, { number, server, marking: device.voip?.marking !== false });
+    const r = setVoip(editor.topology, device.id, { ...(device.voip ?? {}), number, server, marking: device.voip?.marking !== false });
     if (!r.ok) return (error = t(`error.${r.error.code}`, r.error.params));
     editor.apply(r);
   }
@@ -33,6 +34,15 @@
   function setMarking(on: boolean) {
     if (!device.voip) return;
     editor.apply(setVoip(editor.topology, device.id, { ...device.voip, marking: on }));
+  }
+
+  /** Von selbst abnehmen (Standard) bzw. nicht stören. */
+  function setOption(key: 'autoAnswer' | 'dnd', on: boolean) {
+    if (!device.voip) return;
+    const { autoAnswer: _a, dnd: _d, ...rest } = device.voip;
+    const autoAnswer = key === 'autoAnswer' ? on : device.voip.autoAnswer !== false;
+    const dnd = key === 'dnd' ? on : !!device.voip.dnd;
+    editor.apply(setVoip(editor.topology, device.id, { ...rest, ...(autoAnswer ? {} : { autoAnswer: false as const }), ...(dnd ? { dnd: true as const } : {}) }));
   }
 
 </script>
@@ -45,6 +55,8 @@
   </div>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <label class="check"><input type="checkbox" checked={device.voip?.marking !== false} disabled={!editor.editable || !device.voip} onchange={(e) => setMarking(e.currentTarget.checked)} /> {t('voip.marking')}</label>
+  <label class="check" title={t('voip.autoAnswerHint')}><input type="checkbox" checked={device.voip?.autoAnswer !== false} disabled={!editor.editable || !device.voip} onchange={(e) => setOption('autoAnswer', e.currentTarget.checked)} /> {t('voip.autoAnswer')}</label>
+  <label class="check" title={t('voip.dndHint')}><input type="checkbox" checked={!!device.voip?.dnd} disabled={!editor.editable || !device.voip} onchange={(e) => setOption('dnd', e.currentTarget.checked)} /> {t('voip.dnd')}</label>
   <p class="muted small">{t('voip.hint')}</p>
   {#if editor.acting && live?.voip}
     {@const v = live.voip}
@@ -55,6 +67,7 @@
   <h3 data-help="voip">{t('voip.pbx')}</h3>
   <label class="check"><input type="checkbox" checked={!!device.sipServer} disabled={!editor.editable} onchange={(e) => editor.apply(setSipServer(editor.topology, device.id, e.currentTarget.checked))} /> {t('voip.pbxOn')}</label>
   <p class="muted small">{t('voip.pbxHint')}</p>
+  {#if device.sipServer}<PbxSettings {device} />{/if}
   {#if editor.acting && device.sipServer}
     {@const regs = live?.sipRegistrations ?? []}
     {#if regs.length}

@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -647,11 +647,28 @@ function readDevice(v: unknown, path: string): Device {
     const server = v.server === undefined ? undefined : text(v.server, `${path}.voip.server`, 15);
     if (server !== undefined && parseIp(server) === null) throw new Invalid(`${path}.voip.server`);
     if (v.marking !== undefined && typeof v.marking !== 'boolean') throw new Invalid(`${path}.voip.marking`);
-    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}) };
+    if (v.autoAnswer !== undefined && v.autoAnswer !== false) throw new Invalid(`${path}.voip.autoAnswer`);
+    if (v.dnd !== undefined && v.dnd !== true) throw new Invalid(`${path}.voip.dnd`);
+    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}) };
   }
   if (o.sipServer !== undefined) {
     if (o.sipServer !== true || !canHostServices(device.type)) throw new Invalid(`${path}.sipServer`);
     device.sipServer = true;
+  }
+  if (o.pbx !== undefined) {
+    // Gleiche Prüfung wie im Editor; Felder mit falschem Typ fallen als Fehler auf.
+    if (!device.sipServer) throw new Invalid(`${path}.pbx`);
+    const raw = obj(o.pbx, `${path}.pbx`);
+    const list = (v: unknown, p: string) => (v === undefined ? undefined : Array.isArray(v) ? v : (() => { throw new Invalid(p); })());
+    const clean = cleanPbx({
+      ...(raw.groups !== undefined ? { groups: list(raw.groups, `${path}.pbx.groups`) as never } : {}),
+      ...(raw.forwards !== undefined ? { forwards: list(raw.forwards, `${path}.pbx.forwards`) as never } : {}),
+      ...(raw.voicemail !== undefined ? { voicemail: obj(raw.voicemail, `${path}.pbx.voicemail`) as never } : {}),
+      ...(raw.dialPlan !== undefined ? { dialPlan: list(raw.dialPlan, `${path}.pbx.dialPlan`) as never } : {}),
+      ...(raw.ringSeconds !== undefined ? { ringSeconds: raw.ringSeconds as number } : {}),
+    });
+    if (!clean.ok) throw new Invalid(`${path}.pbx.${clean.error.field ?? ''}`);
+    if (Object.keys(clean.value).length) device.pbx = clean.value;
   }
   if (o.qos !== undefined) {
     const q = obj(o.qos, `${path}.qos`);

@@ -35,6 +35,8 @@ export type DemoCheck =
   | { kind: 'trace'; device: string }
   /** Telefongespräch endet mit guter Qualität («voip.ended.good»). */
   | { kind: 'call'; device: string }
+  /** Auf der Telefonanlage liegt eine Combox-Nachricht, die abgehört wurde. */
+  | { kind: 'voicemail'; device: string }
   /** Der Syslog-Server hat eine Meldung mit dieser MSGID erhalten. */
   | { kind: 'syslog'; device: string; msgid: string }
   /** Das Gerät ist Master der VRRP-Gruppe. */
@@ -396,6 +398,27 @@ export const DEMOS: readonly Demo[] = [
       { action: { at: 0, device: 'Telefon 201', command: 'call 202 8' }, highlight: 'Telefon 202' },
       { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'voip' } },
       { highlight: 'Router Zürich' },
+    ],
+  },
+  {
+    id: 'pbx',
+    file: 'telefonanlage.json',
+    topic: 'services',
+    layers: [7],
+    actions: [
+      { at: 5000, device: 'Telefon 204', command: 'call 200 4' },
+      { at: 12_000, device: 'Telefon 201', command: 'call 203 4' },
+      { at: 26_000, device: 'Telefon 203', command: 'call 800 10' },
+    ],
+    check: { kind: 'voicemail', device: 'Telefonanlage' },
+    until: 40_000,
+    tour: [
+      { sim: false, highlight: 'Telefonanlage', window: { device: 'Telefonanlage', tab: 'voip' } },
+      { sim: true, pause: false, action: { at: 0, device: 'Telefon 204', command: 'call 200 4' }, highlight: 'Telefon 201' },
+      { highlight: 'Telefon 203', window: { device: 'Telefon 203', tab: 'voip' } },
+      { action: { at: 0, device: 'Telefon 201', command: 'call 203 4' }, highlight: 'Telefon 203' },
+      { highlight: 'Telefonanlage', window: { device: 'Telefonanlage', tab: 'voip' } },
+      { action: { at: 0, device: 'Telefon 203', command: 'call 800 10' }, highlight: 'Telefon 203' },
     ],
   },
   {

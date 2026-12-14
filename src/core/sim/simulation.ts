@@ -36,7 +36,7 @@ import type { LoadBalancerState } from './loadbalancer';
 import { EventQueue } from './queue';
 import { QUEUE_COUNT, QUEUE_LIMIT, pcpOfDscp, queueOf } from '../net/qos';
 import { frameBytes } from './size';
-import type { VoipState } from './voip';
+import type { VoicemailMessage, VoipState } from './voip';
 import { L3SwitchNode } from './l3switch';
 import { ModemNode, SwitchNode, type AclState, type ChannelState, type MacEntry, type ModemState, type StormState, type StpState } from './switch';
 import { CpeNode } from './cpe';
@@ -104,6 +104,8 @@ export interface DeviceState {
   mailboxes?: { user: string; count: number }[];
   voip?: VoipState;
   sipRegistrations?: { number: string; address: string; nat?: boolean }[];
+  /** Telefonanlage: Nachrichten auf den Comboxen. */
+  voicemails?: VoicemailMessage[];
   nat?: NatEntry[];
   stp?: StpState;
   /** Switch im Broadcast-Sturm (Schleife ohne Spanning Tree). */
@@ -380,6 +382,25 @@ export class Simulation {
 
   hangup(deviceId: string) {
     this.#host(deviceId)?.phone.hangup();
+  }
+
+  /** Telefon: eingehenden Anruf annehmen bzw. ablehnen (wenn «von selbst abnehmen» aus ist). */
+  answer(deviceId: string) {
+    this.#host(deviceId)?.phone.answer();
+  }
+
+  reject(deviceId: string) {
+    this.#host(deviceId)?.phone.reject();
+  }
+
+  /** Telefon: Gespräch halten bzw. zurückholen (re-INVITE). */
+  hold(deviceId: string, on: boolean) {
+    this.#host(deviceId)?.phone.hold(on);
+  }
+
+  /** Telefon: Gespräch weiterverbinden (REFER) an eine Rufnummer oder IP-Adresse. */
+  transfer(deviceId: string, target: string) {
+    this.#host(deviceId)?.phone.transfer(target);
   }
 
   /** Lastgenerator (wie iperf -u): `kbps` kbit/s UDP an `target` während `seconds` Sekunden. */
