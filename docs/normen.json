@@ -221,7 +221,7 @@
     },
     "3551": {
       "titel": "RTP Profile for Audio and Video Conferences with Minimal Control",
-      "verwendung": "Payload Type 0 (PCMU, G.711 µ-law, 8000 Hz)"
+      "verwendung": "Statische Payload Types 0 (PCMU), 8 (PCMA) und 18 (G.729), je 8000 Hz und 20 ms"
     },
     "3581": {
       "titel": "An Extension to SIP for Symmetric Response Routing",
@@ -250,6 +250,10 @@
     "3986": {
       "titel": "Uniform Resource Identifier (URI): Generic Syntax",
       "verwendung": "URLs im Browser, IPv6-Adressen in eckigen Klammern"
+    },
+    "4180": {
+      "titel": "Common Format and MIME Type for Comma-Separated Values (CSV) Files",
+      "verwendung": "Anrufliste der Telefonanlage als CSV speichern"
     },
     "4193": {
       "titel": "Unique Local IPv6 Unicast Addresses",
@@ -290,6 +294,10 @@
     "4632": {
       "titel": "Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan",
       "verwendung": "Präfixschreibweise /24, Zusammenfassen von Netzen"
+    },
+    "4856": {
+      "titel": "Media Type Registration of Payload Formats in the RTP Profile for Audio and Video Conferences",
+      "verwendung": "SDP-Parameter «annexb=no» für G.729"
     },
     "4861": {
       "titel": "Neighbor Discovery for IP version 6 (IPv6)",
@@ -681,7 +689,7 @@
     {
       "id": "ITU-T G.711",
       "organisation": "ITU-T",
-      "verwendung": "Sprachcodec PCM 64 kbit/s (µ-law), in RTP als Payload Type 0",
+      "verwendung": "Sprachcodec PCM 64 kbit/s (µ-law und A-law), in RTP als Payload Type 0 und 8",
       "aktuell": "ITU-T G.711 (11/1988) mit Ergänzungen",
       "bemerkung": "Weiterhin gültig und in der Telefonie Standard.",
       "geprueft": "2026-11-16",
@@ -697,6 +705,36 @@
       "geprueft": "2026-12-14",
       "titel": "Technical features of push-button telephone sets",
       "link": "https://www.itu.int/rec/T-REC-Q.23"
+    },
+    {
+      "id": "ITU-T G.107",
+      "organisation": "ITU-T",
+      "verwendung": "E-Modell: R-Faktor und MOS aus Laufzeit, Jitter, Verlust und Codec (vereinfacht, Standardwerte für Echo und Lärm)",
+      "aktuell": "ITU-T G.107 (06/2015)",
+      "bemerkung": "Gültig; die Breitband-Variante G.107.1 nutzt leyoNET nicht.",
+      "geprueft": "2026-12-14",
+      "titel": "The E-model: a computational model for use in transmission planning",
+      "link": "https://www.itu.int/rec/T-REC-G.107"
+    },
+    {
+      "id": "ITU-T G.113",
+      "organisation": "ITU-T",
+      "verwendung": "Werte Ie und Bpl je Codec für das E-Modell (Anhang I)",
+      "aktuell": "ITU-T G.113 (11/2007) mit Ergänzungen",
+      "bemerkung": "Gültig.",
+      "geprueft": "2026-12-14",
+      "titel": "Transmission impairments due to speech processing",
+      "link": "https://www.itu.int/rec/T-REC-G.113"
+    },
+    {
+      "id": "ITU-T G.729",
+      "organisation": "ITU-T",
+      "verwendung": "Sprachcodec 8 kbit/s (CS-ACELP), in RTP als Payload Type 18, 20 Bytes je 20 ms",
+      "aktuell": "ITU-T G.729 (06/2012)",
+      "bemerkung": "Gültig; Patente abgelaufen, in Telefonanlagen weit verbreitet.",
+      "geprueft": "2026-12-14",
+      "titel": "Coding of speech at 8 kbit/s using code-excited linear prediction (CS-ACELP)",
+      "link": "https://www.itu.int/rec/T-REC-G.729"
     },
     {
       "id": "ITU-T G.114",

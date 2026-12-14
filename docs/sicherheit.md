@@ -274,3 +274,13 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | SHA-256 selbst geschrieben | Nur für die Simulation (kein Schutz echter Daten); geprüft gegen die Prüfwerte aus FIPS 180-4 und gegen `node:crypto` mit ASCII, Umlauten, Emoji und Blockgrenzen (`src/core/net/sha256.test.ts`). |
 | Anlage leitet Anrufe vom Provider wieder hinaus (Schleife, Gebührenbetrug) | Vom Trunk hereingekommene Anrufe gehen nie über den Wählplan zurück zum Trunk; unbekannte Durchwahlen gehen an die Hauptnummer oder werden mit 404 abgewiesen. |
 | SIP-ALG und LLDP als Bremse | Das ALG ändert nur Nachrichten, die der Router ohnehin übersetzt; LLDP sendet der Switch nur an Access-Ports mit Voice-VLAN, alle 30 s, und leitet LLDP nie weiter (Nearest Bridge). Das Telefon übernimmt nur ein Voice-VLAN von 1–4094 aus dem Rahmen des eigenen Ports. |
+
+## Telefonanlage Stufe C (ab 1.18.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Anrufliste als CSV: Formeln in der Tabellenkalkulation (CSV-Injection) | Der Absender einer INVITE (SIP-Benutzerteil) ist frei wählbar und landet in der Liste. `cdrCsv` setzt jedes Feld in Anführungszeichen, verdoppelt `"` und stellt Feldern, die mit `=`, `+`, `-`, `@`, Tab oder CR beginnen, ein Apostroph voran (RFC 4180). Test in `src/core/sim/codec.test.ts`. |
+| Anrufliste füllt den Speicher | Höchstens 200 Einträge je Anlage (älteste fallen weg), Absender und Ziel auf 64 Zeichen gekürzt. In der Oberfläche höchstens 30 Zeilen. |
+| Codec-Liste aus der Datei | `validCodecs`: 1–3 verschiedene bekannte Codecs, sonst Fehler beim Laden bzw. `invalidCodecs`. Unbekannte Nutzlasttypen in RTP gelten als G.711 µ-law (keine Ausnahme beim Kodieren). |
+| Kein gemeinsamer Codec | Das Telefon antwortet 488 und baut keinen Anruf auf; der Anrufer gibt auf wie bei jedem Fehler ≥ 300. |
+

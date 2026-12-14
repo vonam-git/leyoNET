@@ -22,7 +22,7 @@ import { NetScan, type ScanState } from './scan';
 import type { NodeContext } from './simulation';
 import { SSH_PORT, SshClient, seal, unseal } from './ssh';
 import { TcpStack, type TcpState } from './tcp';
-import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState } from './voip';
+import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState, type CdrEntry } from './voip';
 import { SnmpManager, type SnmpManagerState } from './snmp';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
@@ -79,6 +79,8 @@ export interface HostState {
   /** Telefonanlage: Stand des SIP-Trunks; als Provider: angemeldete Trunks. */
   sipTrunk?: TrunkState | null;
   sipTrunks?: { user: string; ddi: string; address: string }[];
+  /** Telefonanlage: Anrufliste (CDR). */
+  cdr?: CdrEntry[];
   /** Uhr und NTP. */
   clock?: ClockState;
   snmpAgent?: SnmpAgentState;
@@ -699,7 +701,7 @@ export class HostNode extends IpNode {
       mail: { ...mail, steps: [...mail.steps], inbox: [...mail.inbox], sent: [...mail.sent] },
       ...(device?.mailServer ? { mailboxes: this.mailServer.mailboxes() } : {}),
       ...(device?.type === 'ipphone' ? { voip: this.phone.state() } : {}),
-      ...(device?.sipServer ? { sipRegistrations: this.pbx.state(), voicemails: this.pbx.voicemails(), sipTrunk: this.pbx.trunkState(), sipTrunks: this.pbx.trunkList() } : {}),
+      ...(device?.sipServer ? { sipRegistrations: this.pbx.state(), voicemails: this.pbx.voicemails(), sipTrunk: this.pbx.trunkState(), sipTrunks: this.pbx.trunkList(), cdr: this.pbx.cdr() } : {}),
       clock: this.clock.state(),
       ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
       ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),

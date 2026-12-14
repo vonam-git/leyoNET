@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { setSipServer, setVoip, type Device } from '../../core';
+  import { setSipServer, setVoip, type Codec, type Device } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -36,6 +36,17 @@
     editor.apply(setVoip(editor.topology, device.id, { ...device.voip, marking: on }));
   }
 
+  /** Codec-Auswahl als feste Vorlagen: alle (Standard), G.729 bevorzugt oder nur einer. */
+  const CODEC_PRESETS: Record<string, Codec[] | undefined> = { all: undefined, g729first: ['g729', 'pcmu', 'pcma'], pcmu: ['pcmu'], pcma: ['pcma'], g729: ['g729'] };
+  const codecPreset = $derived(Object.entries(CODEC_PRESETS).find(([, list]) => JSON.stringify(list) === JSON.stringify(device.voip?.codecs))?.[0] ?? 'custom');
+
+  function setCodecs(preset: string) {
+    if (!device.voip || !(preset in CODEC_PRESETS)) return;
+    const { codecs: _c, ...rest } = device.voip;
+    const list = CODEC_PRESETS[preset];
+    editor.apply(setVoip(editor.topology, device.id, { ...rest, ...(list ? { codecs: list } : {}) }));
+  }
+
   /** Von selbst abnehmen (Standard) bzw. nicht stören. */
   function setOption(key: 'autoAnswer' | 'dnd', on: boolean) {
     if (!device.voip) return;
@@ -56,6 +67,12 @@
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <label class="check"><input type="checkbox" checked={device.voip?.marking !== false} disabled={!editor.editable || !device.voip} onchange={(e) => setMarking(e.currentTarget.checked)} /> {t('voip.marking')}</label>
   <label class="check" title={t('voip.autoAnswerHint')}><input type="checkbox" checked={device.voip?.autoAnswer !== false} disabled={!editor.editable || !device.voip} onchange={(e) => setOption('autoAnswer', e.currentTarget.checked)} /> {t('voip.autoAnswer')}</label>
+  <label class="codec" title={t('voip.codecHint')}>{t('voip.codecs')}
+    <select value={codecPreset} disabled={!editor.editable || !device.voip} onchange={(e) => setCodecs(e.currentTarget.value)}>
+      {#each Object.keys(CODEC_PRESETS) as p (p)}<option value={p}>{t(`voip.codecPreset.${p}`)}</option>{/each}
+      {#if codecPreset === 'custom'}<option value="custom">{device.voip?.codecs?.join(', ')}</option>{/if}
+    </select>
+  </label>
   <label class="check" title={t('voip.dndHint')}><input type="checkbox" checked={!!device.voip?.dnd} disabled={!editor.editable || !device.voip} onchange={(e) => setOption('dnd', e.currentTarget.checked)} /> {t('voip.dnd')}</label>
   <p class="muted small">{t('voip.hint')}</p>
   {#if editor.acting && live?.voip}
@@ -84,6 +101,14 @@
 {/if}
 
 <style>
+  label.codec {
+    justify-items: start;
+    margin: 4px 0;
+  }
+  label.codec select {
+    width: auto;
+    max-width: 100%;
+  }
   .row {
     display: flex;
     gap: 10px;

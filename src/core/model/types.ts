@@ -1,3 +1,5 @@
+import type { Codec } from '../net/emodel';
+
 export const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'] as const;
 export type AttackKind = (typeof ATTACK_KINDS)[number];
 export interface AttackConfig {
@@ -97,6 +99,8 @@ export interface VoipConfig {
   autoAnswer?: false;
   /** Nicht stören: Anrufe mit «besetzt» (486) abweisen. */
   dnd?: true;
+  /** Codecs in der Reihenfolge der Vorliebe (RFC 3551); fehlt = alle, G.711 µ-law zuerst. */
+  codecs?: Codec[];
 }
 
 /** Rufgruppe (Sammelnummer): alle Mitglieder gleichzeitig oder der Reihe nach. */

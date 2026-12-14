@@ -36,7 +36,6 @@ import {
   type TftpMessage,
   type CapwapMessage,
   type CapwapType,
-  RTP_PAYLOAD_BYTES,
   type TcpSegment,
   type UdpDatagram,
 } from '../sim/frames';
@@ -44,6 +43,7 @@ import { Part, crc32, fcs16, hex, internetChecksum, ipBytes, latin1, le, macByte
 import { ip6Bytes } from '../net/ipv6';
 import { dscpName } from '../net/qos';
 import { formatSyslog } from '../sim/syslog';
+import { CODECS, codecByPt } from '../net/emodel';
 
 export type { WireField, WireLayer, OsiLayer } from './part';
 
@@ -167,12 +167,13 @@ export function sipText(m: SipMessage): string {
     480: 'Temporarily Unavailable',
     486: 'Busy Here',
     487: 'Request Terminated',
+    488: 'Not Acceptable Here',
     503: 'Service Unavailable',
     603: 'Decline',
   };
   const start = m.method ? `${m.method} ${m.uri} SIP/2.0` : `SIP/2.0 ${m.status} ${REASONS[m.status ?? 0] ?? ''}`.trimEnd();
   const body = m.sdp
-    ? ['v=0', `o=- ${m.cseq} 1 IN IP4 ${m.sdp.ip}`, 's=leyoNET', `c=IN IP4 ${m.sdp.ip}`, 't=0 0', `m=audio ${m.sdp.port} RTP/AVP 0`, 'a=rtpmap:0 PCMU/8000', `a=${m.sdp.direction ?? 'sendrecv'}`, ''].join('\r\n')
+    ? sdpText(m.sdp, m.cseq)
     : m.body
       ? `${m.body}\r\n`
       : '';
@@ -195,6 +196,22 @@ export function sipText(m: SipMessage): string {
   return `${headers.join('\r\n')}\r\n\r\n${body}`;
 }
 
+/** SDP (RFC 8866) mit den angebotenen Codecs (RFC 3551; G.729 ohne Anhang B, RFC 4856). */
+function sdpText(sdp: NonNullable<SipMessage['sdp']>, version: number): string {
+  const codecs = (sdp.codecs ?? ['pcmu']).map((c) => CODECS[c]);
+  return [
+    'v=0',
+    `o=- ${version} 1 IN IP4 ${sdp.ip}`,
+    's=leyoNET',
+    `c=IN IP4 ${sdp.ip}`,
+    't=0 0',
+    `m=audio ${sdp.port} RTP/AVP ${codecs.map((c) => c.pt).join(' ')}`,
+    ...codecs.flatMap((c) => [`a=rtpmap:${c.pt} ${c.sdp}/8000`, ...(c.pt === 18 ? ['a=fmtp:18 annexb=no'] : [])]),
+    `a=${sdp.direction ?? 'sendrecv'}`,
+    '',
+  ].join('\r\n');
+}
+
 function sip(m: SipMessage): Part {
   const p = new Part();
   const text = sipText(m);
@@ -203,16 +220,17 @@ function sip(m: SipMessage): Part {
   return p;
 }
 
-/** RTP-Kopf (RFC 3550, 12 Bytes) und 20 ms G.711 µ-law (RFC 3551, Payload Type 0). */
+/** RTP-Kopf (RFC 3550, 12 Bytes) und 20 ms Sprache im ausgehandelten Codec (RFC 3551). */
 function rtp(m: RtpPacket): Part {
   const p = new Part();
+  const codec = CODECS[codecByPt(m.pt)];
   p.u8('rtp.flags', 0x80, '0x80 (Version 2)');
-  p.u8('rtp.payloadType', 0, '0 (PCMU, G.711 µ-law)');
+  p.u8('rtp.payloadType', codec.pt, `${codec.pt} (${codec.sdp}, ${codec.label})`);
   p.u16('rtp.seq', m.seq & 0xffff);
   p.u32('rtp.timestamp', m.timestamp >>> 0);
   p.u32('rtp.ssrc', m.ssrc >>> 0, hex(m.ssrc >>> 0, 8));
-  // Stille in µ-law ist 0xFF; die Simulation überträgt keine echte Sprache.
-  p.field('rtp.payload', `${RTP_PAYLOAD_BYTES} Bytes`, new Array(RTP_PAYLOAD_BYTES).fill(0xff));
+  // Stille (µ-law 0xFF, A-law 0xD5); die Simulation überträgt keine echte Sprache.
+  p.field('rtp.payload', `${codec.bytes} Bytes`, new Array(codec.bytes).fill(codec.silence));
   p.close(7, 'RTP', 0);
   return p;
 }

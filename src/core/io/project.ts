@@ -7,7 +7,8 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs } from '../model/topology';
+import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -654,7 +655,8 @@ function readDevice(v: unknown, path: string): Device {
     if (v.marking !== undefined && typeof v.marking !== 'boolean') throw new Invalid(`${path}.voip.marking`);
     if (v.autoAnswer !== undefined && v.autoAnswer !== false) throw new Invalid(`${path}.voip.autoAnswer`);
     if (v.dnd !== undefined && v.dnd !== true) throw new Invalid(`${path}.voip.dnd`);
-    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}) };
+    if (v.codecs !== undefined && !validCodecs(v.codecs)) throw new Invalid(`${path}.voip.codecs`);
+    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}), ...(v.codecs ? { codecs: [...(v.codecs as Codec[])] } : {}) };
   }
   if (o.sipServer !== undefined) {
     if (o.sipServer !== true || !canHostServices(device.type)) throw new Invalid(`${path}.sipServer`);

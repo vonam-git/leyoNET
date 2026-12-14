@@ -8,6 +8,7 @@ import { cliIfaceName } from '../cli/names';
 import { DEFAULT_GROUP_SIZE, DEVICE_SPECS, MAX_GROUP_SIZE, isRouterLike, canAutoRoute, canHostServices, canRouteDynamically, hasRoutingTable, isRackable, isSwitchType, isWifiCapable } from './devices';
 import { MIN_SIGNAL, portMedium, signalBetween } from './links';
 import { macFor, normalizeMac } from './mac';
+import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
 import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type VpnTunnel } from './security';
@@ -153,6 +154,7 @@ export type ErrorCode =
   | 'invalidRate'
   | 'notAPhone'
   | 'invalidPhoneNumber'
+  | 'invalidCodecs'
   | 'duplicatePhoneNumber'
   | 'invalidPbx'
   | 'notPowerable'
@@ -3179,6 +3181,11 @@ export function setPortRate(t: Topology, id: string, index: number, rate: number
   return ok(updatePort(t, id, index, (i) => ({ ...i, rate })));
 }
 
+/** Codec-Liste eines Telefons: 1–3 verschiedene bekannte Codecs. */
+export function validCodecs(list: unknown): list is Codec[] {
+  return Array.isArray(list) && list.length >= 1 && list.length <= CODEC_IDS.length && new Set(list).size === list.length && list.every((c) => (CODEC_IDS as readonly unknown[]).includes(c));
+}
+
 /** Rufnummer: 2–15 Ziffern (Nebenstelle bis Nummer im E.164-Umfang, ITU-T E.164). */
 export const PHONE_NUMBER = /^[0-9]{2,15}$/;
 
@@ -3193,7 +3200,9 @@ export function setVoip(t: Topology, id: string, config: VoipConfig | null): Res
   if (t.devices.some((d) => d.id !== id && d.voip?.number === number)) return fail('duplicatePhoneNumber', { value: number });
   const server = config.server?.trim() ?? '';
   if (server && parseIp(server) === null) return { ok: false, error: { code: 'invalidIp', params: { value: server }, field: 'server' } };
-  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}) } })));
+  const codecs = config.codecs;
+  if (codecs !== undefined && !validCodecs(codecs)) return fail('invalidCodecs');
+  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}), ...(codecs ? { codecs: [...codecs] } : {}) } })));
 }
 
 /** Grenzen der Telefonanlage (Rufgruppen, Mitglieder, Umleitungen, Comboxen, Wählplan-Regeln). */

@@ -1,5 +1,6 @@
 import type { DnsRecord, DnsType } from '../model/types';
 import type { SyslogMessage } from './syslog';
+import type { Codec } from '../net/emodel';
 export type { SyslogMessage } from './syslog';
 
 export type { DnsRecord, DnsType };
@@ -155,8 +156,8 @@ export interface SipMessage {
   cseqMethod: SipMethod;
   /** Adresse, unter der der Absender erreichbar ist. */
   contact?: string;
-  /** Session Description (RFC 8866): Adresse und Port für die Sprache, Codec G.711 µ-law. */
-  sdp?: { ip: string; port: number; direction?: MediaDirection };
+  /** Session Description (RFC 8866): Adresse und Port für die Sprache, Codecs (fehlt = nur G.711 µ-law). */
+  sdp?: { ip: string; port: number; direction?: MediaDirection; codecs?: Codec[] };
   /** Weg über die Telefonanlage (Via), damit Antworten zurückfinden. */
   via: string[];
   /** Weiterverbinden (REFER, RFC 3515): neues Ziel, z.B. «sip:203@192.168.10.5». */
@@ -178,6 +179,8 @@ export interface RtpPacket {
   ssrc: number;
   seq: number;
   timestamp: number;
+  /** Nutzlasttyp (RFC 3551); fehlt = 0 (PCMU). */
+  pt?: number;
   /** Nur für die Auswertung in der Simulation (nicht auf der Leitung): Sendezeit in ms. */
   sentAt: number;
 }

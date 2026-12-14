@@ -1,4 +1,4 @@
-import { BROADCAST_MAC, TCP_APPS, asIpv4View, type CapwapMessage, type TcpSegment, type UdpDatagram, decodeBgp, getDevice, normalizeIp6, protocolOf, type EthernetFrame, type Ipv4Packet, type Ipv6Packet, type PacketLogEntry, type Topology } from '../core';
+import { BROADCAST_MAC, CODECS, codecByPt, TCP_APPS, asIpv4View, type CapwapMessage, type TcpSegment, type UdpDatagram, decodeBgp, getDevice, normalizeIp6, protocolOf, type EthernetFrame, type Ipv4Packet, type Ipv6Packet, type PacketLogEntry, type Topology } from '../core';
 import { t } from '../i18n';
 import { interfaceLabel } from './labels';
 
@@ -155,7 +155,7 @@ export function infoOf(frame: EthernetFrame): string {
     const what = msg.method ? `${msg.method} ${msg.uri}` : `${msg.status} ${t(`packets.sip.${msg.status}`)} (${msg.cseqMethod})`;
     return `${access}${what}${msg.sdp ? ' · SDP' : ''}`;
   }
-  if (msg.kind === 'rtp') return access + t('packets.rtp', { seq: msg.seq, ssrc: `0x${(msg.ssrc >>> 0).toString(16).padStart(8, '0')}` });
+  if (msg.kind === 'rtp') return access + t('packets.rtp', { codec: CODECS[codecByPt(msg.pt)].label, seq: msg.seq, ssrc: `0x${(msg.ssrc >>> 0).toString(16).padStart(8, '0')}` });
   if (msg.kind === 'data') return access + t('packets.iperf', { seq: msg.seq, bytes: msg.bytes });
   if (msg.kind === 'syslog') return access + t('packets.syslog', { host: msg.host, msgid: msg.msgid, severity: msg.severity });
   if (msg.kind === 'ntp') return access + (msg.mode === 3 ? t('packets.ntp.request') : msg.leap === 3 || msg.stratum >= 16 ? t('packets.ntp.unsync') : t('packets.ntp.reply', { stratum: msg.stratum, time: new Date(msg.transmit).toISOString().slice(11, 23) }));

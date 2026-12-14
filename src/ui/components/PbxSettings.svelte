@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { setPbx, type Device, type DialRule, type ForwardWhen, type PbxConfig } from '../../core';
+  import { CODECS, cdrCsv, setPbx, type Device, type DialRule, type ForwardWhen, type PbxConfig } from '../../core';
+  import { downloadText } from '../persist/files';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -85,6 +86,14 @@
   }
 
   const live = $derived((simStore.tick, editor.acting ? simStore.sim?.getDeviceState(device.id) : undefined));
+
+  /** Anrufliste: neueste zuerst, höchstens 30 Zeilen in der Anzeige. */
+  const cdr = $derived((live?.cdr ?? []).slice(-30).reverse());
+  const clock = (ms: number) => `${String(Math.floor(ms / 60_000)).padStart(2, '0')}:${String(Math.floor((ms / 1000) % 60)).padStart(2, '0')}`;
+
+  function exportCdr() {
+    downloadText(`anrufliste-${device.name.replace(/[^A-Za-z0-9_-]+/g, '-')}.csv`, cdrCsv(live?.cdr ?? []), 'text/csv');
+  }
   const WHEN: ForwardWhen[] = ['always', 'busy', 'noAnswer'];
 </script>
 
@@ -171,6 +180,28 @@
   </table>
 {/if}
 {#if editor.acting}
+  <h4 data-help="pbx">{t('pbx.cdr.title')}</h4>
+  {#if cdr.length}
+    <table class="cdr">
+      <thead><tr><th>{t('pbx.cdr.time')}</th><th>{t('pbx.cdr.from')}</th><th>{t('pbx.cdr.to')}</th><th>{t('pbx.cdr.route')}</th><th>{t('pbx.cdr.result')}</th><th>{t('pbx.cdr.duration')}</th><th>{t('pbx.cdr.codec')}</th></tr></thead>
+      <tbody>
+        {#each cdr as e, i (i)}
+          <tr class={e.result}>
+            <td class="mono">{clock(e.at)}</td>
+            <td>{e.from}{#if e.cli}<span class="muted"> ({e.cli})</span>{/if}</td>
+            <td>{e.to}{#if e.answeredBy && e.answeredBy !== e.to}<span class="muted"> → {e.answeredBy}</span>{/if}</td>
+            <td>{t(`pbx.cdr.routes.${e.route}`)}</td>
+            <td>{t(`pbx.cdr.results.${e.result}`)}{#if e.status}<span class="muted"> ({e.status})</span>{/if}</td>
+            <td>{e.result === 'answered' ? t('pbx.seconds', { n: e.seconds }) : ''}</td>
+            <td>{e.codec ? CODECS[e.codec].label : ''}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <button type="button" class="small-button" onclick={exportCdr}>{t('pbx.cdr.export')}</button>
+  {:else}
+    <p class="muted small">{t('pbx.cdr.empty')}</p>
+  {/if}
   {@const vms = live?.voicemails ?? []}
   <h4>{t('pbx.messages')}</h4>
   {#if vms.length}
@@ -192,6 +223,17 @@
   }
   .pbx > button {
     justify-self: start;
+  }
+  table.cdr {
+    font-size: 0.75rem;
+  }
+  tr.blocked td,
+  tr.failed td {
+    color: var(--muted);
+  }
+  .small-button {
+    justify-self: start;
+    font-size: 0.78rem;
   }
   h4 {
     margin: 10px 0 2px;

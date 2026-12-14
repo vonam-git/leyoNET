@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import type { Device } from '../../core';
+  import { CODECS, type Device } from '../../core';
   import { t } from '../../i18n';
   import { simStore } from '../state/sim.svelte';
   import { playDtmf, playSample, playTone, type SampleResult } from '../phoneAudio';
@@ -99,6 +99,11 @@
         <span>{t('phone.delay', { delay: s.delay })}</span>
         <span>{t('phone.jitter', { jitter: s.jitter })}</span>
         <span class="q-{s.quality}">{t(`voip.quality.${s.quality}`)}</span>
+      </div>
+      <div class="line stats">
+        <span>{CODECS[s.codec].label}</span>
+        <span>{t('phone.kbps', { n: s.kbps })}</span>
+        {#if s.mos !== undefined}<span title={t('phone.mosHint', { r: s.r ?? 0 })}>{t('phone.mos', { mos: s.mos.toFixed(2) })}</span>{/if}
       </div>
     {/if}
   </div>

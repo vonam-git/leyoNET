@@ -28,7 +28,7 @@ Phone 201           Phone system           Phone 202
    │◀── 200 OK ─────────│◀── 200 OK ─────────│
 ```
 
-The INVITE and the 200 OK carry an **SDP** part: `c=IN IP4 192.168.1.21` (where the voice should go), `m=audio 4000 RTP/AVP 0` (port and payload type 0 = G.711 µ-law). The responses find their way back via the **Via** lines.
+The INVITE and the 200 OK carry an **SDP** part: `c=IN IP4 192.168.1.21` (where the voice should go), `m=audio 4000 RTP/AVP 0 8 18` (port and the offered codecs as payload types, see below). The responses find their way back via the **Via** lines.
 
 ## Voice with RTP
 
@@ -43,6 +43,18 @@ G.711 (ITU-T) samples the voice 8000 times per second, one byte per sample: 64 k
 
 With all headers (RTP 12, UDP 8, IP 20, Ethernet 18 bytes) a call needs about **87 kbit/s per direction**, not 64.
 
+## Codecs
+
+| Codec | Payload type | Voice | Bytes per 20 ms | with RTP/UDP/IP | best MOS |
+|---|---|---|---|---|---|
+| G.711 µ-law (PCMU) | 0 | 64 kbit/s | 160 | 80 kbit/s | about 4.4 |
+| G.711 A-law (PCMA) | 8 | 64 kbit/s | 160 | 80 kbit/s | about 4.4 |
+| G.729 | 18 | 8 kbit/s | 20 | 24 kbit/s | about 4.1 |
+
+The caller offers its codecs in the SDP (`m=audio 4000 RTP/AVP 0 8 18` with one `a=rtpmap` line each). The callee takes the first one from the offer that it supports and answers with only that one (offer/answer, RFC 3264). If there is none in common, it answers **488 Not Acceptable Here**.
+
+With G.729 the headers make up two thirds of the packet. Even so, a call needs only a third of the bandwidth of G.711; in return it sounds a little worse and needs more processing power.
+
 ## Quality
 
 | Measure | good | poor | Why |
@@ -50,6 +62,8 @@ With all headers (RTP 12, UDP 8, IP 20, Ethernet 18 bytes) a call needs about **
 | One-way delay | up to 150 ms (ITU-T G.114) | over 400 ms | people talk over each other |
 | Loss | up to 1 % | over 5 % | syllables are missing |
 | Jitter | up to 30 ms | over 60 ms | the phone's buffer runs empty or overflows |
+
+**MOS** (mean opinion score) sums everything up in one score from 1 to 5, as test listeners would give it. The phone estimates it with the **E-model** (ITU-T G.107): it computes an R factor (at most 93.2), subtracts something for delay (including 20 ms packetisation, codec and jitter buffer) and for the codec with its loss (values from ITU-T G.113), and converts R into MOS. From 4.3 it is very good, from 3.6 most users are satisfied, below 3.1 many are not.
 
 **Jitter** is the variation of the delay. RFC 3550 calculates it continuously: J = J + (|D| − J) / 16, where D is the difference in delay between two consecutive packets. After the call a phone shows all three values.
 
@@ -110,7 +124,9 @@ The phone in leyoNET plays key tones (DTMF according to ITU-T Q.23), ringback an
 - Phone: settings → Telephony: number and address of the phone system or SIP provider. In the simulation a double click opens the **phone** with a keypad: enter the number, call, hang up. On the command line: `call 202`, `call 192.168.1.22`, `hangup`.
 - SIP provider: a server with a public address and the phone system enabled; behind NAT it relays the voice itself.
 - Server: settings → Telephony → “Enable phone system”; in the simulation the registered numbers are listed there. Below: voicemail, ring time, hunt groups, forwarding and dial plan (with “Swiss template”), and in the simulation the voicemail messages.
+- Phone: **Codecs** (all with G.711 first, all with G.729 first, or just one). After the call the phone shows codec, bandwidth per direction and MOS.
+- Phone system: **call log (CDR)** with time, from, to, who answered, route (internal, outbound with the displayed number, inbound, voicemail), result, duration and codec; “Save as CSV”.
 - Phone: “Answer automatically” (off = rings until you press “Answer”) and “Do not disturb”. On the phone: answer, decline, hold, transfer, sound, listen; the envelope icon shows new messages.
 - Exercise series **Telephony** (its own tab in the exercise catalogue) and the check “Call reaches the right place”: who answers when a phone is away or busy.
 - Packet list: filter `sip` or `rtp`; the bytes show the SIP text and the RTP header.
-- Check “Phone call”, optionally under load.
+- Check “Phone call”, optionally under load and with a minimum MOS.

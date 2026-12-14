@@ -23,6 +23,7 @@ import { DSCP } from '../net/qos';
 import { parseIp } from '../net/ipv4';
 import { PHONE_NUMBER, matchesDialPattern } from '../model/topology';
 import { digestResponse } from '../net/sha256';
+import { CODECS, DEFAULT_CODECS, eModel, ipKbps, type Codec } from '../net/emodel';
 import type { PbxConfig } from '../model/types';
 import { IPERF_PORT, SIP_PORT, type Ipv4Packet, type MediaDirection, type RtpPacket, type SipMessage, type SipMethod, type UdpDatagram } from './frames';
 import type { SendOptions } from './ip';
@@ -59,6 +60,12 @@ export interface CallStats {
   /** Jitter nach RFC 3550 (ms). */
   jitter: number;
   quality: CallQuality;
+  /** Ausgehandelter Codec, Bandbreite in eine Richtung auf IP-Ebene (kbit/s). */
+  codec: Codec;
+  kbps: number;
+  /** E-Modell (ITU-T G.107): R-Faktor und MOS (1–4.5); erst mit empfangener Sprache. */
+  r?: number;
+  mos?: number;
 }
 
 export interface CallState {
@@ -133,6 +140,8 @@ interface Call {
   transferredTo?: string;
   /** Laufzeiten je Sequenznummer ab `firstSeq` (-1 = fehlt). */
   trace: number[];
+  /** Ausgehandelter Codec (bis zur Antwort der erste eigene). */
+  codec: Codec;
 }
 
 /** SIP-Telefon (User Agent) auf einem IP-Telefon. */
@@ -154,6 +163,17 @@ export class SipPhone {
 
   #dscp(kind: 'voice' | 'signaling') {
     return this.#config()?.marking === false ? 0 : kind === 'voice' ? DSCP.EF : DSCP.CS5;
+  }
+
+  /** Eigene Codecs in der Reihenfolge der Vorliebe. */
+  #codecs(): readonly Codec[] {
+    return this.#config()?.codecs ?? DEFAULT_CODECS;
+  }
+
+  /** SDP-Angebot bzw. -Antwort: im Gespräch nur noch der ausgehandelte Codec. */
+  #sdp(call: Call | null, ip: string, direction?: MediaDirection): NonNullable<SipMessage['sdp']> {
+    const codecs = call && (call.phase === 'active' || call.incoming) ? [call.codec] : [...this.#codecs()];
+    return { ip, port: RTP_PORT, ...(direction ? { direction } : {}), codecs };
   }
 
   #self(): string {
@@ -203,7 +223,7 @@ export class SipPhone {
     const uri = direct ? `sip:${target}` : `sip:${target}@${server}`;
     this.#call = this.#newCall(`call-${this.seq}-${++this.#calls}`, target, next, uri, this.#self(), uri, false, seconds);
     ctx.print('voip.calling', { target });
-    this.#request('INVITE', { ip, port: RTP_PORT });
+    this.#request('INVITE', this.#sdp(null, ip));
     // Keine Antwort: aufgeben (Timer B von RFC 3261 ist länger, 32 s). Klingelt es, wartet das
     // Telefon länger, damit die Anlage umleiten kann (Rufgruppe, Combox).
     const call = this.#call;
@@ -250,7 +270,7 @@ export class SipPhone {
     if (!call || call.phase !== 'active' || !ip) return this.host.ctx.print('voip.noCall');
     if (!!call.held === on) return;
     call.held = on;
-    this.#request('INVITE', { ip, port: RTP_PORT, direction: on ? 'sendonly' : 'sendrecv' });
+    this.#request('INVITE', this.#sdp(call, ip, on ? 'sendonly' : 'sendrecv'));
     this.host.ctx.print(on ? 'voip.holding' : 'voip.resumed', { peer: call.peer });
     if (!on) this.#startMedia(call);
   }
@@ -271,7 +291,7 @@ export class SipPhone {
   }
 
   #newCall(callId: string, peer: string, next: string, uri: string, from: string, to: string, incoming: boolean, seconds: number): Call {
-    return { callId, peer, next, uri, from, to, incoming, phase: incoming ? 'ringing' : 'calling', cseq: 1, seconds, sent: 0, received: 0, maxSeq: -1, delaySum: 0, jitter: 0, seq: 0, ssrc: (this.seq * 2654435761 + this.#calls * 40503) >>> 0, trace: [] };
+    return { callId, peer, next, uri, from, to, incoming, phase: incoming ? 'ringing' : 'calling', cseq: 1, seconds, sent: 0, received: 0, maxSeq: -1, delaySum: 0, jitter: 0, seq: 0, ssrc: (this.seq * 2654435761 + this.#calls * 40503) >>> 0, trace: [], codec: this.#codecs()[0]! };
   }
 
   #request(method: SipMethod, sdp?: SipMessage['sdp']) {
@@ -292,7 +312,7 @@ export class SipPhone {
 
   #accept(call: Call) {
     const ip = this.host.ownIp() ?? '0.0.0.0';
-    this.#respond(call.invite!.msg, 200, call.invite!.src, { ip, port: RTP_PORT });
+    this.#respond(call.invite!.msg, 200, call.invite!.src, this.#sdp(call, ip));
     call.invite = undefined;
     call.phase = 'active';
     this.host.ctx.print('voip.answered', { from: call.peer });
@@ -321,7 +341,7 @@ export class SipPhone {
       const hold = msg.sdp?.direction === 'sendonly' || msg.sdp?.direction === 'inactive';
       call.remoteHold = hold;
       if (msg.sdp) call.media = { ip: msg.sdp.ip, port: msg.sdp.port };
-      this.#respond(msg, 200, packet.src, { ip, port: RTP_PORT, direction: hold ? 'recvonly' : 'sendrecv' });
+      this.#respond(msg, 200, packet.src, this.#sdp(call, ip, hold ? 'recvonly' : 'sendrecv'));
       ctx.print(hold ? 'voip.heldByPeer' : 'voip.resumedByPeer', { peer: call.peer });
       if (!hold) this.#startMedia(call);
       return;
@@ -332,12 +352,20 @@ export class SipPhone {
         ctx.print('voip.dndRejected', { from: msg.from.replace(/^sip:/, '').replace(/@.*$/, '') });
         return this.#respond(msg, 486, packet.src);
       }
-      const viaServer = msg.via.length > 1;
+      // Codec: der erste aus dem Angebot, den auch dieses Telefon kann (RFC 3264, 6.1); sonst 488.
+      const offered = msg.sdp ? (msg.sdp.codecs ?? ['pcmu']) : this.#codecs();
+      const codec = offered.find((c) => this.#codecs().includes(c));
       const caller = msg.from.replace(/^sip:/, '').replace(/@.*$/, '');
+      if (!codec) {
+        ctx.print('voip.noCodec', { from: caller, offered: offered.map((c) => CODECS[c].label).join(', ') });
+        return this.#respond(msg, 488, packet.src);
+      }
+      const viaServer = msg.via.length > 1;
       // Anfragen des Angerufenen gehen den gleichen Weg zurück: über die Anlage oder direkt.
       const next = viaServer ? msg.via[0]! : packet.src;
       const c = this.#newCall(msg.callId, caller, next, viaServer ? msg.from : `sip:${packet.src}`, msg.from, msg.to, true, DEFAULT_CALL_SECONDS);
       c.media = msg.sdp;
+      c.codec = codec;
       c.invite = { msg, src: packet.src };
       this.#call = c;
       this.#respond(msg, 180, packet.src);
@@ -434,6 +462,7 @@ export class SipPhone {
     } else if (msg.status === 200 && (call.phase === 'calling' || call.phase === 'ringing')) {
       call.phase = 'active';
       call.media = msg.sdp;
+      call.codec = msg.sdp?.codecs?.[0] ?? (msg.sdp ? 'pcmu' : call.codec);
       this.#request('ACK');
       ctx.print('voip.connected', { target: call.peer });
       this.#startMedia(call);
@@ -458,7 +487,8 @@ export class SipPhone {
         return;
       }
       const now = this.host.ctx.now;
-      const rtp: RtpPacket = { kind: 'rtp', ssrc: call.ssrc, seq: call.seq++, timestamp: call.seq * 160, sentAt: now };
+      const pt = CODECS[call.codec].pt;
+      const rtp: RtpPacket = { kind: 'rtp', ssrc: call.ssrc, seq: call.seq++, timestamp: call.seq * 160, ...(pt ? { pt } : {}), sentAt: now };
       this.host.sendIp(call.media.ip, { kind: 'udp', srcPort: RTP_PORT, dstPort: call.media.port, payload: rtp }, { dscp: this.#dscp('voice') });
       call.sent++;
       this.host.ctx.schedule(RTP_INTERVAL, tick);
@@ -499,7 +529,7 @@ export class SipPhone {
     if (message) this.host.ctx.print(message, { peer: call.peer, target: call.transferredTo ?? '' });
     // Selbst gesendet, aber nichts empfangen: einseitiger Ton (typisch NAT, Firewall oder SIP-ALG).
     else if (s.received === 0 && s.sent >= 25) this.host.ctx.print('voip.oneWay', { peer: call.peer, sent: s.sent });
-    else this.host.ctx.print(`voip.ended.${s.quality}`, { peer: call.peer, received: s.received, loss: s.loss, delay: s.delay, jitter: s.jitter });
+    else this.host.ctx.print(`voip.ended.${s.quality}`, { peer: call.peer, received: s.received, loss: s.loss, delay: s.delay, jitter: s.jitter, codec: CODECS[s.codec].label, mos: s.mos?.toFixed(2) ?? '–' });
   }
 
   state(): VoipState {
@@ -535,7 +565,7 @@ function statsOf(call: Call): CallStats {
   const lost = Math.max(0, expected - call.received);
   const round = (n: number) => Math.round(n * 10) / 10;
   const s = { sent: call.sent, received: call.received, lost, loss: expected ? round((lost / expected) * 100) : 0, delay: call.received ? round(call.delaySum / call.received) : 0, jitter: round(call.jitter) };
-  return { ...s, quality: call.received ? rateCall(s) : 'poor' };
+  return { ...s, quality: call.received ? rateCall(s) : 'poor', codec: call.codec, kbps: ipKbps(call.codec), ...(call.received ? eModel(s, call.codec) : {}) };
 }
 
 /** Adresse und Port, wie die Anlage sie sieht (nach NAT). */
@@ -575,6 +605,7 @@ interface RingTarget {
 
 /** Combox in einem Gespräch: Nachricht aufnehmen oder Nachrichten abspielen. */
 interface VoicemailLeg {
+  codec: Codec;
   box: string;
   play: boolean;
   port: number;
@@ -611,6 +642,48 @@ interface ProxyCall {
   byeSeq: number;
   /** Über den Trunk hereingekommen: nicht wieder hinausschicken. */
   inbound?: boolean;
+  /** Eintrag in der Anrufliste. */
+  cdr: CdrEntry;
+}
+
+/** Eintrag der Anrufliste (Call Detail Record, CDR). */
+export interface CdrEntry {
+  /** Beginn (Simulationszeit in ms). */
+  at: number;
+  /** Anrufer (Nummer, sonst Adresse) und gewählte Nummer. */
+  from: string;
+  to: string;
+  /** Abgenommen hat (nach Umleitungen und Rufgruppen). */
+  answeredBy?: string;
+  /** Nach aussen: angezeigte Nummer (DDI + Nebenstelle). */
+  cli?: string;
+  route: CdrRoute;
+  result: CdrResult;
+  /** SIP-Status bei einem erfolglosen Anruf. */
+  status?: number;
+  /** Gesprächsdauer in Sekunden (ab dem Abnehmen). */
+  seconds: number;
+  codec?: Codec;
+  answeredAt?: number;
+}
+export type CdrRoute = 'internal' | 'outbound' | 'inbound' | 'voicemail';
+export type CdrResult = 'ringing' | 'active' | 'answered' | 'busy' | 'noAnswer' | 'cancelled' | 'blocked' | 'failed';
+/** So viele Einträge behält die Anlage (die ältesten fallen weg). */
+export const MAX_CDR = 200;
+
+/**
+ * Anrufliste als CSV (RFC 4180) für die Tabellenkalkulation. Felder stehen in Anführungszeichen;
+ * beginnt ein Feld mit = + - @ (Formel), kommt ein Apostroph davor (CSV-Injection).
+ */
+export function cdrCsv(entries: readonly CdrEntry[]): string {
+  const cell = (v: string | number | undefined) => {
+    const text = String(v ?? '');
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const head = ['start_s', 'from', 'to', 'answered_by', 'cli', 'route', 'result', 'status', 'seconds', 'codec'];
+  const rows = entries.map((e) => [(e.at / 1000).toFixed(1), e.from, e.to, e.answeredBy, e.cli, e.route, e.result, e.status, e.seconds, e.codec ? CODECS[e.codec].label : ''].map(cell).join(','));
+  return [head.join(','), ...rows].join('\r\n') + '\r\n';
 }
 
 /** Nachricht auf der Combox. */
@@ -669,6 +742,7 @@ export class SipServer {
   #trunkTries = 0;
   #trunkCseq = 0;
   readonly #messages: VoicemailMessage[] = [];
+  readonly #cdr: CdrEntry[] = [];
   #relays = 0;
   #legs = 0;
   #mwiSeq = 0;
@@ -681,6 +755,16 @@ export class SipServer {
 
   #send(to: Addr, msg: SipMessage) {
     this.host.sendIp(to.ip, { kind: 'udp', srcPort: SIP_PORT, dstPort: to.port, payload: msg }, { dscp: DSCP.CS5 });
+  }
+
+  /** Gespräch ist vorbei: Dauer in die Anrufliste und vergessen. */
+  #close(call: ProxyCall) {
+    const cdr = call.cdr;
+    if (cdr.result === 'active') {
+      cdr.result = 'answered';
+      cdr.seconds = Math.round((this.host.ctx.now - (cdr.answeredAt ?? cdr.at)) / 100) / 10;
+    }
+    this.#calls.delete(call.invite.callId);
   }
 
   /** Ist diese SIP-Nachricht für die Anlage (und nicht für ein Telefon auf demselben Gerät)? */
@@ -743,7 +827,7 @@ export class SipServer {
       if (msg.callId === TRUNK_CALL_ID) return this.#onTrunkResponse(msg);
       if (!call) return;
       if (call.vm) {
-        if (msg.cseqMethod === 'BYE') this.#calls.delete(msg.callId);
+        if (msg.cseqMethod === 'BYE') this.#close(call);
         return;
       }
       if (msg.cseqMethod === 'CANCEL') return;
@@ -772,7 +856,7 @@ export class SipServer {
         if (call.relay) out.sdp = { ...msg.sdp, ip: own, port: fromCallee ? call.relay.a : call.relay.b };
       }
       this.#send(fromCallee ? call.caller : call.callee!, out);
-      if (msg.cseqMethod === 'BYE' && msg.status === 200) this.#calls.delete(msg.callId);
+      if (msg.cseqMethod === 'BYE' && msg.status === 200) this.#close(call);
       return;
     }
 
@@ -813,6 +897,7 @@ export class SipServer {
       ringing: false,
       gen: 0,
       byeSeq: 100,
+      cdr: { at: ctx.now, from: (userOf(msg.from) || packet.src).slice(0, 64), to: (number ?? msg.uri).slice(0, 64), route: 'internal', result: 'ringing', seconds: 0 },
     };
     if (!number) {
       ctx.print('sip.notFound', { number: msg.uri });
@@ -823,12 +908,15 @@ export class SipServer {
     let internal = number;
     if (trunk && packet.src === trunk.provider) {
       entry.inbound = true;
+      entry.cdr.route = 'inbound';
       const ext = number.startsWith(trunk.ddi) ? number.slice(trunk.ddi.length) : '';
       internal = ext && this.#reachable(ext) ? ext : (trunk.main ?? '');
       ctx.print('sip.ddi', { number, ext: internal || '–' });
       if (!internal) return this.#send(src, { ...withoutMethod(msg), status: 404 });
     }
     this.#calls.set(msg.callId, entry);
+    this.#cdr.push(entry.cdr);
+    if (this.#cdr.length > MAX_CDR) this.#cdr.shift();
     // «100 Trying» (RFC 3261, 16.2): Die Anlage kümmert sich, das Telefon wartet geduldig.
     this.#send(src, { ...withoutMethod(msg), status: 100 });
     this.#route(entry, internal);
@@ -939,6 +1027,7 @@ export class SipServer {
     }
     const rule = cfg.dialPlan?.find((r) => matchesDialPattern(r.pattern, number));
     if (rule?.action === 'block') {
+      call.cdr.result = 'blocked';
       ctx.print('sip.blocked', { number, pattern: rule.pattern });
       return this.#finish(call, 403);
     }
@@ -972,6 +1061,8 @@ export class SipServer {
     const ext = PHONE_NUMBER.test(call.callerNumber) && this.registrations.has(call.callerNumber) ? call.callerNumber : (trunk.main ?? '');
     const cli = `${trunk.ddi}${ext}`;
     ctx.print('sip.outbound', { number, cli, provider: trunk.provider });
+    call.cdr.route = 'outbound';
+    call.cdr.cli = cli;
     this.#ring(call, [{ number, addr: { ip: trunk.provider, port: SIP_PORT }, nat: false, uri: `sip:${number}@${trunk.provider}`, from: `sip:${cli}@${trunk.provider}` }], false);
   }
 
@@ -1046,6 +1137,7 @@ export class SipServer {
       call.gen++;
       this.#cancelBranches(call, branch);
       if (msg.sdp && call.relay) toCaller.sdp = { ...msg.sdp, ip: call.own, port: call.relay.a };
+      Object.assign(call.cdr, { result: 'active', answeredBy: branch.number, answeredAt: ctx.now, ...(msg.sdp ? { codec: msg.sdp.codecs?.[0] ?? 'pcmu' } : {}) });
       ctx.print('sip.answered', { number: branch.number });
       this.#send(call.caller, toCaller);
       return;
@@ -1070,6 +1162,11 @@ export class SipServer {
 
   /** Endgültige Antwort an den Anrufer und Gespräch vergessen. */
   #finish(call: ProxyCall, status: number) {
+    const cdr = call.cdr;
+    if (cdr.result === 'ringing') {
+      cdr.result = status === 486 || status === 603 ? 'busy' : status === 480 || status === 408 ? 'noAnswer' : status === 487 ? 'cancelled' : 'failed';
+      cdr.status = status;
+    } else if (cdr.result === 'blocked') cdr.status = status;
     this.#cancelBranches(call);
     this.#send(call.caller, { ...withoutMethod(call.invite), status });
     this.#calls.delete(call.invite.callId);
@@ -1079,13 +1176,16 @@ export class SipServer {
   #voicemail(call: ProxyCall, box: string, play: boolean) {
     const ctx = this.host.ctx;
     const port = VOICEMAIL_PORT + (this.#legs++ % 1000);
-    call.vm = { box, play, port, packets: 0 };
+    // Die Combox kann jeden Codec: der erste aus dem Angebot.
+    const codec = call.invite.sdp?.codecs?.[0] ?? 'pcmu';
+    call.vm = { box, play, port, packets: 0, codec };
+    Object.assign(call.cdr, { route: 'voicemail', result: 'active', answeredBy: box, answeredAt: ctx.now, codec });
     call.answered = true;
     call.gen++;
     this.#cancelBranches(call);
     const waiting = this.#messages.filter((m) => m.box === box && !m.heard).length;
     ctx.print(play ? 'sip.voicemailPlay' : 'sip.voicemailRecord', { box, n: waiting });
-    this.#send(call.caller, { ...withoutMethod(call.invite), status: 200, contact: call.own, sdp: { ip: call.own, port } });
+    this.#send(call.caller, { ...withoutMethod(call.invite), status: 200, contact: call.own, sdp: { ip: call.own, port, codecs: [codec] } });
     if (!play) {
       const gen = call.gen;
       ctx.schedule(MAX_RECORD_MS, () => {
@@ -1115,7 +1215,8 @@ export class SipServer {
         return this.#bye(call);
       }
       const dest = vm.media ?? (call.callerNat ? undefined : call.callerSdp);
-      if (dest) this.host.sendIp(dest.ip, { kind: 'udp', srcPort: vm.port, dstPort: dest.port, payload: { kind: 'rtp', ssrc, seq: seq++, timestamp: seq * 160, sentAt: now } }, { dscp: DSCP.EF });
+      const pt = CODECS[vm.codec].pt;
+      if (dest) this.host.sendIp(dest.ip, { kind: 'udp', srcPort: vm.port, dstPort: dest.port, payload: { kind: 'rtp', ssrc, seq: seq++, timestamp: seq * 160, ...(pt ? { pt } : {}), sentAt: now } }, { dscp: DSCP.EF });
       this.host.ctx.schedule(RTP_INTERVAL, tick);
     };
     tick();
@@ -1145,6 +1246,10 @@ export class SipServer {
       }
     }
     // Das 200 OK auf ein eigenes BYE räumt auf; sonst gleich.
+    if (call.cdr.result === 'active') {
+      call.cdr.result = 'answered';
+      call.cdr.seconds = Math.round((this.host.ctx.now - (call.cdr.answeredAt ?? call.cdr.at)) / 100) / 10;
+    }
     this.host.ctx.schedule(2000, () => this.#calls.delete(call.invite.callId));
   }
 
@@ -1207,6 +1312,11 @@ export class SipServer {
   /** Als Provider: angemeldete Trunks. */
   trunkList(): { user: string; ddi: string; address: string }[] {
     return [...this.trunks].map(([user, t]) => ({ user, ddi: t.ddi, address: `${t.addr.ip}:${t.addr.port}` }));
+  }
+
+  /** Anrufliste (CDR), neueste zuletzt. */
+  cdr(): CdrEntry[] {
+    return this.#cdr.map((e) => ({ ...e }));
   }
 
   /** Nachrichten auf den Comboxen, neueste zuletzt. */

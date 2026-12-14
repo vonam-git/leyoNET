@@ -7,9 +7,12 @@
  * Stufe B – Anlage am Netz: SIP-Trunk mit Digest (RFC 8760) und Durchwahlen, SIP-ALG als
  * Fehlerquelle, Voice-VLAN per LLDP-MED (IEEE 802.1AB, ANSI/TIA-1057).
  *
+ * Stufe C – Qualität und Sicherheit: Codec und MOS (E-Modell, ITU-T G.107) auf einer schmalen
+ * Leitung, Anrufliste (CDR).
+ *
  * Adressen aus RFC 1918 und RFC 5737, Rufnummern frei erfunden (Nebenstellen 2xx).
  */
-import { configureHost, setDhcpExcluded, setDhcpPool, setPbx, setPoe, setPortVlan, setPowerSource, setSipAlg, setSipServer, setSvi, setVoiceVlan, setVoip, type Check, type PbxConfig, type Topology } from '../core';
+import { configureHost, setDhcpExcluded, setDhcpPool, setPbx, setPoe, setPortRate, setPortVlan, setPowerSource, setSipAlg, setSipServer, setSvi, setVoiceVlan, setVoip, type Check, type PbxConfig, type Topology } from '../core';
 import { Start, generalSheet, goal, task, unwrap, type CatalogEntry } from './catalogKit';
 
 const FEATURES = ['service.voip', 'net.poe'];
@@ -112,6 +115,50 @@ export function voiceVlanOffice(): Start {
     });
 }
 
+/** Schmale Leitung zwischen Zentrale und Filiale (kbit/s, je Richtung). */
+export const BRANCH_LINE_KBPS = 64;
+
+/**
+ * Startnetz Stufe C: Zentrale mit Telefonanlage und Telefon 201, Filiale mit den Telefonen 202 und
+ * 203. Die Router sind über eine Leitung mit nur 64 kbit/s verbunden (Funk- oder Notleitung).
+ */
+export function branchOffice(): Start {
+  return new Start()
+    .area('Zentrale', 'orange', -700, -320, 640, 640)
+    .area('Filiale', 'green', 260, -320, 640, 640)
+    .add('switch', 'Switch Zentrale', -380, -40, { ports: 8 })
+    .add('server', 'Telefonanlage', -580, -220)
+    .add('ipphone', 'Telefon 201', -380, 180)
+    .router('Router Zentrale', -160, -220, ['192.168.20.254/24', '10.0.0.1/30'])
+    .router('Router Filiale', 480, -220, ['10.0.0.2/30', '192.168.30.254/24'])
+    .add('switch', 'Switch Filiale', 600, -40, { ports: 8 })
+    .add('ipphone', 'Telefon 202', 460, 180)
+    .add('ipphone', 'Telefon 203', 740, 180)
+    .link('Router Zentrale', 'Switch Zentrale')
+    .link('Router Zentrale', 'Router Filiale')
+    .link('Router Filiale', 'Switch Filiale')
+    .link('Telefonanlage', 'Switch Zentrale')
+    .link('Telefon 201', 'Switch Zentrale')
+    .link('Telefon 202', 'Switch Filiale')
+    .link('Telefon 203', 'Switch Filiale')
+    .route('Router Zentrale', '192.168.30.0', '255.255.255.0', '10.0.0.2')
+    .route('Router Filiale', '192.168.20.0', '255.255.255.0', '10.0.0.1')
+    .host('Telefonanlage', PBX_IP, '24', '192.168.20.254')
+    .apply((topo, id) => {
+      let t = unwrap(setSipServer(topo, id('Telefonanlage'), true));
+      t = unwrap(setPortRate(t, id('Router Zentrale'), 1, BRANCH_LINE_KBPS));
+      t = unwrap(setPortRate(t, id('Router Filiale'), 0, BRANCH_LINE_KBPS));
+      const phones: [string, string][] = [['201', '192.168.20.1'], ['202', '192.168.30.2'], ['203', '192.168.30.3']];
+      for (const [n, ip] of phones) {
+        const phone = id(`Telefon ${n}`);
+        t = unwrap(configureHost(t, phone, { ip, mask: '24', gateway: ip.replace(/\.\d+$/, '.254') }));
+        t = unwrap(setVoip(t, phone, { number: n, server: PBX_IP }));
+        t = unwrap(setPowerSource(t, phone, 'local'));
+      }
+      return t;
+    });
+}
+
 const dial = (from: string, number: string, expect: string, extra: { away?: string[]; busy?: string[] } = {}): Check => ({ type: 'dial', from, number, expect, ...extra });
 const answer = (...accept: string[]): Check => ({ type: 'answer', accept });
 
@@ -199,6 +246,16 @@ export const TELEPHONY: CatalogEntry[] = [
       goal('telB3', 4, dial('Telefon 201', '202', 'Telefon 202')),
     ]),
   }), ['service.voip', 'net.vlan', 'service.dhcp']),
+  // --- C1: Codec und MOS auf einer schmalen Leitung -----------------------------------------------
+  entry('tel-c1-codec', 4, () => ({
+    topology: branchOffice().topology,
+    tasks: task('telC1', 4, [
+      goal('telC1', 1, { type: 'call', from: 'Telefon 201', to: 'Telefon 202', minMos: 3.8, maxLoss: 2 }),
+      goal('telC1', 2, { type: 'call', from: 'Telefon 203', to: 'Telefon 201', minMos: 3.8, maxLoss: 2 }),
+      goal('telC1', 3, answer('G.729', 'G729')),
+      goal('telC1', 4, answer('24', '24 kbit/s')),
+    ]),
+  }), ['service.voip', 'net.qos']),
 ];
 
 const pbxOf = (t: Topology) => t.devices.find((d) => d.name === 'Telefonanlage')!.id;
@@ -229,6 +286,14 @@ export const TELEPHONY_SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'tel-a4-halten': (t) => t,
   'tel-b1-trunk': withPbx(trunkConfig),
   'tel-b2-alg': (t) => unwrap(setSipAlg(t, t.devices.find((d) => d.name === 'Router')!.id, false)),
+  'tel-c1-codec': (t) => {
+    let next = t;
+    for (const name of ['Telefon 202', 'Telefon 203']) {
+      const phone = t.devices.find((d) => d.name === name)!;
+      next = unwrap(setVoip(next, phone.id, { ...phone.voip!, codecs: ['g729'] }));
+    }
+    return next;
+  },
   'tel-b3-voicevlan': (t) => {
     const core = t.devices.find((d) => d.name === 'Core')!.id;
     return unwrap(setVoiceVlan(unwrap(setVoiceVlan(t, core, 1, 20)), core, 2, 20));
@@ -238,5 +303,6 @@ export const TELEPHONY_SOLUTIONS: Record<string, (t: Topology) => Topology> = {
 /** Antworten der Fragen (Ziel → Antwort). */
 export const TELEPHONY_ANSWERS: Record<string, Record<string, string>> = {
   'tel-b2-alg': { 'ziel-3': 'SIP-ALG' },
+  'tel-c1-codec': { 'ziel-3': 'G.729', 'ziel-4': '24' },
   'tel-a4-halten': { 'ziel-1': 'INVITE', 'ziel-2': 'sendonly', 'ziel-3': 'REFER', 'ziel-4': '202', 'ziel-5': 'CANCEL' },
 };

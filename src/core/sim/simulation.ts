@@ -36,7 +36,7 @@ import type { LoadBalancerState } from './loadbalancer';
 import { EventQueue } from './queue';
 import { QUEUE_COUNT, QUEUE_LIMIT, pcpOfDscp, queueOf } from '../net/qos';
 import { frameBytes } from './size';
-import type { TrunkState, VoicemailMessage, VoipState } from './voip';
+import type { CdrEntry, TrunkState, VoicemailMessage, VoipState } from './voip';
 import { L3SwitchNode } from './l3switch';
 import { ModemNode, SwitchNode, type AclState, type ChannelState, type MacEntry, type ModemState, type StormState, type StpState } from './switch';
 import { CpeNode } from './cpe';
@@ -109,6 +109,8 @@ export interface DeviceState {
   /** Telefonanlage: Stand des SIP-Trunks; als Provider: angemeldete Trunks. */
   sipTrunk?: TrunkState | null;
   sipTrunks?: { user: string; ddi: string; address: string }[];
+  /** Telefonanlage: Anrufliste (CDR). */
+  cdr?: CdrEntry[];
   nat?: NatEntry[];
   stp?: StpState;
   /** Switch im Broadcast-Sturm (Schleife ohne Spanning Tree). */

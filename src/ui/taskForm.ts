@@ -99,6 +99,7 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'loadTo', kind: 'device', optional: true },
     { key: 'loadKbps', kind: 'number', optional: true },
     { key: 'maxLoss', kind: 'number', optional: true },
+    { key: 'minMos', kind: 'number', optional: true },
   ],
   dial: [
     { key: 'from', kind: 'device', label: 'callFrom' },

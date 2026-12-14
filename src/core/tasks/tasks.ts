@@ -15,6 +15,7 @@ import { configSaved } from '../cli/cli';
 import { duplicateAddresses } from '../model/duplicates';
 import { isForeignId, isInfraId } from '../model/federation';
 import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology } from '../model/types';
+import { CODECS } from '../net/emodel';
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { protocolOf } from '../sim/protocol';
@@ -70,8 +71,8 @@ export type Check =
   | { type: 'apJoined'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
-  /** Telefongespräch (SIP, RTP) gelingt, optional unter Last (iperf) und mit höchstens `maxLoss` % Verlust. */
-  | { type: 'call'; from: string; to: string; loadFrom?: string; loadTo?: string; loadKbps?: number; maxLoss?: number }
+  /** Telefongespräch (SIP, RTP) gelingt, optional unter Last (iperf), mit höchstens `maxLoss` % Verlust und mindestens MOS `minMos` (E-Modell). */
+  | { type: 'call'; from: string; to: string; loadFrom?: string; loadTo?: string; loadKbps?: number; maxLoss?: number; minMos?: number }
   /**
    * Telefonanlage: `from` wählt `number`; abnehmen soll das Telefon `expect` (Gerätename), die
    * Combox («voicemail»), die Anlage sperrt die Nummer («blocked») oder schickt sie nach aussen
@@ -718,7 +719,10 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const call = sim.getDeviceState(from.id).voip?.call;
       if (!call || call.stats.received === 0) return fail(id, 'callFailed', { from: from.name, to: check.to, reason: call?.reason ? `(${call.reason})` : '' });
       const maxLoss = check.maxLoss ?? 5;
-      return call.stats.loss <= maxLoss ? { id, passed: true } : fail(id, 'callQuality', { loss: call.stats.loss, max: maxLoss, jitter: call.stats.jitter, delay: call.stats.delay });
+      // Mit Mindest-MOS zuerst den MOS melden: Der Hinweis auf den Codec passt dann besser als «QoS».
+      if (check.minMos !== undefined && (call.stats.mos ?? 1) < check.minMos) return fail(id, 'callMos', { mos: (call.stats.mos ?? 1).toFixed(2), min: check.minMos.toFixed(1), codec: CODECS[call.stats.codec].label, loss: call.stats.loss });
+      if (call.stats.loss > maxLoss) return fail(id, 'callQuality', { loss: call.stats.loss, max: maxLoss, jitter: call.stats.jitter, delay: call.stats.delay });
+      return { id, passed: true };
     }
     case 'dial': {
       const from = need(check.from);
@@ -1232,6 +1236,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           const optNumber = (v: unknown, path: string, max: number) => (v === undefined ? undefined : typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : invalid(path));
           const loadKbps = optNumber(c.loadKbps, `${cp}.loadKbps`, 100_000);
           const maxLoss = optNumber(c.maxLoss, `${cp}.maxLoss`, 100);
+          const minMos = optNumber(c.minMos, `${cp}.minMos`, 4.5);
           check = {
             type,
             from: str(c.from, `${cp}.from`),
@@ -1240,6 +1245,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
             ...(c.loadTo !== undefined ? { loadTo: str(c.loadTo, `${cp}.loadTo`) } : {}),
             ...(loadKbps !== undefined ? { loadKbps } : {}),
             ...(maxLoss !== undefined ? { maxLoss } : {}),
+            ...(minMos !== undefined ? { minMos } : {}),
           };
           break;
         }

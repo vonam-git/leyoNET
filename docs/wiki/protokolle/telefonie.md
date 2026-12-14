@@ -5,8 +5,8 @@ reihenfolge: 27.5
 schicht: 7 (Anwendung, über UDP)
 hilfe: [voip, pbx]
 demos: [voipQos, sipProvider, pbx, voiceVlan]
-uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan]
-normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, ITU-T G.711, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
+uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan, tel-c1-codec]
+normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, RFC 4856, ITU-T G.711, ITU-T G.729, ITU-T G.107, ITU-T G.113, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
 protokolle: [SIP, SDP, RTP]
 verwandt: [qos, ip-telefon, udp, poe]
 ---
@@ -36,7 +36,7 @@ Telefon 201          Telefonanlage          Telefon 202
    │◀── 200 OK ─────────│◀── 200 OK ─────────│
 ```
 
-Im INVITE und im 200 OK steht ein **SDP**-Teil: `c=IN IP4 192.168.1.21` (wohin die Sprache gehen soll), `m=audio 4000 RTP/AVP 0` (Port und Payload Type 0 = G.711 µ-law). Die Antworten finden über die **Via**-Zeilen den Weg zurück.
+Im INVITE und im 200 OK steht ein **SDP**-Teil: `c=IN IP4 192.168.1.21` (wohin die Sprache gehen soll), `m=audio 4000 RTP/AVP 0 8 18` (Port und angebotene Codecs als Payload Types, siehe unten). Die Antworten finden über die **Via**-Zeilen den Weg zurück.
 
 ## Sprache mit RTP
 
@@ -51,6 +51,18 @@ G.711 (ITU-T) tastet die Sprache 8000-mal pro Sekunde ab, ein Byte je Abtastwert
 
 Mit allen Köpfen (RTP 12, UDP 8, IP 20, Ethernet 18 Bytes) braucht ein Gespräch rund **87 kbit/s je Richtung**, nicht 64.
 
+## Codecs
+
+| Codec | Payload Type | Sprache | Bytes je 20 ms | mit RTP/UDP/IP | bester MOS |
+|---|---|---|---|---|---|
+| G.711 µ-law (PCMU) | 0 | 64 kbit/s | 160 | 80 kbit/s | etwa 4.4 |
+| G.711 A-law (PCMA) | 8 | 64 kbit/s | 160 | 80 kbit/s | etwa 4.4 |
+| G.729 | 18 | 8 kbit/s | 20 | 24 kbit/s | etwa 4.1 |
+
+Der Anrufer bietet im SDP seine Codecs an (`m=audio 4000 RTP/AVP 0 8 18` mit je einer Zeile `a=rtpmap`). Der Angerufene nimmt den ersten aus dem Angebot, den er auch kann, und antwortet nur mit diesem (Offer/Answer, RFC 3264). Gibt es keinen gemeinsamen, antwortet er **488 Not Acceptable Here**.
+
+Bei G.729 machen die Köpfe zwei Drittel des Pakets aus. Trotzdem braucht ein Gespräch nur ein Drittel der Bandbreite von G.711; dafür klingt es etwas schlechter und braucht mehr Rechenleistung.
+
 ## Qualität
 
 | Grösse | gut | schlecht | Warum |
@@ -58,6 +70,8 @@ Mit allen Köpfen (RTP 12, UDP 8, IP 20, Ethernet 18 Bytes) braucht ein Gespräc
 | Laufzeit in eine Richtung | bis 150 ms (ITU-T G.114) | über 400 ms | Man fällt sich ins Wort |
 | Verlust | bis 1 % | über 5 % | Silben fehlen |
 | Jitter | bis 30 ms | über 60 ms | Der Puffer im Telefon läuft leer oder über |
+
+**MOS** (Mean Opinion Score) fasst alles in einer Note von 1 bis 5 zusammen, wie sie Testpersonen vergeben würden. Das Telefon schätzt ihn mit dem **E-Modell** (ITU-T G.107): Es rechnet einen R-Faktor (höchstens 93.2), zieht für Laufzeit (inkl. 20 ms Paketierung, Codec und Jitter-Puffer) und für den Codec mit seinem Verlust etwas ab (Werte aus ITU-T G.113) und rechnet R in MOS um. Ab 4.3 ist es sehr gut, ab 3.6 sind die meisten zufrieden, unter 3.1 viele nicht.
 
 **Jitter** ist die Schwankung der Laufzeit. RFC 3550 rechnet sie fortlaufend: J = J + (|D| − J) / 16, wobei D der Unterschied der Laufzeit zweier aufeinanderfolgender Pakete ist. Ein Telefon zeigt nach dem Gespräch alle drei Werte.
 
@@ -119,7 +133,9 @@ Das Telefon in leyoNET spielt Wähltöne (DTMF nach ITU-T Q.23), Rufton und Bese
 - SIP-Provider: ein Server mit öffentlicher Adresse und eingeschalteter Telefonanlage; hinter NAT leitet er die Sprache selbst weiter.
 - Server: Einstellungen → Telefonie → «Telefonanlage einschalten»; dort stehen in der Simulation die angemeldeten Nummern. Darunter: Combox, Klingeldauer, Rufgruppen, Umleitungen und Wählplan (mit «Vorlage Schweiz»), in der Simulation die Combox-Nachrichten.
 - Telefonanlage: SIP-Trunk (Provider, Benutzer, Passwort, Durchwahl-Präfix, Hauptnummer) und als Provider «Trunk-Konten». Router: Häkchen «SIP-ALG» im Bereich NAT. Switch: Feld «Voice» je Access-Port oder `switchport voice vlan 20`.
+- Telefon: **Codecs** (alle mit G.711 zuerst, alle mit G.729 zuerst, oder nur einer). Nach dem Gespräch zeigt das Telefon Codec, Bandbreite je Richtung und MOS.
+- Telefonanlage: **Anrufliste (CDR)** mit Zeit, von, an, wer abgenommen hat, Weg (intern, nach aussen mit angezeigter Nummer, von aussen, Combox), Ergebnis, Dauer und Codec; «Als CSV speichern».
 - Telefon: «Von selbst abnehmen» (aus = klingelt, bis man «Annehmen» drückt) und «Nicht stören». Im Telefon: Annehmen, Ablehnen, Halten, Weiterverbinden, Ton, Hörprobe; das Briefsymbol zeigt neue Nachrichten.
 - Übungsreihe **Telefonie** (eigener Reiter im Übungskatalog) und Prüfbaustein «Anruf landet richtig»: wer abnimmt, wenn ein Telefon nicht da oder besetzt ist.
 - Paketliste: Filter `sip` oder `rtp`; die Bytes zeigen den SIP-Text und den RTP-Kopf.
-- Prüfbaustein «Telefongespräch», auf Wunsch unter Last.
+- Prüfbaustein «Telefongespräch», auf Wunsch unter Last und mit einem Mindest-MOS.
