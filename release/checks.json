@@ -1,6 +1,6 @@
 {
   "version": "1.16.0",
-  "date": "2026-12-14T14:08:39.501Z",
+  "date": "2026-12-14T14:17:55.832Z",
   "checks": [
     {
       "id": "privacy.noExternal",
@@ -120,7 +120,7 @@
       "id": "standards.prices",
       "category": "standards",
       "status": "pass",
-      "detail": "45 Richtpreise im plausiblen Bereich, zuletzt am 2026-11-01 mit dem Markt verglichen."
+      "detail": "47 Richtpreise im plausiblen Bereich, zuletzt am 2026-11-01 mit dem Markt verglichen."
     }
   ]
 }

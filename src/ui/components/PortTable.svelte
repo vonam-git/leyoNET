@@ -16,7 +16,7 @@
   const canTag = $derived(editor.editable);
   /** Ports abschalten geht im Entwurf immer, in der Simulation mit der Funktion «Ports abschalten». */
   const canShutdown = $derived(editor.editable || (editor.acting && ui.has('net.portShutdown')));
-  const switching = $derived((device.type === 'switch' || device.type === 'l3switch') && ui.has('net.vlan'));
+  const switching = $derived((device.type === 'switch' || device.type === 'l3switch') && !device.unmanaged && ui.has('net.vlan'));
 
   function vlanBadge(iface: Device['interfaces'][number]): { text: string; color?: string; title: string } | null {
     if (!switching) return null;
@@ -95,6 +95,7 @@
           <td></td>
           <td colspan="3">
             <AdapterInfo {device} index={iface.index} />
+            {#if !device.unmanaged}
             <label class="field">
               <span>{t('ports.description')}</span>
               <input
@@ -104,6 +105,7 @@
                 onchange={(e) => editor.setInterfaceDescription(device.id, iface.index, e.currentTarget.value)}
               />
             </label>
+            {/if}
             {#if iface.sfpSlot}
               <label class="field">
                 <span>{t('sfp.module')}</span>
@@ -117,6 +119,7 @@
                 </select>
               </label>
             {/if}
+            {#if !device.unmanaged}
             <label class="toggle">
               <input
                 type="checkbox"
@@ -126,6 +129,7 @@
               />
               {t('ports.enabled')}
             </label>
+            {/if}
             {#if status && !status.up}
               <p class="reason">{ledTitle(status)}</p>
             {/if}

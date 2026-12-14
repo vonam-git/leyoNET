@@ -85,7 +85,7 @@ export function networkDocCsv(topology: Topology): string {
 
 /** Konfiguration aller Geräte mit Befehlszeile, je Gerät ein Abschnitt; leer, wenn es keine gibt. */
 export function configText(topology: Topology): string {
-  const devices = topology.devices.filter((d) => hasCli(d.type)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const devices = topology.devices.filter((d) => hasCli(d)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   if (devices.length === 0) return '';
   const parts = devices.map((device) => [`! ===== ${device.name} (${typeLabel(device.type).replace(/\u00ad/g, '')}) =====`, ...runningConfig(device), ''].join('\n'));
   return parts.join('\n');

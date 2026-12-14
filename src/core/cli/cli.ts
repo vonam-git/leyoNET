@@ -148,8 +148,10 @@ export interface CliOutput {
   action?: { kind: 'ping' | 'traceroute'; target: string; vrf?: string; count?: number; source?: string } | ({ kind: 'tftp' } & TftpRequest);
 }
 
-/** Gerätetypen mit Befehlszeile. */
-export function hasCli(type: DeviceType): boolean {
+/** Gerätetypen mit Befehlszeile; mit Gerät zusätzlich: kein unmanaged Switch (der hat keine Konsole). */
+export function hasCli(of: DeviceType | Pick<Device, 'type' | 'unmanaged'>): boolean {
+  if (typeof of !== 'string' && of.unmanaged) return false;
+  const type = typeof of === 'string' ? of : of.type;
   return type === 'router' || type === 'firewall' || type === 'switch' || type === 'l3switch' || type === 'wlc' || type === 'accesspoint';
 }
 

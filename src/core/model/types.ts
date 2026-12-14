@@ -323,6 +323,12 @@ export interface Device {
   routes?: StaticRoute[];
   /** Nur Router mit NAT: Portweiterleitungen von aussen an interne Rechner. */
   portForwards?: PortForward[];
+  /**
+   * Nur Switch (Layer 2): unmanaged, also ein einfacher Switch ohne Verwaltung. Er lernt MAC-Adressen
+   * und leitet weiter, hat aber keine Konsole, keine Verwaltungsadresse, keine VLANs, kein Spanning Tree
+   * und keine Schutzfunktionen (Einstellungen dazu lehnt das Modell ab). Fehlt = managed (alte Projekte).
+   */
+  unmanaged?: boolean;
   /** Nur Switch: Spanning Tree aktiv; erst dann sind Schleifen zwischen Switches erlaubt. */
   stp?: boolean;
   /** Nur Switch: STP-Priorität (Standard 32768); kleiner = eher Root-Bridge. */

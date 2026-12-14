@@ -107,14 +107,14 @@
         {#if drill.busy}<p class="busy">{t('response.checking')}</p>{/if}
         <p class="tip">{t('response.selfTip')}</p>
       {:else if drill.phase === 'report'}
-        <p class="lead">{t('response.reportLead')}</p>
-        <h4>{t('response.whichStride')}</h4>
+        <p class="lead">{t(incident ? 'response.reportLeadIncident' : 'response.reportLead')}</p>
+        <h4>{t(incident ? 'response.whichStrideIncident' : 'response.whichStride')}</h4>
         <div class="choices">
           {#each STRIDE_OPTIONS as o (o)}<button onclick={() => drill.answerStride(o)}>{o}</button>{/each}
         </div>
       {:else if drill.phase === 'done'}
         <p class="score"><span class="stars" aria-label={t('response.stars', { n: drill.stars })}>{'★'.repeat(drill.stars)}<i>{'★'.repeat(3 - drill.stars)}</i></span> {t('response.points', { n: drill.score })}</p>
-        <p class="lead">{t('response.summary', { kind: what, time: clock(elapsed), wrong: drill.wrong.detect + drill.wrong.measure + drill.wrong.stride })}{#if drill.self} {t('response.selfBonus')}{/if}</p>
+        <p class="lead">{t(incident ? 'response.summaryIncident' : 'response.summary', { kind: what, time: clock(elapsed), wrong: drill.wrong.detect + drill.wrong.measure + drill.wrong.stride })}{#if drill.self} {t('response.selfBonus')}{/if}</p>
         <h4>{t('response.timeline')}</h4>
         <ol class="timeline">
           {#each drill.timeline as e, i (i)}<li><span class="time">{clock(Math.round(e.ms / 1000))}</span> {text(e)}</li>{/each}

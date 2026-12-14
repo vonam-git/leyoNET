@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
+import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -1191,6 +1191,11 @@ function readDevice(v: unknown, path: string): Device {
     const r = setLoadBalancer({ devices: [device], cables: [], nextId: 0 }, device.id, config);
     if (!r.ok || !r.value.devices[0]?.loadBalancer) throw new Invalid(`${path}.loadBalancer`);
     device.loadBalancer = r.value.devices[0].loadBalancer;
+  }
+  // Unmanaged Switch: nur beim Layer-2-Switch; Verwaltungs-Einstellungen aus der Datei fallen weg.
+  if (o.unmanaged !== undefined) {
+    if (typeof o.unmanaged !== 'boolean') throw new Invalid(`${path}.unmanaged`);
+    if (o.unmanaged && device.type === 'switch') return stripManaged(device);
   }
   return device;
 }

@@ -72,6 +72,21 @@ test('Gerät aus dem Shop holen und rückgängig machen', async ({ page }) => {
   await expect(pc).toHaveCount(0);
 });
 
+test('unmanaged Switch aus dem Shop: günstig, ohne Konsole, umstellbar auf managed', async ({ page }) => {
+  await page.getByRole('button', { name: 'Switches' }).click();
+  await page.getByRole('dialog', { name: 'Switches' }).getByRole('button', { name: /^Switch 8 Port, unmanaged/ }).click();
+  const sw = page.getByRole('application').getByRole('button', { name: /^Switch 1,/ });
+  await expect(sw).toBeVisible();
+  await expect(page.getByRole('button', { name: /^CHF / })).toHaveText(/63/);
+  await expect(page.getByText('Switch (unmanaged)').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Befehlszeile/ })).toHaveCount(0);
+  await sw.dblclick();
+  const win = page.getByRole('dialog', { name: /Switch 1/ });
+  await expect(win.getByRole('tab', { name: 'VLAN & STP' })).toHaveCount(0);
+  await win.getByLabel('Managed (mit Verwaltung)').check();
+  await expect(win.getByRole('tab', { name: 'VLAN & STP' })).toBeVisible();
+});
+
 test('Ping über einen Router in der Simulation, mit Filter und OSI-Ansicht', async ({ page }) => {
   await openProject(page, example('zwei-subnetze'));
   await page.keyboard.press('m');

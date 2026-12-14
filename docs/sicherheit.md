@@ -229,3 +229,9 @@ Beide (auch der UDP-Scan und Ziele über IPv6, die Optionen `repeat` und `source
 - **Live** (Workflow «Sicherheitsprüfung live»: wöchentlich, nach jedem Desktop-Release, bei Änderungen an der Prüfung und von Hand) gegen **app.leyonet.ch, beta.leyonet.ch und leyonet.ch**, nur lesend und mit Pausen: zusätzlich TLS-Zertifikat (gültig, ≥ 14 Tage), TLS 1.0/1.1 abgelehnt, http → https, HSTS, Server-Banner, Verzeichnislisten, Vorlagen und Anleitungen nicht öffentlich, Impressum und Datenschutz vorhanden und ohne Platzhalter, Downloads nur aus dem eigenen Repo, security.txt gültig. Bei Befunden eröffnet der Workflow das Issue «Sicherheitsprüfung live: Befund».
 
 Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht automatisch geprüft (von Hand, jährlich oder bei grösseren Änderungen): Plesk-Konfiguration (Updates, Firewall, SSH, Backups), Zugriffsrechte im Hosting, Abhängigkeiten der Desktop-App (`cargo audit`), Code-Review der Änderungen (siehe [isds-konzept.md](isds-konzept.md)).
+
+## Unmanaged Switch (ab 1.17.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Manipulierte Projektdatei mit `unmanaged: true` und VLANs, STP oder Adresse | Beim Laden entfernt `stripManaged` alle Verwaltungs-Einstellungen; alle Setter lehnen Änderungen an unmanaged Switches ab (`unmanagedSwitch`), Test in `src/core/sim/unmanaged.test.ts`. Nur Layer-2-Switches lassen sich umstellen, ein Feld vom falschen Typ wird abgelehnt. Keine Wirkung auf den Server. |

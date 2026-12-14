@@ -491,7 +491,7 @@ export class Lab {
         h('div', {}, h('strong', {}, device.name), h('span', {}, typeLabel(device.type))),
       ),
     );
-    if (hasCli(device.type)) this.#buildCli(device);
+    if (hasCli(device)) this.#buildCli(device);
     else if (role === 'endpoint') this.#buildHost(device);
     else side.append(h('p', { class: 'lab-hint' }, L('noCli')));
   }
@@ -639,7 +639,7 @@ export class Lab {
     if (!term || !device) return;
     const follow = term.scrollTop + term.clientHeight >= term.scrollHeight - 24;
     const state = this.#sim.getDeviceState(device.id);
-    if (hasCli(device.type)) {
+    if (hasCli(device)) {
       const cli = this.#cliState(device);
       // Ausgabe von ping/traceroute aus der Simulation anhängen.
       if (cli.pingFrom !== null) {

@@ -5,6 +5,7 @@ import {
   PRICES,
   setDhcpServer,
   setPoe,
+  setUnmanaged,
   setPowerSource,
   setApMode,
   type PoeStandard,
@@ -49,6 +50,8 @@ export interface DeviceItem extends Base {
   prepare?: (t: Topology, id: string) => Topology;
   /** PoE-Switch: Typ und Budget (für Vorbelegung und Preis). */
   poe?: { standard: PoeStandard; budget: number };
+  /** Unmanaged Switch (für den Preis; das Gerät stellt `prepare` um). */
+  unmanaged?: true;
 }
 
 export interface MediumItem extends Base {
@@ -103,6 +106,10 @@ const poePreset =
 const poeSwitch = (id: string, type: 'switch' | 'l3switch', ports: number, standard: PoeStandard, budget: number): DeviceItem =>
   device(id, 'switches', type, { options: { ports }, poe: { standard, budget }, prepare: poePreset(standard, budget), features: ['net.poe'] });
 
+/** Unmanaged Switch: ohne SFP-Einschub und ohne Verwaltung (siehe `setUnmanaged`). */
+const unmanagedSwitch = (id: string, ports: number): DeviceItem =>
+  device(id, 'switches', 'switch', { options: { ports, sfpSlots: 0 }, unmanaged: true, prepare: (topology, deviceId) => step(topology, (t) => setUnmanaged(t, deviceId, true)) });
+
 /** Startseite mit Server Side Includes: zeigt bei jedem Abruf Name und Adresse des Servers und die Adresse des Clients. */
 const t_defaultPage = () => t('web.defaultPage');
 
@@ -141,6 +148,9 @@ export const SHOP: readonly ShopItem[] = [
   device('serverMail', 'servers', 'server', { prepare: serverPreset('192.168.1.25', ['mail']), features: ['service.mail'] }),
   device('serverAll', 'servers', 'server', { prepare: serverPreset('192.168.1.2', ['dhcp', 'dns', 'web']), features: ['service.dhcp', 'service.dns', 'service.web'] }),
 
+  unmanagedSwitch('switch5u', 5),
+  unmanagedSwitch('switch8u', 8),
+  unmanagedSwitch('switch16u', 16),
   device('switch8', 'switches', 'switch', { options: { ports: 8 } }),
   device('switch16', 'switches', 'switch', { options: { ports: 16 } }),
   device('switch24', 'switches', 'switch', { options: { ports: 24 } }),
@@ -206,6 +216,7 @@ export function priceOf(item: ShopItem): number {
     ...(o.groupSize ? { groupSize: o.groupSize } : {}),
     ...(o.modem ? { modem: { kind: o.modem } } : {}),
     ...(item.poe ? { poe: item.poe } : {}),
+    ...(item.unmanaged ? { unmanaged: true } : {}),
   });
 }
 

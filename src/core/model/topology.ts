@@ -98,6 +98,7 @@ export type ErrorCode =
   | 'invalidPort'
   | 'duplicateForward'
   | 'notASwitch'
+  | 'unmanagedSwitch'
   | 'invalidVlan'
   | 'invalidChannel'
   | 'invalidVrfName'
@@ -396,6 +397,7 @@ export function firewallZone(index: number): string {
 export function setDefaultGateway(t: Topology, id: string, gateway: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (DEVICE_SPECS[device.type].role === 'endpoint' || device.type === 'accesspoint' || device.type === 'modem') return fail('notARouter');
   const value = gateway.trim();
   if (value && parseIp(value) === null) return { ok: false, error: { code: 'invalidIp', params: { value }, field: 'gateway' } };
@@ -683,7 +685,39 @@ function switchDevice(t: Topology, id: string): Result<Device> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!isSwitchType(device.type)) return fail('notASwitch');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   return ok(device);
+}
+
+/** Switch mit Verwaltung (Konsole, VLANs, STP, Verwaltungsadresse)? Alle anderen Geräte gelten als verwaltbar. */
+export const isManaged = (device: Pick<Device, 'unmanaged'>): boolean => !device.unmanaged;
+
+/** Geräte-Einstellungen, die ein unmanaged Switch nicht hat (werden beim Umstellen entfernt). */
+const MANAGED_DEVICE_FIELDS = ['routes', 'stp', 'stpPriority', 'stpMode', 'dhcpSnooping', 'syslog', 'ntp', 'snmp', 'snmpManager', 'svis', 'vlanDb', 'vlanNames', 'cli', 'startupConfig', 'acls', 'qos'] as const;
+/** Port-Einstellungen, die ein unmanaged Switch nicht hat. */
+const MANAGED_PORT_FIELDS = ['vlan', 'trunk', 'allowedVlans', 'nativeVlan', 'channel', 'channelMode', 'aclIn', 'aclOut', 'dhcpTrusted', 'portSecurity', 'ipSourceGuard', 'shutdown', 'poeOff', 'rate', 'description'] as const;
+
+/** Unmanaged machen: alle Verwaltungs-Einstellungen entfernen (VLANs, STP, Adresse, Schutz, Konsole). */
+export function stripManaged(device: Device): Device {
+  const next: Record<string, unknown> = { ...device, unmanaged: true };
+  for (const k of MANAGED_DEVICE_FIELDS) delete next[k];
+  next.interfaces = device.interfaces.map((i) => {
+    const port: Record<string, unknown> = { ...i };
+    for (const k of MANAGED_PORT_FIELDS) delete port[k];
+    return port;
+  });
+  return next as unknown as Device;
+}
+
+/**
+ * Switch auf unmanaged oder managed umstellen. Nur Layer-2-Switches; beim Umstellen auf
+ * unmanaged gehen VLANs, Spanning Tree, Verwaltungsadresse, Schutz und Konsole verloren.
+ */
+export function setUnmanaged(t: Topology, id: string, unmanaged: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'switch') return fail('notASwitch');
+  return ok(updateDevice(t, id, (d) => (unmanaged ? stripManaged(d) : without(d, 'unmanaged'))));
 }
 
 function updatePort(t: Topology, id: string, index: number, change: (i: NetInterface) => NetInterface): Topology {
@@ -879,6 +913,7 @@ export function setSyslog(t: Topology, id: string, target: string): Result<Topol
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canLog(device.type)) return fail('notSyslogCapable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   const value = target.trim();
   if (!value) return ok(updateDevice(t, id, (d) => without(d, 'syslog')));
   if (parseIp(value) === null) return fail('invalidIp', { value });
@@ -1560,6 +1595,7 @@ export function setSvi(t: Topology, id: string, vlan: number, ip: string, mask: 
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (device.type !== 'l3switch' && device.type !== 'switch') return fail('notASwitch');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!validVlan(vlan)) return { ok: false, error: { code: 'invalidVlan', field: 'vlan' } };
   const issue = checkAddress(ip, mask);
   if (issue) return { ok: false, error: issue };
@@ -1915,6 +1951,7 @@ export function setInterfaceAddress(t: Topology, id: string, index: number, ip: 
 export function setInterfaceShutdown(t: Topology, id: string, index: number, shutdown: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!device.interfaces[index]) return fail('unknownInterface');
   return ok(
     updatePort(t, id, index, (i) => {
@@ -1939,6 +1976,7 @@ export function setInterfaceColor(t: Topology, id: string, index: number, color:
 export function setInterfaceDescription(t: Topology, id: string, index: number, description: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!device.interfaces[index]) return fail('unknownInterface');
   const value = description.trim();
   if (value.length > 80) return fail('textTooLong', { max: 80 });
@@ -2265,6 +2303,7 @@ export function removeArea(t: Topology, id: string): Result<Topology> {
 export function setCliConfig(t: Topology, id: string, cli: CliConfig): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   for (const user of cli.users ?? []) {
     if (!/^[A-Za-z0-9._-]{1,32}$/.test(user.name)) return fail('invalidUser', { name: user.name });
     if (!user.password || user.password.length > 64) return fail('passwordRequired');
@@ -2287,6 +2326,7 @@ export function setCliConfig(t: Topology, id: string, cli: CliConfig): Result<To
 export function setVlanName(t: Topology, id: string, vlan: number, name: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!isSwitchType(device.type)) return fail('notASwitch');
   if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094) return fail('invalidVlan');
   const value = name.trim();
@@ -2666,6 +2706,7 @@ export function canAccessList(type: DeviceType): boolean {
 export function setAccessList(t: Topology, id: string, name: string, rules: AccessList['rules'] | null, standard?: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canAccessList(device.type)) return fail('notAclCapable');
   const existing = device.acls?.find((a) => a.name === name);
   const others = (device.acls ?? []).filter((a) => a.name !== name);
@@ -2690,6 +2731,7 @@ const aclNameError = (name: string): Result<Topology> => ({ ok: false, error: { 
 export function setPortAccessList(t: Topology, id: string, iface: number, name: string | null, direction: 'in' | 'out' = 'in'): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canAccessList(device.type) || (direction === 'out' && device.type !== 'router')) return fail('notAclCapable');
   if (!device.interfaces[iface]) return fail('unknownInterface');
   if (name !== null && !ACL_NAME.test(name)) return aclNameError(name);
@@ -2722,6 +2764,7 @@ export function setSubinterfaceAccessList(t: Topology, id: string, parent: numbe
 export function setSviAccessList(t: Topology, id: string, vlan: number, direction: 'in' | 'out', name: string | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canAccessList(device.type)) return fail('notAclCapable');
   if (!isSwitchType(device.type)) return fail('notAclCapable');
   if (!device.svis?.some((s) => s.vlan === vlan)) return fail('unknownSubinterface');
@@ -3061,6 +3104,7 @@ export function setPoe(t: Topology, id: string, config: PoeConfig | null): Resul
 export function setPortPoe(t: Topology, id: string, index: number, enabled: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canSupplyPoe(device.type)) return fail('notPoeCapable');
   if (!device.interfaces[index]) return fail('unknownInterface');
   return ok(updatePort(t, id, index, (i) => (enabled ? without(i, 'poeOff') : { ...i, poeOff: true })));
@@ -3093,6 +3137,7 @@ export const canQos = (type: DeviceType) => type === 'switch' || type === 'l3swi
 export function setQos(t: Topology, id: string, config: QosConfig | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canQos(device.type)) return fail('notQosCapable');
   if (config === null) return ok(updateDevice(t, id, (d) => without(d, 'qos')));
   return ok(updateDevice(t, id, (d) => ({ ...d, qos: config.trust === false ? { trust: false } : {} })));
@@ -3102,6 +3147,7 @@ export function setQos(t: Topology, id: string, config: QosConfig | null): Resul
 export function setPortRate(t: Topology, id: string, index: number, rate: number | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canQos(device.type)) return fail('notQosCapable');
   if (!device.interfaces[index]) return fail('unknownInterface');
   if (rate === null) return ok(updatePort(t, id, index, (i) => without(i, 'rate')));
@@ -3141,6 +3187,7 @@ export const MAX_STARTUP_CONFIG = 200_000;
 export function setStartupConfig(t: Topology, id: string, text: string | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (text === null) return ok(updateDevice(t, id, (d) => without(d, 'startupConfig')));
   if (text.length > MAX_STARTUP_CONFIG) return fail('tooMany', { max: MAX_STARTUP_CONFIG });
   return ok(updateDevice(t, id, (d) => ({ ...d, startupConfig: text })));
@@ -3173,6 +3220,7 @@ export function setNtp(t: Topology, id: string, target: string): Result<Topology
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canManage(device.type)) return fail('notManageable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   const value = target.trim();
   if (!value) return ok(updateDevice(t, id, (d) => without(d, 'ntp')));
   const ip = parseIp(value);
@@ -3193,6 +3241,7 @@ export function setSnmp(t: Topology, id: string, config: SnmpAgentConfig | null)
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canManage(device.type)) return fail('notManageable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!config) return ok(updateDevice(t, id, (d) => without(d, 'snmp')));
   const checked = checkSnmpAgent(config);
   if (!checked.ok) return checked;
@@ -3240,6 +3289,7 @@ export function checkSnmpManager(config: SnmpManagerConfig): Result<SnmpManagerC
 export function setBackupJob(t: Topology, id: string, job: BackupJob | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
   if (!job) return ok(updateDevice(t, id, (d) => without(d, 'backupJob')));
   const checked = checkBackupJob(job);
