@@ -178,6 +178,8 @@
       // Was vom Server kam, gilt als gespeichert.
       lastSaved = saveRemote && inbox.bundle ? JSON.stringify(Object.fromEntries(inbox.bundle.files.map((f) => [f.seat, inbox.bundle!.corrections[f.name] ?? {}]))) : '';
       releasedSeats = inbox.release?.released ?? [];
+      // Kann noch jemand starten (z.B. Nachprüfung), zeigt die Freigabe vorerst keine Lösung: Varianten wiederholen sich.
+      releaseDiff = !inbox.release?.pending;
       texts = inbox.files;
       void evaluate();
     }
