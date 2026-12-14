@@ -117,6 +117,8 @@ The **dial plan** uses patterns: digits, X for any one digit, a dot at the end f
 
 ### Audio sample
 
+**Extension passwords** (phone system): if the phone system has extension passwords, every phone registers with digest (SHA-256) and only registered extensions may place a call. This protects against toll fraud by a foreign device on the network. Failed attempts are logged (SIPFAIL).
+
 The phone in leyoNET plays key tones (DTMF according to ITU-T Q.23), ringback and busy tones, and has an **audio sample**: a synthetic voice encoded with G.711 µ-law like in a real phone. Each 20 ms piece belongs to one RTP packet of the simulation. If the packet was lost or arrived more than 60 ms after the fastest one (the **jitter buffer** does not wait longer), the piece is missing. This lets you hear the difference between 0 % and 5 % loss.
 
 ## In leyoNET

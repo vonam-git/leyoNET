@@ -3181,6 +3181,11 @@ export function setPortRate(t: Topology, id: string, index: number, rate: number
   return ok(updatePort(t, id, index, (i) => ({ ...i, rate })));
 }
 
+/** SIP-Passwort: 1–64 Zeichen ohne Steuerzeichen, «"» und «\» (es landet im Header-Text). */
+export function validSipPassword(v: unknown): v is string {
+  return typeof v === 'string' && v.length >= 1 && v.length <= 64 && !/[\u0000-\u001f"\\]/.test(v);
+}
+
 /** Codec-Liste eines Telefons: 1–3 verschiedene bekannte Codecs. */
 export function validCodecs(list: unknown): list is Codec[] {
   return Array.isArray(list) && list.length >= 1 && list.length <= CODEC_IDS.length && new Set(list).size === list.length && list.every((c) => (CODEC_IDS as readonly unknown[]).includes(c));
@@ -3202,11 +3207,13 @@ export function setVoip(t: Topology, id: string, config: VoipConfig | null): Res
   if (server && parseIp(server) === null) return { ok: false, error: { code: 'invalidIp', params: { value: server }, field: 'server' } };
   const codecs = config.codecs;
   if (codecs !== undefined && !validCodecs(codecs)) return fail('invalidCodecs');
-  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}), ...(codecs ? { codecs: [...codecs] } : {}) } })));
+  const password = config.password;
+  if (password !== undefined && !validSipPassword(password)) return { ok: false, error: { code: 'invalidPassword', field: 'password' } };
+  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}), ...(codecs ? { codecs: [...codecs] } : {}), ...(password ? { password } : {}) } })));
 }
 
 /** Grenzen der Telefonanlage (Rufgruppen, Mitglieder, Umleitungen, Comboxen, Wählplan-Regeln). */
-export const PBX_LIMITS = { groups: 20, members: 20, forwards: 50, boxes: 100, rules: 30, accounts: 20 } as const;
+export const PBX_LIMITS = { groups: 20, members: 20, forwards: 50, boxes: 100, rules: 30, accounts: 20, extensions: 100 } as const;
 /** Benutzername eines SIP-Kontos und Durchwahl-Präfix. */
 export const SIP_USER = /^[A-Za-z0-9._-]{1,32}$/;
 export const DDI_PREFIX = /^[0-9]{2,13}$/;
@@ -3292,7 +3299,7 @@ export function cleanPbx(config: PbxConfig): Result<PbxConfig> {
       out.dialPlan.push({ pattern, action: r.action });
     }
   }
-  const password = (v: unknown) => (typeof v === 'string' && v.length >= 1 && v.length <= 64 && !/[\u0000-\u001f"\\]/.test(v) ? v : null);
+  const password = (v: unknown) => (validSipPassword(v) ? v : null);
   if (config.trunk !== undefined) {
     const tr = config.trunk;
     if (!isObj(tr)) return bad('trunk');
@@ -3324,6 +3331,21 @@ export function cleanPbx(config: PbxConfig): Result<PbxConfig> {
       accounts.push({ user, password: pw, ddi });
     }
     if (accounts.length) out.accounts = accounts;
+  }
+  if (config.extensions !== undefined) {
+    if (!Array.isArray(config.extensions) || config.extensions.length > PBX_LIMITS.extensions) return bad('extensions');
+    const numbers = new Set<string>();
+    const extensions = [];
+    for (const e of config.extensions) {
+      if (!isObj(e)) return bad('extensions');
+      const number = num(e.number);
+      if (!PHONE_NUMBER.test(number) || numbers.has(number)) return bad('extension', number);
+      numbers.add(number);
+      const pw = password(e.password);
+      if (pw === null) return bad('password', number);
+      extensions.push({ number, password: pw });
+    }
+    if (extensions.length) out.extensions = extensions;
   }
   if (config.ringSeconds !== undefined) {
     if (!Number.isInteger(config.ringSeconds) || config.ringSeconds < 3 || config.ringSeconds > 60) return bad('ringSeconds', String(config.ringSeconds));

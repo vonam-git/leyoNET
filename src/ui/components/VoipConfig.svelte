@@ -15,10 +15,12 @@
 
   let number = $state('');
   let server = $state('');
+  let password = $state('');
   let error = $state<string | null>(null);
   $effect(() => {
     number = device.voip?.number ?? '';
     server = device.voip?.server ?? '';
+    password = device.voip?.password ?? '';
   });
 
   const live = $derived((simStore.tick, editor.acting ? simStore.sim?.getDeviceState(device.id) : undefined));
@@ -26,7 +28,7 @@
   function save() {
     error = null;
     if (!number.trim() && !server.trim()) return editor.apply(setVoip(editor.topology, device.id, null));
-    const r = setVoip(editor.topology, device.id, { ...(device.voip ?? {}), number, server, marking: device.voip?.marking !== false });
+    const r = setVoip(editor.topology, device.id, { ...(device.voip ?? {}), number, server, ...(password.trim() ? { password } : { password: undefined }), marking: device.voip?.marking !== false });
     if (!r.ok) return (error = t(`error.${r.error.code}`, r.error.params));
     editor.apply(r);
   }
@@ -63,6 +65,7 @@
   <div class="row">
     <label>{t('voip.number')}<input bind:value={number} onchange={save} inputmode="numeric" maxlength="15" placeholder="201" disabled={!editor.editable} /></label>
     <label>{t('voip.server')}<input bind:value={server} onchange={save} placeholder="192.168.10.5" spellcheck="false" disabled={!editor.editable} /></label>
+    <label title={t('voip.passwordHint')}>{t('voip.password')}<input bind:value={password} onchange={save} maxlength="64" spellcheck="false" autocomplete="off" placeholder={t('voip.passwordNone')} disabled={!editor.editable} /></label>
   </div>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <label class="check"><input type="checkbox" checked={device.voip?.marking !== false} disabled={!editor.editable || !device.voip} onchange={(e) => setMarking(e.currentTarget.checked)} /> {t('voip.marking')}</label>

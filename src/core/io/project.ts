@@ -7,7 +7,7 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -656,7 +656,8 @@ function readDevice(v: unknown, path: string): Device {
     if (v.autoAnswer !== undefined && v.autoAnswer !== false) throw new Invalid(`${path}.voip.autoAnswer`);
     if (v.dnd !== undefined && v.dnd !== true) throw new Invalid(`${path}.voip.dnd`);
     if (v.codecs !== undefined && !validCodecs(v.codecs)) throw new Invalid(`${path}.voip.codecs`);
-    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}), ...(v.codecs ? { codecs: [...(v.codecs as Codec[])] } : {}) };
+    if (v.password !== undefined && !validSipPassword(v.password)) throw new Invalid(`${path}.voip.password`);
+    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}), ...(v.codecs ? { codecs: [...(v.codecs as Codec[])] } : {}), ...(v.password ? { password: v.password as string } : {}) };
   }
   if (o.sipServer !== undefined) {
     if (o.sipServer !== true || !canHostServices(device.type)) throw new Invalid(`${path}.sipServer`);
@@ -675,6 +676,7 @@ function readDevice(v: unknown, path: string): Device {
       ...(raw.ringSeconds !== undefined ? { ringSeconds: raw.ringSeconds as number } : {}),
       ...(raw.trunk !== undefined ? { trunk: raw.trunk as never } : {}),
       ...(raw.accounts !== undefined ? { accounts: raw.accounts as never } : {}),
+      ...(raw.extensions !== undefined ? { extensions: raw.extensions as never } : {}),
     });
     if (!clean.ok) throw new Invalid(`${path}.pbx.${clean.error.field ?? ''}`);
     if (Object.keys(clean.value).length) device.pbx = clean.value;

@@ -180,6 +180,7 @@ export class HostNode extends IpNode {
       ctx,
       sendIp: (dst, payload, options, onError) => this.sendIp(dst, payload, options, onError ? (e) => onError(String(e)) : undefined),
       ownIp: () => this.effectiveDevice()?.interfaces[0]?.ip,
+      syslog: (severity, msgid, text, params) => this.syslog(severity, msgid, text, params),
     };
     this.phone = new SipPhone(voipHost, seq);
     this.pbx = new SipServer(voipHost);

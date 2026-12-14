@@ -24,6 +24,7 @@
   let trunkOn = $state(false);
   let trunk = $state({ provider: '', user: '', password: '', ddi: '', main: '' });
   let accounts = $state<{ user: string; password: string; ddi: string }[]>([]);
+  let extensions = $state<{ number: string; password: string }[]>([]);
   let error = $state<string | null>(null);
   let loaded = '';
 
@@ -43,6 +44,7 @@
     trunkOn = !!p.trunk;
     trunk = { provider: p.trunk?.provider ?? '', user: p.trunk?.user ?? '', password: p.trunk?.password ?? '', ddi: p.trunk?.ddi ?? '', main: p.trunk?.main ?? '' };
     accounts = (p.accounts ?? []).map((a) => ({ ...a }));
+    extensions = (p.extensions ?? []).map((e) => ({ ...e }));
   });
 
   function config(): PbxConfig {
@@ -54,6 +56,7 @@
       ringSeconds: Number(ring),
       ...(trunkOn ? { trunk: { provider: trunk.provider.trim(), user: trunk.user.trim(), password: trunk.password, ddi: trunk.ddi.trim(), ...(trunk.main.trim() ? { main: trunk.main.trim() } : {}) } } : {}),
       ...(accounts.length ? { accounts: accounts.filter((a) => a.user.trim()).map((a) => ({ user: a.user.trim(), password: a.password, ddi: a.ddi.trim() })) } : {}),
+      ...(extensions.some((e) => e.number.trim()) ? { extensions: extensions.filter((e) => e.number.trim()).map((e) => ({ number: e.number.trim(), password: e.password })) } : {}),
     };
   }
 
@@ -166,6 +169,17 @@
     </div>
   {/each}
   <button type="button" onclick={() => (accounts = [...accounts, { user: '', password: '', ddi: '' }])} disabled={!editor.editable}>{t('pbx.addAccount')}</button>
+
+  <h4 data-help="pbx">{t('pbx.extensions')}</h4>
+  <p class="muted small">{t('pbx.extensionsHint')}</p>
+  {#each extensions as e, i (i)}
+    <div class="row">
+      <label>{t('voip.number')}<input bind:value={e.number} inputmode="numeric" maxlength="15" placeholder="201" disabled={!editor.editable} /></label>
+      <label>{t('pbx.password')}<input bind:value={e.password} maxlength="64" spellcheck="false" autocomplete="off" disabled={!editor.editable} /></label>
+      <button type="button" class="ghost" onclick={() => ((extensions = extensions.filter((_, j) => j !== i)), save(false))} disabled={!editor.editable} aria-label={t('pbx.remove')} title={t('pbx.remove')}>✕</button>
+    </div>
+  {/each}
+  <button type="button" onclick={() => (extensions = [...extensions, { number: '', password: '' }])} disabled={!editor.editable}>{t('pbx.addExtension')}</button>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </form>
 

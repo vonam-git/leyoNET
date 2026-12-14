@@ -34,6 +34,8 @@ export interface VoipHost {
   sendIp(dst: string, payload: UdpDatagram, options?: SendOptions, onError?: (e: string) => void): void;
   /** Eigene IPv4-Adresse (fest oder per DHCP), sonst undefined. */
   ownIp(): string | undefined;
+  /** Meldung an den Syslog-Server des Geräts (RFC 5424), falls eingerichtet. */
+  syslog?(severity: number, msgid: string, text: string, params?: Record<string, string>): void;
 }
 
 export const RTP_PORT = 4000;
@@ -147,6 +149,8 @@ interface Call {
 /** SIP-Telefon (User Agent) auf einem IP-Telefon. */
 export class SipPhone {
   #registered = false;
+  /** Anmeldung abgelehnt (403): nicht weiter versuchen. */
+  #denied = false;
   #call: Call | null = null;
   #tries = 0;
   #calls = 0;
@@ -193,21 +197,25 @@ export class SipPhone {
   /** Nach dem Start bei der Anlage anmelden (wartet, bis eine Adresse da ist). */
   boot() {
     this.#tries = 0;
+    this.#denied = false;
     this.host.ctx.schedule(1500, () => this.#register());
   }
 
-  #register() {
+  #register(challenge?: { realm: string; nonce: string }) {
     const c = this.#config();
-    if (!c?.server || this.#registered) return;
+    if (!c?.server || this.#registered || this.#denied) return;
     const ip = this.host.ownIp();
     if (!ip) {
       if (++this.#tries < 15) this.host.ctx.schedule(1000, () => this.#register());
       return;
     }
     const aor = `sip:${c.number}@${c.server}`;
-    this.#sendSip(c.server, { kind: 'sip', method: 'REGISTER', uri: `sip:${c.server}`, from: aor, to: aor, callId: `reg-${this.seq}`, cseq: 1, cseqMethod: 'REGISTER', contact: `${c.number}@${ip}`, via: [ip] });
+    const uri = `sip:${c.server}`;
+    // Antwort auf «401 Unauthorized»: Digest aus Nummer, Passwort und Nonce (RFC 8760, SHA-256).
+    const authorization = challenge && c.password ? { username: c.number, realm: challenge.realm, nonce: challenge.nonce, uri, response: digestResponse({ username: c.number, realm: challenge.realm, password: c.password, method: 'REGISTER', uri, nonce: challenge.nonce }) } : undefined;
+    this.#sendSip(c.server, { kind: 'sip', method: 'REGISTER', uri, from: aor, to: aor, callId: `reg-${this.seq}`, cseq: challenge ? 2 : 1, cseqMethod: 'REGISTER', contact: `${c.number}@${ip}`, via: [ip], ...(authorization ? { authorization } : {}) });
     // Ohne Antwort später nochmals versuchen.
-    if (++this.#tries < 15) this.host.ctx.schedule(3000, () => this.#register());
+    if (!challenge && ++this.#tries < 15) this.host.ctx.schedule(3000, () => this.#register());
   }
 
   /** Anruf an eine Rufnummer (über die Anlage) oder an eine IP-Adresse (direkt). */
@@ -435,6 +443,15 @@ export class SipPhone {
       if (msg.status === 200) {
         this.#registered = true;
         ctx.print('voip.registered', { number: this.#config()?.number ?? '', server: this.#config()?.server ?? '' });
+      } else if (msg.status === 401 && msg.challenge && !this.#registered) {
+        if (!this.#config()?.password) {
+          this.#denied = true;
+          return ctx.print('voip.authRequired', { server: this.#config()?.server ?? '' });
+        }
+        this.#register(msg.challenge);
+      } else if (msg.status === 403 && !this.#registered && !this.#denied) {
+        this.#denied = true;
+        ctx.print('voip.authFailed', { number: this.#config()?.number ?? '', server: this.#config()?.server ?? '' });
       }
       return;
     }
@@ -867,6 +884,18 @@ export class SipServer {
       const account = this.#cfg().accounts?.find((a) => a.user === userOf(msg.from));
       if (account) return this.#registerAccount(msg, src, nat, account);
       const number = /^sip:([0-9]+)@/.exec(msg.from)?.[1];
+      const extensions = this.#cfg().extensions;
+      if (extensions?.length) {
+        // Mit Passwörtern: Digest verlangen. Auch unbekannte Nummern bekommen zuerst 401, damit
+        // ein Angreifer nicht herausfindet, welche Nebenstellen es gibt.
+        const user = userOf(msg.from).slice(0, 32);
+        const result = this.#digest(msg, src, user, extensions.find((e) => e.number === number)?.password ?? null);
+        if (result === 'challenge') return;
+        if (result === 'fail') {
+          this.#failed(src, user);
+          return this.#send(src, { ...withoutMethod(msg), status: 403 });
+        }
+      }
       if (number) {
         this.registrations.set(number, { addr: src, nat });
         ctx.print(nat ? 'sip.registerNat' : 'sip.register', { number, address: `${src.ip}:${src.port}`, contact: contactIp ?? '' });
@@ -879,6 +908,12 @@ export class SipServer {
 
     if (call) return this.#inDialog(call, msg, src, own);
     if (msg.method !== 'INVITE') return;
+    if (!this.#mayCall(msg, src)) {
+      const from = userOf(msg.from).slice(0, 32) || src.ip;
+      ctx.print('sip.unauthorized', { from, address: `${src.ip}:${src.port}` });
+      this.#failed(src, from);
+      return this.#send(src, { ...withoutMethod(msg), status: 403 });
+    }
     const number = /^sip:([0-9]+)@/.exec(msg.uri)?.[1];
     const callerSdpNat = !!msg.sdp && msg.sdp.ip !== packet.src;
     const entry: ProxyCall = {
@@ -922,9 +957,12 @@ export class SipServer {
     this.#route(entry, internal);
   }
 
-  /** Provider: Trunk-Konto anmelden. Ohne gültige Antwort zuerst 401 mit Nonce, falsche Antwort 403. */
-  #registerAccount(msg: SipMessage, src: Addr, nat: boolean, account: { user: string; password: string; ddi: string }) {
-    const ctx = this.host.ctx;
+  /**
+   * Digest-Anmeldung (RFC 8760, SHA-256): ohne gültige Antwort 401 mit frischem Nonce
+   * («challenge»), dann «ok» oder «fail». Jeder Nonce gilt einmal; höchstens 200 offene.
+   * `password` null: Nummer unbekannt, die Antwort kann nie stimmen.
+   */
+  #digest(msg: SipMessage, src: Addr, user: string, password: string | null): 'challenge' | 'ok' | 'fail' {
     const key = `${src.ip}:${src.port}`;
     const auth = msg.authorization;
     const nonce = this.#nonces.get(key);
@@ -932,14 +970,44 @@ export class SipServer {
       const fresh = sha256Short(`${key}:${++this.#nonceSeq}`);
       this.#nonces.set(key, fresh);
       if (this.#nonces.size > 200) this.#nonces.delete(this.#nonces.keys().next().value!);
-      ctx.print('sip.challenge', { user: account.user, address: key });
-      return this.#send(src, { ...withoutMethod(msg), status: 401, challenge: { realm: DIGEST_REALM, nonce: fresh } });
+      this.host.ctx.print('sip.challenge', { user, address: key });
+      this.#send(src, { ...withoutMethod(msg), status: 401, challenge: { realm: DIGEST_REALM, nonce: fresh } });
+      return 'challenge';
     }
     this.#nonces.delete(key);
-    const expected = digestResponse({ username: account.user, realm: DIGEST_REALM, password: account.password, method: 'REGISTER', uri: auth.uri, nonce });
-    if (auth.username !== account.user || auth.response !== expected) {
-      this.#authFailures++;
-      ctx.print('sip.authFailed', { user: account.user, address: key, n: this.#authFailures });
+    if (password === null || auth.username !== user) return 'fail';
+    const expected = digestResponse({ username: user, realm: DIGEST_REALM, password, method: 'REGISTER', uri: auth.uri, nonce });
+    return auth.response === expected ? 'ok' : 'fail';
+  }
+
+  /** Fehlversuch zählen und melden (Konsole und Syslog, Grundlage für «logged»). */
+  #failed(src: Addr, user: string) {
+    this.#authFailures++;
+    this.host.ctx.print('sip.authFailed', { user, address: `${src.ip}:${src.port}`, n: this.#authFailures });
+    this.host.syslog?.(4, 'SIPFAIL', `sip auth failed user ${user} from ${src.ip}`, { user, from: src.ip });
+  }
+
+  /**
+   * Darf diese INVITE einen Anruf auslösen? Ohne Nebenstellen-Passwörter immer. Mit Passwörtern nur
+   * von der Adresse, an der die Nummer angemeldet ist, oder vom Provider bzw. einem Trunk.
+   */
+  #mayCall(msg: SipMessage, src: Addr): boolean {
+    const cfg = this.#cfg();
+    if (!cfg.extensions?.length) return true;
+    if (cfg.trunk && src.ip === cfg.trunk.provider) return true;
+    for (const trunk of this.trunks.values()) if (sameAddr(trunk.addr, src)) return true;
+    const reg = this.registrations.get(userOf(msg.from));
+    return !!reg && sameAddr(reg.addr, src);
+  }
+
+  /** Provider: Trunk-Konto anmelden. Ohne gültige Antwort zuerst 401 mit Nonce, falsche Antwort 403. */
+  #registerAccount(msg: SipMessage, src: Addr, nat: boolean, account: { user: string; password: string; ddi: string }) {
+    const ctx = this.host.ctx;
+    const key = `${src.ip}:${src.port}`;
+    const result = this.#digest(msg, src, account.user, account.password);
+    if (result === 'challenge') return;
+    if (result === 'fail') {
+      this.#failed(src, account.user);
       return this.#send(src, { ...withoutMethod(msg), status: 403 });
     }
     this.trunks.set(account.user, { addr: src, nat, ddi: account.ddi });

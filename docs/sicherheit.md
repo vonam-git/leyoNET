@@ -283,4 +283,6 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Anrufliste füllt den Speicher | Höchstens 200 Einträge je Anlage (älteste fallen weg), Absender und Ziel auf 64 Zeichen gekürzt. In der Oberfläche höchstens 30 Zeilen. |
 | Codec-Liste aus der Datei | `validCodecs`: 1–3 verschiedene bekannte Codecs, sonst Fehler beim Laden bzw. `invalidCodecs`. Unbekannte Nutzlasttypen in RTP gelten als G.711 µ-law (keine Ausnahme beim Kodieren). |
 | Kein gemeinsamer Codec | Das Telefon antwortet 488 und baut keinen Anruf auf; der Anrufer gibt auf wie bei jedem Fehler ≥ 300. |
+| Fremdes Gerät telefoniert auf Firmenkosten (Gebührenbetrug) | Mit Nebenstellen-Passwörtern verlangt die Anlage von jedem Telefon eine Digest-Anmeldung (401 mit Nonce, SHA-256, wie beim Trunk) und nimmt Anrufe nur von einer angemeldeten Nebenstelle an (`#mayCall`); auch unbekannte Nummern bekommen zuerst 401, damit niemand gültige Nebenstellen abfragt. Das Passwort steht in keiner SIP-Nachricht (Test in `src/core/sim/sip-auth.test.ts`). Fehlversuche zählen und gehen als SIPFAIL ans Syslog. |
+| Nebenstellen-Passwörter aus der Datei | `validSipPassword`: 1–64 Zeichen ohne Steuerzeichen, `"` und `\`; höchstens 100 Nebenstellen, keine doppelten Nummern. |
 

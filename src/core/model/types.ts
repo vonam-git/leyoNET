@@ -101,6 +101,8 @@ export interface VoipConfig {
   dnd?: true;
   /** Codecs in der Reihenfolge der Vorliebe (RFC 3551); fehlt = alle, G.711 µ-law zuerst. */
   codecs?: Codec[];
+  /** SIP-Passwort für die Anmeldung bei der Anlage (nur nötig, wenn sie Passwörter verlangt). */
+  password?: string;
 }
 
 /** Rufgruppe (Sammelnummer): alle Mitglieder gleichzeitig oder der Reihe nach. */
@@ -139,6 +141,17 @@ export interface PbxConfig {
   trunk?: PbxTrunk;
   /** Als Provider: Konten für SIP-Trunks (Benutzer, Passwort, Nummernblock). */
   accounts?: PbxAccount[];
+  /**
+   * Nebenstellen mit Passwort: Dann melden sich nur diese Nummern an, mit Digest (RFC 8760), und
+   * Anrufe kommen nur von der angemeldeten Adresse. Fehlt = jede Nummer darf sich anmelden.
+   */
+  extensions?: PbxExtension[];
+}
+
+/** Nebenstelle mit SIP-Passwort. */
+export interface PbxExtension {
+  number: string;
+  password: string;
 }
 
 /** SIP-Trunk einer Telefonanlage. */
