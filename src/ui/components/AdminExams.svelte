@@ -201,7 +201,7 @@
     if (!learner) return;
     busy = true;
     try {
-      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), learner.variants > 1 ? learner.variants : seats), minutes, seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
+      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), learner.variants > 1 ? learner.variants : seats), minutes, seb, sebQuitLink: seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
       learner = null;
       plan = defaultPlan();
       seb = false;

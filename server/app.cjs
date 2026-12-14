@@ -2315,7 +2315,9 @@ async function adminExams(req, res, parts, method, who) {
       groups: [],
       seats: [],
       owner: ownerOf(who),
-      ...(body.seb === true ? { seb: { key: newSebKey(), ...(body.sebQuitLink === true ? { quitLink: true } : {}) } } : {}),
+      // Beenden-Link nach der Abgabe ist Vorgabe (sonst bleibt nach der Abgabe nur «Schliessen» und eine leere
+      // Fläche im SEB); aus nur, wenn ausdrücklich sebQuitLink: false.
+      ...(body.seb === true ? { seb: { key: newSebKey(), ...(body.sebQuitLink !== false ? { quitLink: true } : {}) } } : {}),
       ...(cleanUnlockPolicy(body.unlock) ? { unlockPolicy: cleanUnlockPolicy(body.unlock) } : {}),
       ...(cleanProfile(body.profile) ? { profile: cleanProfile(body.profile) } : {}),
     };
@@ -2352,7 +2354,8 @@ async function adminExams(req, res, parts, method, who) {
       delete exam.seb;
       delete exam.sebSecrets;
     }
-    else exam.seb = { key: newSebKey(), ...(exam.seb && exam.seb.quitLink ? { quitLink: true } : {}) };
+    // Neuer Schlüssel behält die Wahl; SEB neu verlangen schaltet den Beenden-Link ein (Vorgabe).
+    else exam.seb = { key: newSebKey(), ...(!exam.seb || exam.seb.quitLink ? { quitLink: true } : {}) };
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }

@@ -682,6 +682,15 @@ test('Prüfung: Code zum Beenden wird auf dem Server geprüft, mit begrenzten Ve
   const toggled = (await call('POST', `/api/admin/exams/${exam.id}/seb`, { quitLink: true }, token)).data;
   assert.equal(toggled.seb.key, on.seb.key);
   assert.equal(toggled.seb.quitLink, true);
+  // SEB neu verlangen und Hochladen ohne Angabe: Beenden-Link ist Vorgabe (sonst nach der Abgabe nur
+  // «Schliessen» und eine leere Fläche im SEB).
+  assert.equal(on.seb.quitLink, true);
+  await call('POST', `/api/admin/exams/${exam.id}/seb`, { quitLink: false }, token);
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb`, { on: true }, token)).data.seb.quitLink, false, 'neuer Schlüssel behält «aus»');
+  const plain = (await call('POST', '/api/admin/exams', { label: 'Ohne Angabe', learner, seats: 1, minutes: 20, seb: true }, token)).data;
+  assert.equal(plain.seb.quitLink, true);
+  const off = (await call('POST', '/api/admin/exams', { label: 'Bewusst aus', learner, seats: 1, minutes: 20, seb: true, sebQuitLink: false }, token)).data;
+  assert.equal(off.seb.quitLink, false);
 });
 
 test('Prüfung mit Varianten: Ein Platz bekommt nur seine Variante, nie die der anderen', async () => {
