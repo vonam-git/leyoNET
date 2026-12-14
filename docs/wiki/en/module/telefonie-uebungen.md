@@ -1,6 +1,6 @@
 ---
 titel: Telephony
-kurz: Exercise series on a company phone system: hunt groups, forwarding and voicemail, dial plan with emergency numbers and blocks, hold and transfer. With measurements and an audio sample on the phone.
+kurz: Exercise series on a company phone system: hunt groups, forwarding and voicemail, dial plan, hold and transfer; SIP trunk with direct dial, SIP ALG as a fault, voice VLAN with LLDP-MED. With measurements and an audio sample on the phone.
 ---
 ## What it is about
 
@@ -15,6 +15,12 @@ The theory is on the page [[telefonie]], the device on [[ip-telefon]].
 3. **Dial plan:** emergency numbers out, premium numbers and international blocked, the order of the rules.
 4. **Hold and transfer:** watch the re-INVITE with `a=sendonly`, REFER and 202 in the packet log.
 
+## Stage B: phone system on the network
+
+1. **SIP trunk with direct dial:** the PBX registers with the provider. The provider first answers 401 with a nonce, and the PBX sends the digest hash (SHA-256, RFC 8760); the password never crosses the wire. Outgoing calls show the direct dial number (e.g. 0441234202); for incoming calls the PBX strips the prefix.
+2. **One-way audio:** troubleshooting on the router. An enabled SIP ALG rewrites the private address in the SDP to the public one but opens no port for the voice. The provider thinks the phone is directly reachable and sends the voice into the void.
+3. **Voice VLAN with LLDP-MED:** the switch announces the voice VLAN on the phone port (IEEE 802.1AB with LLDP-MED). The phone sends with an 802.1Q tag and priority 5 and gets a new address in VLAN 20; the PC on the same port stays in the data VLAN.
+
 ## The exercise series
 
 {{reihe telefonie}}
@@ -26,4 +32,5 @@ The theory is on the page [[telefonie]], the device on [[ip-telefon]].
 - In the simulation the phone opens with a double-click. It plays key tones, ringback and busy tones; the “Sound” checkbox turns them off (e.g. in the classroom).
 - The **audio sample** on the phone makes measurements audible: first a call without load, then with the exercise “Telephony with QoS” under load without QoS. Learners hear the dropouts and see loss, delay and jitter next to it.
 - Turn off “Answer automatically”: the phone then rings, and the packet log shows how the phone system sends CANCEL after the ring time and forwards the call.
-- The check “Call reaches the right place” also works in exams: it sets phones to “away” or “busy” for the check and looks at who answers.
+- The check “Call reaches the right place” also works in exams: it sets phones to “away” or “busy” for the check and looks at who answers. If no audio reaches the caller, it reports “one-way audio”.
+- B2 works well in pairs: one person makes the call, the other reads the SDP before and after the router in the capture. The demo “Voice VLAN with LLDP-MED” shows B3 as a guided tour.

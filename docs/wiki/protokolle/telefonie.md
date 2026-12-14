@@ -4,9 +4,9 @@ kurz: Wie ein IP-Telefon ein Gespräch aufbaut (SIP, SDP), die Sprache überträ
 reihenfolge: 27.5
 schicht: 7 (Anwendung, über UDP)
 hilfe: [voip, pbx]
-demos: [voipQos, sipProvider, pbx]
-uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten]
-normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 8866, RFC 3550, RFC 3551, ITU-T G.711, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
+demos: [voipQos, sipProvider, pbx, voiceVlan]
+uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan]
+normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, ITU-T G.711, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
 protokolle: [SIP, SDP, RTP]
 verwandt: [qos, ip-telefon, udp, poe]
 ---
@@ -72,6 +72,23 @@ Zu Hause steht keine Telefonanlage: Das Telefon meldet sich direkt beim **SIP-Pr
 
 So kommen Gespräche zwischen zwei Heimnetzen zustande, auch wenn beide dieselben privaten Adressen haben.
 
+**SIP-ALG als Fehlerquelle:** Viele Router haben ein «SIP Application Layer Gateway» eingeschaltet. Es ersetzt die private Adresse im SDP selbst durch die öffentliche, öffnet aber keinen Port für die Sprache. Der Provider sieht keine private Adresse mehr, hält das Telefon für direkt erreichbar und schickt die Sprache an einen Port, den das NAT nicht kennt: Es klingelt, man spricht, aber der Ton kommt nur in eine Richtung. Abhilfe: SIP-ALG ausschalten.
+
+## SIP-Trunk
+
+Eine Firmen-Telefonanlage meldet sich beim Provider nicht mit einer Nummer an, sondern mit einem **Konto** für den ganzen Nummernblock (SIP-Trunk). Die Anmeldung läuft mit **Digest** (RFC 8760, aufbauend auf RFC 7616):
+
+1. Die Anlage schickt REGISTER ohne Anmeldung.
+2. Der Provider antwortet `401 Unauthorized` mit `WWW-Authenticate: Digest realm=…, nonce=…, algorithm=SHA-256`.
+3. Die Anlage rechnet `H(H(Benutzer:Realm:Passwort):Nonce:H(Methode:URI))` und schickt das Ergebnis im Header `Authorization`.
+4. Der Provider rechnet dasselbe mit dem gespeicherten Passwort. Stimmt es, folgt 200 OK, sonst 403.
+
+Das Passwort geht so nie über die Leitung, und weil jeder Nonce nur einmal gilt, nützt ein mitgeschnittener Hash nichts. **Durchwahl (DDI):** Der Block 0441234 gehört der Firma; nach aussen ist der Absender Präfix + Nebenstelle (0441234202), von aussen nimmt die Anlage das Präfix weg und lässt die Nebenstelle klingeln. Unbekannte Durchwahlen gehen an die Hauptnummer.
+
+## Voice-VLAN
+
+Im Büro hängt der PC oft hinter dem Telefon am selben Switch-Port. Damit die Sprache trotzdem getrennt und bevorzugt läuft, bekommt der Port ein **Voice-VLAN**: Der Switch meldet es per **LLDP-MED** (IEEE 802.1AB mit ANSI/TIA-1057) in der «Network Policy» zusammen mit Priorität 5 und DSCP 46. Das Telefon sendet danach mit 802.1Q-Tag im Voice-VLAN und holt dort per DHCP eine Adresse; der PC sendet ohne Tag und bleibt im Daten-VLAN. Siehe auch [[vlan]].
+
 ## Funktionen der Telefonanlage
 
 Eine Firmen-Telefonanlage kann mehr als vermitteln. Sie entscheidet der Reihe nach, wohin ein Anruf geht:
@@ -101,6 +118,7 @@ Das Telefon in leyoNET spielt Wähltöne (DTMF nach ITU-T Q.23), Rufton und Bese
 - Telefon: Einstellungen → Telefonie: Rufnummer und Adresse der Anlage bzw. des SIP-Providers. In der Simulation öffnet ein Doppelklick das **Telefon** mit Wähltastatur: Nummer eingeben, Anrufen, Auflegen. Auf der Befehlszeile: `call 202`, `call 192.168.1.22`, `hangup`.
 - SIP-Provider: ein Server mit öffentlicher Adresse und eingeschalteter Telefonanlage; hinter NAT leitet er die Sprache selbst weiter.
 - Server: Einstellungen → Telefonie → «Telefonanlage einschalten»; dort stehen in der Simulation die angemeldeten Nummern. Darunter: Combox, Klingeldauer, Rufgruppen, Umleitungen und Wählplan (mit «Vorlage Schweiz»), in der Simulation die Combox-Nachrichten.
+- Telefonanlage: SIP-Trunk (Provider, Benutzer, Passwort, Durchwahl-Präfix, Hauptnummer) und als Provider «Trunk-Konten». Router: Häkchen «SIP-ALG» im Bereich NAT. Switch: Feld «Voice» je Access-Port oder `switchport voice vlan 20`.
 - Telefon: «Von selbst abnehmen» (aus = klingelt, bis man «Annehmen» drückt) und «Nicht stören». Im Telefon: Annehmen, Ablehnen, Halten, Weiterverbinden, Ton, Hörprobe; das Briefsymbol zeigt neue Nachrichten.
 - Übungsreihe **Telefonie** (eigener Reiter im Übungskatalog) und Prüfbaustein «Anruf landet richtig»: wer abnimmt, wenn ein Telefon nicht da oder besetzt ist.
 - Paketliste: Filter `sip` oder `rtp`; die Bytes zeigen den SIP-Text und den RTP-Kopf.

@@ -417,7 +417,9 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
     case 'inNetwork': {
       const device = need(check.device);
       if (!device) return missing(check.device);
-      const actual = networkOfDevice(device);
+      // DHCP-Client: die bezogene Adresse zählt (z.B. ein Telefon im Voice-VLAN).
+      const lease = device.dhcp && !device.interfaces[0]?.ip ? readOnlyBoot(topology).getDeviceState(device.id).address : undefined;
+      const actual = lease ? networkOfDevice({ ...device, interfaces: [{ ...device.interfaces[0]!, ip: lease.ip ?? '', mask: lease.mask ?? '' }] }) : networkOfDevice(device);
       const [netText = '', prefixText = ''] = check.network.split('/');
       const wantedIp = parseIp(netText);
       const prefix = parseMask(prefixText);
@@ -747,6 +749,8 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       })());
       const voicemail = topology.devices.some((d) => d.sipServer && (sim.getDeviceState(d.id).voicemails ?? []).some((m) => m.from === (from.voip?.number ?? '')));
       // «outside»: Die Anlage schickt den Anruf zum SIP-Trunk (ohne Trunk 503, mit Trunk nimmt ein Telefon draussen ab).
+      // Abgenommen, aber beim Anrufer kommt nichts an: einseitiger Ton (z.B. SIP-ALG, NAT).
+      if (answeredBy && answeredBy.name === need(check.expect.trim())?.name && (call?.stats.received ?? 0) === 0) return fail(id, 'dialOneWay', { from: from.name, number: check.number, peer: answeredBy.name });
       const got = answeredBy ? answeredBy.name : voicemail ? 'voicemail' : reason === '403' ? 'blocked' : reason === '503' ? 'outside' : reason ? `(${reason})` : '–';
       const want = check.expect.trim();
       const target = want === 'voicemail' || want === 'blocked' || want === 'outside' ? want : need(want)?.name;

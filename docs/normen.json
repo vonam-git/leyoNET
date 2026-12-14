@@ -439,6 +439,10 @@
       "titel": "Source Address Validation Solution for DHCP (SAVI-DHCP)",
       "verwendung": "DHCP-Snooping am Switch (vertrauenswürdige Ports)"
     },
+    "7616": {
+      "titel": "HTTP Digest Access Authentication",
+      "verwendung": "Digest-Anmeldung mit Nonce und SHA-256 (WWW-Authenticate, Authorization), Grundlage für SIP"
+    },
     "7868": {
       "titel": "Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)",
       "verwendung": "EIGRP als Beispiel eines herstellereigenen IGP (Informational), nicht simuliert"
@@ -466,6 +470,10 @@
     "8201": {
       "titel": "Path MTU Discovery for IP version 6",
       "verwendung": "Wiki: Path MTU Discovery bei IPv6 (Packet Too Big)"
+    },
+    "8760": {
+      "titel": "The Session Initiation Protocol (SIP) Digest Access Authentication Scheme",
+      "verwendung": "SIP-Trunk: Anmeldung beim Provider mit Digest und SHA-256 (401, Authorization)"
     },
     "8866": {
       "titel": "SDP: Session Description Protocol",
@@ -729,6 +737,29 @@
       "bemerkung": "Zweite Ausgabe, seither bestätigt; die Erweiterung für IP steht in RFC 1195.",
       "geprueft": "2026-12-08",
       "link": "https://standards.iso.org/ittf/PubliclyAvailableStandards/"
+    },
+    {
+      "id": "IEEE 802.1AB",
+      "organisation": "IEEE",
+      "verwendung": "LLDP: Switch stellt sich am Port vor (Chassis, Port, Name), Grundlage für LLDP-MED",
+      "aktuell": "IEEE 802.1AB-2016",
+      "bemerkung": "Station and Media Access Control Connectivity Discovery. TLV-Format (7 Bit Typ, 9 Bit Länge) und Ziel-MAC 01:80:C2:00:00:0E unverändert.",
+      "geprueft": "2026-12-14",
+      "titel": "Station and Media Access Control Connectivity Discovery",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
+    },
+    {
+      "id": "ANSI/TIA-1057",
+      "auch": [
+        "TIA-1057",
+        "LLDP-MED"
+      ],
+      "organisation": "TIA",
+      "verwendung": "LLDP-MED: Network Policy mit Voice-VLAN, Priorität und DSCP für IP-Telefone",
+      "aktuell": "ANSI/TIA-1057 (2006)",
+      "bemerkung": "Link Layer Discovery Protocol for Media Endpoint Devices. OUI 00-12-BB, Subtyp 2 = Network Policy.",
+      "geprueft": "2026-12-14",
+      "titel": "Link Layer Discovery Protocol for Media Endpoint Devices"
     }
   ]
 }

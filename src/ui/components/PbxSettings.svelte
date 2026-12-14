@@ -20,6 +20,9 @@
   let forwards = $state<ForwardRow[]>([]);
   let rules = $state<DialRule[]>([]);
   let ring = $state(10);
+  let trunkOn = $state(false);
+  let trunk = $state({ provider: '', user: '', password: '', ddi: '', main: '' });
+  let accounts = $state<{ user: string; password: string; ddi: string }[]>([]);
   let error = $state<string | null>(null);
   let loaded = '';
 
@@ -36,6 +39,9 @@
     forwards = (p.forwards ?? []).map((f) => ({ ...f }));
     rules = (p.dialPlan ?? []).map((r) => ({ ...r }));
     ring = p.ringSeconds ?? 10;
+    trunkOn = !!p.trunk;
+    trunk = { provider: p.trunk?.provider ?? '', user: p.trunk?.user ?? '', password: p.trunk?.password ?? '', ddi: p.trunk?.ddi ?? '', main: p.trunk?.main ?? '' };
+    accounts = (p.accounts ?? []).map((a) => ({ ...a }));
   });
 
   function config(): PbxConfig {
@@ -45,6 +51,8 @@
       ...(forwards.length ? { forwards: forwards.filter((f) => f.from.trim() && f.to.trim()) } : {}),
       ...(rules.length ? { dialPlan: rules.filter((r) => r.pattern.trim()) } : {}),
       ringSeconds: Number(ring),
+      ...(trunkOn ? { trunk: { provider: trunk.provider.trim(), user: trunk.user.trim(), password: trunk.password, ddi: trunk.ddi.trim(), ...(trunk.main.trim() ? { main: trunk.main.trim() } : {}) } } : {}),
+      ...(accounts.length ? { accounts: accounts.filter((a) => a.user.trim()).map((a) => ({ user: a.user.trim(), password: a.password, ddi: a.ddi.trim() })) } : {}),
     };
   }
 
@@ -124,9 +132,44 @@
     <button type="button" onclick={() => (rules = [...rules, { pattern: '', action: 'trunk' }])} disabled={!editor.editable}>{t('pbx.addRule')}</button>
     <button type="button" onclick={swissTemplate} disabled={!editor.editable} title={t('pbx.swissHint')}>{t('pbx.swiss')}</button>
   </div>
+
+  <h4 data-help="pbx">{t('pbx.trunk')}</h4>
+  <label class="check"><input type="checkbox" bind:checked={trunkOn} onchange={() => trunkOn || save(false)} disabled={!editor.editable} /> {t('pbx.trunkOn')}</label>
+  {#if trunkOn}
+    <p class="muted small">{t('pbx.trunkHint')}</p>
+    <div class="row">
+      <label>{t('pbx.provider')}<input bind:value={trunk.provider} placeholder="198.51.100.50" spellcheck="false" disabled={!editor.editable} /></label>
+      <label>{t('pbx.user')}<input bind:value={trunk.user} maxlength="32" placeholder="muster" spellcheck="false" autocomplete="off" disabled={!editor.editable} /></label>
+      <label>{t('pbx.password')}<input bind:value={trunk.password} maxlength="64" spellcheck="false" autocomplete="off" disabled={!editor.editable} /></label>
+      <label>{t('pbx.ddi')}<input bind:value={trunk.ddi} inputmode="numeric" maxlength="13" placeholder="0441234" disabled={!editor.editable} /></label>
+      <label>{t('pbx.main')}<input bind:value={trunk.main} inputmode="numeric" maxlength="15" placeholder="200" disabled={!editor.editable} /></label>
+    </div>
+  {/if}
+
+  <h4>{t('pbx.accounts')}</h4>
+  <p class="muted small">{t('pbx.accountsHint')}</p>
+  {#each accounts as a, i (i)}
+    <div class="row">
+      <label>{t('pbx.user')}<input bind:value={a.user} maxlength="32" spellcheck="false" autocomplete="off" disabled={!editor.editable} /></label>
+      <label>{t('pbx.password')}<input bind:value={a.password} maxlength="64" spellcheck="false" autocomplete="off" disabled={!editor.editable} /></label>
+      <label>{t('pbx.ddi')}<input bind:value={a.ddi} inputmode="numeric" maxlength="13" disabled={!editor.editable} /></label>
+      <button type="button" class="ghost" onclick={() => ((accounts = accounts.filter((_, j) => j !== i)), save(false))} disabled={!editor.editable} aria-label={t('pbx.remove')} title={t('pbx.remove')}>✕</button>
+    </div>
+  {/each}
+  <button type="button" onclick={() => (accounts = [...accounts, { user: '', password: '', ddi: '' }])} disabled={!editor.editable}>{t('pbx.addAccount')}</button>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </form>
 
+{#if editor.acting && live?.sipTrunk}
+  <p class="small trunk-state {live.sipTrunk}">{t(`pbx.trunkState.${live.sipTrunk}`)}</p>
+{/if}
+{#if editor.acting && live?.sipTrunks?.length}
+  <h4>{t('pbx.trunks')}</h4>
+  <table>
+    <thead><tr><th>{t('pbx.user')}</th><th>{t('pbx.ddi')}</th><th>{t('pbx.address')}</th></tr></thead>
+    <tbody>{#each live.sipTrunks as tr (tr.user)}<tr><td>{tr.user}</td><td>{tr.ddi}</td><td class="mono">{tr.address}</td></tr>{/each}</tbody>
+  </table>
+{/if}
 {#if editor.acting}
   {@const vms = live?.voicemails ?? []}
   <h4>{t('pbx.messages')}</h4>
@@ -180,6 +223,22 @@
   .small {
     font-size: 0.78rem;
     margin: 0;
+  }
+  label.check {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: inherit;
+    font-size: 0.85rem;
+  }
+  label.check input {
+    width: auto;
+  }
+  .trunk-state.registered {
+    color: var(--ok, #1e8449);
+  }
+  .trunk-state.failed {
+    color: var(--danger, #c0392b);
   }
   .error {
     color: var(--danger, #c0392b);

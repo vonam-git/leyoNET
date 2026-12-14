@@ -24,6 +24,7 @@ import {
   type RipMessage,
   type StpBpdu,
   type LacpPdu,
+  type LldpPdu,
   type VxlanMessage,
   type SipMessage,
   type RtpPacket,
@@ -160,6 +161,7 @@ export function sipText(m: SipMessage): string {
     181: 'Call Is Being Forwarded',
     200: 'OK',
     202: 'Accepted',
+    401: 'Unauthorized',
     403: 'Forbidden',
     404: 'Not Found',
     480: 'Temporarily Unavailable',
@@ -184,6 +186,8 @@ export function sipText(m: SipMessage): string {
     `CSeq: ${m.cseq} ${m.cseqMethod}`,
     ...(m.contact ? [`Contact: <sip:${m.contact}>`] : []),
     ...(m.referTo ? [`Refer-To: <${m.referTo}>`] : []),
+    ...(m.challenge ? [`WWW-Authenticate: Digest realm="${m.challenge.realm}", nonce="${m.challenge.nonce}", algorithm=SHA-256`] : []),
+    ...(m.authorization ? [`Authorization: Digest username="${m.authorization.username}", realm="${m.authorization.realm}", nonce="${m.authorization.nonce}", uri="${m.authorization.uri}", response="${m.authorization.response}", algorithm=SHA-256`] : []),
     ...(m.event ? [`Event: ${m.event}`] : []),
     ...(type ? [`Content-Type: ${type}`] : []),
     `Content-Length: ${body.length}`,
@@ -1129,6 +1133,47 @@ function lacp(l: LacpPdu): Part {
   return p;
 }
 
+/**
+ * LLDPDU nach IEEE 802.1AB: TLVs mit 7 Bit Typ und 9 Bit Länge. Chassis-ID (MAC), Port-ID
+ * (Name), TTL, Systemname; LLDP-MED (ANSI/TIA-1057, OUI 00-12-BB): Fähigkeiten und Network
+ * Policy für Sprache (Voice-VLAN mit Tag, Priorität, DSCP); am Ende das End-TLV.
+ */
+function lldp(l: LldpPdu): Part {
+  const p = new Part();
+  const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0) & 0x7f);
+  const head = (key: string, type: number, length: number, shown: string) => p.u16(key, (type << 9) | (length & 0x1ff), shown);
+  const port = ascii(l.port).slice(0, 255);
+  const system = ascii(l.system).slice(0, 255);
+  head('lldp.chassisTlv', 1, 7, 'Chassis ID, 7 Bytes');
+  p.u8('lldp.chassisSubtype', 4, '4 (MAC-Adresse)');
+  p.mac('lldp.chassisId', l.chassis);
+  head('lldp.portTlv', 2, port.length + 1, `Port ID, ${port.length + 1} Bytes`);
+  p.u8('lldp.portSubtype', 5, '5 (Interface-Name)');
+  p.field('lldp.portId', l.port, port);
+  head('lldp.ttlTlv', 3, 2, 'Time To Live, 2 Bytes');
+  p.u16('lldp.ttl', l.ttl, `${l.ttl} s`);
+  head('lldp.systemTlv', 5, system.length, `System Name, ${system.length} Bytes`);
+  p.field('lldp.systemName', l.system, system);
+  if (l.voice) {
+    const { vlan, priority, dscp } = l.voice;
+    head('lldp.medCapTlv', 127, 7, 'LLDP-MED Capabilities, 7 Bytes');
+    p.field('lldp.medOui', '00-12-BB (TIA)', [0x00, 0x12, 0xbb]);
+    p.u8('lldp.medSubtype', 1, '1 (Capabilities)');
+    p.u16('lldp.medCapabilities', 0x0003, '0x0003 (Capabilities, Network Policy)');
+    p.u8('lldp.medDeviceType', 4, '4 (Network Connectivity)');
+    head('lldp.policyTlv', 127, 8, 'LLDP-MED Network Policy, 8 Bytes');
+    p.field('lldp.policyOui', '00-12-BB (TIA)', [0x00, 0x12, 0xbb]);
+    p.u8('lldp.policySubtype', 2, '2 (Network Policy)');
+    p.u8('lldp.policyApp', 1, '1 (Voice)');
+    // U = 0 (Policy bekannt), T = 1 (mit Tag), X = 0, VLAN (12 Bit), Priorität (3 Bit), DSCP (6 Bit).
+    const bits = (1 << 22) | ((vlan & 0xfff) << 9) | ((priority & 7) << 6) | (dscp & 0x3f);
+    p.field('lldp.policy', `VLAN ${vlan}, mit Tag, Priorität ${priority}, DSCP ${dscp}`, [(bits >> 16) & 0xff, (bits >> 8) & 0xff, bits & 0xff]);
+  }
+  head('lldp.endTlv', 0, 0, 'End of LLDPDU');
+  p.close(2, 'LLDP', 0, { note: 'note.lldp' });
+  return p;
+}
+
 const LACP_STATE = ['Activity', 'Timeout', 'Aggregation', 'Synchronization', 'Collecting', 'Distributing', 'Defaulted', 'Expired'];
 
 function macOrZero(mac: string): number[] {
@@ -1159,6 +1204,7 @@ function payloadPart(frame: EthernetFrame): { part: Part; etherType: number; ppp
   if (p.kind === 'ipv6') return { part: ipv6(p), etherType: 0x86dd, pppProtocol: 0x0057 };
   if (p.kind === 'stp') return { part: stp(p), etherType: 0, pppProtocol: 0 };
   if (p.kind === 'lacp') return { part: lacp(p), etherType: 0x8809, pppProtocol: 0 };
+  if (p.kind === 'lldp') return { part: lldp(p), etherType: 0x88cc, pppProtocol: 0 };
   if (p.kind === 'ppp') return { part: pppControl(p), etherType: 0, pppProtocol: p.protocol === 'lcp' ? 0xc021 : 0x8021 };
   return { part: new Part(), etherType: 0, pppProtocol: 0 };
 }
@@ -1172,7 +1218,7 @@ function ethernet(frame: EthernetFrame, inner: Part, etherType: number, header =
     const pcp = (frame.pcp ?? 0) & 7;
     p.u16('eth.tci', (pcp << 13) | (frame.vlan & 0xfff), `PCP ${pcp}, VLAN ${frame.vlan}`);
   }
-  if (etherType) p.u16('eth.type', etherType, `${hex(etherType, 4)} (${{ 0x0800: 'IPv4', 0x86dd: 'IPv6', 0x0806: 'ARP', 0x8863: 'PPPoE Discovery', 0x8864: 'PPPoE Session', 0x888e: '802.1X', 0x8809: 'Slow Protocols' }[etherType] ?? ''})`);
+  if (etherType) p.u16('eth.type', etherType, `${hex(etherType, 4)} (${{ 0x0800: 'IPv4', 0x86dd: 'IPv6', 0x0806: 'ARP', 0x8863: 'PPPoE Discovery', 0x8864: 'PPPoE Session', 0x888e: '802.1X', 0x8809: 'Slow Protocols', 0x88cc: 'LLDP' }[etherType] ?? ''})`);
   else p.u16('eth.length', inner.length, `${inner.length} (IEEE 802.3)`);
   p.append(inner);
   // Mindestlänge 64 Byte mit FCS: kürzere Rahmen füllt der Sender mit Nullen auf (IEEE 802.3, 3.2.8).

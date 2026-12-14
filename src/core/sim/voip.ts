@@ -21,7 +21,8 @@
  */
 import { DSCP } from '../net/qos';
 import { parseIp } from '../net/ipv4';
-import { matchesDialPattern } from '../model/topology';
+import { PHONE_NUMBER, matchesDialPattern } from '../model/topology';
+import { digestResponse } from '../net/sha256';
 import type { PbxConfig } from '../model/types';
 import { IPERF_PORT, SIP_PORT, type Ipv4Packet, type MediaDirection, type RtpPacket, type SipMessage, type SipMethod, type UdpDatagram } from './frames';
 import type { SendOptions } from './ip';
@@ -496,6 +497,8 @@ export class SipPhone {
     call.phase = 'ended';
     const s = statsOf(call);
     if (message) this.host.ctx.print(message, { peer: call.peer, target: call.transferredTo ?? '' });
+    // Selbst gesendet, aber nichts empfangen: einseitiger Ton (typisch NAT, Firewall oder SIP-ALG).
+    else if (s.received === 0 && s.sent >= 25) this.host.ctx.print('voip.oneWay', { peer: call.peer, sent: s.sent });
     else this.host.ctx.print(`voip.ended.${s.quality}`, { peer: call.peer, received: s.received, loss: s.loss, delay: s.delay, jitter: s.jitter });
   }
 
@@ -556,7 +559,18 @@ interface Branch {
   number: string;
   addr: Addr;
   nat: boolean;
+  /** Anfrage-URI (bei einem Trunk die Nummer beim Provider). */
+  uri: string;
   state: 'trying' | 'ringing' | 'answered' | 'done';
+}
+
+/** Ziel, bei dem es klingeln soll: Telefon, Trunk zur Anlage eines Kunden oder der Provider. */
+interface RingTarget {
+  number: string;
+  addr: Addr;
+  nat: boolean;
+  uri?: string;
+  from?: string;
 }
 
 /** Combox in einem Gespräch: Nachricht aufnehmen oder Nachrichten abspielen. */
@@ -595,6 +609,8 @@ interface ProxyCall {
   gen: number;
   vm?: VoicemailLeg;
   byeSeq: number;
+  /** Über den Trunk hereingekommen: nicht wieder hinausschicken. */
+  inbound?: boolean;
 }
 
 /** Nachricht auf der Combox. */
@@ -612,7 +628,14 @@ export interface PbxState {
   voicemails: VoicemailMessage[];
 }
 
+/** Stand des SIP-Trunks einer Anlage. */
+export type TrunkState = 'pending' | 'registered' | 'failed';
+
 const RELAY_PORT = 20000;
+const TRUNK_CALL_ID = 'trunk-register';
+const DIGEST_REALM = 'leyonet';
+/** Kurzer Nonce aus SHA-256 (16 Hex-Zeichen), deterministisch für die Simulation. */
+const sha256Short = (text: string) => digestResponse({ username: text, realm: '', password: '', method: '', uri: '', nonce: '' }).slice(0, 16);
 const VOICEMAIL_PORT = 30000;
 const MAX_HOPS = 5;
 const MAX_MESSAGES_PER_BOX = 20;
@@ -634,7 +657,17 @@ const userOf = (uri: string) => /^sip:([^@]+)@/.exec(uri)?.[1] ?? '';
  */
 export class SipServer {
   readonly registrations = new Map<string, { addr: Addr; nat: boolean }>();
+  /** Als Provider: angemeldete Trunks (Benutzer → Adresse und Nummernblock). */
+  readonly trunks = new Map<string, { addr: Addr; nat: boolean; ddi: string }>();
   readonly #calls = new Map<string, ProxyCall>();
+  /** Als Provider: ausgegebene Nonces je Absender und Fehlversuche. */
+  readonly #nonces = new Map<string, string>();
+  #nonceSeq = 0;
+  #authFailures = 0;
+  /** Als Anlage: Stand der Anmeldung beim Provider. */
+  #trunkState: TrunkState | null = null;
+  #trunkTries = 0;
+  #trunkCseq = 0;
   readonly #messages: VoicemailMessage[] = [];
   #relays = 0;
   #legs = 0;
@@ -652,8 +685,52 @@ export class SipServer {
 
   /** Ist diese SIP-Nachricht für die Anlage (und nicht für ein Telefon auf demselben Gerät)? */
   handles(packet: Ipv4Packet, msg: SipMessage): boolean {
-    if (msg.status !== undefined) return this.#calls.has(msg.callId);
-    return msg.method === 'REGISTER' || msg.uri.endsWith(`@${packet.dst}`) || this.#calls.has(msg.callId);
+    if (msg.status !== undefined) return this.#calls.has(msg.callId) || msg.callId === TRUNK_CALL_ID;
+    const trunk = this.#cfg().trunk;
+    return msg.method === 'REGISTER' || msg.uri.endsWith(`@${packet.dst}`) || this.#calls.has(msg.callId) || (!!trunk && packet.src === trunk.provider);
+  }
+
+  /** Beim Start: Trunk beim Provider anmelden (wartet, bis eine Adresse da ist). */
+  boot() {
+    this.#trunkTries = 0;
+    this.#trunkState = this.#cfg().trunk ? 'pending' : null;
+    if (this.#cfg().trunk) this.host.ctx.schedule(2000, () => this.#registerTrunk());
+  }
+
+  #registerTrunk(challenge?: { realm: string; nonce: string }) {
+    const trunk = this.#cfg().trunk;
+    const ip = this.host.ownIp();
+    if (!trunk || this.#trunkState === 'registered') return;
+    if (!ip) {
+      if (++this.#trunkTries < 15) this.host.ctx.schedule(1000, () => this.#registerTrunk());
+      return;
+    }
+    const aor = `sip:${trunk.user}@${trunk.provider}`;
+    const uri = `sip:${trunk.provider}`;
+    const authorization = challenge ? { username: trunk.user, realm: challenge.realm, nonce: challenge.nonce, uri, response: digestResponse({ username: trunk.user, realm: challenge.realm, password: trunk.password, method: 'REGISTER', uri, nonce: challenge.nonce }) } : undefined;
+    this.#send({ ip: trunk.provider, port: SIP_PORT }, { kind: 'sip', method: 'REGISTER', uri, from: aor, to: aor, callId: TRUNK_CALL_ID, cseq: ++this.#trunkCseq, cseqMethod: 'REGISTER', contact: `${trunk.user}@${ip}`, via: [ip], ...(authorization ? { authorization } : {}) });
+    if (!challenge && ++this.#trunkTries < 15) {
+      this.host.ctx.schedule(4000, () => {
+        if (this.#trunkState === 'pending') this.#registerTrunk();
+      });
+    }
+  }
+
+  #onTrunkResponse(msg: SipMessage) {
+    const ctx = this.host.ctx;
+    const trunk = this.#cfg().trunk;
+    if (!trunk || msg.cseqMethod !== 'REGISTER') return;
+    if (msg.status === 401 && msg.challenge && !msg.authorization) {
+      ctx.print('sip.trunkChallenge', { provider: trunk.provider });
+      return this.#registerTrunk(msg.challenge);
+    }
+    if (msg.status === 200) {
+      this.#trunkState = 'registered';
+      ctx.print('sip.trunkRegistered', { provider: trunk.provider, user: trunk.user });
+    } else if ((msg.status ?? 0) >= 400) {
+      this.#trunkState = 'failed';
+      ctx.print('sip.trunkFailed', { provider: trunk.provider, status: msg.status ?? 0 });
+    }
   }
 
   onSip(packet: Ipv4Packet, datagram: UdpDatagram, msg: SipMessage) {
@@ -663,6 +740,7 @@ export class SipServer {
     const call = this.#calls.get(msg.callId);
 
     if (msg.status !== undefined) {
+      if (msg.callId === TRUNK_CALL_ID) return this.#onTrunkResponse(msg);
       if (!call) return;
       if (call.vm) {
         if (msg.cseqMethod === 'BYE') this.#calls.delete(msg.callId);
@@ -699,9 +777,12 @@ export class SipServer {
     }
 
     if (msg.method === 'REGISTER') {
-      const number = /^sip:([0-9]+)@/.exec(msg.from)?.[1];
       const contactIp = msg.contact?.split('@')[1];
       const nat = contactIp !== undefined && (contactIp !== packet.src || datagram.srcPort !== SIP_PORT);
+      // Konto eines SIP-Trunks: Anmeldung nur mit Digest (RFC 8760, SHA-256).
+      const account = this.#cfg().accounts?.find((a) => a.user === userOf(msg.from));
+      if (account) return this.#registerAccount(msg, src, nat, account);
+      const number = /^sip:([0-9]+)@/.exec(msg.from)?.[1];
       if (number) {
         this.registrations.set(number, { addr: src, nat });
         ctx.print(nat ? 'sip.registerNat' : 'sip.register', { number, address: `${src.ip}:${src.port}`, contact: contactIp ?? '' });
@@ -737,10 +818,45 @@ export class SipServer {
       ctx.print('sip.notFound', { number: msg.uri });
       return this.#send(src, { ...withoutMethod(msg), status: 404 });
     }
+    // Vom Provider über den Trunk: Durchwahl (DDI) → Nebenstelle; unbekannt → Hauptnummer.
+    const trunk = this.#cfg().trunk;
+    let internal = number;
+    if (trunk && packet.src === trunk.provider) {
+      entry.inbound = true;
+      const ext = number.startsWith(trunk.ddi) ? number.slice(trunk.ddi.length) : '';
+      internal = ext && this.#reachable(ext) ? ext : (trunk.main ?? '');
+      ctx.print('sip.ddi', { number, ext: internal || '–' });
+      if (!internal) return this.#send(src, { ...withoutMethod(msg), status: 404 });
+    }
     this.#calls.set(msg.callId, entry);
     // «100 Trying» (RFC 3261, 16.2): Die Anlage kümmert sich, das Telefon wartet geduldig.
     this.#send(src, { ...withoutMethod(msg), status: 100 });
-    this.#route(entry, number);
+    this.#route(entry, internal);
+  }
+
+  /** Provider: Trunk-Konto anmelden. Ohne gültige Antwort zuerst 401 mit Nonce, falsche Antwort 403. */
+  #registerAccount(msg: SipMessage, src: Addr, nat: boolean, account: { user: string; password: string; ddi: string }) {
+    const ctx = this.host.ctx;
+    const key = `${src.ip}:${src.port}`;
+    const auth = msg.authorization;
+    const nonce = this.#nonces.get(key);
+    if (!auth || !nonce || auth.nonce !== nonce) {
+      const fresh = sha256Short(`${key}:${++this.#nonceSeq}`);
+      this.#nonces.set(key, fresh);
+      if (this.#nonces.size > 200) this.#nonces.delete(this.#nonces.keys().next().value!);
+      ctx.print('sip.challenge', { user: account.user, address: key });
+      return this.#send(src, { ...withoutMethod(msg), status: 401, challenge: { realm: DIGEST_REALM, nonce: fresh } });
+    }
+    this.#nonces.delete(key);
+    const expected = digestResponse({ username: account.user, realm: DIGEST_REALM, password: account.password, method: 'REGISTER', uri: auth.uri, nonce });
+    if (auth.username !== account.user || auth.response !== expected) {
+      this.#authFailures++;
+      ctx.print('sip.authFailed', { user: account.user, address: key, n: this.#authFailures });
+      return this.#send(src, { ...withoutMethod(msg), status: 403 });
+    }
+    this.trunks.set(account.user, { addr: src, nat, ddi: account.ddi });
+    ctx.print('sip.trunkAccepted', { user: account.user, ddi: account.ddi, address: key });
+    this.#send(src, { ...withoutMethod(msg), status: 200 });
   }
 
   /** Anfragen in einem bestehenden Gespräch: CANCEL, ACK, BYE, re-INVITE, REFER, NOTIFY. */
@@ -806,11 +922,15 @@ export class SipServer {
       if (!members.length) return this.#exhausted(call, 480);
       if (group.mode === 'sequential') {
         call.queue = members.slice(1);
-        this.#ring(call, [members[0]!], true);
-      } else this.#ring(call, members, !!this.#forward(number, 'noAnswer'));
+        this.#ring(call, [this.#target(members[0]!)], true);
+      } else this.#ring(call, members.map((m) => this.#target(m)), !!this.#forward(number, 'noAnswer'));
       return;
     }
-    if (this.registrations.has(number)) return this.#ring(call, [number], !!this.#forward(number, 'noAnswer'));
+    if (this.registrations.has(number)) return this.#ring(call, [this.#target(number)], !!this.#forward(number, 'noAnswer'));
+    // Provider: Nummer aus dem Block eines angemeldeten Trunks → an die Anlage des Kunden.
+    for (const trunk of this.trunks.values()) {
+      if (number.startsWith(trunk.ddi)) return this.#ring(call, [{ number, addr: trunk.addr, nat: trunk.nat, uri: `sip:${number}@${call.own}` }], false);
+    }
     // Bekannte Nebenstelle (Combox oder Umleitung eingerichtet), aber nicht angemeldet.
     const known = vm?.boxes.includes(number) || cfg.forwards?.some((f) => f.from === number);
     if (known) {
@@ -822,15 +942,37 @@ export class SipServer {
       ctx.print('sip.blocked', { number, pattern: rule.pattern });
       return this.#finish(call, 403);
     }
-    if (rule?.action === 'trunk') return this.#trunk(call, number);
+    if (rule?.action === 'trunk' && !call.inbound) return this.#trunk(call, number);
     ctx.print('sip.notFound', { number });
     this.#finish(call, 404);
   }
 
-  /** Nach aussen über den SIP-Trunk (Stufe B). Ohne Trunk: 503. */
+  /** Ist diese Nummer in der Anlage erreichbar (Telefon, Rufgruppe, Combox, Umleitung)? */
+  #reachable(number: string): boolean {
+    const cfg = this.#cfg();
+    return this.registrations.has(number) || !!cfg.groups?.some((g) => g.number === number) || cfg.voicemail?.number === number || !!cfg.forwards?.some((f) => f.from === number);
+  }
+
+  #target(number: string): RingTarget {
+    return { number, ...this.registrations.get(number)! };
+  }
+
+  /** Nach aussen über den SIP-Trunk: Absender ist die Durchwahl (DDI + Nebenstelle). Ohne Trunk: 503. */
   #trunk(call: ProxyCall, number: string) {
-    this.host.ctx.print('sip.noTrunk', { number });
-    this.#finish(call, 503);
+    const ctx = this.host.ctx;
+    const trunk = this.#cfg().trunk;
+    if (!trunk) {
+      ctx.print('sip.noTrunk', { number });
+      return this.#finish(call, 503);
+    }
+    if (this.#trunkState !== 'registered') {
+      ctx.print('sip.trunkDown', { number, provider: trunk.provider });
+      return this.#finish(call, 503);
+    }
+    const ext = PHONE_NUMBER.test(call.callerNumber) && this.registrations.has(call.callerNumber) ? call.callerNumber : (trunk.main ?? '');
+    const cli = `${trunk.ddi}${ext}`;
+    ctx.print('sip.outbound', { number, cli, provider: trunk.provider });
+    this.#ring(call, [{ number, addr: { ip: trunk.provider, port: SIP_PORT }, nat: false, uri: `sip:${number}@${trunk.provider}`, from: `sip:${cli}@${trunk.provider}` }], false);
   }
 
   #forward(number: string, when: 'always' | 'busy' | 'noAnswer'): string | undefined {
@@ -847,17 +989,17 @@ export class SipServer {
   }
 
   /** Bei diesen Nummern klingeln lassen; mit `timed` endet das Klingeln nach der Klingeldauer. */
-  #ring(call: ProxyCall, numbers: string[], timed: boolean) {
+  #ring(call: ProxyCall, targets: RingTarget[], timed: boolean) {
     const ctx = this.host.ctx;
     const own = call.own;
-    const targets = numbers.map((n) => ({ number: n, ...this.registrations.get(n)! }));
     if (!call.relay && (call.callerNat || targets.some((t) => t.nat))) {
       const n = this.#relays++ % 1000;
       call.relay = { a: RELAY_PORT + 2 * n, b: RELAY_PORT + 2 * n + 1 };
     }
     for (const target of targets) {
-      call.branches.push({ number: target.number, addr: target.addr, nat: target.nat, state: 'trying' });
-      const out: SipMessage = { ...call.invite, uri: `sip:${target.number}@${own}`, via: [own, ...call.invite.via] };
+      const uri = target.uri ?? `sip:${target.number}@${own}`;
+      call.branches.push({ number: target.number, addr: target.addr, nat: target.nat, uri, state: 'trying' });
+      const out: SipMessage = { ...call.invite, uri, via: [own, ...call.invite.via], ...(target.from ? { from: target.from } : {}) };
       if (call.relay && call.invite.sdp) out.sdp = { ...call.invite.sdp, ip: own, port: call.relay.b };
       ctx.print(call.relay ? 'sip.inviteRelay' : 'sip.invite', { from: call.invite.from.replace(/^sip:/, ''), to: target.number, address: `${target.addr.ip}:${target.addr.port}` });
       this.#send(target.addr, out);
@@ -877,7 +1019,7 @@ export class SipServer {
     for (const b of call.branches) {
       if (b === except || (b.state !== 'trying' && b.state !== 'ringing')) continue;
       b.state = 'done';
-      this.#send(b.addr, { kind: 'sip', method: 'CANCEL', uri: `sip:${b.number}@${call.own}`, from: call.invite.from, to: call.invite.to, callId: call.invite.callId, cseq: call.invite.cseq, cseqMethod: 'CANCEL', via: [call.own] });
+      this.#send(b.addr, { kind: 'sip', method: 'CANCEL', uri: b.uri, from: call.invite.from, to: call.invite.to, callId: call.invite.callId, cseq: call.invite.cseq, cseqMethod: 'CANCEL', via: [call.own] });
     }
   }
 
@@ -918,7 +1060,7 @@ export class SipServer {
   #exhausted(call: ProxyCall, status: number) {
     if (call.queue.length) {
       const next = call.queue.shift()!;
-      return this.#ring(call, [next], true);
+      return this.#ring(call, [this.#target(next)], true);
     }
     const busy = status === 486 || status === 603;
     const to = this.#forward(call.target, busy ? 'busy' : 'noAnswer');
@@ -1055,6 +1197,16 @@ export class SipServer {
     return [...this.registrations]
       .map(([number, r]) => ({ number, address: r.addr.port === SIP_PORT ? r.addr.ip : `${r.addr.ip}:${r.addr.port}`, ...(r.nat ? { nat: true } : {}) }))
       .sort((a, b) => a.number.localeCompare(b.number));
+  }
+
+  /** Als Anlage: Stand des Trunks (null = kein Trunk eingerichtet). */
+  trunkState(): TrunkState | null {
+    return this.#cfg().trunk ? (this.#trunkState ?? 'pending') : null;
+  }
+
+  /** Als Provider: angemeldete Trunks. */
+  trunkList(): { user: string; ddi: string; address: string }[] {
+    return [...this.trunks].map(([user, t]) => ({ user, ddi: t.ddi, address: `${t.addr.ip}:${t.addr.port}` }));
   }
 
   /** Nachrichten auf den Comboxen, neueste zuletzt. */

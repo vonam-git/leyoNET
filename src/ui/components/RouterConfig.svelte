@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DraftSync } from '../draftSync';
-  import { cableAt, isRouterLike, parseMask, subifId, type Device, type SerialEncapsulation } from '../../core';
+  import { cableAt, isRouterLike, parseMask, setSipAlg, subifId, type Device, type SerialEncapsulation } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { autosave } from '../autosave';
@@ -295,6 +295,12 @@
       {t('nat.outsideIface', { iface: interfaceLabel(device, index) })}
     </label>
   {/each}
+  {#if ui.has('service.voip')}
+    <label class="nat" title={t('nat.sipAlgHint')}>
+      <input type="checkbox" checked={!!device.sipAlg} disabled={!editor.editable} onchange={(e) => editor.apply(setSipAlg(editor.topology, device.id, e.currentTarget.checked))} />
+      {t('nat.sipAlg')}
+    </label>
+  {/if}
 
   {#if device.interfaces.some((i) => i.nat)}
     {#snippet staticRules(kind: StaticKind, arrow: string, insideFirst: boolean)}

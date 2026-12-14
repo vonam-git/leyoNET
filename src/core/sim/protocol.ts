@@ -11,6 +11,7 @@ export function protocolOf(frame: EthernetFrame): string {
   if (p.kind === 'arp') return 'ARP';
   if (p.kind === 'stp') return p.version === 2 ? 'RSTP' : 'STP';
   if (p.kind === 'lacp') return 'LACP';
+  if (p.kind === 'lldp') return 'LLDP';
   if (p.kind === 'ppp') return p.protocol === 'lcp' ? 'PPP LCP' : 'PPP IPCP';
   if (p.kind === 'link') return LINK_NAMES[p.tech];
   if (p.kind === 'ipv6') {

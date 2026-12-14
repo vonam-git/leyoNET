@@ -165,6 +165,10 @@ export interface SipMessage {
   event?: string;
   /** Rumpf ohne SDP, z.B. «Messages-Waiting: yes» oder «SIP/2.0 200 OK» (sipfrag). */
   body?: string;
+  /** 401: Aufforderung zur Digest-Anmeldung (WWW-Authenticate, RFC 8760). */
+  challenge?: { realm: string; nonce: string };
+  /** Antwort auf die Aufforderung (Authorization): Benutzer, Nonce und Hash, nie das Passwort. */
+  authorization?: { username: string; realm: string; nonce: string; uri: string; response: string };
 }
 export const SIP_PORT = 5060;
 
@@ -511,6 +515,22 @@ export interface LacpPdu {
 
 /** Ziel-MAC der Slow Protocols (LACP), wird von Switches nie weitergeleitet. */
 export const LACP_MAC = '01:80:C2:00:00:02';
+/** Ziel-MAC für LLDP (Nearest Bridge, IEEE 802.1AB): bleibt auf der Leitung, kein Switch leitet weiter. */
+export const LLDP_MAC = '01:80:C2:00:00:0E';
+
+/**
+ * LLDPDU (IEEE 802.1AB) mit LLDP-MED-Erweiterung (ANSI/TIA-1057): Der Switch stellt sich vor
+ * (Chassis, Port, Name) und meldet in der «Network Policy» das Voice-VLAN, die Priorität im
+ * 802.1Q-Tag und den DSCP-Wert für Sprache.
+ */
+export interface LldpPdu {
+  kind: 'lldp';
+  chassis: string;
+  port: string;
+  ttl: number;
+  system: string;
+  voice?: { vlan: number; priority: number; dscp: number };
+}
 
 /**
  * PPP-Steuerpaket (RFC 1661/1332): LCP handelt die Verbindung aus, IPCP die
@@ -554,7 +574,7 @@ export interface EthernetFrame {
   pcp?: number;
   l2?: 'hdlc' | 'ppp';
   access?: AccessTech;
-  payload: ArpPacket | Ipv4Packet | Ipv6Packet | StpBpdu | LacpPdu | PppControl | LinkControl;
+  payload: ArpPacket | Ipv4Packet | Ipv6Packet | StpBpdu | LacpPdu | LldpPdu | PppControl | LinkControl;
 }
 
 export type AccessTech = 'docsis' | 'gpon' | 'adsl' | 'vdsl' | 'lte';

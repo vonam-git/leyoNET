@@ -318,7 +318,9 @@ export class IpNode implements SimNode {
     const device = this.ctx.device();
     if (!device) return;
     let index = port;
-    if (frame.vlan !== undefined) {
+    if (frame.vlan !== undefined && frame.vlan === this.voiceVlan()) {
+      // IP-Telefon im Voice-VLAN: getaggte Rahmen gehören zum Telefon selbst.
+    } else if (frame.vlan !== undefined) {
       if (!device.subinterfaces?.some((s) => s.parent === port && s.vlan === frame.vlan)) return;
       index = subifId(port, frame.vlan);
     }
@@ -395,6 +397,11 @@ export class IpNode implements SimNode {
   protected onPpp(_index: number, _control: PppControl) {}
 
   /** Sendet einen Rahmen auf einem logischen Interface, bei Subinterfaces mit 802.1Q-Tag. */
+  /** Voice-VLAN, in dem das Gerät mit Tag sendet (nur IP-Telefone, per LLDP-MED gelernt). */
+  protected voiceVlan(): number | undefined {
+    return undefined;
+  }
+
   protected sendFrame(index: number, frame: EthernetFrame): boolean {
     const ref = decodeIface(index);
     if (ref.kind === 'port' && this.isSerial(index)) {
@@ -404,7 +411,11 @@ export class IpNode implements SimNode {
       if (frame.payload.kind === 'arp') return false;
       return this.ctx.transmit(ref.port, { src: '', dst: '', l2, payload: frame.payload });
     }
-    if (ref.kind === 'port') return this.ctx.transmit(ref.port, frame);
+    if (ref.kind === 'port') {
+      const voice = this.voiceVlan();
+      // Voice-VLAN (per LLDP-MED gelernt): mit 802.1Q-Tag und Priorität 5 (Sprache).
+      return this.ctx.transmit(ref.port, voice === undefined ? frame : { ...frame, vlan: voice, pcp: frame.pcp ?? 5 });
+    }
     if (ref.kind === 'sub') return this.ctx.transmit(ref.port, { ...frame, vlan: ref.vlan });
     return false;
   }
@@ -1398,6 +1409,29 @@ export class RouterNode extends ForwardingNode {
    *  - sonst teilen sich alle die Router-Adresse (PAT, Masquerading).
    */
   protected override outbound(inIface: IfaceAddress, outIface: IfaceAddress, packet: Ipv4Packet): Ipv4Packet | null {
+    const out = this.#natOutbound(inIface, outIface, packet);
+    return out && out.src !== packet.src && this.ctx.device()?.sipAlg ? this.#sipAlg(packet.src, out) : out;
+  }
+
+  /**
+   * SIP-ALG (Fehlerquelle): ersetzt in SIP-Nachrichten die private Adresse im SDP und im Contact
+   * durch die öffentliche, öffnet aber keinen Port für RTP. Die Gegenstelle hält das Telefon für
+   * direkt erreichbar und schickt die Sprache an einen Port, den das NAT nicht kennt.
+   */
+  #sipAlg(inside: string, packet: Ipv4Packet): Ipv4Packet {
+    const udp = packet.payload;
+    if (udp.kind !== 'udp' || udp.payload.kind !== 'sip') return packet;
+    const msg = udp.payload;
+    const privateIp = (ip: string) => ip === inside || isPrivate(parseIp(ip) ?? 0);
+    const sdp = msg.sdp && privateIp(msg.sdp.ip) ? { ...msg.sdp, ip: packet.src } : msg.sdp;
+    const host = msg.contact?.split('@')[1];
+    const contact = msg.contact && host && privateIp(host) ? `${msg.contact.slice(0, -host.length)}${packet.src}` : msg.contact;
+    if (sdp === msg.sdp && contact === msg.contact) return packet;
+    this.ctx.print('nat.sipAlg', { inside, outside: packet.src });
+    return { ...packet, payload: { ...udp, payload: { ...msg, ...(sdp ? { sdp } : {}), ...(contact !== undefined ? { contact } : {}) } } };
+  }
+
+  #natOutbound(inIface: IfaceAddress, outIface: IfaceAddress, packet: Ipv4Packet): Ipv4Packet | null {
     if (!this.#isNat(outIface.index) || this.#isNat(inIface.index)) return packet;
     const oneToOne = this.#staticFor('inside', packet.src, [undefined]);
     if (oneToOne) return { ...packet, src: oneToOne.outside };

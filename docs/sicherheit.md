@@ -263,3 +263,14 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Prüfbaustein «Anruf landet richtig» als Bremse (viele Ziele in einer Prüfungsdatei) | Jede Prüfung simuliert höchstens 60 s und endet früher, sobald der Anruf vorbei ist; gleiche Grössenordnung wie «Telefongespräch». |
 | Töne und Hörprobe als Weg nach aussen | WebAudio erzeugt alles im Browser (Oszillatoren, selbst berechnete Abtastwerte); keine Aufnahmen, keine Dateien, keine Verbindungen (CSP `connect-src 'none'` bleibt). Ton erst nach einem Klick (Wähltaste, Hörprobe), abschaltbar im Telefon. |
 | Texte aus der Datei (Gruppenname, Rufnummern) als HTML | Svelte gibt sie als Text aus; Meldungen der Konsole ebenso. |
+
+## Telefonanlage Stufe B (ab 1.18.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Passwort des SIP-Trunks im Mitschnitt | Über die Leitung geht nur der Digest-Hash (SHA-256 über Benutzer, Realm, Passwort, Nonce, Methode, URI); der Test «meldet den Trunk mit Digest an» prüft, dass das Passwort in keiner SIP-Nachricht steht. Das Passwort steht im Projekt wie jede andere Gerätekonfiguration (Simulation, keine echten Zugangsdaten); der Auftrag sagt das. |
+| Wiederholte Anmeldung mit altem Hash (Replay) | Jeder Nonce gilt einmal: nach der Prüfung gelöscht, ein neuer REGISTER bekommt einen neuen Nonce. Höchstens 200 offene Nonces je Provider (älteste fallen weg), damit Fluten den Speicher nicht füllen. Falsche Antworten ergeben 403 und zählen als Fehlversuch (Grundlage für Toll Fraud in Stufe C). |
+| Trunk- und Kontodaten aus der Datei als Bremse oder Einschleusung | `cleanPbx`: Provider muss eine IPv4-Adresse sein, Benutzer `^[A-Za-z0-9._-]{1,32}$`, Passwort 1–64 Zeichen ohne Steuerzeichen, `"` und `\` (es landet im Header-Text), Präfix 2–13 Ziffern, höchstens 20 Konten, keine doppelten Benutzer. Falsche Typen ergeben einen Fehler. Tests in `src/core/sim/sip-trunk.test.ts`. |
+| SHA-256 selbst geschrieben | Nur für die Simulation (kein Schutz echter Daten); geprüft gegen die Prüfwerte aus FIPS 180-4 und gegen `node:crypto` mit ASCII, Umlauten, Emoji und Blockgrenzen (`src/core/net/sha256.test.ts`). |
+| Anlage leitet Anrufe vom Provider wieder hinaus (Schleife, Gebührenbetrug) | Vom Trunk hereingekommene Anrufe gehen nie über den Wählplan zurück zum Trunk; unbekannte Durchwahlen gehen an die Hauptnummer oder werden mit 404 abgewiesen. |
+| SIP-ALG und LLDP als Bremse | Das ALG ändert nur Nachrichten, die der Router ohnehin übersetzt; LLDP sendet der Switch nur an Access-Ports mit Voice-VLAN, alle 30 s, und leitet LLDP nie weiter (Nearest Bridge). Das Telefon übernimmt nur ein Voice-VLAN von 1–4094 aus dem Rahmen des eigenen Ports. |

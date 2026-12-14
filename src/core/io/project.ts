@@ -405,6 +405,11 @@ function readDevice(v: unknown, path: string): Device {
       if (mode !== 'active') iface.channelMode = mode;
     }
     if (io.allowedVlans !== undefined) iface.allowedVlans = vlanList(io.allowedVlans, `${p}.allowedVlans`);
+    if (io.voiceVlan !== undefined) {
+      const vlan = int(io.voiceVlan, `${p}.voiceVlan`);
+      if (vlan < 1 || vlan > 4094) throw new Invalid(`${p}.voiceVlan`);
+      iface.voiceVlan = vlan;
+    }
     if (io.nativeVlan !== undefined) {
       const vlan = int(io.nativeVlan, `${p}.nativeVlan`);
       if (vlan < 2 || vlan > 4094) throw new Invalid(`${p}.nativeVlan`);
@@ -666,6 +671,8 @@ function readDevice(v: unknown, path: string): Device {
       ...(raw.voicemail !== undefined ? { voicemail: obj(raw.voicemail, `${path}.pbx.voicemail`) as never } : {}),
       ...(raw.dialPlan !== undefined ? { dialPlan: list(raw.dialPlan, `${path}.pbx.dialPlan`) as never } : {}),
       ...(raw.ringSeconds !== undefined ? { ringSeconds: raw.ringSeconds as number } : {}),
+      ...(raw.trunk !== undefined ? { trunk: raw.trunk as never } : {}),
+      ...(raw.accounts !== undefined ? { accounts: raw.accounts as never } : {}),
     });
     if (!clean.ok) throw new Invalid(`${path}.pbx.${clean.error.field ?? ''}`);
     if (Object.keys(clean.value).length) device.pbx = clean.value;
@@ -930,6 +937,10 @@ function readDevice(v: unknown, path: string): Device {
     const variant = text(o.variant, `${path}.variant`, 24);
     if (!/^[a-z0-9-]+$/.test(variant)) throw new Invalid(`${path}.variant`);
     device.variant = variant;
+  }
+  if (o.sipAlg !== undefined) {
+    if (o.sipAlg !== true || (type !== 'router' && type !== 'firewall' && type !== 'cpe')) throw new Invalid(`${path}.sipAlg`);
+    device.sipAlg = true;
   }
   if (o.staticNat !== undefined) {
     if (type !== 'router' && type !== 'firewall' && type !== 'cpe') throw new Invalid(`${path}.staticNat`);

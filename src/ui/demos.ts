@@ -422,6 +422,21 @@ export const DEMOS: readonly Demo[] = [
     ],
   },
   {
+    id: 'voiceVlan',
+    file: 'voice-vlan.json',
+    topic: 'switching',
+    layers: [2, 7],
+    actions: [{ at: 9000, device: 'Telefon 201', command: 'call 202 4' }],
+    check: { kind: 'call', device: 'Telefon 201' },
+    until: 16_000,
+    tour: [
+      { sim: false, highlight: 'Core', window: { device: 'Core', tab: 'switching' } },
+      { sim: true, pause: false, highlight: 'Telefon 201' },
+      { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'state' } },
+      { action: { at: 0, device: 'Telefon 201', command: 'call 202 4' }, highlight: 'Telefon 202' },
+    ],
+  },
+  {
     id: 'sipProvider',
     file: 'sip-provider.json',
     topic: 'access',

@@ -1,6 +1,6 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
-import type { EthernetFrame } from './frames';
+import type { EthernetFrame, LldpPdu } from './frames';
 import { isGroupMac } from './switch';
 import type { Device } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
@@ -22,7 +22,7 @@ import { NetScan, type ScanState } from './scan';
 import type { NodeContext } from './simulation';
 import { SSH_PORT, SshClient, seal, unseal } from './ssh';
 import { TcpStack, type TcpState } from './tcp';
-import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage } from './voip';
+import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState } from './voip';
 import { SnmpManager, type SnmpManagerState } from './snmp';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
@@ -76,6 +76,9 @@ export interface HostState {
   sipRegistrations?: { number: string; address: string; nat?: boolean }[];
   /** Telefonanlage: Nachrichten auf den Comboxen. */
   voicemails?: VoicemailMessage[];
+  /** Telefonanlage: Stand des SIP-Trunks; als Provider: angemeldete Trunks. */
+  sipTrunk?: TrunkState | null;
+  sipTrunks?: { user: string; ddi: string; address: string }[];
   /** Uhr und NTP. */
   clock?: ClockState;
   snmpAgent?: SnmpAgentState;
@@ -461,6 +464,7 @@ export class HostNode extends IpNode {
     this.v6.boot();
     this.loadBalancer.boot();
     if (this.ctx.device()?.type === 'ipphone') this.phone.boot();
+    if (this.ctx.device()?.sipServer) this.pbx.boot();
   }
 
   /** Access Point und dessen Funkplatz, falls das Gerät per WLAN verbunden ist. */
@@ -518,8 +522,23 @@ export class HostNode extends IpNode {
     wlan.onDone();
   }
 
+  #voiceVlan: number | undefined;
+
+  protected override voiceVlan(): number | undefined {
+    return this.#voiceVlan;
+  }
+
+  /** LLDP-MED: Ein IP-Telefon übernimmt das gemeldete Voice-VLAN und holt dort eine neue Adresse. */
+  #onLldp(pdu: LldpPdu) {
+    if (this.ctx.device()?.type !== 'ipphone' || !pdu.voice || pdu.voice.vlan === this.#voiceVlan) return;
+    this.#voiceVlan = pdu.voice.vlan;
+    this.ctx.print('lldp.voiceVlan', { vlan: pdu.voice.vlan, system: pdu.system, port: pdu.port, priority: pdu.voice.priority, dscp: pdu.voice.dscp });
+    if (this.ctx.device()?.dhcp && this.ipv4On()) this.dhcpClient.start();
+  }
+
   override receive(port: number, frame: EthernetFrame) {
     const control = frame.payload;
+    if (control.kind === 'lldp') return this.#onLldp(control);
     if (control.kind === 'link') {
       const wlan = this.#wlan;
       if (!wlan || control.tech !== 'wlan') return;
@@ -680,7 +699,7 @@ export class HostNode extends IpNode {
       mail: { ...mail, steps: [...mail.steps], inbox: [...mail.inbox], sent: [...mail.sent] },
       ...(device?.mailServer ? { mailboxes: this.mailServer.mailboxes() } : {}),
       ...(device?.type === 'ipphone' ? { voip: this.phone.state() } : {}),
-      ...(device?.sipServer ? { sipRegistrations: this.pbx.state(), voicemails: this.pbx.voicemails() } : {}),
+      ...(device?.sipServer ? { sipRegistrations: this.pbx.state(), voicemails: this.pbx.voicemails(), sipTrunk: this.pbx.trunkState(), sipTrunks: this.pbx.trunkList() } : {}),
       clock: this.clock.state(),
       ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
       ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),

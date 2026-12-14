@@ -64,6 +64,23 @@ At home there is no phone system: the phone registers directly with the **SIP pr
 
 That way calls between two home networks work, even if both use the same private addresses.
 
+**SIP ALG as a fault:** many routers have a “SIP application layer gateway” switched on. It replaces the private address in the SDP with the public one itself but opens no port for the voice. The provider no longer sees a private address, thinks the phone is directly reachable and sends the voice to a port the NAT does not know: it rings, people talk, but audio flows only one way. Fix: switch off the SIP ALG.
+
+## SIP trunk
+
+A company phone system does not register with the provider using one number but with an **account** for the whole number block (SIP trunk). Registration uses **Digest** (RFC 8760, based on RFC 7616):
+
+1. The PBX sends REGISTER without credentials.
+2. The provider answers `401 Unauthorized` with `WWW-Authenticate: Digest realm=…, nonce=…, algorithm=SHA-256`.
+3. The PBX computes `H(H(user:realm:password):nonce:H(method:URI))` and sends the result in the `Authorization` header.
+4. The provider computes the same with the stored password. If it matches, 200 OK follows, otherwise 403.
+
+The password never crosses the wire, and because every nonce is valid only once, a captured hash is useless. **Direct dial (DDI):** the block 0441234 belongs to the company; outgoing calls show prefix + extension (0441234202), incoming calls have the prefix stripped and ring the extension. Unknown extensions go to the main number.
+
+## Voice VLAN
+
+In offices the PC often sits behind the phone on the same switch port. So that voice still runs separately and with priority, the port gets a **voice VLAN**: the switch announces it via **LLDP-MED** (IEEE 802.1AB with ANSI/TIA-1057) in the “network policy” together with priority 5 and DSCP 46. The phone then sends with an 802.1Q tag in the voice VLAN and gets an address there via DHCP; the PC sends untagged and stays in the data VLAN. See also [[vlan]].
+
 ## Phone system features
 
 A company phone system does more than connect calls. It decides where a call goes, in this order:

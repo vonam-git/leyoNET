@@ -80,6 +80,7 @@ export function infoOf(frame: EthernetFrame): string {
     return t('packets.rstp', { root: p.rootId, cost: p.cost, bridge: p.bridgeId, role: t(`switch.role.${f.role ?? 'designated'}`), flags: flags ? ` · ${flags}` : '' });
   }
   if (p.kind === 'stp') return t('packets.stp', { root: p.rootId, cost: p.cost, bridge: p.bridgeId });
+  if (p.kind === 'lldp') return t(p.voice ? 'packets.lldpVoice' : 'packets.lldp', { system: p.system, port: p.port, vlan: p.voice?.vlan ?? 0, priority: p.voice?.priority ?? 0, dscp: p.voice?.dscp ?? 0 });
   if (p.kind === 'lacp') return t('packets.lacp', { system: p.actorSystem.toLowerCase(), key: p.actorKey, port: p.actorPort, partner: p.partnerSystem === '00:00:00:00:00:00' ? '–' : p.partnerSystem.toLowerCase() });
   if (p.kind === 'ppp') return `${p.protocol.toUpperCase()} ${p.code}${p.ip ? ` ${p.ip}` : ''}${p.magic !== undefined ? ` magic=${hex(p.magic)}` : ''}`;
   if (p.kind === 'link') {
@@ -297,6 +298,7 @@ const PROTOCOL_WORDS: Record<string, (proto: string, frame: EthernetFrame) => bo
   vrrp: (p) => p === 'VRRP',
   rstp: (p) => p === 'RSTP',
   lacp: (p) => p === 'LACP',
+  lldp: (p) => p === 'LLDP',
   vxlan: (p) => p === 'VXLAN',
   ppp: (p) => p.startsWith('PPP'),
   wlan: (p) => p === '802.11',

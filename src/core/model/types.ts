@@ -131,6 +131,29 @@ export interface PbxConfig {
   dialPlan?: DialRule[];
   /** Klingeldauer bis «keine Antwort» in Sekunden (3–60); fehlt = 10. */
   ringSeconds?: number;
+  /** SIP-Trunk zum Provider: Anmeldung mit Digest (RFC 8760), Durchwahlen (DDI). */
+  trunk?: PbxTrunk;
+  /** Als Provider: Konten für SIP-Trunks (Benutzer, Passwort, Nummernblock). */
+  accounts?: PbxAccount[];
+}
+
+/** SIP-Trunk einer Telefonanlage. */
+export interface PbxTrunk {
+  /** Adresse des SIP-Providers. */
+  provider: string;
+  user: string;
+  password: string;
+  /** Durchwahl-Präfix (DDI), z.B. 0441234: Nebenstelle 201 ist von aussen 0441234201. */
+  ddi: string;
+  /** Unbekannte Durchwahl (z.B. die Hauptnummer) geht an diese Nebenstelle oder Rufgruppe. */
+  main?: string;
+}
+
+/** Konto beim SIP-Provider: Anmeldung des Trunks und zugeteilter Nummernblock. */
+export interface PbxAccount {
+  user: string;
+  password: string;
+  ddi: string;
 }
 
 export interface QosConfig {
@@ -153,6 +176,8 @@ export interface NetInterface {
   vlan?: number;
   /** Nur Switch: Trunk-Port, überträgt alle VLANs mit 802.1Q-Tag (VLAN 1 ohne Tag). */
   trunk?: boolean;
+  /** Nur Switch, Access-Port: Voice-VLAN («switchport voice vlan»), per LLDP-MED an IP-Telefone gemeldet; Sprache mit Tag. */
+  voiceVlan?: number;
   /** Router, Firewall: VRF, zu dem der Anschluss gehört («vrf forwarding KUNDE-A»); fehlt = globale Tabelle. */
   vrf?: string;
   /** Nur Switch, Trunk: erlaubte VLANs («switchport trunk allowed vlan»); fehlt = alle. */
@@ -461,6 +486,12 @@ export interface Device {
   verbundProvider?: boolean;
   /** Nur Router: statisches NAT 1:1 (Source-NAT mit Rückweg). */
   staticNat?: StaticNat[];
+  /**
+   * NAT-Geräte: SIP-ALG eingeschaltet. Schreibt die Adresse im SDP auf die öffentliche um, öffnet
+   * aber keinen Port für die Sprache: der Provider schickt seine Sprache ins Leere (einseitiger Ton).
+   * Häufige Fehlerquelle in der Praxis; Abhilfe: ausschalten.
+   */
+  sipAlg?: true;
   /** Router, Internet-Box, Endgeräte: Paketfilter (Router: weitergeleitete Pakete, Endgerät: eingehende). */
   firewall?: FirewallConfig;
   /** Switches und Router: benannte Zugriffslisten (ACL), zugewiesen über `aclIn`/`aclOut` am Anschluss. */

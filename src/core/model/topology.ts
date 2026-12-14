@@ -795,6 +795,20 @@ export function setPortVlan(t: Topology, id: string, index: number, vlan: number
   return ok(vlanExists(device.value, vlan) ? next : updateDevice(next, id, (d) => withVlans(d, [vlan])));
 }
 
+/** Voice-VLAN eines Access-Ports (null = keines). Muss sich vom Daten-VLAN unterscheiden; unbekannt → angelegt. */
+export function setVoiceVlan(t: Topology, id: string, index: number, vlan: number | null): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  const iface = device.value.interfaces[index];
+  if (!iface) return fail('unknownInterface');
+  if (vlan !== null && (!validVlanId(vlan) || vlan === (iface.vlan ?? 1) || iface.trunk)) return fail('invalidVlan');
+  const next = updatePort(t, id, index, (i) => {
+    const { voiceVlan: _v, ...base } = i;
+    return vlan === null ? base : { ...base, voiceVlan: vlan };
+  });
+  return ok(vlan === null || vlanExists(device.value, vlan) ? next : updateDevice(next, id, (d) => withVlans(d, [vlan])));
+}
+
 /** Erlaubte VLANs eines Trunks; null = alle. */
 export function setTrunkAllowed(t: Topology, id: string, index: number, vlans: number[] | null): Result<Topology> {
   const device = switchDevice(t, id);
@@ -1650,6 +1664,14 @@ export function setIpRouting(t: Topology, id: string, enabled: boolean): Result<
 // --- NAT ---------------------------------------------------------------------
 
 /** Markiert ein Router-Interface als Internet-Seite: Ausgehendes erhält dessen Adresse (NAT). */
+/** SIP-ALG am NAT-Gerät ein- oder ausschalten (Fehlerquelle für einseitigen Ton). */
+export function setSipAlg(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!natCapable(device)) return fail('notARouter');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, sipAlg: true as const } : without(d, 'sipAlg'))));
+}
+
 export function setInterfaceNat(t: Topology, id: string, index: number, nat: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
@@ -3175,7 +3197,10 @@ export function setVoip(t: Topology, id: string, config: VoipConfig | null): Res
 }
 
 /** Grenzen der Telefonanlage (Rufgruppen, Mitglieder, Umleitungen, Comboxen, Wählplan-Regeln). */
-export const PBX_LIMITS = { groups: 20, members: 20, forwards: 50, boxes: 100, rules: 30 } as const;
+export const PBX_LIMITS = { groups: 20, members: 20, forwards: 50, boxes: 100, rules: 30, accounts: 20 } as const;
+/** Benutzername eines SIP-Kontos und Durchwahl-Präfix. */
+export const SIP_USER = /^[A-Za-z0-9._-]{1,32}$/;
+export const DDI_PREFIX = /^[0-9]{2,13}$/;
 /** Muster im Wählplan: Ziffern, X für eine beliebige Ziffer, «.» am Ende für beliebig viele weitere. */
 export const DIAL_PATTERN = /^[0-9X]{1,15}\.?$/;
 
@@ -3257,6 +3282,39 @@ export function cleanPbx(config: PbxConfig): Result<PbxConfig> {
       if (r.action !== 'trunk' && r.action !== 'block') return bad('action', String(r.action));
       out.dialPlan.push({ pattern, action: r.action });
     }
+  }
+  const password = (v: unknown) => (typeof v === 'string' && v.length >= 1 && v.length <= 64 && !/[\u0000-\u001f"\\]/.test(v) ? v : null);
+  if (config.trunk !== undefined) {
+    const tr = config.trunk;
+    if (!isObj(tr)) return bad('trunk');
+    const provider = num(tr.provider);
+    if (parseIp(provider) === null) return bad('provider', provider);
+    const user = num(tr.user);
+    if (!SIP_USER.test(user)) return bad('user', user);
+    const pw = password(tr.password);
+    if (pw === null) return bad('password');
+    const ddi = num(tr.ddi);
+    if (!DDI_PREFIX.test(ddi)) return bad('ddi', ddi);
+    const main = num(tr.main);
+    if (main && !PHONE_NUMBER.test(main)) return bad('main', main);
+    out.trunk = { provider, user, password: pw, ddi, ...(main ? { main } : {}) };
+  }
+  if (config.accounts !== undefined) {
+    if (!Array.isArray(config.accounts) || config.accounts.length > PBX_LIMITS.accounts) return bad('accounts');
+    const users = new Set<string>();
+    const accounts = [];
+    for (const a of config.accounts) {
+      if (!isObj(a)) return bad('accounts');
+      const user = num(a.user);
+      if (!SIP_USER.test(user) || users.has(user)) return bad('user', user);
+      users.add(user);
+      const pw = password(a.password);
+      if (pw === null) return bad('password');
+      const ddi = num(a.ddi);
+      if (!DDI_PREFIX.test(ddi)) return bad('ddi', ddi);
+      accounts.push({ user, password: pw, ddi });
+    }
+    if (accounts.length) out.accounts = accounts;
   }
   if (config.ringSeconds !== undefined) {
     if (!Number.isInteger(config.ringSeconds) || config.ringSeconds < 3 || config.ringSeconds > 60) return bad('ringSeconds', String(config.ringSeconds));
