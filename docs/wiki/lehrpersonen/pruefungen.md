@@ -32,6 +32,7 @@ In der Admin-Konsole (`/admin`) → Prüfungen → **Neue Prüfung** entweder **
 - **Resultate freigeben** geht je Gruppe. Die Lernenden sehen mit ihrem Platz-Code die **Bewertung je Ziel** (Punkte, was sie abgegeben haben, Bemerkungen), mit **«mit Lösung»** auch die erwarteten Werte. Solange noch jemand starten kann (Nachprüfung), ist «mit Lösung» aus und leyoNET warnt.
 - **Nachkorrektur** speichert der Server laufend, sie geht also nicht verloren, wenn der Browser zugeht.
 - **Archivieren** lädt eine Archivdatei herunter (Schlüssel, alle Abgaben, Nachkorrektur, Freigaben) und löscht die Prüfung danach auf dem Server, erst nach Ihrer Bestätigung. Für einen **Rekurs**: «Sicherung oder Archiv einlesen …», dann jede Abgabe mit **«Im Simulator ansehen»** öffnen. Die Datei bleibt bei Ihnen.
+- **Dossier (ZIP)** für die Ablage: Übersicht mit Notenskala, Auftrag, Bewertung mit Prüfschritten, Startnetz als Plan (SVG), Konfiguration, Adressplan, Prüfungsdatei, Schlüssel und die Offline-Datei genau dieser Version. Ohne Abgaben, Platz-Codes und Namen; so lässt sich die Prüfung in Jahren ohne Server öffnen.
 
 ### Gruppen, Zeitfaktor und Zeitfenster
 

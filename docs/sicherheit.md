@@ -235,3 +235,12 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Angriff | Abwehr |
 |---|---|
 | Manipulierte Projektdatei mit `unmanaged: true` und VLANs, STP oder Adresse | Beim Laden entfernt `stripManaged` alle Verwaltungs-Einstellungen; alle Setter lehnen Änderungen an unmanaged Switches ab (`unmanagedSwitch`), Test in `src/core/sim/unmanaged.test.ts`. Nur Layer-2-Switches lassen sich umstellen, ein Feld vom falschen Typ wird abgelehnt. Keine Wirkung auf den Server. |
+
+## Prüfungsdossier (ab 1.17.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Dossier oder Offline-Datei ohne Anmeldung abrufen (`GET /api/admin/exams/:id/dossier`, `GET /api/admin/offline`) | Beide nur mit Admin-Token; das Dossier nur für eigene Prüfungen (`canSee`, sonst 404). Das Dossier enthält keine Platz-Codes und keine Abgaben (Test in `server/app.test.cjs`). Die Offline-Datei ist die unveränderte `release/leyonet.html` (öffentlich auf GitHub), ohne Einstellungen des Servers. |
+| Pfadangriff oder Schadcode über Namen im ZIP (Titel, Gerätenamen) | Dateinamen nur ASCII aus festen Bausteinen (`asciiName`), Pfade bereinigt (`safeZipName`: kein «..», keine Laufwerke, keine Steuerzeichen), gleiche Namen nummeriert. Netzplan-SVG maskiert alle Texte und enthält kein Skript; PDF-Texte werden wie in `pdf.ts` maskiert, CSV mit `csvCell` (gegen Formeln). Tests in `src/ui/examDossier.test.ts`. |
+| Speicher erschöpfen mit riesigem Dossier | Läuft nur im Browser der Lehrperson; ZIP ohne ZIP64 bricht über 4 GB ab. Der Server liefert nur vorhandene Dateien. |
+

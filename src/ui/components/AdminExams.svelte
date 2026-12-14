@@ -8,6 +8,8 @@
   import { reviewInbox } from '../state/reviewInbox';
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
+  import { examDossier } from '../examDossier';
+  import { parseExamKey, parseProject, readTasks } from '../../core';
   import { examLink } from '../invite';
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
@@ -408,6 +410,38 @@
     }
   }
 
+  /**
+   * Prüfungsdossier für die Ablage (ZIP): Übersicht, Auftrag, Bewertung, Startnetz, Prüfungsdatei,
+   * Schlüssel und die Offline-Datei dieser Version. Ohne Abgaben, Platz-Codes und Namen.
+   */
+  async function dossier() {
+    if (!open) return;
+    try {
+      const data = await call<{ title: string; label: string; minutes: number; created: number; seats: number; groups: { name: string; seats: number; factor: number }[]; learner: unknown; key: unknown; keyError: string | null }>('GET', `exams/${open.id}/dossier`);
+      if (data.keyError) notify('error', t('admin.exams.keyUnreadable'));
+      const learner = parseProject(JSON.stringify(data.learner));
+      if (!learner.ok || !learner.tasks) throw new Error('learner');
+      const key = data.key ? parseExamKey(JSON.stringify(data.key), readTasks) : null;
+      const offline = await call<{ html: string }>('GET', 'offline').then((r) => new TextEncoder().encode(r.html)).catch(() => null);
+      const { name, bytes } = examDossier({
+        title: data.title,
+        label: data.label,
+        minutes: data.minutes,
+        created: data.created,
+        seats: data.seats,
+        groups: data.groups,
+        learner: { topology: learner.topology, tasks: learner.tasks },
+        key: key?.ok ? key.key : null,
+        offline,
+        version: __APP_VERSION__,
+      });
+      downloadText(name, bytes, 'application/zip');
+      notify('ok', offline ? t('dossier.done', { name }) : t('dossier.noOffline'));
+    } catch {
+      notify('error', t('dossier.failed'));
+    }
+  }
+
   /** Sicherung einlesen: öffnet die Auswertung mit allen Abgaben, Schlüssel und Korrektur. */
   async function importBackup() {
     const file = await pickFile('.json,application/json');
@@ -795,6 +829,7 @@
     <button onclick={() => evaluate()} disabled={!open.started}><Icon name="checks" size={16} />{grouped ? t('admin.groups.evaluateAll') : t('admin.exams.evaluate')}</button>
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
     <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
+    <button onclick={dossier} title={t('dossier.buttonHint')}><Icon name="download" size={16} />{t('dossier.button')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if open.results}<p class="muted small released" role="status"><Icon name="send" size={14} inline /> {t('admin.exams.resultsReleased', { n: open.results.count, date: when(open.results.released) })}</p>{/if}

@@ -246,6 +246,19 @@ test('Prüfung: Plätze mit Code, warten, starten, speichern, Nachteilsausgleich
   assert.deepEqual(sheet.seats.map((s) => [s.id, s.code, s.sheet.title]), [['01', seat1.code, 'Platz 1'], ['02', seat2.code, 'Platz 2']]);
   assert.equal((await call('GET', `/api/admin/exams/${exam.id}/sheet`)).status, 401);
 
+  // Dossier für die Ablage: Prüfungsdatei und Schlüssel, aber keine Platz-Codes und keine Abgaben.
+  const dossier = (await call('GET', `/api/admin/exams/${exam.id}/dossier`, null, token)).data;
+  assert.equal(dossier.key.key.code, 'ABCD');
+  assert.equal(dossier.learner.tasks.exam.id, 'P-SRV');
+  assert.equal(dossier.seats, 2);
+  assert.doesNotMatch(JSON.stringify(dossier), new RegExp(seat1.code));
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}/dossier`)).status, 401);
+  // Offline-Datei dieser Version, unverändert (ohne die Anpassungen der Webversion), nur angemeldet.
+  const offline = (await call('GET', '/api/admin/offline', null, token)).data;
+  assert.ok(offline.html === fs.readFileSync(path.join(__dirname, '..', 'release', 'leyonet.html'), 'utf8'), 'Offline-Datei unverändert');
+  assert.ok(!offline.html.includes('<meta name="ns-server"'), 'ohne Anpassungen der Webversion');
+  assert.equal((await call('GET', '/api/admin/offline')).status, 401);
+
   // Vor dem Start: warten, keine Session.
   assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code })).data.exam.state, 'waiting');
   assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: 'AAAA-AAAA' })).status, 404);

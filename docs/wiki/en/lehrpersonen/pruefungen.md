@@ -29,6 +29,7 @@ In the admin console (`/admin`) → Exams → **New exam**, either **create it h
 - **Release results** works per group. With their seat code, learners see the **grading per goal** (points, what they submitted, remarks), with **“with solution”** also the expected values. As long as someone can still start (make-up exam), “with solution” is off and leyoNET warns.
 - **Corrections** are saved on the server as you go, so they are not lost when the browser closes.
 - **Archive** downloads an archive file (key, all submissions, corrections, releases) and then deletes the exam on the server, only after you confirm. For an **appeal**: “Import backup or archive”, then open each submission with **“View in simulator”**. The file stays with you.
+- **Dossier (ZIP)** for your records: overview with grading scale, task, grading with checks, starting network as a plan (SVG), configuration, address plan, exam file, key and the offline file of exactly this version. Without submissions, seat codes and names; this way the exam can be opened in years without a server.
 
 ### Groups, time factor and time window
 

@@ -4,6 +4,8 @@
   import { t } from '../../i18n';
   import { downloadKeyFile, downloadLearnerFile, faultVariants, prepareExam, stripConfiguration, type BuiltExam } from '../examFiles';
   import { editor } from '../state/editor.svelte';
+  import { examDossier } from '../examDossier';
+  import { downloadText } from '../persist/files';
   import { catalogEntryOf } from '../catalog';
   import Modal from './Modal.svelte';
 
@@ -35,6 +37,18 @@
     void [title, minutes, code, start, seats, faults];
     built = null;
   });
+
+  /** Dossier für die Ablage; die Offline-Datei kann diese Ansicht nicht beilegen (Hinweis im Dossier). */
+  function saveDossier() {
+    if (!built) return;
+    try {
+      const { name, bytes } = examDossier({ title: built.key.title, minutes: built.key.minutes, learner: built.learner, key: built.key, version: __APP_VERSION__ });
+      downloadText(name, bytes, 'application/zip');
+      editor.notify(t('dossier.noOffline'));
+    } catch {
+      editor.notify(t('dossier.failed'));
+    }
+  }
 
   async function create() {
     if (!tasks) return;
@@ -94,6 +108,7 @@
       <div class="buttons">
         <button class="primary" onclick={() => built && downloadLearnerFile(built)}>{t('exam.export.saveLearner')}</button>
         <button onclick={() => built && downloadKeyFile(built)}>{t('exam.export.saveKey')}</button>
+        <button onclick={saveDossier} title={t('dossier.buttonHint')}>{t('dossier.button')}</button>
       </div>
     </div>
   {/if}

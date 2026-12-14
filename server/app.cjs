@@ -1819,6 +1819,11 @@ async function admin(req, res, parts, method) {
   // Auch Anmeldungen von vor dem Einschalten von «für alle verlangen» gelten nur noch zum Einrichten.
   if (who.mfaSetup || (settings().mfaRequired && !(accountData(who).mfa && accountData(who).mfa.enabled))) return fail(res, 403, 'mfaSetupRequired');
 
+  // Offline-Datei genau dieser Version (unverändert, ohne die Anpassungen der Webversion), z.B. für das
+  // Prüfungsdossier: So lässt sich eine Prüfung in Jahren ohne Server öffnen. Nur für Angemeldete.
+  if (parts[0] === 'offline' && parts.length === 1 && method === 'GET') {
+    return json(res, 200, { html: fs.readFileSync(RELEASE_FILE, 'utf8') });
+  }
   if (parts[0] === 'overview' && method === 'GET') {
     const sessions = entries('sessions');
     const feedback = who.role === 'super' ? entries('feedback') : [];
@@ -2733,6 +2738,22 @@ async function adminExams(req, res, parts, method, who) {
   // Abgaben für die Auswertung, mit entschlüsseltem Schlüssel.
   // Für die Lehrperson: Aufgabentexte je Platz (für die gedruckten Prüfungsblätter) und der
   // Code zum Beenden des Prüfungsmodus aus dem Schlüssel. Nur Text, keine Prüfbausteine.
+  // Prüfungsdossier für die Ablage: Prüfungsdatei der Lernenden (mit Startnetz je Variante) und Schlüssel,
+  // ohne Platz-Codes und ohne Abgaben (Personendaten bleiben in Sicherung und Archiv).
+  if (parts[1] === 'dossier' && parts.length === 2 && method === 'GET') {
+    const key = exam.key ? decryptKey(exam.key) : null;
+    return json(res, 200, {
+      title: exam.title,
+      label: exam.label,
+      minutes: exam.minutes,
+      created: exam.created,
+      seats: exam.seats.length,
+      groups: (exam.groups || []).map((g) => ({ name: g.name, seats: exam.seats.filter((x) => x.group === g.id).length, factor: g.factor || 1 })),
+      learner: exam.learner || null,
+      key: key || null,
+      keyError: exam.key && !key ? 'unreadable' : null,
+    });
+  }
   if (parts[1] === 'sheet' && parts.length === 2 && method === 'GET') {
     const key = exam.key ? decryptKey(exam.key) : null;
     const tasks = exam.learner && exam.learner.tasks;

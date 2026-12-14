@@ -25,16 +25,16 @@ export interface ExamSheetsPdfOptions {
 }
 
 /** Farben von leyoNET (app.css, Logo). */
-const ACCENT = hex('#1d5fd6');
-const ACCENT_DARK = hex('#17489f');
-const ACCENT_SOFT = hex('#eaf1fc');
-const INK = hex('#1f2933');
-const MUTED = hex('#5b6573');
-const LINE = hex('#d5dbe3');
+export const ACCENT = hex('#1d5fd6');
+export const ACCENT_DARK = hex('#17489f');
+export const ACCENT_SOFT = hex('#eaf1fc');
+export const INK = hex('#1f2933');
+export const MUTED = hex('#5b6573');
+export const LINE = hex('#d5dbe3');
 const LOGO_GREY = hex('#8a8f98');
 const WHITE: Color = 1;
 
-const runs = (parts: Inline[]): Run[] =>
+export const runs = (parts: Inline[]): Run[] =>
   parts.map((p) =>
     // Farbmarke: Farbname fett in dieser Farbe (die Standardschriften kennen kein Farbquadrat).
     p.kind === 'color'
@@ -43,7 +43,7 @@ const runs = (parts: Inline[]): Run[] =>
   );
 
 /** Logo «leyoNET» als Vektorzeichnung (nach branding/leyoNET.svg), linke obere Ecke bei (x, top). */
-function logo(pdf: PdfDoc, x: number, top: number, scale = 0.2) {
+export function logo(pdf: PdfDoc, x: number, top: number, scale = 0.2) {
   const X = (v: number) => x + (v - 43) * scale;
   const Y = (v: number) => top - (v - 61) * scale;
   const w = 5 * scale;
@@ -63,7 +63,7 @@ function logo(pdf: PdfDoc, x: number, top: number, scale = 0.2) {
 }
 
 /** Abschnittstitel: farbiger Balken, Titel, feine Linie. */
-function heading(pdf: PdfDoc, text: string) {
+export function heading(pdf: PdfDoc, text: string) {
   pdf.room(48);
   pdf.gap(12);
   pdf.rect(pdf.left, pdf.y - 12, 4, 13, { fill: ACCENT, radius: 1 });
