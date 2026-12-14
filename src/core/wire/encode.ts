@@ -205,8 +205,10 @@ function sdpText(sdp: NonNullable<SipMessage['sdp']>, version: number): string {
     's=leyoNET',
     `c=IN IP4 ${sdp.ip}`,
     't=0 0',
-    `m=audio ${sdp.port} RTP/AVP ${codecs.map((c) => c.pt).join(' ')}`,
+    `m=audio ${sdp.port} ${sdp.encrypted ? 'RTP/SAVP' : 'RTP/AVP'} ${codecs.map((c) => c.pt).join(' ')}`,
     ...codecs.flatMap((c) => [`a=rtpmap:${c.pt} ${c.sdp}/8000`, ...(c.pt === 18 ? ['a=fmtp:18 annexb=no'] : [])]),
+    // SRTP-Schlüssel (RFC 4568); in der Simulation ein fester Platzhalter, keine echte Verschlüsselung.
+    ...(sdp.encrypted ? ['a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:(SRTP-Schluessel)'] : []),
     `a=${sdp.direction ?? 'sendrecv'}`,
     '',
   ].join('\r\n');
@@ -215,6 +217,13 @@ function sdpText(sdp: NonNullable<SipMessage['sdp']>, version: number): string {
 function sip(m: SipMessage): Part {
   const p = new Part();
   const text = sipText(m);
+  if (m.tls) {
+    // Über TLS (SIPS): auf der Leitung nur verschlüsselte Anwendungsdaten.
+    const bytes = latin1(text).map((b, i) => (b * 167 + i * 59 + 123) & 0xff);
+    p.field('app.encrypted', `${bytes.length} Bytes`, bytes);
+    p.close(7, 'TLS', 0, { note: 'note.sips' });
+    return p;
+  }
   p.field('app.data', text.split('\r\n')[0]!, latin1(text));
   p.close(7, 'SIP', 0, { text });
   return p;
@@ -229,6 +238,13 @@ function rtp(m: RtpPacket): Part {
   p.u16('rtp.seq', m.seq & 0xffff);
   p.u32('rtp.timestamp', m.timestamp >>> 0);
   p.u32('rtp.ssrc', m.ssrc >>> 0, hex(m.ssrc >>> 0, 8));
+  if (m.srtp) {
+    // SRTP (RFC 3711): Kopf im Klartext, Nutzlast verschlüsselt, dazu ein Authentisierungs-Anhang.
+    p.field('srtp.payload', `${codec.bytes} Bytes`, new Array(codec.bytes).fill(0).map((_, i) => (m.seq * 31 + i * 101 + 7) & 0xff));
+    p.field('srtp.authTag', '10 Bytes (HMAC-SHA1)', new Array(10).fill(0).map((_, i) => (m.ssrc + i * 13) & 0xff));
+    p.close(7, 'SRTP', 0, { note: 'note.srtp' });
+    return p;
+  }
   // Stille (µ-law 0xFF, A-law 0xD5); die Simulation überträgt keine echte Sprache.
   p.field('rtp.payload', `${codec.bytes} Bytes`, new Array(codec.bytes).fill(codec.silence));
   p.close(7, 'RTP', 0);

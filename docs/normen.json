@@ -231,6 +231,10 @@
       "titel": "DNS Extensions to Support IP Version 6",
       "verwendung": "AAAA-Einträge, Rückwärtsauflösung unter ip6.arpa"
     },
+    "3711": {
+      "titel": "The Secure Real-time Transport Protocol (SRTP)",
+      "verwendung": "Verschlüsselte Sprache: RTP-Kopf im Klartext, Nutzlast verschlüsselt, HMAC-SHA1-Anhang"
+    },
     "3842": {
       "titel": "A Message Summary and Message Waiting Indication Event Package for the Session Initiation Protocol (SIP)",
       "verwendung": "Nachrichtenanzeige der Combox (NOTIFY message-summary)"
@@ -286,6 +290,10 @@
     "4443": {
       "titel": "Internet Control Message Protocol (ICMPv6) for the Internet Protocol Version 6 (IPv6) Specification",
       "verwendung": "ICMPv6: Echo, Destination Unreachable, Time Exceeded"
+    },
+    "4568": {
+      "titel": "Session Description Protocol (SDP) Security Descriptions for Media Streams",
+      "verwendung": "SDP «a=crypto» und «RTP/SAVP» für SRTP"
     },
     "4594": {
       "titel": "Configuration Guidelines for DiffServ Service Classes",

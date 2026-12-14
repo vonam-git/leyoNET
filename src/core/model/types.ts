@@ -103,6 +103,8 @@ export interface VoipConfig {
   codecs?: Codec[];
   /** SIP-Passwort für die Anmeldung bei der Anlage (nur nötig, wenn sie Passwörter verlangt). */
   password?: string;
+  /** Verschlüsselt telefonieren: Signalisierung über TLS (SIPS), Sprache als SRTP (RFC 3711). */
+  encrypt?: true;
 }
 
 /** Rufgruppe (Sammelnummer): alle Mitglieder gleichzeitig oder der Reihe nach. */
@@ -146,6 +148,8 @@ export interface PbxConfig {
    * Anrufe kommen nur von der angemeldeten Adresse. Fehlt = jede Nummer darf sich anmelden.
    */
   extensions?: PbxExtension[];
+  /** Telefonanlage macht TLS: Signalisierung zu und von den Telefonen ist verschlüsselt. */
+  encrypt?: true;
 }
 
 /** Nebenstelle mit SIP-Passwort. */

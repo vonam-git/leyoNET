@@ -33,5 +33,8 @@ describe('Paketfilter: TCP-Verbindungen', () => {
     expect(log.filter((e) => syn.test!(e, net.topology, streams)).length).toBeGreaterThan(0);
     expect(parseFilter('tcp.stream == x').ok).toBe(false);
     expect(parseFilter('vxlan or lacp').ok).toBe(true);
+    // Telefonie-Filterwörter sind bekannt (sip/rtp auch verschlüsselt).
+    for (const w of ['sip', 'rtp', 'srtp', 'tls', 'voip']) expect(parseFilter(w).ok, w).toBe(true);
+    expect(parseFilter('rtpx').ok).toBe(false);
   });
 });

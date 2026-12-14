@@ -157,9 +157,11 @@ export interface SipMessage {
   /** Adresse, unter der der Absender erreichbar ist. */
   contact?: string;
   /** Session Description (RFC 8866): Adresse und Port für die Sprache, Codecs (fehlt = nur G.711 µ-law). */
-  sdp?: { ip: string; port: number; direction?: MediaDirection; codecs?: Codec[] };
+  sdp?: { ip: string; port: number; direction?: MediaDirection; codecs?: Codec[]; encrypted?: true };
   /** Weg über die Telefonanlage (Via), damit Antworten zurückfinden. */
   via: string[];
+  /** Diese Nachricht läuft über TLS (SIPS, Port 5061): auf der Leitung nur Chiffrat. */
+  tls?: true;
   /** Weiterverbinden (REFER, RFC 3515): neues Ziel, z.B. «sip:203@192.168.10.5». */
   referTo?: string;
   /** Ereignis bei NOTIFY (RFC 6665): «refer» (Stand des Weiterverbindens) oder «message-summary» (Combox, RFC 3842). */
@@ -181,6 +183,8 @@ export interface RtpPacket {
   timestamp: number;
   /** Nutzlasttyp (RFC 3551); fehlt = 0 (PCMU). */
   pt?: number;
+  /** SRTP (RFC 3711): Nutzlast verschlüsselt, Kopf im Klartext; auf der Leitung nicht abhörbar. */
+  srtp?: true;
   /** Nur für die Auswertung in der Simulation (nicht auf der Leitung): Sendezeit in ms. */
   sentAt: number;
 }

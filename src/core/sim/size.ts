@@ -8,7 +8,7 @@ import { CODECS, codecByPt } from '../net/emodel';
 
 function udpApp(d: UdpDatagram): number {
   const m = d.payload;
-  if (m.kind === 'rtp') return 12 + CODECS[codecByPt(m.pt)].bytes;
+  if (m.kind === 'rtp') return 12 + CODECS[codecByPt(m.pt)].bytes + (m.srtp ? 10 : 0);
   if (m.kind === 'data') return m.bytes;
   if (m.kind === 'sip') return m.sdp ? 600 : 400;
   if (m.kind === 'dhcp') return 300;

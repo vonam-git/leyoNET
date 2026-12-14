@@ -144,6 +144,8 @@ interface Call {
   trace: number[];
   /** Ausgehandelter Codec (bis zur Antwort der erste eigene). */
   codec: Codec;
+  /** Sprache als SRTP (beide Seiten verschlüsseln). */
+  srtp?: true;
 }
 
 /** SIP-Telefon (User Agent) auf einem IP-Telefon. */
@@ -177,7 +179,9 @@ export class SipPhone {
   /** SDP-Angebot bzw. -Antwort: im Gespräch nur noch der ausgehandelte Codec. */
   #sdp(call: Call | null, ip: string, direction?: MediaDirection): NonNullable<SipMessage['sdp']> {
     const codecs = call && (call.phase === 'active' || call.incoming) ? [call.codec] : [...this.#codecs()];
-    return { ip, port: RTP_PORT, ...(direction ? { direction } : {}), codecs };
+    // Verschlüsselte Sprache (SRTP) anbieten, wenn eingeschaltet; im Gespräch nur das Ausgehandelte.
+    const srtp = call && (call.phase === 'active' || call.incoming) ? call.srtp : this.#config()?.encrypt;
+    return { ip, port: RTP_PORT, ...(direction ? { direction } : {}), codecs, ...(srtp ? { encrypted: true as const } : {}) };
   }
 
   #self(): string {
@@ -187,7 +191,9 @@ export class SipPhone {
   }
 
   #sendSip(dst: string, msg: SipMessage) {
-    this.host.sendIp(dst, { kind: 'udp', srcPort: SIP_PORT, dstPort: SIP_PORT, payload: msg }, { dscp: this.#dscp('signaling') });
+    // Mit Verschlüsselung läuft die Signalisierung über TLS (SIPS): auf der Leitung nur Chiffrat.
+    const out = this.#config()?.encrypt ? { ...msg, tls: true as const } : msg;
+    this.host.sendIp(dst, { kind: 'udp', srcPort: SIP_PORT, dstPort: SIP_PORT, payload: out }, { dscp: this.#dscp('signaling') });
   }
 
   #live(call: Call | null): call is Call {
@@ -374,6 +380,7 @@ export class SipPhone {
       const c = this.#newCall(msg.callId, caller, next, viaServer ? msg.from : `sip:${packet.src}`, msg.from, msg.to, true, DEFAULT_CALL_SECONDS);
       c.media = msg.sdp;
       c.codec = codec;
+      if (this.#config()?.encrypt && msg.sdp?.encrypted) c.srtp = true;
       c.invite = { msg, src: packet.src };
       this.#call = c;
       this.#respond(msg, 180, packet.src);
@@ -480,6 +487,7 @@ export class SipPhone {
       call.phase = 'active';
       call.media = msg.sdp;
       call.codec = msg.sdp?.codecs?.[0] ?? (msg.sdp ? 'pcmu' : call.codec);
+      if (this.#config()?.encrypt && msg.sdp?.encrypted) call.srtp = true;
       this.#request('ACK');
       ctx.print('voip.connected', { target: call.peer });
       this.#startMedia(call);
@@ -505,7 +513,7 @@ export class SipPhone {
       }
       const now = this.host.ctx.now;
       const pt = CODECS[call.codec].pt;
-      const rtp: RtpPacket = { kind: 'rtp', ssrc: call.ssrc, seq: call.seq++, timestamp: call.seq * 160, ...(pt ? { pt } : {}), sentAt: now };
+      const rtp: RtpPacket = { kind: 'rtp', ssrc: call.ssrc, seq: call.seq++, timestamp: call.seq * 160, ...(pt ? { pt } : {}), ...(call.srtp ? { srtp: true as const } : {}), sentAt: now };
       this.host.sendIp(call.media.ip, { kind: 'udp', srcPort: RTP_PORT, dstPort: call.media.port, payload: rtp }, { dscp: this.#dscp('voice') });
       call.sent++;
       this.host.ctx.schedule(RTP_INTERVAL, tick);
@@ -623,6 +631,7 @@ interface RingTarget {
 /** Combox in einem Gespräch: Nachricht aufnehmen oder Nachrichten abspielen. */
 interface VoicemailLeg {
   codec: Codec;
+  srtp?: true;
   box: string;
   play: boolean;
   port: number;
@@ -771,7 +780,9 @@ export class SipServer {
   }
 
   #send(to: Addr, msg: SipMessage) {
-    this.host.sendIp(to.ip, { kind: 'udp', srcPort: SIP_PORT, dstPort: to.port, payload: msg }, { dscp: DSCP.CS5 });
+    // Die Anlage macht TLS: Signalisierung zu und von den Telefonen verschlüsselt.
+    const out = this.#cfg().encrypt ? { ...msg, tls: true as const } : msg;
+    this.host.sendIp(to.ip, { kind: 'udp', srcPort: SIP_PORT, dstPort: to.port, payload: out }, { dscp: DSCP.CS5 });
   }
 
   /** Gespräch ist vorbei: Dauer in die Anrufliste und vergessen. */
@@ -1246,14 +1257,15 @@ export class SipServer {
     const port = VOICEMAIL_PORT + (this.#legs++ % 1000);
     // Die Combox kann jeden Codec: der erste aus dem Angebot.
     const codec = call.invite.sdp?.codecs?.[0] ?? 'pcmu';
-    call.vm = { box, play, port, packets: 0, codec };
+    const srtp = this.#cfg().encrypt && call.invite.sdp?.encrypted ? (true as const) : undefined;
+    call.vm = { box, play, port, packets: 0, codec, ...(srtp ? { srtp } : {}) };
     Object.assign(call.cdr, { route: 'voicemail', result: 'active', answeredBy: box, answeredAt: ctx.now, codec });
     call.answered = true;
     call.gen++;
     this.#cancelBranches(call);
     const waiting = this.#messages.filter((m) => m.box === box && !m.heard).length;
     ctx.print(play ? 'sip.voicemailPlay' : 'sip.voicemailRecord', { box, n: waiting });
-    this.#send(call.caller, { ...withoutMethod(call.invite), status: 200, contact: call.own, sdp: { ip: call.own, port, codecs: [codec] } });
+    this.#send(call.caller, { ...withoutMethod(call.invite), status: 200, contact: call.own, sdp: { ip: call.own, port, codecs: [codec], ...(srtp ? { encrypted: true as const } : {}) } });
     if (!play) {
       const gen = call.gen;
       ctx.schedule(MAX_RECORD_MS, () => {
@@ -1284,7 +1296,7 @@ export class SipServer {
       }
       const dest = vm.media ?? (call.callerNat ? undefined : call.callerSdp);
       const pt = CODECS[vm.codec].pt;
-      if (dest) this.host.sendIp(dest.ip, { kind: 'udp', srcPort: vm.port, dstPort: dest.port, payload: { kind: 'rtp', ssrc, seq: seq++, timestamp: seq * 160, ...(pt ? { pt } : {}), sentAt: now } }, { dscp: DSCP.EF });
+      if (dest) this.host.sendIp(dest.ip, { kind: 'udp', srcPort: vm.port, dstPort: dest.port, payload: { kind: 'rtp', ssrc, seq: seq++, timestamp: seq * 160, ...(pt ? { pt } : {}), ...(vm.srtp ? { srtp: true as const } : {}), sentAt: now } }, { dscp: DSCP.EF });
       this.host.ctx.schedule(RTP_INTERVAL, tick);
     };
     tick();

@@ -4,9 +4,9 @@ kurz: Wie ein IP-Telefon ein Gespräch aufbaut (SIP, SDP), die Sprache überträ
 reihenfolge: 27.5
 schicht: 7 (Anwendung, über UDP)
 hilfe: [voip, pbx]
-demos: [voipQos, sipProvider, pbx, voiceVlan]
+demos: [voipQos, sipProvider, pbx, voiceVlan, sipCrypto]
 uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan, tel-c1-codec]
-normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, RFC 4856, ITU-T G.711, ITU-T G.729, ITU-T G.107, ITU-T G.113, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
+normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, RFC 3711, RFC 4568, RFC 4856, ITU-T G.711, ITU-T G.729, ITU-T G.107, ITU-T G.113, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
 protokolle: [SIP, SDP, RTP]
 verwandt: [qos, ip-telefon, udp, poe]
 ---
@@ -127,6 +127,15 @@ Der **Wählplan** arbeitet mit Mustern: Ziffern, X für eine beliebige Ziffer, e
 
 Das Telefon in leyoNET spielt Wähltöne (DTMF nach ITU-T Q.23), Rufton und Besetztton ab und hat eine **Hörprobe**: eine synthetische Stimme, die wie im echten Telefon mit G.711 µ-law kodiert wird. Jedes 20-ms-Stück gehört zu einem RTP-Paket der Simulation. Ging das Paket verloren oder kam es später als 60 ms nach dem schnellsten an (der **Jitter-Puffer** wartet nicht länger), fehlt das Stück. So hört man den Unterschied zwischen 0 % und 5 % Verlust.
 
+## Verschlüsselung (TLS und SRTP)
+
+SIP und RTP sind von Haus aus Klartext: Wer mitschneidet, liest Rufnummern, SDP-Adressen und könnte die Sprache zusammensetzen. Dagegen gibt es zwei Bausteine:
+
+- **SIPS über TLS**: Die Signalisierung läuft in einem TLS-Tunnel (Port 5061). Der Mitschnitt zeigt nur verschlüsselte Anwendungsdaten. TLS ist Punkt-zu-Punkt: Das Telefon verschlüsselt zur Anlage, die Anlage zum nächsten Telefon – sie liest und routet SIP dazwischen selbst.
+- **SRTP** (RFC 3711): Die Sprache wird verschlüsselt. Der RTP-Kopf (Sequenznummer, Zeitstempel, SSRC) bleibt lesbar, damit der Empfänger die Pakete zuordnen kann; Nutzlast und ein HMAC-SHA1-Anhang sind geschützt. Der Schlüssel wird im SDP ausgehandelt (`a=crypto`, RFC 4568); das Medienformat heisst dann `RTP/SAVP`.
+
+In leyoNET schaltet man beides mit einem Häkchen ein (Telefon: «Verschlüsselt (TLS/SRTP)», Anlage: «Verschlüsselte Signalisierung»). Beide Seiten müssen es können, sonst wird unverschlüsselt telefoniert. In der Paketliste steht dann **TLS** bzw. **SRTP**, und die Details zeigen nur Chiffrat. Die Simulation rechnet intern im Klartext weiter (es gibt keine echten Schlüssel) – es geht darum, zu zeigen, was auf der Leitung sichtbar bleibt und was nicht.
+
 ## In leyoNET
 
 - Telefon: Einstellungen → Telefonie: Rufnummer und Adresse der Anlage bzw. des SIP-Providers. In der Simulation öffnet ein Doppelklick das **Telefon** mit Wähltastatur: Nummer eingeben, Anrufen, Auflegen. Auf der Befehlszeile: `call 202`, `call 192.168.1.22`, `hangup`.
@@ -137,5 +146,6 @@ Das Telefon in leyoNET spielt Wähltöne (DTMF nach ITU-T Q.23), Rufton und Bese
 - Telefonanlage: **Anrufliste (CDR)** mit Zeit, von, an, wer abgenommen hat, Weg (intern, nach aussen mit angezeigter Nummer, von aussen, Combox), Ergebnis, Dauer und Codec; «Als CSV speichern».
 - Telefon: «Von selbst abnehmen» (aus = klingelt, bis man «Annehmen» drückt) und «Nicht stören». Im Telefon: Annehmen, Ablehnen, Halten, Weiterverbinden, Ton, Hörprobe; das Briefsymbol zeigt neue Nachrichten.
 - Übungsreihe **Telefonie** (eigener Reiter im Übungskatalog) und Prüfbaustein «Anruf landet richtig»: wer abnimmt, wenn ein Telefon nicht da oder besetzt ist.
+- Telefon und Anlage: «Verschlüsselt (TLS/SRTP)». Dann steht in der Paketliste TLS bzw. SRTP, und die Details zeigen nur Chiffrat.
 - Paketliste: Filter `sip` oder `rtp`; die Bytes zeigen den SIP-Text und den RTP-Kopf.
 - Prüfbaustein «Telefongespräch», auf Wunsch unter Last und mit einem Mindest-MOS.

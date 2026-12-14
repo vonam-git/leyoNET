@@ -50,12 +50,13 @@
   }
 
   /** Von selbst abnehmen (Standard) bzw. nicht stören. */
-  function setOption(key: 'autoAnswer' | 'dnd', on: boolean) {
+  function setOption(key: 'autoAnswer' | 'dnd' | 'encrypt', on: boolean) {
     if (!device.voip) return;
-    const { autoAnswer: _a, dnd: _d, ...rest } = device.voip;
+    const { autoAnswer: _a, dnd: _d, encrypt: _e, ...rest } = device.voip;
     const autoAnswer = key === 'autoAnswer' ? on : device.voip.autoAnswer !== false;
     const dnd = key === 'dnd' ? on : !!device.voip.dnd;
-    editor.apply(setVoip(editor.topology, device.id, { ...rest, ...(autoAnswer ? {} : { autoAnswer: false as const }), ...(dnd ? { dnd: true as const } : {}) }));
+    const encrypt = key === 'encrypt' ? on : !!device.voip.encrypt;
+    editor.apply(setVoip(editor.topology, device.id, { ...rest, ...(autoAnswer ? {} : { autoAnswer: false as const }), ...(dnd ? { dnd: true as const } : {}), ...(encrypt ? { encrypt: true as const } : {}) }));
   }
 
 </script>
@@ -77,6 +78,7 @@
     </select>
   </label>
   <label class="check" title={t('voip.dndHint')}><input type="checkbox" checked={!!device.voip?.dnd} disabled={!editor.editable || !device.voip} onchange={(e) => setOption('dnd', e.currentTarget.checked)} /> {t('voip.dnd')}</label>
+  <label class="check" title={t('voip.encryptHint')}><input type="checkbox" checked={!!device.voip?.encrypt} disabled={!editor.editable || !device.voip} onchange={(e) => setOption('encrypt', e.currentTarget.checked)} /> {t('voip.encrypt')}</label>
   <p class="muted small">{t('voip.hint')}</p>
   {#if editor.acting && live?.voip}
     {@const v = live.voip}

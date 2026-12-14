@@ -152,10 +152,11 @@ export function infoOf(frame: EthernetFrame): string {
     return access + t(msg.command === 'request' ? 'packets.rip.request' : 'packets.rip.response', { routes: msg.entries.map((e) => `${e.prefix}/${e.length} (${e.metric})`).join(', ') });
   }
   if (msg.kind === 'sip') {
+    if (msg.tls) return access + t('packets.sips');
     const what = msg.method ? `${msg.method} ${msg.uri}` : `${msg.status} ${t(`packets.sip.${msg.status}`)} (${msg.cseqMethod})`;
     return `${access}${what}${msg.sdp ? ' · SDP' : ''}`;
   }
-  if (msg.kind === 'rtp') return access + t('packets.rtp', { codec: CODECS[codecByPt(msg.pt)].label, seq: msg.seq, ssrc: `0x${(msg.ssrc >>> 0).toString(16).padStart(8, '0')}` });
+  if (msg.kind === 'rtp') return access + t(msg.srtp ? 'packets.srtp' : 'packets.rtp', { codec: CODECS[codecByPt(msg.pt)].label, seq: msg.seq, ssrc: `0x${(msg.ssrc >>> 0).toString(16).padStart(8, '0')}` });
   if (msg.kind === 'data') return access + t('packets.iperf', { seq: msg.seq, bytes: msg.bytes });
   if (msg.kind === 'syslog') return access + t('packets.syslog', { host: msg.host, msgid: msg.msgid, severity: msg.severity });
   if (msg.kind === 'ntp') return access + (msg.mode === 3 ? t('packets.ntp.request') : msg.leap === 3 || msg.stratum >= 16 ? t('packets.ntp.unsync') : t('packets.ntp.reply', { stratum: msg.stratum, time: new Date(msg.transmit).toISOString().slice(11, 23) }));
@@ -308,9 +309,20 @@ const PROTOCOL_WORDS: Record<string, (proto: string, frame: EthernetFrame) => bo
   dsl: (p, f) => p === 'DSL' || p === 'PPPoE' || f.access === 'adsl' || f.access === 'vdsl',
   pppoe: (p, f) => p === 'PPPoE' || f.access === 'adsl' || f.access === 'vdsl',
   lte: (p, f) => p === 'LTE' || f.access === 'lte',
+  sip: (p, f) => p === 'SIP' || p === 'TLS' || udpKind(f) === 'sip',
+  tls: (p) => p === 'TLS',
+  rtp: (p, f) => p === 'RTP' || p === 'SRTP' || udpKind(f) === 'rtp',
+  srtp: (p) => p === 'SRTP',
+  voip: (p, f) => ['SIP', 'TLS', 'RTP', 'SRTP'].includes(p) || udpKind(f) === 'sip' || udpKind(f) === 'rtp',
   vlan: (_p, f) => f.vlan !== undefined,
   broadcast: (_p, f) => f.dst === BROADCAST_MAC || (f.payload.kind === 'ipv4' && f.payload.dst === '255.255.255.255'),
 };
+
+/** Art der UDP-Anwendung eines Rahmens (für die Protokoll-Filter sip/rtp), sonst undefined. */
+function udpKind(frame: EthernetFrame): string | undefined {
+  const t = transportOf(frame);
+  return t?.kind === 'udp' ? t.payload.kind : undefined;
+}
 
 /** TCP- oder UDP-Teil eines Rahmens, über IPv4, IPv6 oder getunnelt. */
 function transportOf(frame: EthernetFrame): TcpSegment | UdpDatagram | null {

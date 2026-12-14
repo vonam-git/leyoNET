@@ -657,7 +657,8 @@ function readDevice(v: unknown, path: string): Device {
     if (v.dnd !== undefined && v.dnd !== true) throw new Invalid(`${path}.voip.dnd`);
     if (v.codecs !== undefined && !validCodecs(v.codecs)) throw new Invalid(`${path}.voip.codecs`);
     if (v.password !== undefined && !validSipPassword(v.password)) throw new Invalid(`${path}.voip.password`);
-    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}), ...(v.codecs ? { codecs: [...(v.codecs as Codec[])] } : {}), ...(v.password ? { password: v.password as string } : {}) };
+    if (v.encrypt !== undefined && v.encrypt !== true) throw new Invalid(`${path}.voip.encrypt`);
+    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}), ...(v.codecs ? { codecs: [...(v.codecs as Codec[])] } : {}), ...(v.password ? { password: v.password as string } : {}), ...(v.encrypt ? { encrypt: true } : {}) };
   }
   if (o.sipServer !== undefined) {
     if (o.sipServer !== true || !canHostServices(device.type)) throw new Invalid(`${path}.sipServer`);
@@ -677,6 +678,7 @@ function readDevice(v: unknown, path: string): Device {
       ...(raw.trunk !== undefined ? { trunk: raw.trunk as never } : {}),
       ...(raw.accounts !== undefined ? { accounts: raw.accounts as never } : {}),
       ...(raw.extensions !== undefined ? { extensions: raw.extensions as never } : {}),
+      ...(raw.encrypt !== undefined ? { encrypt: raw.encrypt as never } : {}),
     });
     if (!clean.ok) throw new Invalid(`${path}.pbx.${clean.error.field ?? ''}`);
     if (Object.keys(clean.value).length) device.pbx = clean.value;

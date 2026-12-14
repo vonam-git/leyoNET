@@ -422,6 +422,21 @@ export const DEMOS: readonly Demo[] = [
     ],
   },
   {
+    id: 'sipCrypto',
+    file: 'sip-crypto.json',
+    topic: 'services',
+    layers: [7],
+    actions: [{ at: 6000, device: 'Telefon 201', command: 'call 202 5' }],
+    check: { kind: 'call', device: 'Telefon 201' },
+    until: 14_000,
+    tour: [
+      { sim: false, highlight: 'Telefonanlage', window: { device: 'Telefonanlage', tab: 'voip' } },
+      { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'voip' } },
+      { sim: true, pause: false, action: { at: 0, device: 'Telefon 201', command: 'call 202 5' }, highlight: 'Telefon 202' },
+      { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'state' } },
+    ],
+  },
+  {
     id: 'voiceVlan',
     file: 'voice-vlan.json',
     topic: 'switching',

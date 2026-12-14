@@ -21,6 +21,7 @@
   let forwards = $state<ForwardRow[]>([]);
   let rules = $state<DialRule[]>([]);
   let ring = $state(10);
+  let encrypt = $state(false);
   let trunkOn = $state(false);
   let trunk = $state({ provider: '', user: '', password: '', ddi: '', main: '' });
   let accounts = $state<{ user: string; password: string; ddi: string }[]>([]);
@@ -41,6 +42,7 @@
     forwards = (p.forwards ?? []).map((f) => ({ ...f }));
     rules = (p.dialPlan ?? []).map((r) => ({ ...r }));
     ring = p.ringSeconds ?? 10;
+    encrypt = !!p.encrypt;
     trunkOn = !!p.trunk;
     trunk = { provider: p.trunk?.provider ?? '', user: p.trunk?.user ?? '', password: p.trunk?.password ?? '', ddi: p.trunk?.ddi ?? '', main: p.trunk?.main ?? '' };
     accounts = (p.accounts ?? []).map((a) => ({ ...a }));
@@ -57,6 +59,7 @@
       ...(trunkOn ? { trunk: { provider: trunk.provider.trim(), user: trunk.user.trim(), password: trunk.password, ddi: trunk.ddi.trim(), ...(trunk.main.trim() ? { main: trunk.main.trim() } : {}) } } : {}),
       ...(accounts.length ? { accounts: accounts.filter((a) => a.user.trim()).map((a) => ({ user: a.user.trim(), password: a.password, ddi: a.ddi.trim() })) } : {}),
       ...(extensions.some((e) => e.number.trim()) ? { extensions: extensions.filter((e) => e.number.trim()).map((e) => ({ number: e.number.trim(), password: e.password })) } : {}),
+      ...(encrypt ? { encrypt: true as const } : {}),
     };
   }
 
@@ -169,6 +172,8 @@
     </div>
   {/each}
   <button type="button" onclick={() => (accounts = [...accounts, { user: '', password: '', ddi: '' }])} disabled={!editor.editable}>{t('pbx.addAccount')}</button>
+
+  <label class="check" title={t('pbx.encryptHint')}><input type="checkbox" bind:checked={encrypt} onchange={() => save(false)} disabled={!editor.editable} /> {t('pbx.encrypt')}</label>
 
   <h4 data-help="pbx">{t('pbx.extensions')}</h4>
   <p class="muted small">{t('pbx.extensionsHint')}</p>

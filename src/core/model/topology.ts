@@ -3209,7 +3209,8 @@ export function setVoip(t: Topology, id: string, config: VoipConfig | null): Res
   if (codecs !== undefined && !validCodecs(codecs)) return fail('invalidCodecs');
   const password = config.password;
   if (password !== undefined && !validSipPassword(password)) return { ok: false, error: { code: 'invalidPassword', field: 'password' } };
-  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}), ...(codecs ? { codecs: [...codecs] } : {}), ...(password ? { password } : {}) } })));
+  const encrypt = config.encrypt === true;
+  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}), ...(codecs ? { codecs: [...codecs] } : {}), ...(password ? { password } : {}), ...(encrypt ? { encrypt: true } : {}) } })));
 }
 
 /** Grenzen der Telefonanlage (Rufgruppen, Mitglieder, Umleitungen, Comboxen, Wählplan-Regeln). */
@@ -3347,6 +3348,8 @@ export function cleanPbx(config: PbxConfig): Result<PbxConfig> {
     }
     if (extensions.length) out.extensions = extensions;
   }
+  if (config.encrypt !== undefined && config.encrypt !== true) return bad('encrypt');
+  if (config.encrypt) out.encrypt = true;
   if (config.ringSeconds !== undefined) {
     if (!Number.isInteger(config.ringSeconds) || config.ringSeconds < 3 || config.ringSeconds > 60) return bad('ringSeconds', String(config.ringSeconds));
     if (config.ringSeconds !== 10) out.ringSeconds = config.ringSeconds;

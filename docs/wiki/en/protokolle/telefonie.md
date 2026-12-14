@@ -121,6 +121,15 @@ The **dial plan** uses patterns: digits, X for any one digit, a dot at the end f
 
 The phone in leyoNET plays key tones (DTMF according to ITU-T Q.23), ringback and busy tones, and has an **audio sample**: a synthetic voice encoded with G.711 µ-law like in a real phone. Each 20 ms piece belongs to one RTP packet of the simulation. If the packet was lost or arrived more than 60 ms after the fastest one (the **jitter buffer** does not wait longer), the piece is missing. This lets you hear the difference between 0 % and 5 % loss.
 
+## Encryption (TLS and SRTP)
+
+SIP and RTP are plaintext by default: anyone capturing reads numbers, SDP addresses and could reassemble the voice. Two building blocks protect against this:
+
+- **SIPS over TLS**: signalling runs in a TLS tunnel (port 5061). A capture shows only encrypted application data. TLS is point-to-point: the phone encrypts to the system, the system to the next phone – it reads and routes SIP in between itself.
+- **SRTP** (RFC 3711): the voice is encrypted. The RTP header (sequence number, timestamp, SSRC) stays readable so the receiver can match packets; the payload and an HMAC-SHA1 tag are protected. The key is negotiated in the SDP (`a=crypto`, RFC 4568); the media format is then `RTP/SAVP`.
+
+In leyoNET you enable both with a checkbox (phone: “Encrypted (TLS/SRTP)”, system: “Encrypted signalling”). Both ends must support it, otherwise the call is unencrypted. The packet list then shows **TLS** or **SRTP**, and the details only show ciphertext. The simulation still computes in plaintext internally (there are no real keys) – the point is to show what stays visible on the wire and what does not.
+
 ## In leyoNET
 
 - Phone: settings → Telephony: number and address of the phone system or SIP provider. In the simulation a double click opens the **phone** with a keypad: enter the number, call, hang up. On the command line: `call 202`, `call 192.168.1.22`, `hangup`.
