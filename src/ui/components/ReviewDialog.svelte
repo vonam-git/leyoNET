@@ -32,7 +32,7 @@
   import { learnerReport, reviewDiff } from '../reviewDiff';
   import { reviewReportHtml } from '../reviewReport';
   import { editor } from '../state/editor.svelte';
-  import { reviewInbox, type ResultRelease } from '../state/reviewInbox';
+  import { reviewInbox, type ResultRelease, type ReviewInput } from '../state/reviewInbox';
 
   /**
    * Für Lehrpersonen: Projektdateien der Klasse auf einmal öffnen und gegen die
@@ -53,6 +53,45 @@
   let inspect = $state.raw<((seat: string) => boolean) | null>(null);
   /** Resultate über den Platz-Code freigeben (nur Server-Prüfung). */
   let release = $state.raw<ResultRelease | null>(null);
+  /** Server-Prüfung: Nachkorrektur laufend auf dem Server ablegen (für Sicherung und Archiv). */
+  let saveRemote: ReviewInput['saveCorrections'] | null = null;
+  let onopened: (() => void) | null = null;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastSaved = '';
+  /** Nachkorrektur aller Plätze dieser Auswertung (leer = keine, damit der Server sie löscht). */
+  function correctionsToSave() {
+    const plain = $state.snapshot(corrections) as Corrections;
+    return Object.fromEntries((bundle?.files ?? []).map((f) => [f.seat, plain[f.name] ?? {}]));
+  }
+  function flushCorrections() {
+    clearTimeout(saveTimer);
+    if (!saveRemote || !bundle) return;
+    const next = correctionsToSave();
+    const text = JSON.stringify(next);
+    if (text === lastSaved) return;
+    lastSaved = text;
+    void saveRemote(next).then((ok) => {
+      if (!ok) lastSaved = '';
+    });
+  }
+  // Jede Änderung der Nachkorrektur nach kurzer Ruhe speichern; beim Schliessen sofort.
+  $effect(() => {
+    JSON.stringify(corrections);
+    if (!saveRemote) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushCorrections, 1200);
+  });
+  $effect(() => () => flushCorrections());
+
+  /** Abgabe aus einer Sicherung bzw. einem Archiv im Simulator öffnen (z.B. bei einem Rekurs); ohne Prüfungsmodus. */
+  function openArchived(review: Ok) {
+    const { exam: _exam, ...tasks } = review.tasks;
+    if (editor.acting) editor.setMode('design');
+    editor.replace(review.topology, { undoable: true, tasks, snapshots: [] });
+    editor.notify(t('review.openedArchived', { name: review.name }));
+    close();
+    onopened?.();
+  }
   /** Freigegebene Plätze (alle Gruppen); angezeigt und zurückgezogen werden nur die der angezeigten Abgaben. */
   let releasedSeats = $state<string[]>([]);
   /** Vergleich «abgegeben – erwartet» (mit der Lösung) in die Freigabe aufnehmen. */
@@ -134,6 +173,10 @@
       if (inbox.bundle) useBundle(inbox.bundle);
       inspect = inbox.inspect ?? null;
       release = inbox.release ?? null;
+      saveRemote = inbox.saveCorrections ?? null;
+      onopened = inbox.onopened ?? null;
+      // Was vom Server kam, gilt als gespeichert.
+      lastSaved = saveRemote && inbox.bundle ? JSON.stringify(Object.fromEntries(inbox.bundle.files.map((f) => [f.seat, inbox.bundle!.corrections[f.name] ?? {}]))) : '';
       releasedSeats = inbox.release?.released ?? [];
       texts = inbox.files;
       void evaluate();
@@ -487,6 +530,8 @@
         <strong>{selectedReview.name}</strong>
         {#if inspect && seatOfFile(selectedReview.name)}
           <button class="inspect" title={t('review.inspectHint')} onclick={() => inspect && inspect(seatOfFile(selectedReview.name)!) && close()}><Icon name="eye" size={14} />{t('review.inspect')}</button>
+        {:else if bundle && !inspect}
+          <button class="inspect" title={t('review.openArchivedHint')} onclick={() => openArchived(selectedReview)}><Icon name="eye" size={14} />{t('review.openArchived')}</button>
         {/if}
         {#if selectedGoal && selected.goal}
           {@const goalId = selected.goal}

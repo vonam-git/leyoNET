@@ -1216,3 +1216,29 @@ test('Prüfung: Gruppe freigeben, selbst starten, Nachprüfung mit «starten bis
   assert.equal(d.seats.find((s) => s.id === lateSeats[1].id).state, 'ready');
   await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
 });
+
+test('Prüfung: Nachkorrektur auf dem Server (für Sicherung und Archiv), nur eigene Plätze, gelöscht mit der Prüfung', async () => {
+  const token = await freshToken('192.0.2.85');
+  const learner = { ...project(0), tasks: { title: 'Korr', goals: [], exam: { id: 'P-KORR', variant: '1' } } };
+  const exam = (await call('POST', '/api/admin/exams', { label: 'Korr', learner, seats: 4, minutes: 30 }, token)).data;
+  const [a, b, c, d] = exam.seats.map((s) => s.id);
+  const url = `/api/admin/exams/${exam.id}/corrections`;
+  assert.equal((await call('POST', url, { corrections: { [a]: { points: { g1: 1 } } } })).status, 401);
+  for (const bad of [{}, { corrections: [] }, { corrections: { [a]: { points: { g1: -1 } } } }, { corrections: { [a]: { points: { '../x': 1 } } } }, { corrections: { [a]: { notes: { g1: 5 } } } }, { corrections: { [a]: 'x' } }]) {
+    assert.equal((await call('POST', url, bad, token)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await call('POST', url, { corrections: { XX: { comment: 'x' } } }, token)).data.error, 'unknownSeat');
+  assert.equal((await call('POST', url, { corrections: { [a]: { points: { g1: 1.5 }, notes: { g1: 'Gateway fehlt', g2: '  ' }, comment: 'Gut' }, [b]: { comment: 'B' } } }, token)).data.count, 2);
+  // Nur die geschickten Plätze ändern sich; leer löscht.
+  assert.equal((await call('POST', url, { corrections: { [b]: {} } }, token)).data.count, 1);
+  const subs = (await call('GET', `/api/admin/exams/${exam.id}/submissions`, null, token)).data;
+  assert.deepEqual(subs.corrections, { [a]: { points: { g1: 1.5 }, notes: { g1: 'Gateway fehlt' }, comment: 'Gut' } });
+  assert.equal(subs.results, null);
+  // Zu gross: abgewiesen.
+  const big = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`g${i}`, 'x'.repeat(2000)]));
+  assert.equal((await call('POST', url, { corrections: { [a]: { notes: big }, [b]: { notes: big }, [c]: { notes: big }, [d]: { notes: big } } }, token)).status, 413);
+  const file = path.join(dataDir, 'exams', `${exam.id}.corrections`);
+  assert.ok(fs.existsSync(file));
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+  assert.ok(!fs.existsSync(file));
+});

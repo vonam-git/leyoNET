@@ -185,6 +185,14 @@ describe('Abgaben einer Server-Prüfung', () => {
     ]);
   });
 
+  it('Archiv: Zeitpunkt und freigegebene Resultate bleiben erhalten, ungültige fallen weg', () => {
+    const text = serializeBundle({ title: 'T', key: null, submissions: [{ seat: '01', updated: 1, project: JSON.parse(start) }], exam: { archived: 7, results: { released: 5, seats: ['01', '../x'] } } });
+    expect(parseBundle(text, 'Platz')!.exam).toEqual({ archived: 7, results: { released: 5, seats: ['01'] } });
+    const bad = parseBundle(JSON.stringify({ meta: { format: 'netzwerk-simulator-abgaben' }, submissions: [], exam: { archived: 'x', results: { released: 'y', seats: [] } } }), 'P')!;
+    expect(bad.exam).toEqual({});
+    expect(backupFilename('LB3', new Date(2026, 11, 14), '_Archiv')).toBe('LB3_2026-12-14_Archiv.json');
+  });
+
   it('Dateiname «Prüfungsname_Datum»', () => {
     const d = new Date(2026, 10, 30);
     expect(backupFilename('INF22a LB3 Übung', d)).toBe('INF22a-LB3-Uebung_2026-11-30.json');

@@ -94,4 +94,45 @@ function cleanReport(r) {
   return Buffer.byteLength(JSON.stringify(out)) <= MAX_REPORT_BYTES ? out : null;
 }
 
-module.exports = { cleanReport, MAX_REPORT_BYTES };
+/**
+ * Nachkorrektur eines Platzes (eigene Punkte und Bemerkungen je Ziel, Gesamtbemerkung), wie sie die
+ * Auswertung im Browser führt. Ungültig: null; leer: {} (dann löscht der Server die Korrektur des Platzes).
+ */
+const GOAL_ID = /^[A-Za-z0-9_.:-]{1,80}$/;
+const MAX_CORRECTION_GOALS = 300;
+function cleanCorrection(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const out = {};
+  if (c.points !== undefined) {
+    if (!c.points || typeof c.points !== 'object' || Array.isArray(c.points)) return null;
+    const entries = Object.entries(c.points);
+    if (entries.length > MAX_CORRECTION_GOALS) return null;
+    const points = {};
+    for (const [id, v] of entries) {
+      const n = num(v, 0, 1000);
+      if (!GOAL_ID.test(id) || n === null) return null;
+      points[id] = n;
+    }
+    if (entries.length) out.points = points;
+  }
+  if (c.notes !== undefined) {
+    if (!c.notes || typeof c.notes !== 'object' || Array.isArray(c.notes)) return null;
+    const entries = Object.entries(c.notes);
+    if (entries.length > MAX_CORRECTION_GOALS) return null;
+    const notes = {};
+    for (const [id, v] of entries) {
+      const t = text(v, MAX_COMMENT);
+      if (!GOAL_ID.test(id) || t === null) return null;
+      if (t.trim()) notes[id] = t;
+    }
+    if (Object.keys(notes).length) out.notes = notes;
+  }
+  if (c.comment !== undefined) {
+    const t = text(c.comment, 4000);
+    if (t === null) return null;
+    if (t.trim()) out.comment = t;
+  }
+  return out;
+}
+
+module.exports = { cleanReport, cleanCorrection, MAX_REPORT_BYTES };

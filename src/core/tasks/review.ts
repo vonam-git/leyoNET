@@ -421,6 +421,10 @@ export interface BundleExam {
   saved?: number;
   /** Je Platz: Abgabezeit, Minuten Nachteilsausgleich, Gruppe (z.B. Klasse) und Zeitfaktor. */
   seats?: { id: string; submitted?: number | null; extra?: number; group?: string; factor?: number }[];
+  /** Archiv: Zeitpunkt, zu dem die Prüfung archiviert (und auf dem Server gelöscht) wurde. */
+  archived?: number;
+  /** Freigegebene Resultate: wann zuletzt und für welche Plätze. */
+  results?: { released: number; seats: string[] };
 }
 
 export interface SubmissionBundle {
@@ -477,6 +481,15 @@ export function parseBundle(text: string, prefix: string): ParsedBundle | null {
           ...(num(e.minutes) !== undefined ? { minutes: num(e.minutes)! } : {}),
           ...(num(e.started) !== undefined ? { started: num(e.started)! } : {}),
           ...(num(e.saved) !== undefined ? { saved: num(e.saved)! } : {}),
+          ...(num(e.archived) !== undefined ? { archived: num(e.archived)! } : {}),
+          ...(e.results && typeof e.results === 'object' && num((e.results as Record<string, unknown>).released) !== undefined && Array.isArray((e.results as Record<string, unknown>).seats)
+            ? {
+                results: {
+                  released: num((e.results as Record<string, unknown>).released)!,
+                  seats: ((e.results as Record<string, unknown>).seats as unknown[]).filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9-]{1,12}$/.test(x)).slice(0, 200),
+                },
+              }
+            : {}),
           ...(Array.isArray(e.seats)
             ? {
                 seats: (e.seats as Record<string, unknown>[])

@@ -949,7 +949,7 @@
           </section>
         </div>
       {:else if section === 'exams'}
-        <AdminExams {call} {version} focus={focusExam ?? running[0]?.id ?? null} {notify} onwatch={(code, name) => void watch(code, name)} />
+        <AdminExams {call} {version} focus={focusExam ?? running[0]?.id ?? null} {notify} onwatch={(code, name) => void watch(code, name)} onedit={oneditor} />
       {:else if section === 'sessions'}
         <AdminSessions {call} {notify} {version} onopen={(c) => void loadSession(c)} onwatch={(c, name) => void watch(c, name)} />
       {:else if section === 'lehrmaterial'}

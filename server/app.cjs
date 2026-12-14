@@ -31,7 +31,7 @@ const { createSiteStats } = require('./sitestats.cjs');
 const { createLehrmaterial } = require('./lehrmaterial.cjs');
 const { readJson, readJsonAsync, writeJson, writeBytes, encode, remove, setupEncryption, encrypting, migrate } = require('./storage.cjs');
 const { newCode, normalizeCode, validProject, summary } = require('./codes.cjs');
-const { cleanReport } = require('./results.cjs');
+const { cleanReport, cleanCorrection } = require('./results.cjs');
 const { rateAddress, limited, tooManyMisses, countMiss, limitedGlobal, countKey } = require('./ratelimit.cjs');
 const { sameHash, base32, unbase32, totpStep, recoveryHash, newRecoveryCodes } = require('./totp.cjs');
 const { CHANNEL, MAX_BODY, CSP, send, json, fail, readBody } = require('./http.cjs');
@@ -787,6 +787,10 @@ let seatIndex = null;
 const examFile = (id) => path.join(dirs.exams, `${id}.json`);
 /** Freigegebene Resultate einer Prüfung (eigene Datei, nicht .json: gehört nicht zur Liste der Prüfungen). */
 const resultsFile = (id) => path.join(dirs.exams, `${id}.results`);
+/** Nachkorrektur der Lehrperson je Platz (aus der Auswertung), damit sie in jede Sicherung und jedes Archiv kommt. */
+const correctionsFile = (id) => path.join(dirs.exams, `${id}.corrections`);
+/** Grösse aller Nachkorrekturen einer Prüfung als JSON. */
+const MAX_CORRECTIONS_BYTES = 2 * 1024 * 1024;
 
 /** Bericht eines Platzes, falls freigegeben. */
 function seatResult(exam, seat) {
@@ -839,6 +843,7 @@ function saveExam(exam) {
 function removeExam(exam) {
   remove(examFile(exam.id));
   remove(resultsFile(exam.id));
+  remove(correctionsFile(exam.id));
   examCache.delete(exam.id);
   if (seatIndex) for (const s of exam.seats) seatIndex.delete(s.code);
 }
@@ -2249,6 +2254,11 @@ function variantIds(exam) {
 function extendExam(exam, until) {
   if (until <= exam.expires) return;
   exam.expires = until;
+  // Freigegebene Resultate und Nachkorrektur leben so lange wie die Prüfung.
+  for (const file of [resultsFile(exam.id), correctionsFile(exam.id)]) {
+    const extra = readJson(file);
+    if (extra && typeof extra === 'object' && extra.expires < until) writeJson(file, { ...extra, expires: until });
+  }
   for (const m of entries('sessions')) {
     if (!m.exam || m.exam.id !== exam.id) continue;
     const item = loadSession(m.code);
@@ -2371,7 +2381,7 @@ async function adminExams(req, res, parts, method, who) {
     return json(res, 201, examSummary(exam, true));
   }
   // Inhalt zuerst lesen, dann den Stand laden (siehe Sessions).
-  const body = method === 'POST' ? await readBody(req, parts[1] === 'results' && parts.length === 2 ? MAX_RESULTS_BODY : MAX_BODY) : {};
+  const body = method === 'POST' ? await readBody(req, (parts[1] === 'results' || parts[1] === 'corrections') && parts.length === 2 ? MAX_RESULTS_BODY : MAX_BODY) : {};
   const exam = loadExam(parts[0]);
   if (!exam || !canSee(who, exam.owner)) return fail(res, 404, 'unknownExam');
   const now = Date.now();
@@ -2428,6 +2438,25 @@ async function adminExams(req, res, parts, method, who) {
     exam.results = { released: now, seats: Object.keys(seats) };
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
+  }
+  // Nachkorrektur speichern (die Auswertung schickt die Plätze, die sie zeigt; leer = löschen).
+  // Die übrigen Plätze (z.B. andere Gruppen) bleiben, wie sie sind.
+  if (parts[1] === 'corrections' && parts.length === 2 && method === 'POST') {
+    const given = body.corrections;
+    if (!given || typeof given !== 'object' || Array.isArray(given) || Object.keys(given).length > MAX_EXAM_SEATS) return fail(res, 400, 'badRequest');
+    const prior = readJson(correctionsFile(exam.id));
+    const all = prior && prior.seats && typeof prior.seats === 'object' ? { ...prior.seats } : {};
+    for (const [id, c] of Object.entries(given)) {
+      if (!exam.seats.some((s) => s.id === id)) return fail(res, 404, 'unknownSeat');
+      const clean = cleanCorrection(c);
+      if (!clean) return fail(res, 400, 'badRequest');
+      if (Object.keys(clean).length) all[id] = clean;
+      else delete all[id];
+    }
+    if (Buffer.byteLength(JSON.stringify(all)) > MAX_CORRECTIONS_BYTES) return fail(res, 413, 'tooLarge');
+    if (Object.keys(all).length) writeJson(correctionsFile(exam.id), { id: exam.id, expires: exam.expires, seats: all });
+    else remove(correctionsFile(exam.id));
+    return json(res, 200, { ok: true, count: Object.keys(all).length });
   }
   // Freigabe für einzelne Plätze zurückziehen (z.B. eine Gruppe); die übrigen bleiben freigegeben.
   if (parts[1] === 'results' && parts[2] === 'withdraw' && parts.length === 3 && method === 'POST') {
@@ -2734,7 +2763,10 @@ async function adminExams(req, res, parts, method, who) {
         const group = seat ? groupOf(exam, seat) : null;
         return { seat: s.exam.seat, code: seat ? seat.code : '', group: group ? group.name : '', session: s.code, updated: s.updated, submitted: s.submitted || null, project: s.project };
       });
-    return json(res, 200, { id: exam.id, examId: exam.examId, title: exam.title, label: exam.label, key, keyError: exam.key && !key ? 'unreadable' : null, submissions });
+    const stored = readJson(correctionsFile(exam.id));
+    const corrections = stored && stored.seats && typeof stored.seats === 'object' ? stored.seats : {};
+    const results = exam.results ? { released: exam.results.released, seats: exam.results.seats } : null;
+    return json(res, 200, { id: exam.id, examId: exam.examId, title: exam.title, label: exam.label, key, keyError: exam.key && !key ? 'unreadable' : null, submissions, corrections, results });
   }
   return fail(res, 404, 'notFound');
 }

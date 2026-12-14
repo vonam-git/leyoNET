@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { backupFilename, parseBundle, serializeBundle } from '../../core';
+  import { backupFilename, parseBundle, serializeBundle, type Corrections } from '../../core';
   import { locale, t } from '../../i18n';
   import { pickFile } from '../actions';
   import { downloadText } from '../persist/files';
@@ -28,6 +28,7 @@
     version = 0,
     focus = null,
     onwatch,
+    onedit,
   }: {
     version?: number;
     /** Diese Prüfung gleich öffnen (z.B. aus der Leiste «Prüfung läuft»). */
@@ -36,6 +37,8 @@
     notify: (kind: 'ok' | 'error', text: string) => void;
     /** Platz live ansehen (nur lesen). */
     onwatch?: (session: string, label: string) => void;
+    /** Zur Zeichenfläche wechseln (Abgabe aus Sicherung oder Archiv im Simulator ansehen). */
+    onedit?: () => void;
   } = $props();
 
   interface Seat {
@@ -110,6 +113,10 @@
     key: unknown;
     keyError: string | null;
     submissions: { seat: string; code: string; group?: string; session?: string; updated: number; project: unknown }[];
+    /** Nachkorrektur je Platz (aus der Auswertung, auf dem Server abgelegt). */
+    corrections?: Corrections;
+    /** Freigegebene Resultate: wann und welche Plätze. */
+    results?: { released: number; seats: string[] } | null;
   }
 
   let exams = $state<Exam[]>([]);
@@ -277,7 +284,7 @@
   };
 
   /** Sicherung der Prüfung: Schlüssel, alle Abgaben und Angaben je Platz (Dauer, Start, Abgabezeit, Gruppe, Zeitfaktor). */
-  const bundleText = (data: Submissions) =>
+  const bundleText = (data: Submissions, archived = 0) =>
     serializeBundle({
       title: data.title,
       label: data.label,
@@ -287,8 +294,11 @@
         minutes: open?.minutes,
         started: open?.started ?? null,
         saved: Date.now(),
+        ...(archived ? { archived } : {}),
+        ...(data.results ? { results: data.results } : {}),
         seats: seatList.map((x) => ({ id: x.id, submitted: x.submitted ?? null, extra: x.extra, ...(groupName(x.group) ? { group: groupName(x.group) } : {}), ...(x.factor && x.factor !== 1 ? { factor: x.factor } : {}) })),
       },
+      ...(data.corrections && Object.keys(data.corrections).length ? { corrections: data.corrections } : {}),
     });
 
   /**
@@ -338,6 +348,15 @@
       key: parsed.key,
       files: parsed.files,
       bundle: parsed,
+      saveCorrections: async (bySeat) => {
+        try {
+          await call('POST', `exams/${examId}/corrections`, { corrections: bySeat });
+          return true;
+        } catch (error) {
+          notify('error', `${t('admin.exams.correctionsNotSaved')} ${examErrorText(error, t)}`);
+          return false;
+        }
+      },
       ...(onwatch
         ? {
             inspect: (seat: string) => {
@@ -362,6 +381,33 @@
     downloadText(backupFilename(data.label, new Date()), bundleText(data));
   }
 
+  /**
+   * Archivieren (z.B. für einen späteren Rekurs): Archivdatei mit Schlüssel, allen Abgaben, Angaben je
+   * Platz, Nachkorrektur und Freigaben herunterladen, danach die Prüfung auf dem Server löschen. Die
+   * Datei liest «Sicherung einlesen» wieder ein (Auswertung, Berichte, Abgaben im Simulator ansehen).
+   */
+  async function archive() {
+    if (!open) return;
+    const exam = open;
+    if (exam.state !== 'ended' && !confirm(t('admin.exams.archiveRunning'))) return;
+    open = await call<Exam>('GET', `exams/${exam.id}`).catch(() => open);
+    const data = await submissions();
+    if (!data) return;
+    if (data.keyError) return;
+    const now = new Date();
+    downloadText(backupFilename(data.label, now, '_Archiv'), bundleText(data, now.getTime()));
+    // Erst löschen, wenn die Lehrperson bestätigt, dass die Datei gespeichert ist.
+    if (!confirm(t('admin.exams.archiveConfirm', { label: exam.label, n: data.submissions.length }))) return notify('ok', t('admin.exams.archiveKept'));
+    try {
+      await call('DELETE', `exams/${exam.id}`);
+      if (open?.id === exam.id) open = null;
+      await load();
+      notify('ok', t('admin.exams.archived', { label: exam.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
   /** Sicherung einlesen: öffnet die Auswertung mit allen Abgaben, Schlüssel und Korrektur. */
   async function importBackup() {
     const file = await pickFile('.json,application/json');
@@ -369,7 +415,7 @@
     const parsed = parseBundle(file.text, t('exam.seatWord'));
     if (!parsed) return notify('error', t('admin.exams.backupInvalid'));
     if (parsed.files.length === 0) return notify('error', t('admin.exams.noSubmissions'));
-    reviewInbox.value = { title: parsed.title, key: parsed.key, files: parsed.files, bundle: parsed };
+    reviewInbox.value = { title: parsed.title, key: parsed.key, files: parsed.files, bundle: parsed, ...(onedit ? { onopened: onedit } : {}) };
     dialogs.show('review');
   }
 
@@ -748,6 +794,7 @@
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>
     <button onclick={() => evaluate()} disabled={!open.started}><Icon name="checks" size={16} />{grouped ? t('admin.groups.evaluateAll') : t('admin.exams.evaluate')}</button>
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
+    <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if open.results}<p class="muted small released" role="status"><Icon name="send" size={14} inline /> {t('admin.exams.resultsReleased', { n: open.results.count, date: when(open.results.released) })}</p>{/if}

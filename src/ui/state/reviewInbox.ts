@@ -12,6 +12,10 @@ export interface ReviewInput {
   files: { name: string; text: string }[];
   /** Ganze Sammeldatei bzw. Sicherung: Korrektur übernehmen und mit Ergebnissen wieder sichern. */
   bundle?: ParsedBundle;
+  /** Nach «Im Simulator ansehen» (Abgabe aus Sicherung/Archiv): zur Zeichenfläche wechseln (Admin-Konsole). */
+  onopened?: () => void;
+  /** Server-Prüfung: Nachkorrektur je Platz laufend auf dem Server ablegen (leer = löschen); false bei Fehler. */
+  saveCorrections?: (bySeat: Record<string, import('../../core').Correction>) => Promise<boolean>;
   /** Abgabe eines Platzes ansehen und simulieren (Admin-Konsole, nur lesen); false, wenn nicht möglich. */
   inspect?: (seat: string) => boolean;
   /** Resultate für die Lernenden freigeben (Server-Prüfung): sie sehen sie mit ihrem Platz-Code. */
