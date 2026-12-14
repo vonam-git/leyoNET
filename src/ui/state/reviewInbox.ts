@@ -20,11 +20,13 @@ export interface ReviewInput {
 
 export interface ResultRelease {
   /** Bereits freigegebene Plätze (aller Gruppen). */
-  count: number;
-  /** Berichte senden; gibt die neue Zahl freigegebener Plätze zurück, bei Fehler null. */
-  send: (results: { seat: string; report: LearnerReport }[]) => Promise<number | null>;
-  /** Freigabe zurückziehen (alle Plätze); true bei Erfolg. */
-  withdraw: () => Promise<boolean>;
+  released: string[];
+  /** Können noch Lernende die Prüfung starten (z.B. Nachprüfung)? Dann warnt die Freigabe. */
+  pending: boolean;
+  /** Berichte senden; gibt die freigegebenen Plätze zurück, bei Fehler null. */
+  send: (results: { seat: string; report: LearnerReport }[]) => Promise<string[] | null>;
+  /** Freigabe für diese Plätze zurückziehen; gibt die übrigen freigegebenen zurück, bei Fehler null. */
+  withdraw: (seats: string[]) => Promise<string[] | null>;
 }
 
 export const reviewInbox: { value: ReviewInput | null } = { value: null };

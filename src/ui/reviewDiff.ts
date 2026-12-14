@@ -72,8 +72,14 @@ const labelled = (label: string, name: string, value: string): DiffPart[] => [
   { text: value || '–', hi: true },
 ];
 
-/** Zeilen eines Ziels: was abgegeben wurde und was erwartet war. */
-function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correction: Correction | undefined, learner: boolean): DiffLine[] {
+/** Schlüssel in den Parametern einer Begründung, die einen erwarteten Wert (Teil der Lösung) tragen. */
+const WANTED_KEYS = new Set(PAIRS.map(([, b]) => b).concat(['min']));
+
+/**
+ * Zeilen eines Ziels: was abgegeben wurde und was erwartet war. `values: false` (Freigabe ohne
+ * Vergleich): nur was abgegeben wurde und warum es nicht reicht, keine erwarteten Werte.
+ */
+function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correction: Correction | undefined, learner: boolean, values = true): DiffLine[] {
   const goal = review.tasks.goals.find((g) => g.id === goalId)!;
   const mark = review.marks.find((m) => m.id === goalId);
   const given = t('review.diff.given');
@@ -87,11 +93,16 @@ function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correct
     if (answer) lines.push({ kind: 'same', parts: [{ text: `${given} ` }, { text: `«${answer}»` }] });
   } else if (goal.check.type === 'answer') {
     lines.push({ kind: 'del', parts: answer ? [{ text: `${given} ` }, { text: `«${answer}»`, hi: true }] : plain(`${given} ${t('review.diff.noAnswer')}`) });
-    const accept = goal.check.accept ?? [];
+    const accept = values ? (goal.check.accept ?? []) : [];
     if (accept.length) lines.push({ kind: 'add', parts: [{ text: `${wanted} ` }, { text: accept.map((a) => `«${clip(a)}»`).join(` ${t('review.diff.or')} `), hi: true }] });
   } else if (mark && !mark.skipped && mark.reason && mark.reason.code !== 'manual') {
     const pair = valuePair(mark.reason.params);
-    if (pair) {
+    if (!values) {
+      // Ohne Lösung: der abgegebene Wert bzw. der Grund, sofern er keinen erwarteten Wert nennt.
+      const params = mark.reason.params ?? {};
+      if (pair) lines.push({ kind: 'del', parts: labelled(given, pair.name, pair.given) });
+      else if (!Object.keys(params).some((k) => WANTED_KEYS.has(k))) lines.push({ kind: 'del', parts: [{ text: `${given} ` }, { text: t(`tasks.reason.${mark.reason.code}`, params) }] });
+    } else if (pair) {
       lines.push({ kind: 'del', parts: labelled(given, pair.name, pair.given) });
       lines.push({ kind: 'add', parts: labelled(wanted, pair.name, pair.wanted) });
     } else {
@@ -111,7 +122,7 @@ function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correct
 }
 
 /** Vergleich einer Abgabe, nach Teilen (`section`) gegliedert wie die Hunks eines diff. */
-export function reviewDiff(review: Ok, correction?: Correction, learner = false): DiffHunk[] {
+export function reviewDiff(review: Ok, correction?: Correction, learner = false, values = true): DiffHunk[] {
   const hunks: DiffHunk[] = [];
   review.tasks.goals.forEach((goal, i) => {
     const mark = review.marks.find((m) => m.id === goal.id);
@@ -135,7 +146,7 @@ export function reviewDiff(review: Ok, correction?: Correction, learner = false)
       hunk.points += points ?? 0;
       hunk.max += max;
     }
-    hunk.goals.push({ id: goal.id, n: i + 1, text: goal.text, state, points, max, lines: goalLines(review, goal.id, state, correction, learner) });
+    hunk.goals.push({ id: goal.id, n: i + 1, text: goal.text, state, points, max, lines: goalLines(review, goal.id, state, correction, learner, values) });
   });
   return hunks;
 }
@@ -162,24 +173,23 @@ const SERVER_TEXT = 500;
 const short = (s: string) => (s.length > SERVER_TEXT ? `${s.slice(0, SERVER_TEXT - 1)}…` : s);
 
 /**
- * Bericht für die Freigabe: Punkte, Note und Bemerkung, auf Wunsch der Vergleich mit der Lösung.
+ * Bericht für die Freigabe: Punkte, Note, Bemerkung und die Bewertung je Ziel (Punkte, Zustand,
+ * was abgegeben wurde, Bemerkungen); mit `withDiff` auch die erwarteten Werte (Vergleich mit der Lösung).
  * «Bitte prüfen»-Hinweise der Automatik gehören nicht dazu (die Lehrperson hat sie entschieden).
  */
 export function learnerReport(review: Ok, correction: Correction | undefined, withDiff: boolean): LearnerReport {
   const score = correctedScore(review, correction);
   const comment = correction?.comment?.trim();
-  const hunks = withDiff
-    ? reviewDiff(review, correction, true).map((h) => ({
+  const hunks = reviewDiff(review, correction, true, withDiff).map((h) => ({
         ...h,
         section: h.section === null ? null : h.section.slice(0, 80),
         goals: h.goals.map((g) => ({ ...g, text: short(g.text), lines: g.lines.slice(0, 8).map((l) => ({ ...l, parts: l.parts.slice(0, 8).map((p) => ({ ...p, text: short(p.text) })) })) })),
-      }))
-    : undefined;
+      }));
   return {
     points: score.points,
     max: score.max,
     ...(score.grade !== undefined ? { grade: score.grade } : {}),
     ...(comment ? { comment: comment.slice(0, 2000) } : {}),
-    ...(hunks ? { hunks } : {}),
+    hunks,
   };
 }

@@ -511,6 +511,16 @@ test('Prüfung: Resultate freigeben, mit dem Platz-Code ansehen, Freigabe zurüc
   assert.equal((await call('POST', '/api/exams/result', { seatCode: 'ZZZZ-ZZZZ' })).data.error, 'unknownSeat');
   // Auf der Platte verschlüsselt wie alles andere, wenn DATA_KEY gesetzt ist; hier nur: eigene Datei.
   assert.ok(fs.existsSync(path.join(dataDir, 'exams', `${exam.id}.results`)));
+  // Je Gruppe bzw. Platz zurückziehen: nur diese, die übrigen bleiben freigegeben.
+  await call('POST', `/api/admin/exams/${exam.id}/end`, {}, token);
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat2.id, report }] }, token)).data.results.count, 2);
+  for (const bad of [{}, { seats: [] }, { seats: 'A01' }, { seats: [1] }]) assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results/withdraw`, bad, token)).status, 400);
+  assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results/withdraw`, { seats: [seat2.id] })).status, 401);
+  const partly = (await call('POST', `/api/admin/exams/${exam.id}/results/withdraw`, { seats: [seat2.id, 'XX'] }, token)).data;
+  assert.equal(partly.results.count, 1);
+  assert.deepEqual(partly.seats.map((x) => x.released), [true, false]);
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat2.code })).data.error, 'noResult');
+  assert.equal((await call('POST', '/api/exams/result', { seatCode: seat1.code })).status, 200);
   // Zurückziehen: weg; Löschen der Prüfung entfernt auch die Berichte.
   const withdrawn = (await call('DELETE', `/api/admin/exams/${exam.id}/results`, null, token)).data;
   assert.equal(withdrawn.results, null);

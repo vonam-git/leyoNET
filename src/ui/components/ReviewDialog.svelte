@@ -53,7 +53,8 @@
   let inspect = $state.raw<((seat: string) => boolean) | null>(null);
   /** Resultate über den Platz-Code freigeben (nur Server-Prüfung). */
   let release = $state.raw<ResultRelease | null>(null);
-  let releasedCount = $state(0);
+  /** Freigegebene Plätze (alle Gruppen); angezeigt und zurückgezogen werden nur die der angezeigten Abgaben. */
+  let releasedSeats = $state<string[]>([]);
   /** Vergleich «abgegeben – erwartet» (mit der Lösung) in die Freigabe aufnehmen. */
   let releaseDiff = $state(true);
   let releasing = $state(false);
@@ -133,7 +134,7 @@
       if (inbox.bundle) useBundle(inbox.bundle);
       inspect = inbox.inspect ?? null;
       release = inbox.release ?? null;
-      releasedCount = inbox.release?.count ?? 0;
+      releasedSeats = inbox.release?.released ?? [];
       texts = inbox.files;
       void evaluate();
     }
@@ -272,16 +273,26 @@
       return r.ok && seat ? [{ seat, report: learnerReport(r, plain[r.name], releaseDiff) }] : [];
     });
     if (results.length === 0) return editor.notify(t('review.release.none'), 'error');
-    if (!confirm(t(releaseDiff ? 'review.release.confirmDiff' : 'review.release.confirm', { n: results.length }))) return;
+    const warn = release.pending ? `\n\n${t('review.release.pending')}` : '';
+    if (!confirm(t(releaseDiff ? 'review.release.confirmDiff' : 'review.release.confirm', { n: results.length }) + warn)) return;
     releasing = true;
-    const count = await release.send(results);
+    const seats = await release.send(results);
     releasing = false;
-    if (count !== null) releasedCount = count;
+    if (seats !== null) releasedSeats = seats;
   }
 
+  /** Freigegebene Plätze unter den angezeigten Abgaben (z.B. der gewählten Gruppe). */
+  const releasedShown = $derived(
+    shown.flatMap((r) => {
+      const seat = r.ok ? seatOfFile(r.name) : null;
+      return seat && releasedSeats.includes(seat) ? [seat] : [];
+    }),
+  );
+
   async function withdrawResults() {
-    if (!release || !confirm(t('review.release.withdrawConfirm', { n: releasedCount }))) return;
-    if (await release.withdraw()) releasedCount = 0;
+    if (!release || !releasedShown.length || !confirm(t('review.release.withdrawConfirm', { n: releasedShown.length }))) return;
+    const rest = await release.withdraw(releasedShown);
+    if (rest !== null) releasedSeats = rest;
   }
 
   function close() {
@@ -541,7 +552,7 @@
         <strong>{t('review.release.label')}</strong>
         <label title={t('review.release.diffHint')}><input type="checkbox" bind:checked={releaseDiff} />{t('review.release.diff')}</label>
         <button onclick={releaseResults} disabled={!columns || reviews.length === 0 || running > 0 || releasing} title={t('review.release.hint')}><Icon name="send" size={16} />{groupFilter && groupNames.includes(groupFilter) ? t('review.release.buttonGroup', { group: groupFilter }) : t('review.release.button')}</button>
-        {#if releasedCount}<span class="released"><span class="muted">{t('review.release.count', { n: releasedCount })}</span><button class="quiet" onclick={withdrawResults}>{t('review.release.withdraw')}</button></span>{/if}
+        {#if releasedShown.length}<span class="released"><span class="muted">{t('review.release.count', { n: releasedShown.length })}</span><button class="quiet" onclick={withdrawResults}>{t('review.release.withdraw')}</button></span>{/if}
       </span>
     {/if}
     <button onclick={saveReports} disabled={!columns || reviews.length === 0 || running > 0}><Icon name="book" size={16} />{t('review.reports')}</button>

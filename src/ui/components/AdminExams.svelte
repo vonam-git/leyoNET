@@ -308,27 +308,29 @@
     const examId = open!.id;
     reviewInbox.value = {
       release: {
-        count: open?.results?.count ?? 0,
+        released: seatList.filter((x) => x.released).map((x) => x.id),
+        // Noch nicht begonnene Plätze, die starten können (z.B. Nachprüfung): Die Bewertung zeigt die Ziele.
+        pending: seatList.some((x) => x.state === 'ready' || x.state === 'waiting'),
         send: async (results) => {
           try {
             const next = await call<Exam>('POST', `exams/${examId}/results`, { results });
             if (open?.id === examId) open = next;
             notify('ok', t('admin.exams.released', { n: results.length }));
-            return next.results?.count ?? results.length;
+            return releasedOf(next);
           } catch (error) {
             notify('error', examErrorText(error, t));
             return null;
           }
         },
-        withdraw: async () => {
+        withdraw: async (seats) => {
           try {
-            const next = await call<Exam>('DELETE', `exams/${examId}/results`);
+            const next = await call<Exam>('POST', `exams/${examId}/results/withdraw`, { seats });
             if (open?.id === examId) open = next;
             notify('ok', t('admin.exams.releaseWithdrawn'));
-            return true;
+            return releasedOf(next);
           } catch (error) {
             notify('error', examErrorText(error, t));
-            return false;
+            return null;
           }
         },
       },
@@ -623,6 +625,8 @@
   }
   const submittedIn = (list: Seat[]) => list.filter((x) => x.submitted).length;
 
+  /** Plätze mit freigegebenem Resultat. */
+  const releasedOf = (e: Exam) => (Array.isArray(e.seats) ? e.seats.filter((x) => x.released).map((x) => x.id) : []);
   /** Farbe je Platz (wie die Lernendenliste von deep-check). */
   function seatTone(s: Seat): 'submitted' | 'online' | 'offline' | 'waiting' | 'absent' | 'locked' {
     if (s.unlockLocked) return 'locked';
@@ -861,6 +865,7 @@
             {#if g.factor !== 1}<span class="pill" title={t('admin.plan.factorHint')}>{factorLabel(g.factor)}</span>{/if}
             <span class="pill {g.state === 'running' ? 'live' : g.state === 'ready' ? 'ok' : ''}">{#if g.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${g.state}`)}</span>
             <span class="muted small">{t('admin.groups.summary', { seats: list.length, submitted: submittedIn(list), joined: list.filter((x) => x.joined).length })}</span>
+            {#if list.some((x) => x.released)}<span class="pill ok" title={t('admin.groups.resultsHint')}><Icon name="send" size={12} />{t('admin.groups.results', { n: list.filter((x) => x.released).length, total: list.length })}</span>{/if}
             <span class="group-actions">
               {#if open.mode !== 'window' && !released(g)}<button class="small primary" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/start`, undefined, t('admin.groups.confirmStart', { name: g.name, n: list.length, min: open!.minutes })))}><Icon name="play" size={14} />{t('admin.groups.start')}</button>{/if}
               {#if open.mode !== 'window' && g.state === 'running'}<button class="small danger" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/end`, undefined, t('admin.groups.confirmEnd', { name: g.name })))}>{t('admin.groups.end')}</button>{/if}

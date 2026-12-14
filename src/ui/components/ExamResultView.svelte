@@ -6,7 +6,7 @@
 
   /**
    * Freigegebenes Resultat einer Prüfung, wie es die Lernenden mit ihrem Platz-Code sehen:
-   * Punkte, Note, Bemerkung der Lehrperson und, falls freigegeben, der Vergleich mit der Lösung.
+   * Punkte, Note, Bemerkung der Lehrperson und die Bewertung je Ziel (mit Lösung, falls so freigegeben).
    */
   let { result }: { result: ExamResult } = $props();
   const r = $derived(result.report);
@@ -24,6 +24,7 @@
     <div class="comment"><strong>{t('exam.result.comment')}</strong><p>{r.comment}</p></div>
   {/if}
   {#if r.hunks?.length}
+    <h4>{t('exam.result.goals')}</h4>
     <ReviewDiff hunks={r.hunks} active={null} withPoints={true} readonly />
   {/if}
 </div>
@@ -37,6 +38,9 @@
   .muted {
     color: var(--muted);
     margin: 0;
+  }
+  h4 {
+    margin: 4px 0 0;
   }
   .figures {
     display: flex;

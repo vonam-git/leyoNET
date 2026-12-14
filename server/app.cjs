@@ -2429,6 +2429,23 @@ async function adminExams(req, res, parts, method, who) {
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
+  // Freigabe für einzelne Plätze zurückziehen (z.B. eine Gruppe); die übrigen bleiben freigegeben.
+  if (parts[1] === 'results' && parts[2] === 'withdraw' && parts.length === 3 && method === 'POST') {
+    if (!Array.isArray(body.seats) || body.seats.length === 0 || body.seats.length > MAX_EXAM_SEATS || body.seats.some((x) => typeof x !== 'string')) return fail(res, 400, 'badRequest');
+    if (!exam.results) return json(res, 200, examSummary(exam, true));
+    const all = readJson(resultsFile(exam.id));
+    const seats = all && all.seats && typeof all.seats === 'object' ? { ...all.seats } : {};
+    for (const id of body.seats) delete seats[id];
+    if (Object.keys(seats).length) {
+      writeJson(resultsFile(exam.id), { id: exam.id, expires: exam.expires, seats });
+      exam.results = { released: exam.results.released, seats: Object.keys(seats) };
+    } else {
+      remove(resultsFile(exam.id));
+      delete exam.results;
+    }
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
   // Freigabe zurückziehen: Die Berichte werden gelöscht.
   if (parts[1] === 'results' && parts.length === 2 && method === 'DELETE') {
     remove(resultsFile(exam.id));
