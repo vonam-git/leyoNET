@@ -247,30 +247,35 @@ test('Prüfung: Plätze mit Code, warten, starten, speichern, Nachteilsausgleich
   assert.equal((await call('GET', `/api/admin/exams/${exam.id}/sheet`)).status, 401);
 
   // Vor dem Start: warten, keine Session.
-  assert.equal((await call('POST', '/api/exams/join', { seatCode: seat1.code })).data.exam.state, 'waiting');
-  assert.equal((await call('POST', '/api/exams/join', { seatCode: 'AAAA-AAAA' })).status, 404);
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code })).data.exam.state, 'waiting');
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: 'AAAA-AAAA' })).status, 404);
   await call('POST', `/api/admin/exams/${exam.id}/seats/02/extra`, { minutes: 15 }, token);
   const started = (await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token)).data;
   assert.equal(started.state, 'running');
-  const until2 = started.seats.find((s) => s.id === '02').until;
-  const until1 = started.seats.find((s) => s.id === '01').until;
-  assert.equal(until2 - until1, 15 * 60_000);
+  // Freigegeben: Die Uhr läuft erst ab dem eigenen Start («Prüfung starten»).
+  assert.ok(started.seats.every((s) => s.state === 'ready' && !s.until));
+  assert.equal(started.seats.find((s) => s.id === '02').minutes - started.seats.find((s) => s.id === '01').minutes, 15);
+  const ready = (await call('POST', '/api/exams/join', { seatCode: seat1.code })).data;
+  assert.equal(ready.exam.state, 'ready');
+  assert.equal(ready.exam.minutes, 45);
+  assert.equal(ready.session, undefined);
 
   // Beitreten: neue Session mit der Prüfungsdatei, Variante des Platzes.
-  const join = (await call('POST', '/api/exams/join', { seatCode: seat1.code.toLowerCase().replace('-', ' ') })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code.toLowerCase().replace('-', ' ') })).data;
   assert.equal(join.fresh, true);
   assert.equal(join.variant, '01');
+  assert.ok(Math.abs(join.exam.until - Date.now() - 45 * 60_000) < 5000);
   assert.equal(join.project.tasks.exam.id, 'P-SRV');
   const work = { ...project(3), tasks: { ...learner.tasks, exam: { id: 'P-SRV', variant: '01' } } };
   const put = await call('PUT', `/api/sessions/${join.session}`, { project: work });
   assert.equal(put.status, 200);
   assert.equal(put.data.exam.state, 'open');
   // Zweites Gerät, solange das erste verbunden ist: abgewiesen (ein Platz ist nur einmal offen).
-  const other = await call('POST', '/api/exams/join', { seatCode: seat1.code });
+  const other = await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code });
   assert.equal(other.status, 409);
   assert.equal(other.data.error, 'seatInUse');
   // Dasselbe Gerät (mit seinem Token) kommt wieder hinein.
-  const same = (await call('POST', '/api/exams/join', { seatCode: seat1.code, writer: join.writer })).data;
+  const same = (await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code, writer: join.writer })).data;
   assert.equal(same.session, join.session);
   assert.equal(same.writer, join.writer);
   // Lehrperson sieht den Platz als verbunden und gibt ihn frei; dann übernimmt ein anderes Gerät mit dem Stand.
@@ -278,7 +283,7 @@ test('Prüfung: Plätze mit Code, warten, starten, speichern, Nachteilsausgleich
   assert.equal(online.online, true);
   assert.equal(online.session, join.session);
   await call('POST', `/api/admin/exams/${exam.id}/seats/01/release`, {}, token);
-  const again = (await call('POST', '/api/exams/join', { seatCode: seat1.code })).data;
+  const again = (await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code })).data;
   assert.equal(again.session, join.session);
   assert.equal(again.fresh, false);
   assert.equal(again.project.topology.devices.length, 3);
@@ -320,7 +325,7 @@ test('Prüfung: Speichern nach Ablauf der Zeit wird abgewiesen', async () => {
   const exam = (await call('POST', '/api/admin/exams', { label: 'Kurz', learner, seats: 3, minutes: 1 }, token)).data;
   assert.deepEqual(exam.seats.map((s) => s.id), ['01', '02', '03']);
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[2].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[2].code })).data;
   assert.equal(join.variant, null);
   // Zeit künstlich ablaufen lassen: Platz-Ende in die Vergangenheit (Datei direkt anpassen).
   const file = path.join(dataDir, 'exams', `${exam.id}.json`);
@@ -330,18 +335,24 @@ test('Prüfung: Speichern nach Ablauf der Zeit wird abgewiesen', async () => {
   const put = await call('PUT', `/api/sessions/${join.session}`, { project: learner });
   assert.equal(put.status, 423);
   assert.equal(put.data.exam.state, 'closed');
-  assert.equal((await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data.state, 'ended');
+  // Plätze 01 und 02 haben nicht begonnen: Die Gruppe bleibt offen, bis die Lehrperson beendet.
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data.state, 'running');
+  await call('POST', `/api/admin/exams/${exam.id}/end`, {}, token);
+  const after = (await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data;
+  assert.equal(after.state, 'ended');
+  assert.equal(after.seats.find((s) => s.id === '01').state, 'closed');
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data.exam.state, 'closed');
 
   // Funktionsprofil der Lernenden: beim Erstellen und nachträglich, im Platzstatus.
   const learnerP = { ...project(0), tasks: { title: 'Profil', goals: [], exam: { id: 'P-PROF', variant: '1' } } };
   const examP = (await call('POST', '/api/admin/exams', { label: 'Profil', learner: learnerP, seats: 1, minutes: 20, profile: 2 }, token)).data;
   assert.equal(examP.profile, 2);
-  const joinP = (await call('POST', '/api/exams/join', { seatCode: examP.seats[0].code })).data;
+  const joinP = (await call('POST', '/api/exams/join', { start: true, seatCode: examP.seats[0].code })).data;
   assert.equal(joinP.exam.profile, 2);
   // Ungültig: abgewiesen; null: Lernende behalten ihr eigenes Profil.
   assert.equal((await call('POST', `/api/admin/exams/${examP.id}/settings`, { profile: 9 }, token)).status, 400);
   assert.equal((await call('POST', `/api/admin/exams/${examP.id}/settings`, { profile: null }, token)).data.profile, null);
-  const again = (await call('POST', '/api/exams/join', { seatCode: examP.seats[0].code, writer: joinP.writer })).data;
+  const again = (await call('POST', '/api/exams/join', { start: true, seatCode: examP.seats[0].code, writer: joinP.writer })).data;
   assert.equal(again.exam.profile, undefined);
   // Unsinn beim Erstellen wird ignoriert.
   assert.equal((await call('POST', '/api/admin/exams', { label: 'P', learner: learnerP, seats: 1, minutes: 20, profile: 'x' }, token)).data.profile, null);
@@ -356,7 +367,7 @@ test('Prüfung: Zeit ist Pflicht; Abgeben schliesst den Platz sofort, mit Zeitpu
   const exam = (await call('POST', '/api/admin/exams', { label: 'Abgabe', learner, seats: 2, minutes: 20 }, token)).data;
   // Vor dem Start: Abgeben geht nicht (Session gibt es noch nicht).
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   const work = { ...project(2), tasks: learner.tasks };
   assert.equal((await call('PUT', `/api/sessions/${join.session}`, { project: work })).status, 200);
   // Ein fremdes Gerät ohne Schreib-Token kann nicht für den Platz abgeben.
@@ -375,7 +386,7 @@ test('Prüfung: Zeit ist Pflicht; Abgeben schliesst den Platz sofort, mit Zeitpu
   const again = await call('POST', `/api/sessions/${join.session}/submit`, { project: work });
   assert.equal(again.data.exam.submitted, sub.data.exam.submitted);
   // Mit dem Platz-Code kommt man nicht mehr an die Arbeit.
-  const rejoin = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const rejoin = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal(rejoin.exam.state, 'closed');
   assert.equal(rejoin.project, undefined);
   assert.equal(rejoin.session, undefined);
@@ -394,7 +405,7 @@ test('Prüfung: Zeit ist Pflicht; Abgeben schliesst den Platz sofort, mit Zeitpu
   assert.equal(back.seats[0].state, 'open');
   assert.equal(back.seats[0].submitted, null);
   assert.ok(back.seats[0].until > Date.now() + 18 * 60_000 && back.seats[0].until <= Date.now() + 20 * 60_000);
-  const resumed = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const resumed = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal(resumed.exam.state, 'open');
   assert.equal(resumed.project.topology.devices.length, 4);
   assert.ok(resumed.writer);
@@ -419,12 +430,12 @@ test('Prüfung nur im Safe Exam Browser: Schlüssel, Kennung, gilt bis zum Ende'
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
   const seb = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 SEB/3.8' };
   // Normaler Browser, falscher Schlüssel oder ohne SEB-Kennung: abgewiesen.
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode })).data.error, 'sebRequired');
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode, sebKey: 'c'.repeat(64) }, seb)).data.error, 'sebRequired');
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode, sebKey: exam.seb.key })).data.error, 'sebRequired');
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode, sebKey: { x: 1 } }, seb)).data.error, 'sebRequired');
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode })).data.error, 'sebRequired');
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode, sebKey: 'c'.repeat(64) }, seb)).data.error, 'sebRequired');
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode, sebKey: exam.seb.key })).data.error, 'sebRequired');
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode, sebKey: { x: 1 } }, seb)).data.error, 'sebRequired');
   // Im SEB mit dem Schlüssel der Prüfung: beitreten und speichern.
-  const join = await foreign('POST', '/api/exams/join', { seatCode, sebKey: exam.seb.key }, seb);
+  const join = await foreign('POST', '/api/exams/join', { start: true, seatCode, sebKey: exam.seb.key }, seb);
   assert.equal(join.status, 200);
   const headers = { ...seb, 'X-Leyonet-Writer': join.data.writer };
   assert.equal((await foreign('PUT', `/api/sessions/${join.data.session}`, { project: learner }, headers)).data.error, 'sebRequired');
@@ -440,7 +451,7 @@ test('Prüfung nur im Safe Exam Browser: Schlüssel, Kennung, gilt bis zum Ende'
   assert.equal(ended.state, 'ended');
   assert.doesNotMatch(fs.readFileSync(path.join(dataDir, 'exams', `${exam.id}.json`), 'utf8'), new RegExp(renewed.seb.key));
   assert.equal((await call('POST', `/api/admin/exams/${exam.id}/seb`, { on: false }, token)).data.error, 'examEnded');
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode, sebKey: renewed.seb.key }, seb)).data.error, 'sebRequired');
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode, sebKey: renewed.seb.key }, seb)).data.error, 'sebRequired');
   // Ohne Admin-Anmeldung kein Zugriff auf den Schlüssel.
   assert.equal((await foreign('POST', `/api/admin/exams/${exam.id}/seb`, { on: true })).status, 401);
 });
@@ -450,10 +461,10 @@ test('Codes raten: nach 30 Fehlversuchen pro Minute gebremst (je Adresse, nicht 
   for (let i = 0; i < 30; i++) assert.equal((await foreign('GET', `/api/sessions/ZZZZ-ZZ${String(i).padStart(2, '0')}`, null, angreifer)).status, 404);
   assert.equal((await foreign('GET', '/api/sessions/ZZZZ-ZZZZ', null, angreifer)).status, 429);
   // Platz-Codes zählen getrennt; andere Adressen bleiben unberührt.
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode: 'ZZZZ-ZZZZ' }, angreifer)).status, 404);
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode: 'ZZZZ-ZZZZ' }, angreifer)).status, 404);
   assert.equal((await foreign('GET', '/api/sessions/ZZZZ-ZZZZ', null, { 'X-Forwarded-For': '198.51.100.8' })).status, 404);
-  for (let i = 0; i < 30; i++) await foreign('POST', '/api/exams/join', { seatCode: `ZZZZ-ZY${String(i).padStart(2, '0')}` }, angreifer);
-  assert.equal((await foreign('POST', '/api/exams/join', { seatCode: 'ZZZZ-ZZZZ' }, angreifer)).data.error, 'rateLimited');
+  for (let i = 0; i < 30; i++) await foreign('POST', '/api/exams/join', { start: true, seatCode: `ZZZZ-ZY${String(i).padStart(2, '0')}` }, angreifer);
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode: 'ZZZZ-ZZZZ' }, angreifer)).data.error, 'rateLimited');
 });
 
 /** Anmelden von eigener Adresse aus (die Anmeldung ist pro Adresse begrenzt). */
@@ -471,7 +482,7 @@ test('Prüfung: Resultate freigeben, mit dem Platz-Code ansehen, Freigabe zurüc
     hunks: [{ section: 'Teil A', points: 3, max: 5, goals: [{ n: 1, text: 'PC1 hat das Gateway 192.168.1.1.', state: 'failed', points: 0, max: 2, lines: [{ kind: 'del', parts: [{ text: 'abgegeben: ' }, { text: '<img src=x onerror=alert(1)>', hi: true }] }, { kind: 'add', parts: [{ text: 'erwartet: 192.168.1.1' }] }] }] }],
   };
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
-  const join = (await call('POST', '/api/exams/join', { seatCode: seat1.code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: seat1.code })).data;
   // Vor der Freigabe: nichts zu sehen; laufender Platz lässt sich nicht freigeben.
   assert.equal((await call('POST', '/api/exams/result', { seatCode: seat1.code })).data.error, 'noResult');
   assert.equal((await call('POST', `/api/admin/exams/${exam.id}/results`, { results: [{ seat: seat1.id, report }] }, token)).data.error, 'seatOpen');
@@ -645,7 +656,7 @@ test('Prüfung: Code zum Beenden wird auf dem Server geprüft, mit begrenzten Ve
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
   // Ohne SEB kein Beitritt; SEB-Pflicht wieder aus, um den Ablauf ohne SEB zu testen.
   await call('POST', `/api/admin/exams/${exam.id}/seb`, { on: false }, token);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal(join.exam.unlock.left, 2);
   // Der Prüfwert des Codes bleibt auf dem Server (sonst liesse sich der Code offline erraten).
   assert.equal(join.project.tasks.exam.unlock, undefined);
@@ -701,7 +712,7 @@ test('Prüfung mit Varianten: Ein Platz bekommt nur seine Variante, nie die der 
   const exam = (await call('POST', '/api/admin/exams', { label: 'Var', learner, minutes: 20 }, token)).data;
   assert.equal(exam.seats.length, 3);
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[1].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[1].code })).data;
   const text = JSON.stringify(join.project);
   assert.equal(join.project.tasks.exam.variants, undefined);
   assert.equal(join.project.tasks.exam.variant, '02');
@@ -960,14 +971,14 @@ test('Prüfung: Beenden-Code mit PBKDF2 (neues Format) und Deckel für die Runde
   assert.equal(created.status, 201, JSON.stringify(created.data));
   const exam = created.data;
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal((await call('POST', `/api/sessions/${join.session}/unlock`, { code: 'K7Q2MXPB' })).status, 403);
   assert.equal((await call('POST', `/api/sessions/${join.session}/unlock`, { code: 'k7q2 mxpa' })).status, 200);
   // Zu viele Runden in einer präparierten Datei: nie gültig (der Server rechnet nicht ewig).
   const huge = ['pbkdf2-sha256', 9999999, salt.toString('hex'), value].join('$');
   const other = (await call('POST', '/api/admin/exams', { label: 'Gross', learner: { ...learner, tasks: { ...learner.tasks, exam: { id: 'P-HUGE', variant: '1', unlock: huge } } }, seats: 1, minutes: 20 }, token)).data;
   await call('POST', `/api/admin/exams/${other.id}/start`, {}, token);
-  const j2 = (await call('POST', '/api/exams/join', { seatCode: other.seats[0].code })).data;
+  const j2 = (await call('POST', '/api/exams/join', { start: true, seatCode: other.seats[0].code })).data;
   assert.equal((await call('POST', `/api/sessions/${j2.session}/unlock`, { code: 'K7Q2MXPA' })).status, 403);
 });
 
@@ -1000,8 +1011,8 @@ test('Prüfung: Gruppen mit Zeitfaktor, je Gruppe starten, Eckdaten nachträglic
   // Nur die erste Klasse startet; die anderen warten.
   d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${a.id}/start`, {}, token)).data;
   assert.equal(d.state, 'running');
-  assert.equal((await call('POST', '/api/exams/join', { seatCode: exam.seats.find((s) => s.id === 'B01').code })).data.exam.state, 'waiting');
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats.find((s) => s.id === 'B01').code })).data.exam.state, 'waiting');
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal(join.exam.state, 'open');
   const until = join.exam.until;
   // Prüfungszeit nachträglich verlängern: gilt sofort für die laufenden Plätze.
@@ -1025,7 +1036,7 @@ test('Prüfung: Gruppen mit Zeitfaktor, je Gruppe starten, Eckdaten nachträglic
   d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${c.id}`, { seats: 1 }, token)).data;
   assert.equal(d.seats.filter((s) => s.group === c.id).length, 1);
   const dropped = exam.seats.find((s) => s.id === 'C02').code;
-  assert.equal((await call('POST', '/api/exams/join', { seatCode: dropped })).status, 404);
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: dropped })).status, 404);
   d = (await call('DELETE', `/api/admin/exams/${exam.id}/groups/${c.id}`, null, token)).data;
   assert.deepEqual(d.groups.map((g) => g.name), ['INF1a', 'ICT1b']);
   d = (await call('POST', `/api/admin/exams/${exam.id}/groups`, { name: 'INF1e', seats: 2 }, token)).data;
@@ -1050,7 +1061,7 @@ test('Prüfung: Gruppen mit Zeitfaktor, je Gruppe starten, Eckdaten nachträglic
   assert.equal(subs.submissions[0].session, join.session);
   // Alle übrigen Gruppen auf einmal starten.
   d = (await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token)).data;
-  assert.ok(d.groups.every((g) => g.started));
+  assert.ok(d.groups.every((g) => g.started || g.released));
   assert.equal((await call('POST', `/api/admin/exams/${exam.id}/start`, {}, token)).data.error, 'alreadyStarted');
   await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
 });
@@ -1065,14 +1076,14 @@ test('Prüfung im Zeitfenster: Lernende beginnen, wann sie wollen; Fenster nacht
   assert.equal(exam.mode, 'window');
   assert.equal(exam.state, 'ready');
   // Vor dem Öffnen: warten, mit Angabe, wann es öffnet.
-  const early = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const early = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal(early.exam.state, 'waiting');
   assert.equal(early.exam.opensAt, exam.opensAt);
   // Fenster nachträglich vorverlegen: jetzt offen. Die Zeit beginnt erst beim Beitreten.
   let d = (await call('POST', `/api/admin/exams/${exam.id}/settings`, { opensAt: now - 1000 }, token)).data;
   assert.equal(d.state, 'running');
   assert.equal(d.seats[0].start, null);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal(join.exam.state, 'open');
   assert.ok(Math.abs(join.exam.until - Date.now() - 45 * 60_000) < 5000);
   d = (await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data;
@@ -1090,7 +1101,7 @@ test('Prüfung im Zeitfenster: Lernende beginnen, wann sie wollen; Fenster nacht
   // Beenden schliesst das Fenster: wer noch nicht begonnen hat, kommt nicht mehr hinein.
   d = (await call('POST', `/api/admin/exams/${exam.id}/end`, {}, token)).data;
   assert.equal(d.state, 'ended');
-  assert.equal((await call('POST', '/api/exams/join', { seatCode: exam.seats[1].code })).data.exam.state, 'closed');
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[1].code })).data.exam.state, 'closed');
   // Ältere Prüfungsdateien ohne Gruppen bleiben lesbar (eine Gruppe).
   const plain = (await call('POST', '/api/admin/exams', { label: 'Alt', learner, minutes: 10, seats: 2 }, token)).data;
   const file = path.join(dataDir, 'exams', `${plain.id}.json`);
@@ -1129,7 +1140,7 @@ test('Prüfung mit SEB: Passwörter der SEB-Datei verschlüsselt gespeichert, nu
   assert.deepEqual({ ...sheet.seb, saved: 0 }, { settings: 'START-1234', admin: 'ADMIN-5678', quit: 'a'.repeat(64), saved: 0 });
   assert.equal((await call('GET', `/api/admin/exams/${exam.id}/sheet`)).status, 401);
   // Lernende sehen die Passwörter nicht (weder beim Beitreten noch in der Übersicht ohne Anmeldung).
-  const join = await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code });
+  const join = await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code });
   assert.doesNotMatch(JSON.stringify(join.data), /START-1234|ADMIN-5678/);
   // SEB ausschalten löscht die Passwörter.
   const off = (await call('POST', `/api/admin/exams/${exam.id}/seb`, { on: false }, token)).data;
@@ -1137,4 +1148,61 @@ test('Prüfung mit SEB: Passwörter der SEB-Datei verschlüsselt gespeichert, nu
   assert.doesNotMatch(fs.readFileSync(path.join(dataDir, 'exams', `${exam.id}.json`), 'utf8'), /sebSecrets/);
   await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
   await call('DELETE', `/api/admin/exams/${plain.id}`, null, token);
+});
+
+test('Prüfung: Gruppe freigeben, selbst starten, Nachprüfung mit «starten bis» und neuem SEB-Schlüssel', async () => {
+  const token = await freshToken('192.0.2.84');
+  const learner = { ...project(0), tasks: { title: 'Nach', goals: [], exam: { id: 'P-NACH', variant: '1' } } };
+  const seb = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 SEB/3.8' };
+  const exam = (await call('POST', '/api/admin/exams', { label: 'Nach', learner, seats: 2, minutes: 30, seb: true }, token)).data;
+  const g1 = exam.groups[0].id;
+  // Vor der Freigabe: «Prüfung starten» bewirkt nichts.
+  const early = (await foreign('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code, sebKey: exam.seb.key }, seb)).data;
+  assert.equal(early.exam.state, 'waiting');
+  let d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${g1}/release`, {}, token)).data;
+  assert.ok(d.groups[0].released);
+  assert.equal(d.groups[0].state, 'running');
+  const first = (await foreign('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code, sebKey: exam.seb.key }, seb)).data;
+  assert.ok(first.session);
+  // Hauptprüfung beenden: Platz 02 hat nie begonnen und ist nun geschlossen; der SEB-Schlüssel ist verworfen.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${g1}/end`, {}, token)).data;
+  assert.equal(d.state, 'ended');
+  assert.equal(d.seb.key, null);
+  assert.equal(d.seb.quitLink, true, 'Beenden-Link bleibt beim Ende erhalten');
+  assert.equal(d.seats.find((s) => s.id === '02').state, 'closed');
+
+  // Nachprüfung: ungültiges «starten bis» abgewiesen.
+  const now = Date.now();
+  for (const closesAt of [now - 1000, now + 61 * 86_400_000, 'morgen', 1.5]) {
+    assert.equal((await call('POST', `/api/admin/exams/${exam.id}/groups`, { name: 'Nachprüfung', seats: 1, release: true, closesAt }, token)).status, 400);
+  }
+  const closesAt = now + 7 * 86_400_000;
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups`, { name: 'Nachprüfung', seats: 2, release: true, closesAt }, token)).data;
+  const late = d.groups.find((g) => g.name === 'Nachprüfung');
+  assert.equal(late.closesAt, closesAt);
+  assert.equal(d.state, 'running');
+  assert.ok(d.seb.key && d.seb.key !== exam.seb.key, 'neuer SEB-Schlüssel für die Nachprüfung');
+  assert.equal(d.seb.quitLink, true);
+  const lateSeats = d.seats.filter((s) => s.group === late.id);
+  assert.ok(lateSeats.every((s) => s.state === 'ready'));
+  // Alte SEB-Datei gilt nicht mehr, neue schon; Uhr ab dem eigenen Start.
+  assert.equal((await foreign('POST', '/api/exams/join', { start: true, seatCode: lateSeats[0].code, sebKey: exam.seb.key }, seb)).data.error, 'sebRequired');
+  const ready = (await foreign('POST', '/api/exams/join', { seatCode: lateSeats[0].code, sebKey: d.seb.key }, seb)).data;
+  assert.equal(ready.exam.state, 'ready');
+  assert.equal(ready.exam.closesAt, closesAt);
+  const go = (await foreign('POST', '/api/exams/join', { start: true, seatCode: lateSeats[0].code, sebKey: d.seb.key }, seb)).data;
+  assert.equal(go.exam.state, 'open');
+  assert.ok(Math.abs(go.exam.until - Date.now() - 30 * 60_000) < 5000);
+  // «Starten bis» vorbei: wer nicht begonnen hat, ist geschlossen; wer arbeitet, arbeitet weiter.
+  const file = path.join(dataDir, 'exams', `${exam.id}.json`);
+  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  stored.groups.find((g) => g.id === late.id).closesAt = Date.now() - 1000;
+  fs.writeFileSync(file, JSON.stringify(stored));
+  d = (await call('GET', `/api/admin/exams/${exam.id}`, null, token)).data;
+  assert.equal(d.seats.find((s) => s.id === lateSeats[1].id).state, 'closed');
+  assert.equal(d.seats.find((s) => s.id === lateSeats[0].id).state, 'open');
+  // Nochmals freigeben mit neuem Datum öffnet die übrigen Plätze wieder.
+  d = (await call('POST', `/api/admin/exams/${exam.id}/groups/${late.id}/release`, { closesAt: Date.now() + 86_400_000 }, token)).data;
+  assert.equal(d.seats.find((s) => s.id === lateSeats[1].id).state, 'ready');
+  await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
 });

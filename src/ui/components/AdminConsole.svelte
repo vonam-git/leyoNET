@@ -121,7 +121,7 @@
     id: string;
     until: number | null;
     submitted?: number | null;
-    state: 'waiting' | 'open' | 'closed';
+    state: 'waiting' | 'ready' | 'open' | 'closed';
     joined: boolean;
     online?: boolean;
   }

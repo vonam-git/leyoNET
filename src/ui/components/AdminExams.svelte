@@ -53,7 +53,7 @@
     until: number | null;
     /** Von den Lernenden abgegeben um (ms); fehlt, wenn die Zeit ablief oder die Lehrperson beendete. */
     submitted?: number | null;
-    state: 'waiting' | 'open' | 'closed';
+    state: 'waiting' | 'ready' | 'open' | 'closed';
     joined: boolean;
     saved: number | null;
     /** Gerät hat sich in der letzten Minute gemeldet. */
@@ -70,6 +70,10 @@
     name: string;
     factor: number;
     started: number | null;
+    /** Freigegeben um: Lernende starten selbst. */
+    released?: number | null;
+    /** Starten nur bis dann (z.B. Nachprüfung). */
+    closesAt?: number | null;
     ended: number | null;
     state: 'ready' | 'running' | 'ended';
     seats: number;
@@ -569,19 +573,45 @@
       notify('error', errorText(error));
     }
   }
-  let newGroup = $state<{ name: string; seats: number; factor: number } | null>(null);
-  function startNewGroup() {
-    const last = groups[groups.length - 1];
-    newGroup = { name: t('admin.plan.groupName', { n: groups.length + 1 }), seats: last?.seats || 25, factor: 1 };
+  let newGroup = $state<{ name: string; seats: number; factor: number; release: boolean; until: string } | null>(null);
+  /** Vorgabe für «starten bis»: in 14 Tagen, 17 Uhr (Ortszeit, Format von datetime-local). */
+  function defaultUntil(): string {
+    const d = new Date(Date.now() + 14 * 86_400_000);
+    d.setHours(17, 0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T17:00`;
   }
+  const released = (g: Group) => !!(g.released || g.started);
+  function startNewGroup(makeUp = false) {
+    const last = groups[groups.length - 1];
+    newGroup = makeUp
+      ? { name: t('admin.groups.makeUpName'), seats: 1, factor: 1, release: true, until: defaultUntil() }
+      : { name: t('admin.plan.groupName', { n: groups.length + 1 }), seats: last?.seats || 25, factor: 1, release: false, until: defaultUntil() };
+  }
+  /** «Starten bis» einer freigegebenen Gruppe ändern bzw. eine beendete für die Übrigen wieder freigeben. */
+  async function releaseUntil(g: Group, value: string) {
+    const closesAt = value ? new Date(value).getTime() : 0;
+    if (value && !Number.isFinite(closesAt)) return;
+    await act(`groups/${g.id}/release`, { closesAt });
+  }
+  const localInput = (ms: number | null | undefined) => {
+    if (!ms) return '';
+    const d = new Date(ms);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
   async function addGroup(event: SubmitEvent) {
     event.preventDefault();
     if (!newGroup || !open) return;
     try {
-      open = await call<Exam>('POST', `exams/${open.id}/groups`, { name: newGroup.name.trim(), seats: newGroup.seats, factor: newGroup.factor });
+      const sebBefore = open.seb?.key ?? null;
+      const closesAt = newGroup.release && newGroup.until ? new Date(newGroup.until).getTime() : 0;
+      open = await call<Exam>('POST', `exams/${open.id}/groups`, { name: newGroup.name.trim(), seats: newGroup.seats, factor: newGroup.factor, ...(newGroup.release ? { release: true, closesAt } : {}) });
       const added = open.groups?.[open.groups.length - 1];
       if (added) expanded[added.id] = true;
       newGroup = null;
+      // Nach dem Ende der Hauptprüfung gibt es für die Nachprüfung einen neuen SEB-Schlüssel.
+      if (open.seb?.key && open.seb.key !== sebBefore) notify('ok', t('admin.groups.newSebFile'));
     } catch (error) {
       notify('error', errorText(error));
     }
@@ -598,7 +628,7 @@
     if (s.unlockLocked) return 'locked';
     if (s.submitted || s.state === 'closed') return 'submitted';
     if (!s.joined) return 'absent';
-    if (s.state === 'waiting') return 'waiting';
+    if (s.state === 'waiting' || s.state === 'ready') return 'waiting';
     return s.online ? 'online' : 'offline';
   }
   const tones = $derived(seatList.reduce<Record<string, number>>((acc, s) => ((acc[seatTone(s)] = (acc[seatTone(s)] ?? 0) + 1), acc), {}));
@@ -702,8 +732,8 @@
   <div class="row toolbar">
     {#if open.mode === 'window'}
       {#if open.opensAt && open.opensAt > now}<button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmOpenNow'))}><Icon name="play" size={16} />{t('admin.exams.openNow')}</button>{/if}
-    {:else if groups.some((g) => !g.started)}
-      {@const waiting = groups.filter((g) => !g.started)}
+    {:else if groups.some((g) => !released(g))}
+      {@const waiting = groups.filter((g) => !released(g))}
       {@const n = seatList.filter((s) => waiting.some((g) => g.id === s.group)).length}
       <button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmStart', { n, min: open!.minutes }))}><Icon name="play" size={16} />{grouped && waiting.length > 1 ? t('admin.groups.startAll', { n: waiting.length }) : t('admin.exams.start')}</button>
     {/if}
@@ -832,7 +862,7 @@
             <span class="pill {g.state === 'running' ? 'live' : g.state === 'ready' ? 'ok' : ''}">{#if g.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${g.state}`)}</span>
             <span class="muted small">{t('admin.groups.summary', { seats: list.length, submitted: submittedIn(list), joined: list.filter((x) => x.joined).length })}</span>
             <span class="group-actions">
-              {#if open.mode !== 'window' && !g.started}<button class="small primary" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/start`, undefined, t('admin.groups.confirmStart', { name: g.name, n: list.length, min: open!.minutes })))}><Icon name="play" size={14} />{t('admin.groups.start')}</button>{/if}
+              {#if open.mode !== 'window' && !released(g)}<button class="small primary" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/start`, undefined, t('admin.groups.confirmStart', { name: g.name, n: list.length, min: open!.minutes })))}><Icon name="play" size={14} />{t('admin.groups.start')}</button>{/if}
               {#if open.mode !== 'window' && g.state === 'running'}<button class="small danger" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/end`, undefined, t('admin.groups.confirmEnd', { name: g.name })))}>{t('admin.groups.end')}</button>{/if}
               {#if g.state !== 'ended'}<button class="small" onclick={(e) => (e.preventDefault(), printCards(g))} title={t('admin.exams.print')}><Icon name="tag" size={14} /></button>{/if}
               <button class="small" disabled={!submittedIn(list) && !list.some((x) => x.joined)} onclick={(e) => (e.preventDefault(), evaluate(g))}><Icon name="checks" size={14} />{t('admin.groups.evaluate')}</button>
@@ -852,7 +882,13 @@
           {:else}
             <div class="row group-bar">
               <button class="small quiet" onclick={() => editGroup(g)}><Icon name="edit" size={14} />{t('admin.groups.edit')}</button>
-              {#if g.started}<span class="muted small">{t('admin.exams.startedAt', { time: time(g.started) })}</span>{/if}
+              {#if g.released}<span class="muted small">{t('admin.groups.releasedAt', { time: time(g.released) })}</span>
+              {:else if g.started}<span class="muted small">{t('admin.exams.startedAt', { time: time(g.started) })}</span>{/if}
+              {#if g.released && open.mode !== 'window'}
+                <label class="muted small until" title={t('admin.groups.closesAtHint')}>{t('admin.groups.closesAt')}
+                  <input type="datetime-local" value={localInput(g.closesAt)} onchange={(e) => releaseUntil(g, (e.currentTarget as HTMLInputElement).value)} />
+                </label>
+              {/if}
             </div>
           {/if}
           {@render seatTable(list)}
@@ -869,11 +905,15 @@
       <label>{t('admin.plan.group')}<input bind:value={newGroup.name} maxlength="40" required /></label>
       <label class="short">{t('exam.seats')}<input type="number" min="1" max={MAX_SEATS} bind:value={newGroup.seats} required /></label>
       <label class="short" title={t('admin.plan.factorHint')}>{t('admin.plan.factor')}<input type="number" min={MIN_FACTOR} max={MAX_FACTOR} step="0.05" list="cockpit-factors" bind:value={newGroup.factor} required /></label>
+      {#if open.mode !== 'window'}
+        <label class="check" title={t('admin.groups.releaseNowHint')}><input type="checkbox" bind:checked={newGroup.release} />{t('admin.groups.releaseNow')}</label>
+        {#if newGroup.release}<label>{t('admin.groups.closesAt')}<input type="datetime-local" bind:value={newGroup.until} /></label>{/if}
+      {/if}
       <button type="submit" class="primary">{t('admin.groups.addSave')}</button>
       <button type="button" class="quiet" onclick={() => (newGroup = null)}>{t('admin.settings.reset')}</button>
     </form>
   {:else if open.state !== 'ended' || open.mode !== 'window'}
-    <div class="row"><button onclick={startNewGroup}><Icon name="plus" size={16} />{t('admin.groups.add')}</button><span class="muted small">{t('admin.groups.addHint')}</span></div>
+    <div class="row"><button onclick={() => startNewGroup()}><Icon name="plus" size={16} />{t('admin.groups.add')}</button>{#if open.mode !== 'window'}<button onclick={() => startNewGroup(true)} title={t('admin.groups.makeUpHint')}><Icon name="plus" size={16} />{t('admin.groups.makeUp')}</button>{/if}<span class="muted small">{t('admin.groups.addHint')}</span></div>
   {/if}
   {#if open.state !== 'ended'}
     <details class="panel" id="exam-sheets" open={open.state === 'ready'}>
@@ -1215,6 +1255,16 @@
   .group-edit label {
     display: grid;
     gap: 4px;
+  }
+  .group-edit label.check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .group-bar .until {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .settings-form .wide {
     flex: 1 1 260px;

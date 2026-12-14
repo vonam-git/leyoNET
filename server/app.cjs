@@ -138,6 +138,8 @@ const MAX_EXAM_SEATS = 200;
 const MAX_EXAM_MINUTES = 600;
 /** Gruppen einer Prüfung (z.B. Klassen), Zeitfaktor (z.B. 1.5 für Fachleute ICT) und längstes Zeitfenster. */
 const MAX_EXAM_GROUPS = 12;
+/** «Starten bis» einer freigegebenen Gruppe (Nachprüfung) höchstens so viele Tage voraus. */
+const MAX_RELEASE_DAYS = 60;
 const MAX_GROUP_NAME = 40;
 const MIN_TIME_FACTOR = 1;
 const MAX_TIME_FACTOR = 3;
@@ -874,10 +876,17 @@ function seatMinutes(exam, seat) {
   if (!exam.minutes) return 0;
   return Math.round(exam.minutes * seatFactor(exam, seat)) + (seat.extra || 0);
 }
-/** Beginn der Arbeitszeit eines Platzes: gemeinsamer Start der Gruppe bzw. (Zeitfenster) erstes Beitreten. 0 = noch nicht. */
+/**
+ * Beginn der Arbeitszeit eines Platzes: eigener Start (nach der Freigabe «Prüfung starten», im Zeitfenster
+ * das erste Beitreten) bzw. bei älteren Prüfungen der gemeinsame Start der Gruppe. 0 = noch nicht.
+ */
 function seatStart(exam, seat) {
-  return exam.mode === 'window' ? seat.started || 0 : groupOf(exam, seat).started || 0;
+  return exam.mode === 'window' ? seat.started || 0 : seat.started || groupOf(exam, seat).started || 0;
 }
+/** Gruppe freigegeben (oder nach altem Muster gemeinsam gestartet)? */
+const groupReleased = (group) => !!(group.released || group.started);
+/** Kann ein Platz dieser Gruppe jetzt noch beginnen? Freigegeben, nicht beendet, «starten bis» nicht vorbei. */
+const groupOpen = (group, now) => !!group.released && !group.ended && !(group.closesAt && now >= group.closesAt);
 /** Regulärer Schluss eines Platzes ab seinem Beginn; im Zeitfenster höchstens bis zum Ende des Fensters. */
 function plannedUntil(exam, seat, start) {
   if (exam.mode !== 'window') return start + seatMinutes(exam, seat) * 60_000;
@@ -905,7 +914,12 @@ function seatState(exam, seat, now = Date.now()) {
     if (seat.submitted) return 'closed';
     return now < exam.opensAt ? 'waiting' : now < exam.closesAt ? 'open' : 'closed';
   }
-  if (!start) return 'waiting';
+  if (!start) {
+    // Freigegeben: Die Person startet selbst («ready»); beendet oder «starten bis» vorbei: geschlossen.
+    const group = groupOf(exam, seat);
+    if (!groupReleased(group)) return 'waiting';
+    return groupOpen(group, now) ? 'ready' : 'closed';
+  }
   if (seat.submitted) return 'closed';
   return now <= seat.until ? 'open' : 'closed';
 }
@@ -914,8 +928,10 @@ function seatState(exam, seat, now = Date.now()) {
 function groupState(exam, group, now = Date.now()) {
   const seats = exam.seats.filter((s) => s.group === group.id);
   if (exam.mode === 'window') return examState(exam, now);
-  if (!group.started) return 'ready';
-  return seats.some((s) => !s.submitted && now <= s.until) ? 'running' : 'ended';
+  if (!groupReleased(group)) return 'ready';
+  if (seats.some((s) => seatStart(exam, s) && !s.submitted && now <= s.until)) return 'running';
+  // Freigegeben und noch nicht alle haben begonnen: läuft, bis die Lehrperson beendet oder «starten bis» vorbei ist.
+  return groupOpen(group, now) && seats.some((s) => !seatStart(exam, s) && !s.submitted) ? 'running' : 'ended';
 }
 
 function examState(exam, now = Date.now()) {
@@ -924,9 +940,9 @@ function examState(exam, now = Date.now()) {
     if (working || (now >= exam.opensAt && now < exam.closesAt)) return 'running';
     return now < exam.opensAt ? 'ready' : 'ended';
   }
-  if (working) return 'running';
-  // Gruppen nacheinander (z.B. Klassen an verschiedenen Tagen): bereit, solange eine noch nicht gestartet ist.
-  return exam.groups.some((g) => !g.started) ? 'ready' : 'ended';
+  if (working || exam.groups.some((g) => groupState(exam, g, now) === 'running')) return 'running';
+  // Gruppen nacheinander (z.B. Klassen an verschiedenen Tagen): bereit, solange eine noch nicht freigegeben ist.
+  return exam.groups.some((g) => !groupReleased(g)) ? 'ready' : 'ended';
 }
 
 /** Regel für den Code zum Beenden (Versuche, Sperre) aus dem Formular; ungültig: null. */
@@ -985,7 +1001,9 @@ function seatStatus(exam, seat) {
     now,
     title: exam.title,
     seat: seat.id,
-    ...(exam.mode === 'window' ? { opensAt: exam.opensAt, closesAt: exam.closesAt } : {}),
+    ...(exam.mode === 'window' ? { opensAt: exam.opensAt, closesAt: exam.closesAt } : groupOf(exam, seat).closesAt ? { closesAt: groupOf(exam, seat).closesAt } : {}),
+    // Vor dem eigenen Start: Arbeitszeit für die Anzeige «Prüfung starten (60 Minuten)».
+    minutes: seatMinutes(exam, seat),
     ...(exam.seb && exam.seb.quitLink ? { sebQuit: true } : {}),
     ...(exam.profile ? { profile: exam.profile } : {}),
     unlock: { left: lock.left, lockedUntil: lock.lockedUntil },
@@ -1006,7 +1024,7 @@ function examSummary(exam, withSeats = false) {
     closesAt: exam.mode === 'window' ? exam.closesAt : null,
     state: examState(exam, now),
     started: exam.started || null,
-    groups: exam.groups.map((g) => ({ id: g.id, name: g.name, factor: g.factor || 1, started: g.started || null, ended: g.ended || null, state: groupState(exam, g, now), seats: exam.seats.filter((s) => s.group === g.id).length })),
+    groups: exam.groups.map((g) => ({ id: g.id, name: g.name, factor: g.factor || 1, started: g.started || null, released: g.released || null, closesAt: g.closesAt || null, ended: g.ended || null, state: groupState(exam, g, now), seats: exam.seats.filter((s) => s.group === g.id).length })),
     created: exam.created,
     expires: exam.expires,
     hasKey: !!exam.key,
@@ -1461,8 +1479,16 @@ async function api(req, res, url) {
       if (!exam.started) exam.started = now;
       saveExam(exam);
     }
+    // Freigegeben: Die Arbeitszeit beginnt erst, wenn die Person «Prüfung starten» drückt (start: true).
+    if (exam.mode !== 'window' && body.start === true && seatState(exam, seat) === 'ready') {
+      const now = Date.now();
+      seat.started = now;
+      seat.until = plannedUntil(exam, seat, now);
+      if (!exam.started) exam.started = now;
+      saveExam(exam);
+    }
     const status = seatStatus(exam, seat);
-    if (status.state === 'waiting') return json(res, 200, { exam: status });
+    if (status.state === 'waiting' || status.state === 'ready') return json(res, 200, { exam: status });
     // Weiterarbeiten: vorhandene Session des Platzes; sonst neue mit der Prüfungsdatei.
     // Abgegeben: Die Arbeit geht nicht mehr hinaus (der Platz-Code steht auf der Platzkarte).
     // Öffnet die Lehrperson den Platz wieder (Nachteilsausgleich), geht es normal weiter.
@@ -2233,12 +2259,26 @@ function extendExam(exam, until) {
 /** Sessions eines Platzes (Abgabe). */
 const seatSession = (exam, seat) => entries('sessions').find((x) => x.exam && x.exam.id === exam.id && x.exam.seat === seat.id);
 
-/** Gruppe starten (gemeinsamer Start): Uhr für alle ihre Plätze. */
-function startGroup(exam, group, now) {
-  group.started = now;
+/**
+ * Gruppe freigeben: Ab jetzt starten die Lernenden selbst («Prüfung starten»); die Uhr läuft je Platz
+ * ab dem eigenen Start. `closesAt`: starten nur bis dann (z.B. Nachprüfung), begonnene laufen fertig.
+ */
+function releaseGroup(exam, group, now, closesAt = 0) {
+  group.released = now;
   delete group.ended;
+  if (closesAt) group.closesAt = closesAt;
+  else delete group.closesAt;
+  // «Art» (gemeinsam/Zeitfenster) lässt sich danach nicht mehr ändern.
   if (!exam.started) exam.started = now;
-  for (const s of exam.seats) if (s.group === group.id) s.until = plannedUntil(exam, s, now);
+  // Nach dem Ende der Hauptprüfung ist der SEB-Schlüssel verworfen: für die Nachprüfung ein neuer
+  // (die Lehrperson lädt die SEB-Datei neu herunter).
+  if (exam.seb && !exam.seb.key) exam.seb = { ...exam.seb, key: newSebKey() };
+  if (closesAt) extendExam(exam, closesAt + EXAM_DAYS * 86_400_000);
+}
+/** «Starten bis» aus dem Formular: in der Zukunft und höchstens 60 Tage weit; 0 = ohne. Ungültig: null. */
+function cleanClosesAt(v, now) {
+  if (v === undefined || v === null || v === 0) return 0;
+  return Number.isInteger(v) && v > now + 60_000 && v <= now + MAX_RELEASE_DAYS * 86_400_000 ? v : null;
 }
 
 /** Gruppe beenden: laufende Plätze schliessen (eine Millisekunde zurück, siehe «end»). */
@@ -2419,9 +2459,9 @@ async function adminExams(req, res, parts, method, who) {
       if (now >= exam.opensAt) return fail(res, 409, 'alreadyStarted');
       exam.opensAt = now;
     } else {
-      const waiting = exam.groups.filter((g) => !g.started);
+      const waiting = exam.groups.filter((g) => !groupReleased(g));
       if (!waiting.length) return fail(res, 409, 'alreadyStarted');
-      for (const g of waiting) startGroup(exam, g, now);
+      for (const g of waiting) releaseGroup(exam, g, now);
     }
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
@@ -2434,9 +2474,9 @@ async function adminExams(req, res, parts, method, who) {
       exam.closesAt = Math.max(exam.opensAt + 1, Math.min(exam.closesAt, now - 1));
       exam.opensAt = Math.min(exam.opensAt, exam.closesAt - 1);
       for (const s of exam.seats) if (seatStart(exam, s)) s.until = Math.min(s.until, now - 1);
-    } else for (const g of exam.groups) if (g.started) endGroup(exam, g, now);
+    } else for (const g of exam.groups) if (groupReleased(g) && !g.ended) endGroup(exam, g, now);
     // Der SEB-Schlüssel gilt nur, solange die Prüfung läuft.
-    if (exam.seb && examState(exam, now) === 'ended') exam.seb = { key: null };
+    if (exam.seb && examState(exam, now) === 'ended') exam.seb = { key: null, ...(exam.seb.quitLink ? { quitLink: true } : {}) };
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
@@ -2489,6 +2529,9 @@ async function adminExams(req, res, parts, method, who) {
     const count = Number.isInteger(body.seats) && body.seats >= 1 ? body.seats : 0;
     const factor = cleanFactor(body.factor === undefined ? null : body.factor);
     if (!name || factor === null) return fail(res, 400, 'badGroups');
+    // Nachprüfung: gleich freigegeben, starten bis `closesAt` (Plätze bleiben offen, bis ihr Code verwendet wird).
+    const closesAt = body.release === true ? cleanClosesAt(body.closesAt, now) : 0;
+    if (closesAt === null || (body.release === true && exam.mode === 'window')) return fail(res, 400, 'badWindow');
     if (!count || exam.seats.length + count > MAX_EXAM_SEATS) return fail(res, 400, 'badSeats');
     // Die erste Gruppe bekommt einen Buchstaben erst, wenn sie Plätze dazubekommt; bestehende Plätze behalten ihre Nummer.
     const letters = new Set(exam.groups.map((g) => g.prefix));
@@ -2501,6 +2544,7 @@ async function adminExams(req, res, parts, method, who) {
     const group = { id: `g${id}`, name, prefix, started: 0, ...(factor !== 1 ? { factor } : {}) };
     exam.groups.push(group);
     addSeats(exam, group, count, variantIds(exam));
+    if (body.release === true) releaseGroup(exam, group, now, closesAt);
     saveExam(exam);
     return json(res, 201, examSummary(exam, true));
   }
@@ -2537,7 +2581,7 @@ async function adminExams(req, res, parts, method, who) {
         if (count > mine.length) {
           addSeats(exam, group, count - mine.length, variantIds(exam));
           // Schon gestartete Gruppe: neue Plätze bekommen ihre Zeit ab dem Start der Gruppe.
-          if (exam.mode !== 'window' && group.started) for (const s of exam.seats) if (s.group === group.id && !s.until) s.until = plannedUntil(exam, s, group.started);
+          if (exam.mode !== 'window' && group.started && !group.released) for (const s of exam.seats) if (s.group === group.id && !s.until) s.until = plannedUntil(exam, s, group.started);
         } else if (count < mine.length) {
           // Nur unbenutzte Plätze am Ende wegnehmen (wer schon arbeitet oder abgegeben hat, bleibt).
           const drop = mine.slice(count);
@@ -2549,18 +2593,22 @@ async function adminExams(req, res, parts, method, who) {
       saveExam(exam);
       return json(res, 200, examSummary(exam, true));
     }
-    if (parts.length === 4 && parts[3] === 'start' && method === 'POST') {
+    // Freigeben («start» heisst noch so für ältere Oberflächen); mit closesAt: starten nur bis dann.
+    // Nochmals freigeben ändert «starten bis» bzw. öffnet eine beendete Gruppe für die, die noch nicht begonnen haben.
+    if (parts.length === 4 && (parts[3] === 'start' || parts[3] === 'release') && method === 'POST') {
       if (exam.mode === 'window') return fail(res, 409, 'windowMode');
-      if (group.started) return fail(res, 409, 'alreadyStarted');
-      startGroup(exam, group, now);
+      const closesAt = cleanClosesAt(body.closesAt, now);
+      if (closesAt === null) return fail(res, 400, 'badWindow');
+      if (group.started && !group.released) return fail(res, 409, 'alreadyStarted');
+      releaseGroup(exam, group, group.released && !group.ended ? group.released : now, closesAt);
       saveExam(exam);
       return json(res, 200, examSummary(exam, true));
     }
     if (parts.length === 4 && parts[3] === 'end' && method === 'POST') {
       if (exam.mode === 'window') return fail(res, 409, 'windowMode');
-      if (!group.started) return fail(res, 409, 'notStarted');
+      if (!groupReleased(group)) return fail(res, 409, 'notStarted');
       endGroup(exam, group, now);
-      if (exam.seb && examState(exam, now) === 'ended') exam.seb = { key: null };
+      if (exam.seb && examState(exam, now) === 'ended') exam.seb = { key: null, ...(exam.seb.quitLink ? { quitLink: true } : {}) };
       saveExam(exam);
       return json(res, 200, examSummary(exam, true));
     }

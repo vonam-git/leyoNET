@@ -29,15 +29,18 @@ export interface ActiveExam {
 
 /** Zustand eines Prüfungsplatzes laut Server. */
 export interface SeatStatus {
-  state: 'waiting' | 'open' | 'closed';
+  /** ready: Gruppe freigegeben, die Person startet selbst («Prüfung starten»). */
+  state: 'waiting' | 'ready' | 'open' | 'closed';
   until: number | null;
+  /** Arbeitszeit des Platzes in Minuten (Anzeige vor dem Start; 0 = ohne Grenze). */
+  minutes?: number;
   /** Abgegeben um (ms seit 1970), sonst fehlt der Wert bzw. null. */
   submitted?: number | null;
   /** Server-Zeit, um die Uhr abzugleichen. */
   now: number;
   title: string;
   seat: string;
-  /** Zeitfenster: öffnet bzw. schliesst um (ms seit 1970); die Arbeitszeit beginnt beim Beitreten. */
+  /** Zeitfenster: öffnet bzw. schliesst um (ms seit 1970); die Arbeitszeit beginnt beim Beitreten. Freigegebene Gruppe: starten bis. */
   opensAt?: number;
   closesAt?: number;
   /** SEB-Datei mit Beenden-Link: nach der Abgabe «Safe Exam Browser beenden» zeigen. */
