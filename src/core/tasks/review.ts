@@ -4,7 +4,8 @@
 // auf auffällig ähnliche Abgaben.
 
 import { parseProject, type ParseError } from '../io/project';
-import type { Topology } from '../model/types';
+import type { Device, Topology } from '../model/types';
+import { parseIp, parseMask } from '../net/ipv4';
 import { keyVariantFor, type ExamKey } from './exam';
 import { earnedPoints, evaluateGoal, pointsOf, scoreOf, swissGrade, type Goal, type GoalResult, type TaskSet } from './tasks';
 
@@ -25,7 +26,7 @@ export interface ReviewCheck {
 }
 
 /** Ergebnis je Ziel; "skipped": aus einer Datei nicht prüfbar (z.B. selbst ausgelöste Pakete). */
-export type ReviewMark = (GoalResult & { skipped?: false; check?: ReviewCheck }) | { id: string; passed: false; skipped: true };
+export type ReviewMark = (GoalResult & { skipped?: false; check?: ReviewCheck; /** gewertet mit zugeordneten Geräten («PC-A → PC 1») */ assumed?: string }) | { id: string; passed: false; skipped: true };
 
 export type SubmissionReview =
   | {
@@ -48,6 +49,11 @@ export type SubmissionReview =
       topology: Topology;
       /** Antworten der Abgabe auf Fragen (für den Vergleich «abgegeben – erwartet»). */
       answers?: Record<string, string>;
+      /**
+       * Geräte mit anderem Namen, die leyoNET dem verlangten Gerät zugeordnet hat (Typ, Adresse, ähnlicher
+       * Name). Nur das Benennungsziel kostet Punkte, alle anderen Ziele zählen mit dem zugeordneten Gerät.
+       */
+      renamed?: { from: string; to: string }[];
     }
   | { ok: false; name: string; error: ParseError | { code: 'noTasks' | 'readFailed' | 'otherExam' | 'noVariant' } };
 
@@ -82,11 +88,22 @@ export function reviewSubmission(name: string, text: string, tasks: TaskSet | nu
   if (!taskSet) return { ok: false, name, error: { code: 'noTasks' } };
   // Antworten auf Fragen stehen in der Abgabe, die Lösungen im Schlüssel.
   const answers = parsed.tasks?.answers ?? {};
+  // Falsch benannte Geräte zuordnen: Das Benennungsziel (Baustein «device») prüft den echten Namen,
+  // alle anderen Ziele das zugeordnete Gerät. So kostet ein falscher Name nur den Punkt für den Namen.
+  const mapping = deviceMapping(parsed.topology, taskSet.goals);
+  const mapped = applyMapping(parsed.topology, mapping);
   const marks: ReviewMark[] = taskSet.goals.map((goal) => {
     if (goal.check.type === 'packetSeen') return { id: goal.id, passed: false, skipped: true };
-    const result = evaluateGoal(parsed.topology, goal, [], answers);
-    const check = reviewCheck(parsed.topology, goal, result, answers);
-    return check ? { ...result, check } : result;
+    const naming = goal.check.type === 'device' || !mapping.length;
+    const result = evaluateGoal(naming ? parsed.topology : mapped, goal, [], answers);
+    const check = reviewCheck(naming ? parsed.topology : mapped, goal, result, answers);
+    const base = check ? { ...result, check } : result;
+    if (naming) return base;
+    const plain = evaluateGoal(parsed.topology, goal, [], answers);
+    if (earnedPoints(goal, plain) === earnedPoints(goal, result)) return base;
+    // Welche Zuordnungen dieses Ziel braucht: ohne sie gäbe es weniger Punkte.
+    const used = mapping.length === 1 ? mapping : mapping.filter((m) => earnedPoints(goal, evaluateGoal(withoutOne(mapped, m), goal, [], answers)) !== earnedPoints(goal, result));
+    return { ...base, assumed: (used.length ? used : mapping).map((m) => `${m.from} → ${m.to}`).join(', ') };
   });
   const assessable = marks.filter((m) => !m.skipped);
   const score = scoreOf(taskSet, marks);
@@ -105,7 +122,109 @@ export function reviewSubmission(name: string, text: string, tasks: TaskSet | nu
     ...(prebuilt ? { prebuilt: true } : {}),
     topology: parsed.topology,
     ...(Object.keys(answers).length ? { answers } : {}),
+    ...(mapping.length ? { renamed: mapping.map(({ from, to }) => ({ from, to })) } : {}),
   };
+}
+
+/** Alle Texte in einem Prüfbaustein (Gerätenamen stehen in verschiedenen Feldern). */
+function stringsOf(value: unknown, out: Set<string>): Set<string> {
+  if (typeof value === 'string') out.add(value.trim().toLowerCase());
+  else if (Array.isArray(value)) for (const v of value) stringsOf(v, out);
+  else if (value && typeof value === 'object') for (const v of Object.values(value)) stringsOf(v, out);
+  return out;
+}
+
+/** Verlangte Geräte, die in der Abgabe fehlen (erster fehlender Name je Ziel, wiederholt). */
+function missingNames(topology: Topology, goals: readonly Goal[]): string[] {
+  const out = new Set<string>();
+  for (const goal of goals) {
+    if (goal.check.type === 'packetSeen' || goal.check.type === 'answer' || goal.check.type === 'manual') continue;
+    let topo = topology;
+    for (let i = 0; i < 6; i++) {
+      const r = evaluateGoal(topo, goal);
+      if (r.reason?.code !== 'deviceMissing') break;
+      const name = String(r.reason.params?.name ?? '');
+      if (!name || out.has(name)) break;
+      out.add(name);
+      // Platzhalter einsetzen, damit das nächste fehlende Gerät dieses Ziels sichtbar wird.
+      topo = { ...topo, devices: [...topo.devices, { ...(topo.devices[0] ?? ({} as Device)), id: `__${i}`, name, interfaces: [] } as Device] };
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Zuordnung «Gerät der Abgabe → verlangter Name» für fehlende Namen. Kandidaten sind Geräte, deren Name
+ * in keinem Ziel vorkommt; passen muss der Typ (falls ein Ziel ihn verlangt). Punkte: verlangte Adresse
+ * (5), Adresse im verlangten Netz (2, aus «address» und «inNetwork»), ähnlicher Name (4). Genommen wird ein eindeutig bester Kandidat oder der
+ * einzige passende Kandidat; sonst bleibt das Gerät fehlend (dann prüft die Lehrperson von Hand).
+ */
+export function deviceMapping(topology: Topology, goals: readonly Goal[]): { from: string; to: string; id: string }[] {
+  if (!topology.devices.length) return [];
+  // Höchstens 24 Namen: eine präparierte Abgabe soll die Auswertung nicht lahmlegen.
+  const missing = missingNames(topology, goals).slice(0, 24);
+  if (!missing.length) return [];
+  const named = new Set<string>();
+  for (const g of goals) stringsOf(g.check, named);
+  const free = topology.devices.filter((d) => !named.has(d.name.trim().toLowerCase()));
+  const typeOf = new Map<string, string>();
+  const addrOf = new Map<string, { ip: number; prefix: number }[]>();
+  for (const g of goals) {
+    const c = g.check;
+    if (c.type === 'device' && c.deviceType) for (const n of c.names) typeOf.set(n, c.deviceType);
+    const cidr = c.type === 'address' ? c.address : c.type === 'inNetwork' ? c.network : '';
+    const dev = c.type === 'address' || c.type === 'inNetwork' ? c.device : '';
+    if (dev && cidr && !cidr.includes(':')) {
+      const [ip, len] = cidr.split('/');
+      const v = parseIp(ip ?? '');
+      const prefix = len ? Number(len) : null;
+      if (v !== null && prefix !== null && prefix >= 0 && prefix <= 32) addrOf.set(dev, [...(addrOf.get(dev) ?? []), { ip: v, prefix }]);
+    }
+  }
+  const mask = (p: number) => (p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0);
+  const score = (want: string, d: Device): number => {
+    let s = 0;
+    for (const a of addrOf.get(want) ?? []) {
+      for (const i of d.interfaces) {
+        const ip = i.ip ? parseIp(i.ip) : null;
+        if (ip === null) continue;
+        if (ip === a.ip) s += 5;
+        else if (((ip & mask(a.prefix)) >>> 0) === ((a.ip & mask(a.prefix)) >>> 0)) s += 2;
+      }
+    }
+    if (similarDevice({ ...topology, devices: [d] }, want)) s += 4;
+    return s;
+  };
+  const out: { from: string; to: string; id: string }[] = [];
+  const taken = new Set<string>();
+  // Erst die Namen mit den deutlichsten Hinweisen (höchste Punkte), damit die Zuordnung eindeutig bleibt.
+  const options = missing.map((want) => {
+    const type = typeOf.get(want);
+    const cands = free.filter((d) => !type || d.type === type).map((d) => ({ d, s: score(want, d) })).sort((a, b) => b.s - a.s);
+    return { want, cands };
+  }).sort((a, b) => (b.cands[0]?.s ?? 0) - (a.cands[0]?.s ?? 0));
+  for (const { want, cands } of options) {
+    const left = cands.filter((c) => !taken.has(c.d.id));
+    if (!left.length) continue;
+    const [best, second] = left;
+    const sure = left.length === 1 || (best!.s > 0 && best!.s > (second?.s ?? 0));
+    // Ohne jeden Hinweis nur, wenn es von diesem Typ genau ein freies Gerät gibt und der Typ bekannt ist.
+    if (!sure || (best!.s === 0 && !typeOf.has(want))) continue;
+    taken.add(best!.d.id);
+    out.push({ from: best!.d.name, to: want, id: best!.d.id });
+  }
+  return out;
+}
+
+function applyMapping(topology: Topology, mapping: readonly { to: string; id: string }[]): Topology {
+  if (!mapping.length) return topology;
+  const to = new Map(mapping.map((m) => [m.id, m.to]));
+  return { ...topology, devices: topology.devices.map((d) => (to.has(d.id) ? { ...d, name: to.get(d.id)! } : d)) };
+}
+
+/** Zuordnung ohne ein bestimmtes Gerät (um zu sehen, welche Zuordnung ein Ziel braucht). */
+function withoutOne(mapped: Topology, m: { from: string; id: string }): Topology {
+  return { ...mapped, devices: mapped.devices.map((d) => (d.id === m.id ? { ...d, name: m.from } : d)) };
 }
 
 const squash = (name: string) => name.toLowerCase().replace(/[\s_\-.]+/g, '');

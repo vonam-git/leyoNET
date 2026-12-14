@@ -447,7 +447,7 @@
                     <button
                       class="cell"
                       onclick={() => ((selected = { file: review.name, goal: goal.id }), showGoal(goal.id))}
-                      title={m?.skipped ? t('review.skipped') : m && !m.skipped && m.check && !own ? `${t('review.checkHint')}: ${t(`review.check.${m.check.code}`, m.check.params)}` : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
+                      title={m?.skipped ? t('review.skipped') : m && !m.skipped && m.check && !own ? `${t('review.checkHint')}: ${t(`review.check.${m.check.code}`, m.check.params)}` : m && !m.skipped && m.assumed ? t('review.assumed', { names: m.assumed }) : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
                     >
                       {#if !m}{''}{:else if m.skipped}–{:else if m.check && !own}{m.manual ? '✎' : '?'}{:else if withPoints && g}{fmt(p ?? 0)}{:else if g && p !== null}{p >= pointsOf(g) ? '✓' : p > 0 ? '◐' : '✗'}{:else}{m.passed ? '✓' : '✗'}{/if}{#if own && m && !m.skipped && m.check}<Icon name="check" size="0.9em" inline />{:else if own || c?.notes?.[goal.id]}*{/if}
                     </button>
@@ -481,6 +481,7 @@
           {@const goalId = selected.goal}
           <span>– {selectedGoal.text} ({t('tasks.points', { n: pointsOf(selectedGoal) })})</span>
           {#if selectedMark && !selectedMark.skipped && !selectedMark.passed && selectedMark.reason}<p class="muted">{t(`tasks.reason.${selectedMark.reason.code}`, selectedMark.reason.params)}</p>{/if}
+          {#if selectedMark && !selectedMark.skipped && selectedMark.assumed}<p class="muted">{t('review.assumed', { names: selectedMark.assumed })}</p>{/if}
           {#if selectedMark && !selectedMark.skipped && selectedMark.check}
             {@const chk = selectedMark.check}
             {@const own = corrections[selectedReview.name]?.points?.[goalId]}

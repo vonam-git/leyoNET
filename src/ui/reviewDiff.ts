@@ -99,6 +99,7 @@ function goalLines(review: Ok, goalId: string, state: DiffGoal['state'], correct
       lines.push({ kind: 'add', parts: [{ text: `${wanted} ` }, { text: goal.text }] });
     }
   }
+  if (mark && !mark.skipped && mark.assumed) lines.push({ kind: 'note', parts: plain(t('review.assumed', { names: clip(mark.assumed) })) });
   if (!learner && mark && !mark.skipped && mark.check && correction?.points?.[goalId] === undefined) {
     lines.push({ kind: 'note', parts: plain(`${t('review.checkHint')}: ${t(`review.check.${mark.check.code}`, mark.check.params)}`) });
   }
