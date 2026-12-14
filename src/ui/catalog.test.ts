@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Simulation, evaluateTasks, federate, parseProject, serializeProject, type PacketLogEntry, type Topology } from '../core';
 import { setLocale } from '../i18n';
-import { CATALOG } from './catalog';
+import { CATALOG, catalogEntryOf } from './catalog';
 import { ANSWERS, SOLUTIONS, VERBUND_PEERS } from './catalogSolutions';
 import { verbundInfra } from './verbundTemplate';
 
@@ -65,5 +65,15 @@ describe('Aufgabenkatalog', () => {
     const given = Object.fromEntries(tasks.goals.flatMap((g) => (g.check.type === 'answer' && g.check.accept?.[0] ? [[g.id, g.check.accept[0]]] : [])));
     const results = passed(solved, id, LOGS[id]?.(solved), Object.keys(given).length || ANSWERS[id] ? { ...given, ...ANSWERS[id] } : undefined);
     expect(results.filter((r) => !r.passed)).toEqual([]);
+  });
+});
+
+describe('Herkunft einer Aufgabe', () => {
+  it('erkennt Übungen aus dem Katalog (öffentliche Musterlösung), eigene Aufgaben nicht', () => {
+    const entry = CATALOG.find((e) => e.id === 'two-subnets')!;
+    expect(catalogEntryOf(entry.build().tasks)).toBe('two-subnets');
+    const own = entry.build().tasks;
+    expect(catalogEntryOf({ ...own, goals: own.goals.slice(1) })).toBeNull();
+    expect(catalogEntryOf(null)).toBeNull();
   });
 });

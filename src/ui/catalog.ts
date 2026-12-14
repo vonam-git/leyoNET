@@ -1214,3 +1214,22 @@ export function verbundWebSite(): Topology {
 }
 
 export const CATALOG: CatalogEntry[] = ENTRIES.map((e) => (e.series || e.sheet ? e : { ...e, sheet: generalSheet(e.id) }));
+
+/**
+ * Stammt die Aufgabe aus dem Übungskatalog? Dann gibt es zu ihr eine öffentliche Musterlösung
+ * (`catalogSolutions.ts` im Quellcode, Arbeitsblätter). «Als Prüfung speichern» warnt dann.
+ * Verglichen werden die Prüfbausteine (nicht die Texte, die je nach Sprache anders sind).
+ */
+export function catalogEntryOf(tasks: TaskSet | null | undefined): string | null {
+  if (!tasks?.goals.length) return null;
+  const sig = (t: TaskSet) => JSON.stringify(t.goals.map((g) => g.check));
+  const wanted = sig(tasks);
+  for (const e of CATALOG) {
+    try {
+      if (sig(e.build().tasks) === wanted) return e.id;
+    } catch {
+      // Übung braucht einen Zusammenhang (z.B. Klassen-Verbund): kann nicht gemeint sein.
+    }
+  }
+  return null;
+}

@@ -86,7 +86,8 @@
     busy = true;
     created = null;
     try {
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+      // 128 Bit echter Zufall: Der Startwert lässt sich nicht durchprobieren (siehe ExamSeed).
+      const seed = Array.from(crypto.getRandomValues(new Uint32Array(4)));
       const title = label.trim();
       // Je Platz eine eigene Variante, über alle Gruppen.
       const result = await cockpitExam({ template, title, seats: total, minutes, code: code.trim().toUpperCase(), seed, count, kinds, hideHints, same });

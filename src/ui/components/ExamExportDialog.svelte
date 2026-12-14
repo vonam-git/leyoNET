@@ -4,6 +4,7 @@
   import { t } from '../../i18n';
   import { downloadKeyFile, downloadLearnerFile, faultVariants, prepareExam, stripConfiguration, type BuiltExam } from '../examFiles';
   import { editor } from '../state/editor.svelte';
+  import { catalogEntryOf } from '../catalog';
   import Modal from './Modal.svelte';
 
   /**
@@ -15,6 +16,8 @@
 
   type Start = 'empty' | 'devices' | 'current' | 'faults';
   const tasks = editor.tasks;
+  /** Übung aus dem Katalog: Ihre Musterlösung ist öffentlich (Quellcode, Arbeitsblätter). */
+  const fromCatalog = catalogEntryOf(tasks);
   let title = $state(tasks?.title ?? '');
   let minutes = $state('45');
   let code = $state(randomCode());
@@ -82,6 +85,7 @@
     {/if}
   </fieldset>
   <p class="muted">{t('exam.export.total', { points: total, goals: tasks?.goals.length ?? 0 })}</p>
+  {#if fromCatalog}<p class="error" role="note">{t('exam.export.catalogWarning')}</p>{/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if built}
     <div class="done" role="status">

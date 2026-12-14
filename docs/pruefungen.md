@@ -28,6 +28,8 @@ In der **Webversion** erstellen nur angemeldete Admins (Lehrpersonen in der Admi
 - Es gibt bewusst **keine festen Varianten im Quellcode**, weil das Repo öffentlich ist.
 
 **Jede Aufgabe als Prüfung** (Werkzeuge → Als Prüfung speichern …): Startnetz wählen:
+Stammt die Aufgabe aus dem Übungskatalog, warnt der Dialog: Zu jeder Katalog-Übung ist die Musterlösung öffentlich (Quellcode, Arbeitsblätter). Für Prüfungen besser Fehlersuche mit zufälligen Fehlern, eine abgeänderte Aufgabe oder «Hier erstellen» in der Admin-Konsole (gewürfelt mit 128 Bit echtem Zufall, siehe [sicherheit.md](sicherheit.md)).
+
 
 - **leer** – alles selbst aufbauen;
 - **nur Geräte** – Geräte mit Namen, ohne Kabel und Einstellungen;

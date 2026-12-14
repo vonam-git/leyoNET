@@ -1438,6 +1438,7 @@
   "exam.mode.start": "Start exam",
   "exam.mode.started": "Exam «{title}» started (seat {seat}).",
   "exam.export.title": "Save as exam",
+  "exam.export.catalogWarning": "This task comes from the exercise catalogue. Its model solution is public (leyoNET source code, worksheets). For an exam, better choose “troubleshooting” with random faults, change the task or use “create here” in the admin console.",
   "exam.export.intro": "Learners get an exam file without checks and solutions: only the task, starting network, points table and any questions. You keep the key and use it to evaluate the submissions.",
   "exam.export.name": "Title",
   "exam.export.minutes": "Duration (minutes)",

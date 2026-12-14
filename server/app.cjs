@@ -1849,7 +1849,8 @@ async function admin(req, res, parts, method) {
     if (parts[1] === 'log' && parts.length === 2 && method === 'GET') {
       const all = tenants()
         .filter(mine)
-        .flatMap((t) => trimLog(t.log).map((e) => ({ ...e, id: t.id, label: t.label })))
+        // Je Zugang neueste zuerst, damit gleichzeitige Einträge (gleiche Millisekunde) richtig liegen.
+        .flatMap((t) => trimLog(t.log).slice().reverse().map((e) => ({ ...e, id: t.id, label: t.label })))
         .sort((a, b) => b.at - a.at)
         .slice(0, 300);
       return json(res, 200, all);

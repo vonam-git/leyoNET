@@ -1480,6 +1480,7 @@
   "exam.mode.start": "Prüfung beginnen",
   "exam.mode.started": "Prüfung «{title}» begonnen (Platz {seat}).",
   "exam.export.title": "Als Prüfung speichern",
+  "exam.export.catalogWarning": "Diese Aufgabe stammt aus dem Übungskatalog. Ihre Musterlösung ist öffentlich (Quellcode von leyoNET, Arbeitsblätter). Für eine Prüfung besser «Fehlersuche» mit zufälligen Fehlern wählen, die Aufgabe abändern oder in der Admin-Konsole «Hier erstellen» nutzen.",
   "exam.export.intro": "Die Lernenden erhalten eine Prüfungsdatei ohne Prüfbausteine und Lösungen: nur Aufgabe, Startnetz, Punkteraster und allenfalls Fragen. Du behältst den Schlüssel und wertest damit die Abgaben aus.",
   "exam.export.name": "Titel",
   "exam.export.minutes": "Dauer (Minuten)",

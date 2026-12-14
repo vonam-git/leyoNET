@@ -64,5 +64,16 @@ describe('Prüfung im Cockpit erstellen', () => {
     expect(cockpitVariants({ template: 'faults', title: 'FS', seats: 24, minutes: 30, code: 'ABCD12', seed: 4711, count: 3, same: true }).variants).toHaveLength(1);
     expect(cockpitVariants({ template: 'build', title: 'LB3', seats: 24, minutes: 80, code: 'ABCD12', seed: 9 }).variants).toHaveLength(24);
   });
-});
 
+  it('Startwert mit 128 Bit: wiederholbar, je Platz anders, und ganz anders als jede 32-Bit-Zahl', async () => {
+    const seed = [0x12345678, 0x9abcdef0, 0x0fedcba9, 0x87654321];
+    const a = cockpitVariants({ template: 'build', title: 'LB3', seats: 3, minutes: 80, code: 'ABCD12', seed });
+    const b = cockpitVariants({ template: 'build', title: 'LB3', seats: 3, minutes: 80, code: 'ABCD12', seed: [...seed] });
+    expect(JSON.stringify(a.variants)).toBe(JSON.stringify(b.variants));
+    expect(new Set(a.variants.map((v) => JSON.stringify(v.tasks.goals))).size).toBe(3);
+    // Nur ein Wort anders: andere Prüfung (der Zustand hängt von allen 128 Bit ab).
+    expect(JSON.stringify(randomExam([...seed.slice(0, 3), 0x87654322]))).not.toBe(JSON.stringify(randomExam(seed)));
+    const faults = await cockpitExam({ template: 'faults', title: 'FS', seats: 2, minutes: 30, code: 'ABCD12', seed, count: 3 });
+    expect(faults.ok).toBe(true);
+  });
+});
