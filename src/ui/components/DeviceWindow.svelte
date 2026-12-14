@@ -9,6 +9,7 @@
   import { ui } from '../state/ui.svelte';
   import CpeConfig from './CpeConfig.svelte';
   import DeviceBasics from './DeviceBasics.svelte';
+  import PhysicalProtection from './PhysicalProtection.svelte';
   import DhcpServerForm from './DhcpServerForm.svelte';
   import DhcpPoolConfig from './DhcpPoolConfig.svelte';
   import FirewallConfig from './FirewallConfig.svelte';
@@ -288,6 +289,7 @@
               </div>
             {/if}
           </div>
+          {#if ui.has('tool.physical') || device.usbLocked || device.surgeProtection || device.diskEncrypted}<PhysicalProtection {device} />{/if}
         {:else if tab === 'state'}
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}<HostPanel {device} />{:else}<NetDevicePanel {device} />{/if}
         {:else if tab === 'addresses'}

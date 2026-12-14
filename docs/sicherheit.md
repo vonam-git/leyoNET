@@ -287,3 +287,11 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Nebenstellen-Passwörter aus der Datei | `validSipPassword`: 1–64 Zeichen ohne Steuerzeichen, `"` und `\`; höchstens 100 Nebenstellen, keine doppelten Nummern. |
 | Abhören der Signalisierung und der Sprache | Mit «Verschlüsselt» laufen SIP über TLS (SIPS) und RTP als SRTP (RFC 3711). In der Simulation sind diese Pakete als `tls`/`srtp` markiert: Der Dissektor zeigt nur Chiffrat (keine Rufnummer, keine SDP-Adresse, kein Codec, keine Sprache), die Gegenstelle rechnet im Klartext weiter. Modell für den Unterricht, keine echte Kryptografie. Test in `src/core/sim/sip-crypto.test.ts`. |
 
+
+## Physischen Vorfällen vorbeugen (ab 1.18.0)
+
+| Risiko | Abwehr |
+|---|---|
+| Schutzangaben aus der Datei als Einschleusung oder Bremse | `usbLocked`, `surgeProtection`, `diskEncrypted` sind nur `true`/weg und nur auf passenden Gerätetypen erlaubt (`canProtect`: USB-Sperre und Verschlüsselung nur auf PC/Notebook/Server, Überspannungsschutz auf allem ausser Internet); `locked` nur auf einem Rack-Bereich. Falsche Werte oder Gerätetypen ergeben beim Laden einen Fehler statt einer Ausnahme (`parseProject`). Tests in `src/core/tasks/protection.test.ts`. |
+| Schutz wirkungslos oder umgehbar | Die Vorfälle (`incidents.ts`) lassen geschützte Geräte gezielt aus (`isProtected`): USB-Sperre gegen Bad USB, Überspannungsschutz gegen Überspannung, abschliessbares Rack gegen Diebstahl eingebauter Geräte. Verschlüsselung verhindert den Diebstahl bewusst nicht (die Hardware ist weg), sondern steht für den geschützten Datenbestand – klar dokumentiert, damit niemand sie für einen Vollschutz hält. |
+| Prüfbaustein «Gerät physisch geschützt» als Bremse | `protected` prüft nur ein Feld bzw. die Rack-Zugehörigkeit, ohne Simulation; `measure` muss einer der vier festen Werte sein, sonst Fehler beim Laden. |

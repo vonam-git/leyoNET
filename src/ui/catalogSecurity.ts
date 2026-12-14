@@ -2,7 +2,7 @@
  * Sicherheits-Szenarien: Ein Angreifer (Gerät aus dem Shop oder der virtuelle Angreifer des
  * Prüfbausteins «resist») stört das Netz; die Lernenden finden die Ursache und wehren ihn ab.
  */
-import { addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setPortSecurity, setProtection, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
+import { addArea, setDeviceRack, updateArea, addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setPortSecurity, setProtection, setPhysicalProtection, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
 import { t } from '../i18n';
 import { Start, goal, task, unwrap, type CatalogEntry } from './catalogKit';
 
@@ -145,7 +145,38 @@ function afterFire(): { topology: Topology; backup: Topology } {
   return { topology, backup };
 }
 
+/** Serverraum: Server, Switch und Router im Schrank, ein PC am Empfang. Nichts ist gegen physische Vorfälle geschützt. */
+function serverRoom(): Start {
+  return new Start()
+    .area('Firma 192.168.30.0/24', 'blue', -560, -260, 760, 520, '192.168.30.0/24')
+    .add('pc', 'Empfang', -460, -140)
+    .add('server', 'Server', -220, -120)
+    .add('switch', 'Switch', -220, 0)
+    .router('Router', -220, 120, ['192.168.30.1/24'])
+    .link('Empfang', 'Switch')
+    .link('Server', 'Switch')
+    .link('Router', 'Switch')
+    .host('Empfang', '192.168.30.20', '24', '192.168.30.1')
+    .host('Server', '192.168.30.10', '24', '192.168.30.1')
+    .apply((x, n) => {
+      const added = unwrap(addArea(x, { kind: 'rack', title: 'Serverschrank', color: 'gray', x: 40, y: -180, width: 200, height: 360 }));
+      let top = added.topology;
+      for (const name of ['Server', 'Switch', 'Router']) top = unwrap(setDeviceRack(top, n(name), added.id));
+      return top;
+    });
+}
+
+/** Lösung «Serverraum sichern»: Schrank abschliessen, USB am Empfang sperren, Server mit Überspannungsschutz und Verschlüsselung. */
+function solvePhysical(start: Topology): Topology {
+  let x = unwrap(setPhysicalProtection(start, id(start, 'Empfang'), 'usbLocked', true));
+  x = unwrap(setPhysicalProtection(x, id(x, 'Server'), 'surgeProtection', true));
+  x = unwrap(setPhysicalProtection(x, id(x, 'Server'), 'diskEncrypted', true));
+  const rack = x.areas!.find((a) => a.kind === 'rack')!;
+  return unwrap(updateArea(x, rack.id, { locked: true }));
+}
+
 export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
+  'sec-physical': solvePhysical,
   'sec-backup': (x) => restoreBackup(x, afterFire().backup, BACKUP_VICTIMS),
   'sec-arp-spoof': (x) => protect(x, ['PC 1', 'PC 2'], 'arpGuard'),
   'sec-syn-flood': (x) => protect(x, ['Webserver'], 'synCookies'),
@@ -172,6 +203,21 @@ export const SECURITY_ANSWERS: Record<string, Record<string, string>> = {
 
 const features = ['tool.security', 'tool.sniffer'];
 export const SECURITY: CatalogEntry[] = [
+  {
+    id: 'sec-physical',
+    stars: 2,
+    level: 3,
+    features: ['tool.physical', 'tool.racks'],
+    build: () => ({
+      topology: serverRoom().topology,
+      tasks: task('secPhysical', 2, [
+        goal('secPhysical', 1, { type: 'protected', device: 'Server', measure: 'rackLocked' }),
+        goal('secPhysical', 2, { type: 'protected', device: 'Empfang', measure: 'usbLocked' }),
+        goal('secPhysical', 3, { type: 'protected', device: 'Server', measure: 'surgeProtection' }),
+        goal('secPhysical', 4, { type: 'protected', device: 'Server', measure: 'diskEncrypted' }),
+      ]),
+    }),
+  },
   {
     id: 'sec-arp-spoof',
     stars: 3,

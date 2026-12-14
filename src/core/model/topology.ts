@@ -144,6 +144,7 @@ export type ErrorCode =
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
+  | 'notApplicable'
   | 'notAComputer'
   | 'invalidPortSecurity'
   | 'notSyslogCapable'
@@ -2294,6 +2295,7 @@ function checkArea(area: DocArea): Result<DocArea> {
   if (area.note?.trim()) clean.note = area.note;
   if (area.floor !== undefined) clean.floor = area.floor;
   if (area.public) clean.public = true;
+  if (area.locked && clean.kind === 'rack') clean.locked = true;
   return ok(clean);
 }
 
@@ -3370,6 +3372,25 @@ export function setPbx(t: Topology, id: string, config: PbxConfig | null): Resul
 }
 
 /** Server: Telefonanlage (SIP) ein- oder ausschalten. */
+/** Physische Schutzmassnahmen eines Geräts (Reiter «Schutz»). */
+export const PROTECTIONS = ['usbLocked', 'surgeProtection', 'diskEncrypted'] as const;
+export type Protection = (typeof PROTECTIONS)[number];
+
+/** Welche Geräte eine Schutzmassnahme haben können. */
+export function canProtect(type: DeviceType, measure: Protection): boolean {
+  if (measure === 'surgeProtection') return type !== 'internet';
+  // USB-Sperre und Festplattenverschlüsselung nur auf Rechnern (PC, Notebook, Server).
+  return canInstall(type);
+}
+
+/** Physische Schutzmassnahme ein- oder ausschalten. */
+export function setPhysicalProtection(t: Topology, id: string, measure: Protection, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (isAttacker(device) || !canProtect(device.type, measure)) return fail('notApplicable');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, [measure]: true } : without(d, measure))));
+}
+
 export function setSipServer(t: Topology, id: string, enabled: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');

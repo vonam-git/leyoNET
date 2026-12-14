@@ -71,6 +71,8 @@ export type Check =
   | { type: 'apJoined'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
+  /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
+  | { type: 'protected'; device: string; measure: 'usbLocked' | 'surgeProtection' | 'diskEncrypted' | 'rackLocked' }
   /** Telefongespräch (SIP, RTP) gelingt, optional unter Last (iperf), mit höchstens `maxLoss` % Verlust und mindestens MOS `minMos` (E-Modell). */
   | { type: 'call'; from: string; to: string; loadFrom?: string; loadTo?: string; loadKbps?: number; maxLoss?: number; minMos?: number }
   /**
@@ -176,6 +178,7 @@ export const CHECK_TYPES = [
   'poePowered',
   'apJoined',
   'configSaved',
+  'protected',
   'call',
   'dial',
   'verbundSite',
@@ -680,6 +683,14 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       if (!device) return missing(check.device);
       if (!device.startupConfig) return fail(id, 'configNotSaved', { name: device.name });
       return configSaved(device) ? { id, passed: true } : fail(id, 'configChanged', { name: device.name });
+    }
+    case 'protected': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const ok = check.measure === 'rackLocked'
+        ? !!device.rack && !!topology.areas?.some((a) => a.id === device.rack && a.kind === 'rack' && a.locked)
+        : !!device[check.measure];
+      return ok ? { id, passed: true } : fail(id, 'notProtected', { name: device.name });
     }
     case 'poePowered': {
       const device = need(check.device);
@@ -1255,6 +1266,12 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'apJoined':
           check = { type, device: str(c.device, `${cp}.device`) };
           break;
+        case 'protected': {
+          const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;
+          if (!measures.includes(c.measure as (typeof measures)[number])) invalid(`${cp}.measure`);
+          check = { type, device: str(c.device, `${cp}.device`), measure: c.measure as (typeof measures)[number] };
+          break;
+        }
         case 'verbundSite':
           if (c.level !== undefined && c.level !== 'online' && c.level !== 'services') invalid(`${cp}.level`);
           check = { type, ...(c.level ? { level: c.level as 'online' | 'services' } : {}) };

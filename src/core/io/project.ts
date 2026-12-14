@@ -7,7 +7,7 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -306,6 +306,7 @@ function readTopology(v: unknown): Topology {
     if (o.note !== undefined) area.note = text(o.note, `${path}.note`, 4000);
     if (o.floor !== undefined) area.floor = int(o.floor, `${path}.floor`);
     if (o.public !== undefined && bool(o.public, `${path}.public`)) area.public = true;
+    if (o.locked !== undefined && bool(o.locked, `${path}.locked`)) { if (area.kind !== 'rack') throw new Invalid(`${path}.locked`); area.locked = true; }
     return area;
   });
   const floors = t.floors === undefined ? [] : arr(t.floors, 'topology.floors').map((raw, i): Floor => ({
@@ -663,6 +664,11 @@ function readDevice(v: unknown, path: string): Device {
   if (o.sipServer !== undefined) {
     if (o.sipServer !== true || !canHostServices(device.type)) throw new Invalid(`${path}.sipServer`);
     device.sipServer = true;
+  }
+  for (const measure of ['usbLocked', 'surgeProtection', 'diskEncrypted'] as const) {
+    if (o[measure] === undefined) continue;
+    if (o[measure] !== true || !canProtect(device.type, measure)) throw new Invalid(`${path}.${measure}`);
+    device[measure] = true;
   }
   if (o.pbx !== undefined) {
     // Gleiche Prüfung wie im Editor; Felder mit falschem Typ fallen als Fehler auf.

@@ -454,6 +454,14 @@ export interface Device {
   startupConfig?: string;
   /** IP-Telefon: Rufnummer und Telefonanlage (SIP, RFC 3261). */
   voip?: VoipConfig;
+  /**
+   * Physischer Schutz vor Vorfällen (Reiter «Schutz»): «Bad USB» wirkt nicht auf ein Gerät mit
+   * gesperrten USB-Anschlüssen; Überspannung zerstört ein Gerät mit Überspannungsschutz/USV nicht;
+   * bei Diebstahl bleiben die Daten einer verschlüsselten Festplatte geschützt.
+   */
+  usbLocked?: true;
+  surgeProtection?: true;
+  diskEncrypted?: true;
   /** Server: Telefonanlage (SIP-Registrar und -Proxy). */
   sipServer?: boolean;
   /** Telefonanlage: Rufgruppen, Umleitungen, Combox und Wählplan (nur mit `sipServer`). */
@@ -968,6 +976,8 @@ export interface DocArea {
   public?: boolean;
   /** Stockwerk, auf dem der Bereich liegt; fehlt = auf allen sichtbar. */
   floor?: number;
+  /** Nur «rack»: abschliessbarer Schrank; eingebaute Geräte sind vor Diebstahl geschützt. */
+  locked?: true;
 }
 
 export interface Floor {

@@ -92,6 +92,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   poePowered: [{ key: 'device', kind: 'device' }],
   apJoined: [{ key: 'device', kind: 'device' }],
   configSaved: [{ key: 'device', kind: 'device' }],
+  protected: [
+    { key: 'device', kind: 'device' },
+    { key: 'measure', kind: 'choice', label: 'protectMeasure', options: ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] },
+  ],
   call: [
     { key: 'from', kind: 'device', label: 'callFrom' },
     { key: 'to', kind: 'device', label: 'callTo' },

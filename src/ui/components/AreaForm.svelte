@@ -110,6 +110,14 @@
   </label>
 {/if}
 
+{#if area.kind === 'rack'}
+  <label class="check">
+    <input type="checkbox" checked={!!area.locked} disabled={!canEdit} onchange={(e) => set({ locked: e.currentTarget.checked || undefined })} />
+    <span>{t('area.rackLocked')}</span>
+  </label>
+  <p class="hint">{t('area.rackLockedHint')}</p>
+{/if}
+
 {#if area.kind !== 'note'}
 <label class="field">
   <span>{t('area.note')}</span>
@@ -129,6 +137,12 @@
     color: var(--muted);
     font-size: 0.75rem;
     margin: -2px 0 8px;
+  }
+  .check {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    margin: 8px 0 2px;
   }
   .text {
     font-family: inherit;
