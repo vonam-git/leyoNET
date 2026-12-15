@@ -27,8 +27,16 @@
   type Template = 'build' | 'faults';
   const KINDS = COCKPIT_FAULT_KINDS;
 
+  /** Schuljahr als vier Ziffern, z.B. «2627» für 2026/27 (neues Schuljahr ab August). */
+  function schoolYear(d = new Date()): string {
+    const start = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+    return `${String(start).slice(-2)}${String(start + 1).slice(-2)}`;
+  }
+  /** Vorschlag für den Prüfungsnamen: Schuljahr_Modul_LB, z.B. «2627_M117_LB1» (frei änderbar). */
+  const nameSuggestion = `${schoolYear()}_M117_LB1`;
+
   let template = $state<Template>('faults');
-  let label = $state('');
+  let label = $state(nameSuggestion);
   let seats = $state(20);
   let minutes = $state(45);
   let code = $state(randomCode(8));
