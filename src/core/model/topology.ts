@@ -1195,8 +1195,12 @@ function remapPorts(t: Topology, id: string, interfaces: NetInterface[], mapping
 /** Leere Felder entfernen den Eintrag; Masken werden in Punktschreibweise gespeichert. */
 function normalized(ip: string, mask: string): Pick<NetInterface, 'ip' | 'mask'> {
   const prefix = mask.trim() ? parseMask(mask) : null;
+  // Adresse in die kanonische Form bringen: «192.168.20.01» → «192.168.20.1». Sonst schreiben
+  // Geräte die führende Null weiter (z.B. ins SDP), und Gegenstellen deuten sie falsch.
+  const trimmed = ip.trim();
+  const value = trimmed ? parseIp(trimmed) : null;
   return {
-    ...(ip.trim() ? { ip: ip.trim() } : {}),
+    ...(trimmed ? { ip: value !== null ? formatIp(value) : trimmed } : {}),
     ...(prefix !== null ? { mask: maskToText(prefix) } : {}),
   };
 }
