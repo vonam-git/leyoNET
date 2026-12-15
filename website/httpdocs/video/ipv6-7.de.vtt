@@ -1,49 +1,49 @@
 WEBVTT
 
-00:00:04.070 --> 00:00:11.293
+00:00:04.300 --> 00:00:12.856
 Zum Abschluss: Wie kommt man von IPv4 zu IPv6? Der übliche Weg heisst Dual Stack.
 
-00:00:11.293 --> 00:00:18.181
+00:00:12.856 --> 00:00:20.016
 Jedes Gerät bekommt zusätzlich IPv6. IPv4 läuft unverändert weiter.
 
-00:00:18.181 --> 00:00:28.154
+00:00:20.016 --> 00:00:30.300
 Fragt ein Gerät nach einem Namen, erhält es beide Adressen. Es versucht zuerst IPv6 und nimmt IPv4, wenn das nicht schnell genug klappt.
 
-00:00:28.154 --> 00:00:35.711
+00:00:30.300 --> 00:00:39.244
 Dual Stack heisst aber auch: alles doppelt pflegen. Langfristig ist das Ziel ein Netz nur mit IPv6.
 
-00:00:35.711 --> 00:00:41.568
+00:00:39.244 --> 00:00:45.268
 Nicht überall gibt es genug IPv4. Dafür gibt es Übergangsverfahren.
 
-00:00:41.568 --> 00:00:54.927
+00:00:45.268 --> 00:00:58.599
 Bei DS-Lite verpackt die Internet-Box IPv4 in IPv6 und schickt es zum Provider. Dort teilen sich viele Kunden eine öffentliche Adresse. In der Schweiz ist das verbreitet.
 
-00:00:54.927 --> 00:01:02.701
+00:00:58.599 --> 00:01:08.943
 NAT64 mit DNS64 verbindet ein reines IPv6-Netz mit Zielen, die nur IPv4 haben.
 
-00:01:02.701 --> 00:01:12.465
+00:01:08.943 --> 00:01:20.901
 Und 464XLAT steckt in vielen Smartphones: Das Mobilfunknetz spricht nur IPv6, und trotzdem funktionieren Apps, die IPv4 erwarten.
 
-00:01:12.465 --> 00:01:20.012
+00:01:20.901 --> 00:01:28.725
 Im Labor ergänzt du ein laufendes IPv4-Netz um IPv6. So sieht das Ergebnis aus.
 
-00:01:20.012 --> 00:01:33.027
+00:01:28.725 --> 00:01:36.455
 Der PC hat eine IPv4-Adresse und zusätzlich IPv6-Adressen.
 
-00:01:33.027 --> 00:01:44.150
+00:01:36.455 --> 00:01:43.932
 Im Webbrowser laden wir die Seite des Webservers einmal über IPv4 …
 
-00:01:44.150 --> 00:01:52.118
+00:01:43.932 --> 00:01:50.780
 … und einmal über IPv6. Die Adresse steht dabei in eckigen Klammern.
 
-00:01:52.118 --> 00:01:56.192
+00:01:50.780 --> 00:01:54.963
 Damit hast du den Grundkurs geschafft. Schauen wir zurück.
 
-00:01:56.192 --> 00:02:04.596
+00:01:54.963 --> 00:02:05.265
 Noch ein Gedanke zur Sicherheit: Bei IPv6 hat jedes Gerät eine globale Adresse. Schutz kommt von der Firewall, nicht von NAT.
 
-00:02:04.596 --> 00:02:13.152
+00:02:05.265 --> 00:02:14.885
 Und jetzt die Probe aufs Exempel: Erkläre IPv6 jemandem, der nichts davon weiss. Wenn das gelingt, hast du es verstanden.
 
-00:02:13.152 --> 00:02:19.763
+00:02:14.885 --> 00:02:21.106
 Auf der Kursseite wartet noch der Abschlusstest. Viel Erfolg, und danke fürs Mitmachen!
