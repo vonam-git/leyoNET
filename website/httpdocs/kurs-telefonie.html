@@ -19,6 +19,107 @@
   <meta property="og:site_name" content="leyoNET">
   <link rel="stylesheet" href="css/site.css?v=1.18.0">
   <script src="js/site.js?v=1.18.0" defer></script>
+  <script src="js/kurs.js?v=1.18.0" defer></script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Der Telefonie-Kurs im Überblick",
+    "description": "Was du in sieben Einheiten mit leyoNET lernst",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-teaser.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-teaser.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M33S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – IP-Telefonie verstehen: SIP und RTP",
+    "description": "Signalisierung und Sprache trennen und am Paket lesen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-1.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-1.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M55S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Die Telefonanlage: Rufgruppen, Combox, Wählplan",
+    "description": "Registrar, Proxy und die Komfortfunktionen einrichten",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-2.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-2.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M36S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Komfortfunktionen und Codecs",
+    "description": "Halten, Weiterverbinden und die Sprachqualität als MOS",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-3.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-3.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M43S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Nach aussen telefonieren: der SIP-Trunk",
+    "description": "Anmeldung mit Digest, Durchwahlen und das SIP-ALG",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-4.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-4.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M30S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Fehlersuche und NAT: einseitiger Ton",
+    "description": "Ein klassisches Problem systematisch eingrenzen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-5.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-5.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M29S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Sprachqualität im LAN: Voice-VLAN und QoS",
+    "description": "Sprache trennen, automatisch einbuchen und priorisieren",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-6.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-6.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M26S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Verbund und Sicherheit",
+    "description": "Zwei Anlagen koppeln, gegen Betrug und Mithören schützen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-7.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-7.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT2M3S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -118,6 +219,27 @@
       <div class="wrap">
         <h2>So funktioniert der Kurs</h2>
         <p class="section-lead">Telefonie läuft heute über das Datennetz. Wer Netzwerke unterrichtet oder lernt, trifft früher oder später auf SIP, RTP, QoS und die Telefonanlage. Dieser Kurs führt Schritt für Schritt hinein – alles im Browser, ohne echte Telefonanlage und ohne Kosten. Jede Einheit folgt demselben Ablauf:</p>
+        <!-- video teaser -->
+          <div class="kurs-video" id="video-teaser">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-teaser.webp" aria-label="Überblick: Der Telefonie-Kurs im Überblick">
+                <source src="video/tel-teaser.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-teaser.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-teaser.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Der Telefonie-Kurs im Überblick <span class="lern-len">1:33</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Worum es geht</button></li>
+                <li><button type="button" data-t="27"><span>0:27</span> Die sieben Einheiten</button></li>
+                <li><button type="button" data-t="62"><span>1:02</span> Alles in leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video teaser -->
         <ol class="aviva">
           <li><b>Ziel</b>Worum es geht und was du danach kannst: die Lernziele der Einheit.</li>
           <li><b>Verstehen</b>Die Theorie zum Nachlesen, mit den passenden Normen (RFC, ITU-T).</li>
@@ -197,6 +319,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Zwei Protokolle, eine Aufgabe</h3>
+          <!-- video 1 -->
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-1.webp" aria-label="Video 1: IP-Telefonie verstehen: SIP und RTP">
+                <source src="video/tel-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-1.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-1.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>IP-Telefonie verstehen: SIP und RTP <span class="lern-len">1:55</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Zwei Protokolle</button></li>
+                <li><button type="button" data-t="44"><span>0:44</span> Ein Anruf Schritt für Schritt</button></li>
+                <li><button type="button" data-t="73"><span>1:13</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
           <div class="kurs-theory">
             <p>Ein Telefongespräch über das Datennetz besteht aus zwei Teilen. Zuerst wird die Verbindung <b>aufgebaut</b>: Wer ruft wen, nimmt jemand ab? Das macht <b>SIP</b> (Session Initiation Protocol, RFC 3261) mit Textnachrichten wie <code>INVITE</code>, <code>180 Ringing</code>, <code>200 OK</code> und <code>BYE</code>. Dann wird <b>gesprochen</b>: Die Stimme wird in kleine Pakete zerlegt und als <b>RTP</b> (Real-time Transport Protocol, RFC 3550) übertragen – oft direkt zwischen den Telefonen.</p>
             <p>Welche Sprach-Codierung (Codec) beide verwenden, handeln sie im <b>SDP</b> aus, das im SIP-Paket mitreist (Offer/Answer, RFC 3264). Standard ist G.711 (RFC 3551): gute Qualität, rund 64 kbit/s je Richtung.</p>
@@ -246,6 +389,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Was eine Anlage leistet</h3>
+          <!-- video 2 -->
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-2.webp" aria-label="Video 2: Die Telefonanlage: Rufgruppen, Combox, Wählplan">
+                <source src="video/tel-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-2.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-2.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Die Telefonanlage: Rufgruppen, Combox, Wählplan <span class="lern-len">1:36</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Registrar und Proxy</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Rufgruppe, Combox, Wählplan</button></li>
+                <li><button type="button" data-t="65"><span>1:05</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
           <div class="kurs-theory">
             <p>Die Telefonanlage ist zugleich <b>Registrar</b> (sie merkt sich, unter welcher Adresse eine Nummer erreichbar ist) und <b>Proxy</b> (sie vermittelt Anrufe). Darüber hinaus bietet sie Komfort: <b>Rufgruppen</b> lassen mehrere Telefone zusammen klingeln, <b>Umleitungen</b> leiten Anrufe weiter, die <b>Combox</b> nimmt Nachrichten auf (angezeigt per NOTIFY, RFC 3842), und der <b>Wählplan</b> entscheidet mit Mustern, welche Nummern nach aussen dürfen.</p>
             <p>Ein Wählplan-Muster besteht aus Ziffern, <code>X</code> (eine beliebige Ziffer) und <code>.</code> am Ende (beliebig viele). Die «Vorlage Schweiz» lässt Notrufe hinaus und sperrt Mehrwert- und Auslandsnummern.</p>
@@ -288,6 +452,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Halten, Weiterverbinden, Codecs</h3>
+          <!-- video 3 -->
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-3.webp" aria-label="Video 3: Komfortfunktionen und Codecs">
+                <source src="video/tel-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-3.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-3.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Komfortfunktionen und Codecs <span class="lern-len">1:43</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Halten und Übergabe</button></li>
+                <li><button type="button" data-t="33"><span>0:33</span> Codecs und MOS</button></li>
+                <li><button type="button" data-t="74"><span>1:14</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
           <div class="kurs-theory">
             <p><b>Halten</b> schickt ein <b>re-INVITE</b> (RFC 3264), das den Sprachfluss anhält; <b>Weiterverbinden</b> nutzt <b>REFER</b> (RFC 3515): Das Telefon bittet die Gegenseite, eine neue Nummer anzurufen. Beides lässt sich in leyoNET Nachricht für Nachricht mitlesen.</p>
             <p>Ein <b>Codec</b> wandelt die Stimme in Daten. <b>G.711</b> klingt gut, braucht aber rund 64 kbit/s je Richtung. <b>G.729</b> kommt mit rund 8 kbit/s aus – ideal für eine schmale Leitung, zu etwas geringerer Qualität. Finden beide Seiten keinen gemeinsamen Codec, scheitert der Anruf mit <code>488</code>. Die Qualität misst leyoNET als <b>MOS</b> nach dem E-Modell (ITU-T G.107).</p>
@@ -326,6 +511,28 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Trunk, Anmeldung und Durchwahlen</h3>
+          <!-- video 4 -->
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-4.webp" aria-label="Video 4: Nach aussen telefonieren: der SIP-Trunk">
+                <source src="video/tel-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-4.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-4.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Nach aussen telefonieren: der SIP-Trunk <span class="lern-len">1:30</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Was ist ein Trunk?</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Anmeldung mit Digest</button></li>
+                <li><button type="button" data-t="48"><span>0:48</span> SIP-ALG</button></li>
+                <li><button type="button" data-t="63"><span>1:03</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
           <div class="kurs-theory">
             <p>Ein <b>SIP-Trunk</b> ist die Leitung der Anlage zum Provider. Die Anlage meldet sich dort mit <b>Digest</b> an: Der Provider schickt <code>401</code> mit einem einmaligen <b>Nonce</b>, die Anlage antwortet mit einer Prüfsumme aus Benutzer, Passwort und Nonce (SHA-256, RFC 8760/7616). Das Passwort selbst steht in keiner Nachricht.</p>
             <p>Von aussen kommen Anrufe auf den Nummernblock des Providers. Die <b>Durchwahl</b> (DDI) legt fest, welche Endziffern zu welcher Nebenstelle führen; unbekannte Durchwahlen landen auf der <b>Hauptnummer</b>.</p>
@@ -361,6 +568,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Warum der Ton nur in eine Richtung kommt</h3>
+          <!-- video 5 -->
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-5.webp" aria-label="Video 5: Fehlersuche und NAT: einseitiger Ton">
+                <source src="video/tel-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-5.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-5.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Fehlersuche und NAT: einseitiger Ton <span class="lern-len">1:29</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Das Symptom</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> NAT verstehen</button></li>
+                <li><button type="button" data-t="56"><span>0:56</span> Eingrenzen und beheben</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
           <div class="kurs-theory">
             <p>Im SDP schreibt ein Telefon seine eigene Adresse hinein, an die die Sprache fliessen soll. Hinter <b>NAT</b> ist das eine private Adresse, die von aussen niemand erreicht. Viele Router haben darum ein <b>SIP-ALG</b> (Application Layer Gateway), das die Adresse im SDP umschreibt – oft aber fehlerhaft: Es klingelt, man nimmt ab, doch der Ton kommt nur in eine Richtung.</p>
             <p>In leyoNET lässt sich das SIP-ALG am Router mit einem Häkchen ein- und ausschalten. So wird sichtbar, wann es hilft und wann es stört.</p>
@@ -396,6 +624,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Sprache zuerst</h3>
+          <!-- video 6 -->
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-6.webp" aria-label="Video 6: Sprachqualität im LAN: Voice-VLAN und QoS">
+                <source src="video/tel-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-6.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-6.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Sprachqualität im LAN: Voice-VLAN und QoS <span class="lern-len">1:26</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum ein Voice-VLAN?</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> QoS, Jitter und Delay</button></li>
+                <li><button type="button" data-t="57"><span>0:57</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
           <div class="kurs-theory">
             <p>Sprache verträgt keine Verzögerung. Darum trennt man sie im LAN in ein eigenes <b>Voice-VLAN</b> und gibt ihr <b>Vorrang</b>. Der Switch meldet dem Telefon das Voice-VLAN per <b>LLDP-MED</b> (IEEE 802.1AB, ANSI/TIA-1057); das Telefon sendet dann mit 802.1Q-Tag und Priorität 5 und holt sich im Voice-VLAN eine eigene Adresse. Über <b>DSCP</b> (RFC 4594) wird die Sprache auch auf Layer 3 bevorzugt behandelt.</p>
             <div class="norm-note"><p>So bleibt ein Download auf einem PC am selben Port, ohne dass das Telefon stockt: Die Sprachpakete werden in der Warteschlange zuerst durchgelassen.</p></div>
@@ -430,6 +679,28 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Verstehen</span> Zwei Anlagen koppeln</h3>
+          <!-- video 7 -->
+          <div class="kurs-video" id="video-7">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/tel-7.webp" aria-label="Video 7: Verbund und Sicherheit">
+                <source src="video/tel-7.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/tel-7.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/tel-7.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Verbund und Sicherheit <span class="lern-len">2:03</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Der Verbund</button></li>
+                <li><button type="button" data-t="26"><span>0:26</span> Toll-Fraud und Absichern</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> Sprache verschlüsseln</button></li>
+                <li><button type="button" data-t="86"><span>1:26</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 7 -->
           <div class="kurs-theory">
             <p>Zwei Standorte (etwa Bern und Zürich) lassen sich direkt koppeln: Jede Anlage ist zugleich <b>Provider</b> für die andere (Trunk-Konto) und <b>meldet sich</b> bei ihr an. Ein Wählplan-Präfix entscheidet, welche Nummern zum anderen Standort gehen. So telefonieren die Häuser ohne öffentlichen Provider miteinander – mit derselben Digest-Anmeldung wie beim Trunk.</p>
             <h4>Gebührenbetrug</h4>

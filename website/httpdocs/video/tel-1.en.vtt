@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.131 --> 00:00:11.609
+Welcome to the telephony course. The first unit is about the two protocols behind every call.
+
+00:00:11.609 --> 00:00:19.680
+A call once needed its own line. Today voice and data run over the same IP network.
+
+00:00:19.680 --> 00:00:28.243
+Setting up a call needs signalling. SIP, the Session Initiation Protocol, does that with text messages.
+
+00:00:28.243 --> 00:00:34.207
+The actual voice is carried by RTP, in many small packets.
+
+00:00:34.207 --> 00:00:44.246
+Remember: SIP rings, RTP speaks. If RTP fails, the call is up, but nobody hears a thing.
+
+00:00:44.246 --> 00:00:50.976
+Here is what a call looks like. First both phones register with the system using REGISTER.
+
+00:00:50.976 --> 00:00:59.299
+When 201 wants to call 202, it sends an INVITE. The system forwards it and 202 rings.
+
+00:00:59.299 --> 00:01:07.228
+With 200 OK and ACK the call is up. Now RTP flows in both directions.
+
+00:01:07.228 --> 00:01:13.806
+At the end a BYE ends the call. SIP is text, so you can read all of it.
+
+00:01:13.806 --> 00:01:22.036
+Now in leyoNET. The exercise opens an office with a system and four phones, all already registered.
+
+00:01:22.036 --> 00:01:30.742
+We switch to the simulation and open phone 201.
+
+00:01:30.742 --> 00:01:36.552
+We dial 202 and call.
+
+00:01:36.552 --> 00:01:43.544
+In the packet list you first see the SIP INVITE, then the many RTP packets of the voice.
+
+00:01:43.544 --> 00:01:49.059
+That is exactly what we build on in this course. See you in the next unit!

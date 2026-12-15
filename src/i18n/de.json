@@ -2274,6 +2274,7 @@
   "packets.sip.100": "Trying",
   "packets.sip.180": "Ringing (es klingelt)",
   "packets.sip.200": "OK",
+  "packets.sip.401": "Unauthorized (Anmeldung nötig)",
   "packets.sip.404": "Not Found (Nummer unbekannt)",
   "packets.sip.480": "Temporarily Unavailable",
   "packets.sip.486": "Busy Here (besetzt)",

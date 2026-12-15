@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:04.111 --> 00:00:12.511
+Unit five is a troubleshooting session. The classic fault: the call is up, but one side hears nothing.
+
+00:00:12.511 --> 00:00:17.794
+This is called one-way audio. We reproduce the fault on purpose.
+
+00:00:17.794 --> 00:00:24.693
+Think before you click: it rings and the call connects, so SIP is fine.
+
+00:00:24.693 --> 00:00:31.386
+So the problem is with RTP. The voice cannot find its way back.
+
+00:00:31.386 --> 00:00:39.604
+The cause is often NAT. Behind the router the system has a private address inside and another one outside.
+
+00:00:39.604 --> 00:00:48.382
+If SIP writes the inside address into the SDP, the far end sends the voice to an address nobody knows outside.
+
+00:00:48.382 --> 00:00:56.514
+On top of that, a SIP ALG in the router can mangle the packets. That is exactly what is switched on in this exercise.
+
+00:00:56.514 --> 00:01:04.838
+In leyoNET we compare the address announced in SIP with the real one and see where RTP goes.
+
+00:01:04.838 --> 00:01:12.426
+The fix: switch off the SIP ALG in the router. Then the addresses match and both can hear again.
+
+00:01:12.426 --> 00:01:22.506
+Troubleshooting means narrowing down: signalling or media? Inside or outside? Each answer halves the search.

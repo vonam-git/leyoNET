@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:04.152 --> 00:00:11.041
+In Einheit 2 richten wir die Telefonanlage ein. Sie ist Registrar und Proxy zugleich.
+
+00:00:11.041 --> 00:00:19.668
+Als Registrar merkt sie sich, unter welcher Adresse jede Nummer erreichbar ist. Das meldet jedes Telefon mit REGISTER.
+
+00:00:19.668 --> 00:00:24.070
+Als Proxy vermittelt sie die Anrufe zwischen den Nebenstellen.
+
+00:00:24.070 --> 00:00:31.710
+Dazu kommen Komfortfunktionen: Rufgruppen, die Combox, Umleitungen und der Wählplan.
+
+00:00:31.710 --> 00:00:42.511
+Eine Rufgruppe fasst mehrere Telefone unter einer Nummer zusammen. Ruft jemand die 200, klingeln 201 und 202.
+
+00:00:42.511 --> 00:00:48.956
+Nimmt niemand ab, geht der Anruf auf die Combox. Dort hinterlässt der Anrufer eine Nachricht.
+
+00:00:48.956 --> 00:00:57.306
+Der Wählplan entscheidet mit Mustern, welche Nummern nach aussen dürfen. Notrufe hinaus, Ausland gesperrt.
+
+00:00:57.306 --> 00:01:05.968
+Wichtig ist die Reihenfolge: Die Anlage prüft zuerst interne Nummern, dann Umleitungen, zuletzt den Wählplan.
+
+00:01:05.968 --> 00:01:12.005
+In der Übung richten wir eine Rufgruppe Empfang ein und testen sie in der Simulation.
+
+00:01:12.005 --> 00:01:21.373
+Wir öffnen ein Telefon und wählen die Gruppennummer 200.
+
+00:01:21.373 --> 00:01:29.914
+Beide Telefone der Gruppe klingeln – genau wie geplant. In der Übung baust du Combox und Wählplan dazu.

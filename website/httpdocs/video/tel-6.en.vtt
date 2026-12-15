@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:04.110 --> 00:00:12.119
+Unit six is about good voice quality in your own network, with a voice VLAN and QoS.
+
+00:00:12.119 --> 00:00:21.238
+A separate VLAN for voice separates phones from PCs: own addresses, own rules, fewer disturbances.
+
+00:00:21.238 --> 00:00:31.543
+A switch port often carries both PC and phone. The phone asks the switch for its voice VLAN via LLDP-MED.
+
+00:00:31.543 --> 00:00:40.190
+With QoS, voice packets get priority. When the network is congested, the download waits rather than the call.
+
+00:00:40.190 --> 00:00:48.786
+Voice tolerates little delay and no uneven arrival, the jitter. Both lower the MOS.
+
+00:00:48.786 --> 00:00:57.871
+So: good telephony is twenty percent codec and eighty percent a calm, prioritised network.
+
+00:00:57.871 --> 00:01:04.427
+In the exercise you create a voice VLAN on the layer-3 switch and assign it to the port.
+
+00:01:04.427 --> 00:01:12.906
+The phones provision themselves into the voice VLAN via LLDP-MED, while the office PC stays in the data VLAN.
+
+00:01:12.906 --> 00:01:19.990
+This gives voice its own, calm network, the basis for good sound.

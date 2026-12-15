@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.131 --> 00:00:11.609
+Willkommen zum Telefonie-Kurs. In der ersten Einheit geht es um die zwei Protokolle hinter jedem Anruf.
+
+00:00:11.609 --> 00:00:19.680
+Früher brauchte ein Gespräch eine eigene Leitung. Heute laufen Sprache und Daten über dasselbe IP-Netz.
+
+00:00:19.680 --> 00:00:28.243
+Zum Verbinden braucht es eine Signalisierung. Das macht SIP, das Session Initiation Protocol, mit Textnachrichten.
+
+00:00:28.243 --> 00:00:34.207
+Die eigentliche Sprache transportiert RTP, in vielen kleinen Paketen.
+
+00:00:34.207 --> 00:00:44.246
+Der Merksatz dazu: SIP klingelt, RTP spricht. Fällt RTP aus, steht zwar die Verbindung, aber niemand hört etwas.
+
+00:00:44.246 --> 00:00:50.976
+So sieht ein Anruf aus. Zuerst melden sich beide Telefone mit REGISTER bei der Anlage an.
+
+00:00:50.976 --> 00:00:59.299
+Will 201 die 202 anrufen, schickt es ein INVITE. Die Anlage leitet es weiter, 202 klingelt.
+
+00:00:59.299 --> 00:01:07.228
+Mit 200 OK und ACK steht das Gespräch. Jetzt fliesst RTP in beide Richtungen.
+
+00:01:07.228 --> 00:01:13.806
+Am Ende beendet ein BYE das Gespräch. SIP ist Text, du kannst alles mitlesen.
+
+00:01:13.806 --> 00:01:22.036
+Jetzt in leyoNET. Die Übung öffnet ein Büro mit einer Anlage und vier Telefonen, alle schon angemeldet.
+
+00:01:22.036 --> 00:01:30.742
+Wir wechseln in die Simulation und öffnen das Telefon 201.
+
+00:01:30.742 --> 00:01:36.552
+Wir wählen die 202 und rufen an.
+
+00:01:36.552 --> 00:01:43.544
+In der Paketliste siehst du erst das SIP-INVITE, dann die vielen RTP-Pakete der Sprache.
+
+00:01:43.544 --> 00:01:49.059
+Genau das üben wir in diesem Kurs weiter. Bis zur nächsten Einheit!

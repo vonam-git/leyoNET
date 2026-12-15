@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:04.111 --> 00:00:12.511
+Einheit 5 ist eine Fehlersuche. Das klassische Problem: Die Verbindung steht, aber eine Seite hört nichts.
+
+00:00:12.511 --> 00:00:17.794
+Man nennt das einseitigen Ton. Wir bauen den Fehler absichtlich nach.
+
+00:00:17.794 --> 00:00:24.693
+Erst denken, dann klicken: Es klingelt und das Gespräch steht, also ist SIP in Ordnung.
+
+00:00:24.693 --> 00:00:31.386
+Das Problem liegt also bei RTP. Die Sprache findet den Rückweg nicht.
+
+00:00:31.386 --> 00:00:39.604
+Die Ursache ist oft NAT. Hinter dem Router hat die Anlage innen eine private, aussen eine andere Adresse.
+
+00:00:39.604 --> 00:00:48.382
+Trägt SIP die innere Adresse ins SDP ein, schickt die Gegenseite die Sprache an eine Adresse, die aussen niemand kennt.
+
+00:00:48.382 --> 00:00:56.514
+Zusätzlich kann ein SIP-ALG im Router die Pakete verbiegen. Genau das ist in dieser Übung eingeschaltet.
+
+00:00:56.514 --> 00:01:04.838
+In leyoNET vergleichen wir die im SIP angekündigte Adresse mit der tatsächlichen und sehen, wohin RTP läuft.
+
+00:01:04.838 --> 00:01:12.426
+Die Lösung: das SIP-ALG im Router abschalten. Dann stimmen die Adressen, und beide hören sich wieder.
+
+00:01:12.426 --> 00:01:22.506
+Fehlersuche heisst eingrenzen: Signalisierung oder Sprache? Innen oder aussen? Jede Antwort halbiert die Suche.

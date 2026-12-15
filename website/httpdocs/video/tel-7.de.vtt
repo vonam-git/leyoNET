@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.108 --> 00:00:08.828
+In der letzten Einheit koppeln wir zwei Anlagen und sichern sie ab.
+
+00:00:08.828 --> 00:00:16.943
+Zwei Standorte, Bern und Zürich, jeder mit eigener Anlage, direkt über das WAN gekoppelt.
+
+00:00:16.943 --> 00:00:26.360
+Jede Anlage ist zugleich Trunk-Konto und Trunk-Client der anderen. Mit kurzen Vorwahlen telefoniert man über Standorte hinweg.
+
+00:00:26.360 --> 00:00:34.917
+Die grösste Gefahr ist Toll-Fraud, Gebührenbetrug. Ein offener Trunk, und Fremde telefonieren auf deine Kosten.
+
+00:00:34.917 --> 00:00:43.767
+Dagegen hilft: starke Passwörter je Nebenstelle, nur erlaubte Ziele im Wählplan, eine Auslandssperre.
+
+00:00:43.767 --> 00:00:51.080
+Und der Trunk nimmt nur bekannte Adressen an. Auffällige Anrufe fallen in der Anrufliste auf.
+
+00:00:51.080 --> 00:01:00.507
+Ohne Schutz kann man Sprache mitschneiden. Im SDP steht dann RTP-AVP, und die Pakete sind im Klartext.
+
+00:01:00.507 --> 00:01:17.532
+Mit Verschlüsselung wird daraus RTP-SAVP mit a=crypto. Die Sprache fliesst als SRTP, die Nutzlast ist unlesbar.
+
+00:01:17.532 --> 00:01:26.528
+Merke: Eine Anlage ist ein Tor nach aussen und ein Mithör-Risiko nach innen. Sicherheit gehört zur Einrichtung.
+
+00:01:26.528 --> 00:01:32.366
+In der Übung koppelst du beide Anlagen und telefonierst von Bern nach Zürich.
+
+00:01:32.366 --> 00:01:42.681
+Ein Telefon in Bern wählt mit der Vorwahl 80 ein Telefon in Zürich.
+
+00:01:42.681 --> 00:01:50.736
+Damit kannst du jetzt eine Anlage bauen, nach aussen anbinden, Qualität sichern, im Verbund betreiben und absichern.
+
+00:01:50.736 --> 00:01:57.257
+Weiter geht es im Labor und mit den Übungen. Viel Erfolg mit deiner Telefonanlage!
