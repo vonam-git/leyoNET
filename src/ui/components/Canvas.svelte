@@ -156,7 +156,7 @@
     if (!device) return;
     if (editor.acting && DEVICE_SPECS[device.type].role === 'endpoint') openDesktop(device.id);
     // Access Points: Einstellungen (SSID) wichtiger als die Befehlszeile; diese gibt es im Fenster.
-    else if (hasCli(device.type) && device.type !== 'accesspoint' && ui.has('net.cli')) openCli(device.id);
+    else if (hasCli(device) && device.type !== 'accesspoint' && ui.has('net.cli')) openCli(device.id);
     else dialogs.showDevice(device.id);
   }
 

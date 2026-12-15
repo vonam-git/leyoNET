@@ -336,9 +336,12 @@ export class SessionStore {
     return api<ExamResult>('POST', 'exams/result', { seatCode });
   }
 
-  /** Prüfung mit Platz-Code beitreten; bei laufender Prüfung wird die Session des Platzes übernommen. */
-  async joinExam(seatCode: string): Promise<ExamJoin> {
-    const data = await api<ExamJoin & { writer?: string }>('POST', 'exams/join', { seatCode, ...(this.#writer ? { writer: this.#writer } : {}), ...(this.sebKey ? { sebKey: this.sebKey } : {}) });
+  /**
+   * Prüfung mit Platz-Code beitreten; bei laufender Prüfung wird die Session des Platzes übernommen.
+   * `start`: «Prüfung starten» nach der Freigabe (ab dann läuft die Zeit des Platzes).
+   */
+  async joinExam(seatCode: string, start = false): Promise<ExamJoin> {
+    const data = await api<ExamJoin & { writer?: string }>('POST', 'exams/join', { seatCode, ...(start ? { start: true } : {}), ...(this.#writer ? { writer: this.#writer } : {}), ...(this.sebKey ? { sebKey: this.sebKey } : {}) });
     if (data.session) {
       this.#setWriter(data.writer);
       this.takenOver = false;

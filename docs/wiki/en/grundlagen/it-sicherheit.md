@@ -45,7 +45,16 @@ Against **repudiation**, a log in a place the attacker cannot reach helps. With 
 
 ## Physical incidents and backup
 
-Not every threat comes over the network. A **fire** or a **power surge** destroys devices (availability, STRIDE: denial of service), a **theft** takes devices along with their data (information disclosure), a **Bad USB** stick pretends to be a keyboard and resets computers (tampering). Physical protection helps (locked rooms, smoke detectors, surge protection, UPS), and above all a **backup**: in leyoNET that is a snapshot. After an incident you first find out which devices are affected, then restore the backup or set the devices up again by hand: same name, same addresses, same cables. Without a backup you now notice how much work is in it.
+Not every threat comes over the network. A **fire** or a **power surge** destroys devices (availability, STRIDE: denial of service), a **theft** takes devices along with their data (information disclosure), a **Bad USB** stick pretends to be a keyboard and resets computers (tampering). **Prevention** helps: in leyoNET you can protect devices, and a protected device is spared in an incident. The measures are on a device's «General» tab or on the rack:
+
+| Measure | Where | Helps against |
+|---|---|---|
+| **Lock USB ports** | PC, notebook, server | Bad USB |
+| **Surge protection / UPS** | all network devices and computers | power surge (UPS also against power outage) |
+| **Encrypt the disk** | PC, notebook, server | protects the data if stolen (the device is still gone) |
+| **Lockable rack** | select the rack → «Rack lockable» | theft of built-in devices |
+
+Add a **second site** for important services ([[klassen-verbund]]) and above all a **backup**: in leyoNET that is a snapshot. After an incident you first find out which devices are affected, then restore the backup or set the devices up again by hand: same name, same addresses, same cables. Without a backup you now notice how much work is in it. The exercise **«Secure the server room»** lets you set up all the measures once.
 
 ## Try it yourself
 

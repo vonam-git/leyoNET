@@ -100,6 +100,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('tool.scanner', 'tools', 3),
   f('tool.security', 'tools', 3),
   f('tool.response', 'tools', 3),
+  f('tool.physical', 'tools', 3),
   f('tool.ipCalculator', 'tools', 1),
   f('tool.areas', 'tools', 1),
   f('tool.snapshots', 'tools', 1),
@@ -150,6 +151,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.webServer) used.add('service.web');
     if (d.scanner) used.add('tool.scanner');
     if (d.attack || d.arpGuard || d.synCookies || d.variant === 'attacker') used.add('tool.security');
+    if (d.usbLocked || d.surgeProtection || d.diskEncrypted) used.add('tool.physical');
     if (d.mailServer || d.mailAccount) used.add('service.mail');
     if (d.stp) used.add('net.stp');
     if (d.vrrp?.length) used.add('net.vrrp');
@@ -208,6 +210,7 @@ export function usedFeatures(t: Topology): string[] {
   }
   if ((t.floors?.length ?? 0) > 1) used.add('tool.floors');
   if (t.areas?.some((a) => a.kind === 'rack')) used.add('tool.racks');
+  if (t.areas?.some((a) => a.locked)) used.add('tool.physical');
   return [...used].filter(isFeature);
 }
 

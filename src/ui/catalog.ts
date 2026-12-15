@@ -50,6 +50,7 @@ import { LINKS } from './catalogLinks';
 import { OFFICE } from './catalogOffice';
 import { M129_CASES } from './catalogM129Cases';
 import { IPV6_GK } from './catalogIpv6';
+import { TELEPHONY } from './catalogTelephony';
 import { VERBUND_HUB_IP, VERBUND_HUB_NAME } from './verbundTemplate';
 import { VERBUND_FAULT_ENTRIES } from './catalogVerbundFaults';
 
@@ -1192,6 +1193,7 @@ const ENTRIES: CatalogEntry[] = [
   ...M129,
   ...M129_CASES,
   ...IPV6_GK,
+  ...TELEPHONY,
   ...M145,
 ];
 
@@ -1214,3 +1216,22 @@ export function verbundWebSite(): Topology {
 }
 
 export const CATALOG: CatalogEntry[] = ENTRIES.map((e) => (e.series || e.sheet ? e : { ...e, sheet: generalSheet(e.id) }));
+
+/**
+ * Stammt die Aufgabe aus dem Übungskatalog? Dann gibt es zu ihr eine öffentliche Musterlösung
+ * (`catalogSolutions.ts` im Quellcode, Arbeitsblätter). «Als Prüfung speichern» warnt dann.
+ * Verglichen werden die Prüfbausteine (nicht die Texte, die je nach Sprache anders sind).
+ */
+export function catalogEntryOf(tasks: TaskSet | null | undefined): string | null {
+  if (!tasks?.goals.length) return null;
+  const sig = (t: TaskSet) => JSON.stringify(t.goals.map((g) => g.check));
+  const wanted = sig(tasks);
+  for (const e of CATALOG) {
+    try {
+      if (sig(e.build().tasks) === wanted) return e.id;
+    } catch {
+      // Übung braucht einen Zusammenhang (z.B. Klassen-Verbund): kann nicht gemeint sein.
+    }
+  }
+  return null;
+}

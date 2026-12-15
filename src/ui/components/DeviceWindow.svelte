@@ -9,6 +9,7 @@
   import { ui } from '../state/ui.svelte';
   import CpeConfig from './CpeConfig.svelte';
   import DeviceBasics from './DeviceBasics.svelte';
+  import PhysicalProtection from './PhysicalProtection.svelte';
   import DhcpServerForm from './DhcpServerForm.svelte';
   import DhcpPoolConfig from './DhcpPoolConfig.svelte';
   import FirewallConfig from './FirewallConfig.svelte';
@@ -107,6 +108,8 @@
     if (canHostServices(d.type)) list.push('services');
     if (d.type === 'modem' || d.type === 'cpe') list.push('modem');
     if (d.type === 'wlc') list.push('wlans', 'aps', 'clients');
+    // Unmanaged Switch: nichts einzustellen ausser Anschlüssen (und PoE, falls vorhanden).
+    if (d.unmanaged) return list.filter((id) => ['general', 'state', 'ports', 'poe'].includes(id));
     return list;
   });
 
@@ -277,7 +280,7 @@
                 {#if DEVICE_SPECS[device.type].role === 'endpoint'}
                   <button onclick={() => (editor.acting || editor.setMode('simulation'), openDesktop(device.id, 'terminal'))} title={t('deviceDialog.openConsoleHint')}><Icon name="terminal" size={15} /> {t('deviceDialog.openConsole')}</button>
                 {/if}
-                {#if hasCli(device.type)}
+                {#if hasCli(device)}
                   <!-- Wie «copy running-config startup-config» auf der Befehlszeile, ohne Befehlszeile. -->
                   {@const saved = configSaved(device)}
                   <button onclick={() => editor.apply(setStartupConfig(editor.topology, device.id, runningConfig(device).join('\n')))} disabled={saved} title={t('deviceDialog.saveConfigHint')}><Icon name="save" size="1.1em" inline /> {t('deviceDialog.saveConfig')}</button>
@@ -286,6 +289,7 @@
               </div>
             {/if}
           </div>
+          {#if ui.has('tool.physical') || device.usbLocked || device.surgeProtection || device.diskEncrypted}<PhysicalProtection {device} />{/if}
         {:else if tab === 'state'}
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}<HostPanel {device} />{:else}<NetDevicePanel {device} />{/if}
         {:else if tab === 'addresses'}

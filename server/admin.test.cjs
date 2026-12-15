@@ -200,7 +200,7 @@ test('Prüfungsplätze lassen sich in der Statistik weder verlängern noch einze
   const learner = { ...project(0), tasks: { title: 'P', goals: [], exam: { id: 'P-STAT', variant: '1' } } };
   const exam = (await call('POST', '/api/admin/exams', { label: 'Statistik', learner, seats: 1, minutes: 10 }, admin)).data;
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, admin);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   const row = (await call('GET', '/api/admin/stats', null, admin)).data.sessions.find((s) => s.code === join.session);
   assert.equal(row.kind, 'exam');
   assert.equal(row.group, 'Statistik');
@@ -213,7 +213,7 @@ test('Prüfungsplatz: nie über den Session-Code ansehen; nach der Abgabe kein L
   const learner = { ...project(0), tasks: { title: 'P', goals: [], exam: { id: 'P-WATCH', variant: '1' } } };
   const exam = (await call('POST', '/api/admin/exams', { label: 'Ansehen', learner, seats: 1, minutes: 10 }, admin)).data;
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, admin);
-  const join = (await call('POST', '/api/exams/join', { seatCode: exam.seats[0].code })).data;
+  const join = (await call('POST', '/api/exams/join', { start: true, seatCode: exam.seats[0].code })).data;
   assert.equal((await call('GET', `/api/sessions/${join.session}?watch=1`)).data.error, 'examSession');
   // Die Lehrperson sieht den Platz über die Admin-Konsole.
   assert.equal((await call('GET', `/api/admin/sessions/${join.session}`, null, admin)).status, 200);

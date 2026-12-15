@@ -49,7 +49,7 @@ test('Router über die Befehlszeile konfigurieren (OSPF)', async ({ page }) => {
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Router 2 Port/);
+  await shop(page, 'Router', /^Router \(2 Interfaces\)/);
   await page.getByRole('complementary', { name: 'Eigenschaften' }).getByRole('button', { name: /Befehlszeile \(CLI\)/ }).first().click();
   const cli = page.getByLabel('CLI-Befehl eingeben');
   for (const line of ['enable', 'conf t', 'int eth0', 'ip address 10.1.1.1/24', 'exit', 'router ospf', 'network 10.1.1.0/24 area 0', 'end', 'show ip route', 'show ip protocols']) {
@@ -66,7 +66,7 @@ test('Befehlszeile: Fokus, mehrzeilig einfügen, Verlauf über den Moduswechsel,
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Router 2 Port/);
+  await shop(page, 'Router', /^Router \(2 Interfaces\)/);
   await page.getByRole('complementary', { name: 'Eigenschaften' }).getByRole('button', { name: /Befehlszeile \(CLI\)/ }).first().click();
   const cli = page.getByLabel('CLI-Befehl eingeben');
   await expect(cli).toBeFocused();
@@ -271,7 +271,7 @@ test('Doppelte Adresse wird markiert', async ({ page }) => {
 
 test('Kabel mit gewähltem Anschluss', async ({ page }) => {
   await shop(page, 'Endgeräte', /^Desktop-PC/);
-  await shop(page, 'Switches', /^Switch 8/);
+  await shop(page, 'Switches', /^Switch 8 Port(?!,)/);
   await page.keyboard.press('k');
   await page.getByLabel('aus Liste wählen').check();
   await page.getByRole('button', { name: /^PC 1,/ }).click();
@@ -695,7 +695,7 @@ test('Firewall als Gerät und ACL am Switch im Formular', async ({ page }) => {
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Firewall 4 Port/);
+  await shop(page, 'Router', /^Firewall \(4 Interfaces\)/);
   await page.keyboard.press('e');
   const fw = page.getByRole('dialog', { name: 'Firewall' });
   await fw.getByRole('tab', { name: 'Firewall' }).click();
@@ -703,7 +703,7 @@ test('Firewall als Gerät und ACL am Switch im Formular', async ({ page }) => {
   await expect(fw.getByRole('radio', { name: 'Verbieten' })).toBeChecked();
   await fw.getByRole('button', { name: /Schliessen/ }).first().click();
 
-  await shop(page, 'Switches', /^Switch 8/);
+  await shop(page, 'Switches', /^Switch 8 Port(?!,)/);
   await page.keyboard.press('e');
   const sw = page.getByRole('dialog', { name: 'Switch' });
   await sw.getByRole('tab', { name: 'ACL' }).click();
@@ -721,7 +721,7 @@ test('ACL am Router: Standard-Liste anlegen und ausgehend zuweisen', async ({ pa
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Router 2 Port/);
+  await shop(page, 'Router', /^Router \(2 Interfaces\)/);
   await page.keyboard.press('e');
   const r = page.getByRole('dialog', { name: 'Router' });
   await r.getByRole('tab', { name: 'ACL' }).click();

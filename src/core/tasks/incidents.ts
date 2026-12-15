@@ -8,6 +8,11 @@ import { seeded } from './faults';
  * verändern sie das Projekt der Lernenden wirklich. Brand, Überspannung und Diebstahl
  * entfernen Geräte samt Kabeln; Bad USB setzt Rechner auf den Auslieferungszustand zurück.
  * Die Lernenden ersetzen die Geräte und richten sie neu ein (oder holen ein Backup: Snapshot).
+ *
+ * Vorbeugen (Reiter «Schutz» bzw. abschliessbares Rack): Ein geschütztes Gerät bleibt verschont –
+ * USB-Sperre gegen Bad USB, Überspannungsschutz/USV gegen Überspannung, abschliessbares Rack gegen
+ * Diebstahl eingebauter Geräte. Festplattenverschlüsselung verhindert den Diebstahl nicht, schützt
+ * aber die Daten (für die Besprechung, keine Auswirkung auf das Netz).
  */
 export const INCIDENT_KINDS = ['fire', 'surge', 'theft', 'badUsb'] as const;
 export type IncidentKind = (typeof INCIDENT_KINDS)[number];
@@ -37,6 +42,14 @@ function physical(t: Topology): Device[] {
   return ownDevices(t).filter((d) => d.type !== 'internet' && !d.verbund && !d.verbundProvider && d.variant !== 'attacker');
 }
 
+/** Ist dieses Gerät gegen diese Art Vorfall geschützt (Reiter «Schutz» bzw. abschliessbares Rack)? */
+export function isProtected(t: Topology, d: Device, kind: IncidentKind): boolean {
+  if (kind === 'badUsb') return !!d.usbLocked;
+  if (kind === 'surge') return !!d.surgeProtection;
+  if (kind === 'theft') return !!d.rack && !!t.areas?.some((a) => a.id === d.rack && a.kind === 'rack' && a.locked);
+  return false;
+}
+
 const distance = (a: Device, b: Device) => Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y) + ((a.floor ?? 0) === (b.floor ?? 0) ? 0 : 100_000);
 
 /** Betroffene Geräte, wiederholbar über den Startwert. */
@@ -45,7 +58,7 @@ export function incidentVictims(t: Topology, kind: IncidentKind, count: number, 
   const rng = seeded(seed);
   // Kleine Startwerte liefern sonst zuerst sehr ähnliche Zahlen.
   for (let i = 0; i < 8; i++) rng.next();
-  const all = physical(t);
+  const all = physical(t).filter((d) => !isProtected(t, d, kind));
   if (kind === 'fire') {
     // Ein Brand bricht bei einem Gerät aus und greift auf die nächsten daneben über (gleicher Raum bzw. Stockwerk).
     const start = rng.shuffle(all)[0];

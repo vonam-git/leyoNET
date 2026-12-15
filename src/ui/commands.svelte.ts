@@ -91,7 +91,7 @@ const COMMANDS: Command[] = [
   { id: 'help.avatar', label: () => t('avatar.edit'), run: () => dialogs.show('avatar') },
   { id: 'file.save', label: () => t('menu.file.save'), keys: ['Mod+S'], run: saveProject, icon: 'download' },
   { id: 'file.netdoc', label: () => t('menu.file.netdoc'), run: exportNetDoc, enabled: () => editor.topology.devices.length > 0 },
-  { id: 'file.configText', label: () => t('menu.file.configText'), run: exportConfigText, visible: () => ui.has('net.cli'), enabled: () => editor.topology.devices.some((d) => hasCli(d.type)) },
+  { id: 'file.configText', label: () => t('menu.file.configText'), run: exportConfigText, visible: () => ui.has('net.cli'), enabled: () => editor.topology.devices.some((d) => hasCli(d)) },
   { id: 'file.pcap', label: () => t('menu.file.pcap'), run: exportPcap, visible: () => ui.has('tool.pcap'), enabled: () => (simStore.sim?.getPacketLog().length ?? 0) > 0 },
   { id: 'file.snapshots', label: () => t('menu.file.snapshots'), keys: ['Shift+Mod+S'], run: () => dialogs.show('snapshots'), visible: () => ui.has('tool.snapshots'), icon: 'snapshot' },
   { id: 'file.examJoin', label: () => t('menu.file.examJoin'), run: () => dialogs.show('examJoin'), visible: () => ui.online },
@@ -160,7 +160,7 @@ const COMMANDS: Command[] = [
         openDesktop(d.id, 'terminal');
       } else openCli(d.id);
     },
-    enabled: () => !!selectedDevice() && (hasCli(selectedDevice()!.type) || endpointSelected()),
+    enabled: () => !!selectedDevice() && (hasCli(selectedDevice()!) || endpointSelected()),
     visible: () => ui.has('net.cli') || endpointSelected(),
     icon: 'terminal',
   },

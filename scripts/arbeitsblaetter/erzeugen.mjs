@@ -2,7 +2,7 @@
 // Übungen im Aufgaben-Katalog. Inhalt: inhalt.mjs. Je Blatt entstehen zwei
 // Dateien in docs/arbeitsblaetter/: <Name>.pdf für die Lernenden und
 // <Name>_mL.pdf mit Musterlösung für die Lehrperson. Die Musterlösungen liegen nie im öffentlichen
-// Repository: Gibt es ~/leyonet-privat (oder LEYONET_LOESUNGEN), landen sie dort, dazu das gelöste
+// Repository: Gibt es den privaten Ordner (scripts/privat.mjs) oder LEYONET_LOESUNGEN, landen sie dort, dazu das gelöste
 // Netz jeder Übung als Projektdatei; sonst in docs/arbeitsblaetter (in .gitignore).
 //
 // Gestaltung wie leyonet.ch: Überschriften in Courier wie das Logo, Text in Helvetica, Farben nur
@@ -18,11 +18,11 @@
 // darum nicht erlaubt; der Erzeuger bricht dann mit einer Meldung ab.
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LineCapStyle, PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { SHEETS } from './inhalt.mjs';
+import { privatDir } from '../privat.mjs';
 
 const A4 = [595.28, 841.89];
 const MARGIN = { left: 56, right: 56, top: 92, bottom: 66 };
@@ -550,8 +550,8 @@ export const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..',
 /** Ordner der Musterlösungen: privat, sonst neben den Blättern (dort in .gitignore). */
 function solutionDir() {
   if (process.env.LEYONET_LOESUNGEN) return process.env.LEYONET_LOESUNGEN;
-  const privat = join(homedir(), 'leyonet-privat');
-  return existsSync(privat) ? join(privat, 'musterloesungen') : OUT_DIR;
+  const privat = privatDir();
+  return privat ? join(privat, 'musterloesungen') : OUT_DIR;
 }
 
 /**

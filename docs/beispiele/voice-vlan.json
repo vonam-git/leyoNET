@@ -1,0 +1,231 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d2",
+        "type": "l3switch",
+        "name": "Core",
+        "position": {
+          "x": 0,
+          "y": -100
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "vlan": 10
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01",
+            "vlan": 10,
+            "voiceVlan": 20
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02",
+            "vlan": 10,
+            "voiceVlan": 20
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03",
+            "vlan": 20
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": [
+          10,
+          20
+        ],
+        "svis": [
+          {
+            "vlan": 10,
+            "ip": "192.168.10.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "vlan": 20,
+            "ip": "192.168.20.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dhcpPools": [
+          {
+            "name": "DATEN",
+            "network": "192.168.10.0",
+            "mask": "255.255.255.0",
+            "gateway": "192.168.10.1"
+          },
+          {
+            "name": "VOICE",
+            "network": "192.168.20.0",
+            "mask": "255.255.255.0",
+            "gateway": "192.168.20.1"
+          }
+        ],
+        "dhcpExcluded": [
+          {
+            "start": "192.168.20.1",
+            "end": "192.168.20.9"
+          }
+        ]
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "Telefonanlage",
+        "position": {
+          "x": 300,
+          "y": -260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.20.5",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.20.1",
+        "sipServer": true
+      },
+      {
+        "id": "d4",
+        "type": "pc",
+        "name": "Büro-PC",
+        "position": {
+          "x": -360,
+          "y": 140
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00"
+          }
+        ],
+        "dhcp": true
+      },
+      {
+        "id": "d5",
+        "type": "ipphone",
+        "name": "Telefon 201",
+        "position": {
+          "x": -60,
+          "y": 140
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00"
+          }
+        ],
+        "dhcp": true,
+        "voip": {
+          "number": "201",
+          "server": "192.168.20.5"
+        },
+        "power": "local"
+      },
+      {
+        "id": "d6",
+        "type": "ipphone",
+        "name": "Telefon 202",
+        "position": {
+          "x": 240,
+          "y": 140
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00"
+          }
+        ],
+        "dhcp": true,
+        "voip": {
+          "number": "202",
+          "server": "192.168.20.5"
+        },
+        "power": "local"
+      }
+    ],
+    "cables": [
+      {
+        "id": "c7",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 3
+        }
+      }
+    ],
+    "nextId": 11,
+    "areas": [
+      {
+        "id": "a1",
+        "title": "Firma Muster AG",
+        "color": "orange",
+        "x": -560,
+        "y": -320,
+        "width": 1120,
+        "height": 640
+      }
+    ]
+  },
+  "configuration": {}
+}

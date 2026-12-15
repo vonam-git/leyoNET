@@ -105,6 +105,15 @@ describe('Safe Exam Browser', () => {
     expect(plist).not.toContain('/admin');
   });
 
+  it('Ausbruchswege ausdrücklich zu, auch mit allen Schaltern auf «erlaubt»', async () => {
+    const open = await sebPlist({ startUrl: url, settings: { reload: true, taskbar: true, zoom: true, spellCheck: true, virtualMachine: true, screenSharing: true } });
+    for (const k of ['allowDeveloperConsole', 'enableRightMouse', 'enablePrintScreen', 'allowPrint', 'browserWindowAllowAddressBar', 'newBrowserWindowAllowAddressBar', 'allowPreferencesWindow', 'allowSiri', 'allowDictation', 'allowDownUploads', 'allowBrowsingBackForward']) {
+      expect(open).toMatch(new RegExp(`<key>${k}</key>\\s*<false/>`));
+    }
+    expect(open).toMatch(/<key>newBrowserWindowByLinkPolicy<\/key>\s*<integer>0<\/integer>/);
+    expect(open).toMatch(/<key>URLFilterEnable<\/key>\s*<true\/>/);
+  });
+
   it('Seitenmenü (Windows-Taste + A) ist aus', async () => {
     const plist = await sebPlist({ startUrl: url });
     expect(plist).toMatch(/<key>showSideMenu<\/key>\s*<false\/>/);

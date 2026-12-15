@@ -156,6 +156,7 @@ export function describe(topology: Topology, entry: PacketLogEntry): string {
   if (p.kind === 'arp') return `${route}${tag} ARP ${p.op} ${p.targetIp}`;
   if (p.kind === 'stp') return `${route} STP root=${p.rootId} cost=${p.cost}`;
   if (p.kind === 'lacp') return `${route} LACP key=${p.actorKey} port=${p.actorPort}`;
+  if (p.kind === 'lldp') return `${route} LLDP ${p.system} ${p.port}${p.voice ? ` voice-vlan=${p.voice.vlan}` : ''}`;
   if (p.kind === 'ppp') return `${route} PPP ${p.protocol.toUpperCase()} ${p.code}`;
   if (p.kind === 'link') return `${route} ${p.tech.toUpperCase()} ${p.message}`;
   if (p.kind === 'ipv6') {

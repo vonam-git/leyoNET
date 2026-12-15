@@ -133,29 +133,29 @@ test('Prüfungsplatz: anderes Gerät nur nach Freigabe, nach der Abgabe keine Ar
   const exam = (await call('POST', '/api/admin/exams', { label: 'Härtung', learner, seats: 2, minutes: 30 }, adminHeaders)).data;
   await call('POST', `/api/admin/exams/${exam.id}/start`, {}, adminHeaders);
   const seatCode = exam.seats[0].code;
-  const first = (await call('POST', '/api/exams/join', { seatCode }, from('203.0.113.50'))).data;
+  const first = (await call('POST', '/api/exams/join', { start: true, seatCode }, from('203.0.113.50'))).data;
   assert.equal(first.fresh, true);
   const work = { ...project(4), tasks: learner.tasks };
   assert.equal((await call('PUT', `/api/sessions/${first.session}`, { project: work }, { ...from('203.0.113.50'), 'X-Leyonet-Writer': first.writer })).status, 200);
 
   // Das erste Gerät ist still (z.B. Notebook zugeklappt): Ein anderes kommt trotzdem nicht hinein.
   _leases.clear();
-  const other = await call('POST', '/api/exams/join', { seatCode }, from('203.0.113.51'));
+  const other = await call('POST', '/api/exams/join', { start: true, seatCode }, from('203.0.113.51'));
   assert.equal(other.status, 409);
   assert.equal(other.data.error, 'seatInUse');
   assert.equal(other.data.project, undefined);
   assert.equal((await call('GET', `/api/sessions/${first.session}`, null, from('203.0.113.51'))).data.error, 'sessionInUse');
   // Das erste Gerät arbeitet weiter.
-  assert.equal((await call('POST', '/api/exams/join', { seatCode, writer: first.writer }, from('203.0.113.50'))).data.session, first.session);
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode, writer: first.writer }, from('203.0.113.50'))).data.session, first.session);
   // Nach der Freigabe durch die Lehrperson übernimmt das andere Gerät.
   await call('POST', `/api/admin/exams/${exam.id}/seats/01/release`, {}, adminHeaders);
-  const taken = (await call('POST', '/api/exams/join', { seatCode }, from('203.0.113.51'))).data;
+  const taken = (await call('POST', '/api/exams/join', { start: true, seatCode }, from('203.0.113.51'))).data;
   assert.equal(taken.project.topology.devices.length, 4);
 
   // Ende: Mit dem Platz-Code kommt die Abgabe nicht mehr heraus, auch nicht für das eigene Gerät.
   await call('POST', `/api/admin/exams/${exam.id}/end`, {}, adminHeaders);
   await call('POST', `/api/admin/exams/${exam.id}/seats/01/release`, {}, adminHeaders);
-  const closed = (await call('POST', '/api/exams/join', { seatCode, writer: taken.writer }, from('203.0.113.51'))).data;
+  const closed = (await call('POST', '/api/exams/join', { start: true, seatCode, writer: taken.writer }, from('203.0.113.51'))).data;
   assert.equal(closed.exam.state, 'closed');
   assert.equal(closed.project, undefined);
   assert.equal(closed.session, undefined);
@@ -166,7 +166,7 @@ test('Prüfungsplatz: anderes Gerät nur nach Freigabe, nach der Abgabe keine Ar
   const sebExam = (await call('POST', '/api/admin/exams', { label: 'Härtung SEB', learner: { ...learner, tasks: { ...learner.tasks, exam: { id: 'P-HSEB', variant: '1' } } }, seats: 1, seb: true, minutes: 30 }, adminHeaders)).data;
   await call('POST', `/api/admin/exams/${sebExam.id}/start`, {}, adminHeaders);
   const ua = { ...from('203.0.113.60'), 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 SEB/3.8' };
-  const inSeb = (await call('POST', '/api/exams/join', { seatCode: sebExam.seats[0].code, sebKey: sebExam.seb.key }, ua)).data;
+  const inSeb = (await call('POST', '/api/exams/join', { start: true, seatCode: sebExam.seats[0].code, sebKey: sebExam.seb.key }, ua)).data;
   assert.ok(inSeb.session);
   assert.equal((await call('GET', `/api/sessions/${inSeb.session}?watch=1`, null, from('203.0.113.61'))).data.error, 'sebRequired');
   assert.equal((await call('GET', `/api/sessions/${inSeb.session}`, null, { ...ua, 'X-Leyonet-Writer': inSeb.writer })).data.error, 'sebRequired');
@@ -181,12 +181,12 @@ test('Platz-Codes: gelöschte Prüfung ist sofort unbekannt, neue sofort bekannt
   const learner = { ...project(0), tasks: { title: 'Verzeichnis', goals: [], exam: { id: 'P-VERZ', variant: '1' } } };
   const exam = (await call('POST', '/api/admin/exams', { label: 'Verzeichnis', learner, seats: 1, minutes: 30 }, adminHeaders)).data;
   const seatCode = exam.seats[0].code;
-  assert.equal((await call('POST', '/api/exams/join', { seatCode }, from('203.0.113.70'))).data.exam.state, 'waiting');
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode }, from('203.0.113.70'))).data.exam.state, 'waiting');
   // Zusatzminuten vor dem Start bleiben beim Start erhalten (Stand wird nicht aus einer alten Kopie überschrieben).
   await call('POST', `/api/admin/exams/${exam.id}/seats/01/extra`, { minutes: 5 }, adminHeaders);
   const started = (await call('POST', `/api/admin/exams/${exam.id}/start`, {}, adminHeaders)).data;
   assert.equal(started.seats[0].extra, 5);
-  assert.equal((await call('POST', '/api/exams/join', { seatCode }, from('203.0.113.70'))).data.exam.state, 'open');
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode }, from('203.0.113.70'))).data.exam.state, 'open');
   await call('DELETE', `/api/admin/exams/${exam.id}`, null, adminHeaders);
-  assert.equal((await call('POST', '/api/exams/join', { seatCode }, from('203.0.113.70'))).status, 404);
+  assert.equal((await call('POST', '/api/exams/join', { start: true, seatCode }, from('203.0.113.70'))).status, 404);
 });

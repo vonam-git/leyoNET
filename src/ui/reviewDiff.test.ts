@@ -90,7 +90,12 @@ describe('Vergleich «abgegeben – erwartet»', () => {
     expect(notes.some((n) => n.startsWith('Bitte prüfen'))).toBe(false);
     expect(reviewDiff(checked).flatMap((h) => h.goals.flatMap((g) => g.lines.filter((l) => l.kind === 'note').map((l) => text(l.parts)))).some((n) => n.startsWith('Bitte prüfen'))).toBe(true);
     const plain = learnerReport(checked, undefined, false);
-    expect(plain.hunks).toBeUndefined();
     expect(plain.comment).toBeUndefined();
+    // Ohne Vergleich trotzdem die ganze Bewertung je Ziel, aber keine erwarteten Werte (Lösung).
+    expect(plain.hunks!.flatMap((h) => h.goals).length).toBe(full.hunks!.flatMap((h) => h.goals).length);
+    expect(plain.hunks!.flatMap((h) => h.goals.map((g) => g.points))).toEqual(full.hunks!.flatMap((h) => h.goals.map((g) => g.points)));
+    expect(plain.hunks!.flatMap((h) => h.goals.flatMap((g) => g.lines.filter((l) => l.kind === 'add')))).toEqual([]);
+    expect(full.hunks!.flatMap((h) => h.goals.flatMap((g) => g.lines.filter((l) => l.kind === 'add'))).length).toBeGreaterThan(0);
+    expect(JSON.stringify(plain)).not.toMatch(/erwartet/i);
   });
 });

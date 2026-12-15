@@ -1,7 +1,7 @@
 ---
 titel: VLANs and trunks
 kurz: One switch, several separate networks: access ports, trunks with 802.1Q tag, native VLAN and routing between VLANs.
-stichworte: [VLAN, 802.1Q, trunk, access port, native VLAN, tag, inter-VLAN routing, router on a stick, SVI, broadcast domain]
+stichworte: [VLAN, 802.1Q, trunk, access port, native VLAN, tag, inter-VLAN routing, router on a stick, SVI, broadcast domain, voice VLAN, LLDP, LLDP-MED]
 ---
 ## What for
 
@@ -33,6 +33,10 @@ On the trunk the switch inserts 4 bytes after the source MAC: TPID 0x8100 and th
 - **Router on a stick:** a router is connected to the switch with a trunk and has one subinterface per VLAN (`eth0.10`) that serves as the gateway.
 - **Layer 3 switch:** the switch routes itself via VLAN interfaces (SVIs), see [[layer3-switch]].
 
+## Voice VLAN
+
+An access port can additionally have a **voice VLAN**: untagged frames belong to the data VLAN (PC), frames tagged with the voice VLAN to the voice network (IP phone). The switch announces the voice VLAN via LLDP-MED (IEEE 802.1AB, every 30 s, to 01:80:C2:00:00:0E, never forwarded). More on [[telefonie]].
+
 ## Command line
 
 ```
@@ -40,6 +44,7 @@ Switch(config)# vlan 10
 Switch(config-vlan)# name ADMIN
 Switch(config)# interface range port1-4
 Switch(config-if)# switchport access vlan 10
+Switch(config-if)# switchport voice vlan 20
 Switch(config)# interface port24
 Switch(config-if)# switchport mode trunk
 Switch(config-if)# switchport trunk allowed vlan 10,20

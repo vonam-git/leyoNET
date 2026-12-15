@@ -262,6 +262,18 @@ export async function sebPlist(o: SebOptions): Promise<string> {
     allowVideoCapture: c.video,
     newBrowserWindowByLinkPolicy: 0,
     newBrowserWindowByScriptPolicy: 0,
+    // Ausbruchswege ausdrücklich zu, nicht nur über die Vorgaben von SEB (die sich je Version ändern
+    // können): Entwicklerwerkzeuge, Kontextmenü (Untersuchen, Link öffnen), Drucken und Bildschirmfoto,
+    // Adresszeile, Einstellungsfenster, Siri/Diktat (macOS).
+    allowDeveloperConsole: false,
+    enableRightMouse: false,
+    enablePrintScreen: false,
+    allowPrint: false,
+    browserWindowAllowAddressBar: false,
+    newBrowserWindowAllowAddressBar: false,
+    allowPreferencesWindow: false,
+    allowSiri: false,
+    allowDictation: false,
   };
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n${plistValue(settings, '')}\n</plist>\n`;
 }

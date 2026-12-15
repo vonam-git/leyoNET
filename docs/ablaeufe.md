@@ -1,6 +1,6 @@
 # Abläufe für die Arbeit am Projekt
 
-Ergänzt [`CLAUDE.md`](../CLAUDE.md) um Abläufe, die nicht in jeder Sitzung vorkommen: Release, Impressum und Datenschutz der Website, Plesk und praktische Hilfen. Die laufende Liste der offenen Punkte liegt nicht im (öffentlichen) Repository, sondern im claude.ai-Projekt «leyoNET» (`claude/offene-aufgaben.md`) bzw. auf der eigenen VM in `~/leyonet-privat/offene-aufgaben.md`.
+Ergänzt [`CLAUDE.md`](../CLAUDE.md) um Abläufe, die nicht in jeder Sitzung vorkommen: Release, Impressum und Datenschutz der Website, Plesk und praktische Hilfen. Die laufende Liste der offenen Punkte liegt nicht im (öffentlichen) Repository, sondern im claude.ai-Projekt «leyoNET» (`claude/offene-aufgaben.md`) bzw. auf der eigenen VM in `~/KI_Workspace/leyonet-privat/offene-aufgaben.md` (früher `~/leyonet-privat`, Suchreihenfolge in `scripts/privat.mjs`).
 
 **Was Claude nicht kann** (in der Cloud-Sitzung von claude.ai, GitHub-Proxy): Tags setzen oder pushen, Releases erstellen oder veröffentlichen, Branches löschen, Repository-Einstellungen ändern. Das macht Mark. Pull Requests erstellen und mergen geht (über `gh api`). Auf der eigenen VM hat Claude Code Marks GitHub-Zugang; Tags, Releases und Löschen fragt es trotzdem immer zuerst (`.claude/settings.json`).
 
@@ -31,7 +31,7 @@ Die Vorlagen enthalten den Platzhalter `[PLZ Ort]` (als `<span class="platzhalte
 
 **Ablauf bei jeder Website-Änderung, die diese Seiten betrifft** (z.B. neue Version im `?v=`-Parameter oder geänderter Text der Vorlage):
 
-1. `node scripts/rechtstexte.mjs` erzeugt beide Dateien aus den Vorlagen. Die Ortsangabe kommt aus `LEYONET_ORT` oder `~/leyonet-privat/ort.txt` (eine Zeile «PLZ Ort») und wird nie ausgegeben. Claude liest die erzeugten Dateien nicht (Leseverbot in `.claude/settings.json`).
+1. `node scripts/rechtstexte.mjs` erzeugt beide Dateien aus den Vorlagen. Die Ortsangabe kommt aus `LEYONET_ORT` oder `ort.txt` im privaten Ordner (`LEYONET_PRIVAT`, `~/KI_Workspace/leyonet-privat` oder `~/leyonet-privat`) (eine Zeile «PLZ Ort») und wird nie ausgegeben. Claude liest die erzeugten Dateien nicht (Leseverbot in `.claude/settings.json`).
 2. In der claude.ai-Cloud fehlt `ort.txt`: Claude fragt Mark einmal nach der Ortsangabe, setzt sie nur als `LEYONET_ORT` für diesen Aufruf und **schickt die beiden Dateien als Datei** an Mark (nicht als Text im Chat).
 3. Vor dem Commit prüfen, dass `git status` die beiden Dateien nicht anzeigt.
 4. Mark lädt sie mit dem Rest von `website/httpdocs` auf den Webserver.

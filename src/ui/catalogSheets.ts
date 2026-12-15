@@ -120,7 +120,7 @@ function settings(d: Device): string[] {
 function security(d: Device): string[] {
   const lines: string[] = [];
   // Firewall auf Router/Firewall und 1:1-NAT stehen schon in der running-config.
-  const inConfig = hasCli(d.type);
+  const inConfig = hasCli(d);
   const fw = inConfig && (d.type === 'router' || d.type === 'firewall') ? undefined : d.firewall;
   if (fw) {
     lines.push(`Firewall: Standard ${fw.defaultAction}${fw.stateful === false ? ', zustandslos' : ''}`);
@@ -154,7 +154,7 @@ export function solutionLines(start: Topology, solved: Topology): string[] {
     const before = start.devices.find((x) => x.id === d.id);
     const lines: string[] = [];
     if (!before) lines.push(`neues Gerät (${t(`device.${d.type}`)})`);
-    if (hasCli(d.type) && d.type !== 'accesspoint') {
+    if (hasCli(d) && d.type !== 'accesspoint') {
       const a = before ? stanzas(runningConfig(before)) : new Map<string, string[]>();
       const b = stanzas(runningConfig(d));
       for (const [head, stanza] of b) {

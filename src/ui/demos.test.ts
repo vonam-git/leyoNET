@@ -90,6 +90,9 @@ describe('Demo-Netze', () => {
       case 'call':
         expect(codes(check.device)).toContain('voip.ended.good');
         break;
+      case 'voicemail':
+        expect(sim.getDeviceState(id(check.device)).voicemails?.some((m) => m.heard)).toBe(true);
+        break;
       case 'storm':
         expect(sim.stormingDevices().length).toBeGreaterThan(0);
         break;

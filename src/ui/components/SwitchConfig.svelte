@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { cableAt, findSwitchLoop, formatVlanList, getDevice, otherEnd, parseVlanList, vlanColor, vlanExists, vlanLabel, vlansOf, type Device } from '../../core';
+  import { cableAt, findSwitchLoop, setVoiceVlan, formatVlanList, getDevice, otherEnd, parseVlanList, vlanColor, vlanExists, vlanLabel, vlansOf, type Device } from '../../core';
   import { TAG_HEX } from '../tags';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
@@ -66,6 +66,12 @@
     const list = text.toLowerCase() === 'none' ? [] : parseVlanList(text);
     if (!list) return report({ code: 'invalidVlan' });
     report(editor.setTrunkAllowed(device.id, index, list));
+  }
+
+  /** Voice-VLAN am Access-Port (leer = keines); gemeldet per LLDP-MED. */
+  function setVoice(index: number, value: string) {
+    const r = setVoiceVlan(editor.topology, device.id, index, value.trim() ? Number(value) : null);
+    if (report(r.ok ? null : r.error)) editor.apply(r);
   }
 
   function setNative(index: number, value: string) {
@@ -190,6 +196,20 @@
               onchange={(e) => setVlan(iface.index, e.currentTarget.value)}
             />
             {#if !vlanExists(device, iface.vlan ?? 1)}<span class="missing" title={t('switch.vlanMissingHint')}>{t('switch.vlanMissing')}</span>{/if}
+            {#if ui.has('service.voip')}
+              <input
+                class="vlan voice"
+                type="number"
+                min="1"
+                max="4094"
+                value={iface.voiceVlan ?? ''}
+                placeholder={t('switch.voicePlaceholder')}
+                disabled={!editor.editable}
+                title={t('switch.voiceHint')}
+                aria-label={t('switch.voiceOf', { port: interfaceLabel(device, iface.index) })}
+                onchange={(e) => setVoice(iface.index, e.currentTarget.value)}
+              />
+            {/if}
           {/if}
         </td>
         <td>

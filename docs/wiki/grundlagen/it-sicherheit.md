@@ -51,7 +51,16 @@ Gegen **Repudiation** hilft ein Protokoll an einem Ort, den der Angreifer nicht 
 
 ## Physische Vorfälle und Backup
 
-Nicht jede Bedrohung kommt übers Netz. Ein **Brand** oder eine **Überspannung** zerstört Geräte (Verfügbarkeit, STRIDE: Denial of Service), ein **Diebstahl** nimmt Geräte samt Daten mit (Information Disclosure), ein **Bad-USB**-Stick gibt sich als Tastatur aus und setzt Rechner zurück (Tampering). Dagegen helfen physischer Schutz (abgeschlossene Räume, Brandmelder, Überspannungsschutz, USV) und vor allem ein **Backup**: In leyoNET ist das ein Snapshot. Nach einem Vorfall findet man zuerst heraus, welche Geräte betroffen sind, dann spielt man das Backup zurück oder richtet die Geräte von Hand neu ein: gleicher Name, gleiche Adressen, gleiche Kabel. Wer kein Backup hat, merkt jetzt, wie viel Arbeit darin steckt.
+Nicht jede Bedrohung kommt übers Netz. Ein **Brand** oder eine **Überspannung** zerstört Geräte (Verfügbarkeit, STRIDE: Denial of Service), ein **Diebstahl** nimmt Geräte samt Daten mit (Information Disclosure), ein **Bad-USB**-Stick gibt sich als Tastatur aus und setzt Rechner zurück (Tampering). Dagegen hilft **Vorbeugen**: In leyoNET lassen sich Geräte schützen, und ein geschütztes Gerät bleibt bei einem Vorfall verschont. Die Schutzmassnahmen stehen im Reiter «Allgemein» eines Geräts bzw. am Rack:
+
+| Massnahme | Wo | Hilft gegen |
+|---|---|---|
+| **USB-Anschlüsse sperren** | PC, Notebook, Server | Bad USB |
+| **Überspannungsschutz / USV** | alle Netzgeräte und Rechner | Überspannung (USV auch gegen Stromausfall) |
+| **Festplatte verschlüsseln** | PC, Notebook, Server | schützt bei Diebstahl die Daten (das Gerät ist trotzdem weg) |
+| **Abschliessbares Rack** | Rack auswählen → «Rack abschliessbar» | Diebstahl eingebauter Geräte |
+
+Dazu gehören ein **zweiter Standort** für wichtige Dienste ([[klassen-verbund]]) und vor allem ein **Backup**: In leyoNET ist das ein Snapshot. Nach einem Vorfall findet man zuerst heraus, welche Geräte betroffen sind, dann spielt man das Backup zurück oder richtet die Geräte von Hand neu ein: gleicher Name, gleiche Adressen, gleiche Kabel. Wer kein Backup hat, merkt jetzt, wie viel Arbeit darin steckt. Die Übung **«Serverraum sichern»** lässt dich alle Schutzmassnahmen einmal einrichten.
 
 ## Selbst ausprobieren
 

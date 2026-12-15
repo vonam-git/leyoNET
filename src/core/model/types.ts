@@ -1,3 +1,5 @@
+import type { Codec } from '../net/emodel';
+
 export const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'] as const;
 export type AttackKind = (typeof ATTACK_KINDS)[number];
 export interface AttackConfig {
@@ -93,6 +95,86 @@ export interface VoipConfig {
   server?: string;
   /** Sprache mit EF (46), Signalisierung mit CS5 (40) markieren (RFC 4594); false = alles Best Effort. */
   marking?: boolean;
+  /** Abnehmen: fehlt = von selbst nach einer Sekunde; false = klingelt, bis jemand abnimmt. */
+  autoAnswer?: false;
+  /** Nicht stören: Anrufe mit «besetzt» (486) abweisen. */
+  dnd?: true;
+  /** Codecs in der Reihenfolge der Vorliebe (RFC 3551); fehlt = alle, G.711 µ-law zuerst. */
+  codecs?: Codec[];
+  /** SIP-Passwort für die Anmeldung bei der Anlage (nur nötig, wenn sie Passwörter verlangt). */
+  password?: string;
+  /** Verschlüsselt telefonieren: Signalisierung über TLS (SIPS), Sprache als SRTP (RFC 3711). */
+  encrypt?: true;
+}
+
+/** Rufgruppe (Sammelnummer): alle Mitglieder gleichzeitig oder der Reihe nach. */
+export interface PbxGroup {
+  number: string;
+  name?: string;
+  members: string[];
+  /** Fehlt = alle gleichzeitig; «sequential» = der Reihe nach, je die Klingeldauer. */
+  mode?: 'sequential';
+}
+export type ForwardWhen = 'always' | 'busy' | 'noAnswer';
+/** Umleitung einer Nebenstelle oder Rufgruppe: immer, bei besetzt oder wenn niemand abnimmt. */
+export interface PbxForward {
+  from: string;
+  when: ForwardWhen;
+  /** Ziel: Nebenstelle, Rufgruppe oder die Combox-Nummer. */
+  to: string;
+}
+/** Wählplan-Regel für Nummern ausserhalb der Anlage: Muster aus Ziffern, X (eine Ziffer) und «.» am Ende (beliebig viele). */
+export interface DialRule {
+  pattern: string;
+  /** «trunk» = nach aussen (SIP-Trunk), «block» = sperren (403). */
+  action: 'trunk' | 'block';
+}
+/** Telefonanlage: Rufgruppen, Umleitungen, Combox und Wählplan. */
+export interface PbxConfig {
+  groups?: PbxGroup[];
+  forwards?: PbxForward[];
+  /** Combox: Nummer zum Abhören und Nebenstellen mit Combox. */
+  voicemail?: { number: string; boxes: string[] };
+  /** Wählplan der Reihe nach; die erste passende Regel gilt. Ohne Treffer: 404. */
+  dialPlan?: DialRule[];
+  /** Klingeldauer bis «keine Antwort» in Sekunden (3–60); fehlt = 10. */
+  ringSeconds?: number;
+  /** SIP-Trunk zum Provider: Anmeldung mit Digest (RFC 8760), Durchwahlen (DDI). */
+  trunk?: PbxTrunk;
+  /** Als Provider: Konten für SIP-Trunks (Benutzer, Passwort, Nummernblock). */
+  accounts?: PbxAccount[];
+  /**
+   * Nebenstellen mit Passwort: Dann melden sich nur diese Nummern an, mit Digest (RFC 8760), und
+   * Anrufe kommen nur von der angemeldeten Adresse. Fehlt = jede Nummer darf sich anmelden.
+   */
+  extensions?: PbxExtension[];
+  /** Telefonanlage macht TLS: Signalisierung zu und von den Telefonen ist verschlüsselt. */
+  encrypt?: true;
+}
+
+/** Nebenstelle mit SIP-Passwort. */
+export interface PbxExtension {
+  number: string;
+  password: string;
+}
+
+/** SIP-Trunk einer Telefonanlage. */
+export interface PbxTrunk {
+  /** Adresse des SIP-Providers. */
+  provider: string;
+  user: string;
+  password: string;
+  /** Durchwahl-Präfix (DDI), z.B. 0441234: Nebenstelle 201 ist von aussen 0441234201. */
+  ddi: string;
+  /** Unbekannte Durchwahl (z.B. die Hauptnummer) geht an diese Nebenstelle oder Rufgruppe. */
+  main?: string;
+}
+
+/** Konto beim SIP-Provider: Anmeldung des Trunks und zugeteilter Nummernblock. */
+export interface PbxAccount {
+  user: string;
+  password: string;
+  ddi: string;
 }
 
 export interface QosConfig {
@@ -115,6 +197,8 @@ export interface NetInterface {
   vlan?: number;
   /** Nur Switch: Trunk-Port, überträgt alle VLANs mit 802.1Q-Tag (VLAN 1 ohne Tag). */
   trunk?: boolean;
+  /** Nur Switch, Access-Port: Voice-VLAN («switchport voice vlan»), per LLDP-MED an IP-Telefone gemeldet; Sprache mit Tag. */
+  voiceVlan?: number;
   /** Router, Firewall: VRF, zu dem der Anschluss gehört («vrf forwarding KUNDE-A»); fehlt = globale Tabelle. */
   vrf?: string;
   /** Nur Switch, Trunk: erlaubte VLANs («switchport trunk allowed vlan»); fehlt = alle. */
@@ -323,6 +407,12 @@ export interface Device {
   routes?: StaticRoute[];
   /** Nur Router mit NAT: Portweiterleitungen von aussen an interne Rechner. */
   portForwards?: PortForward[];
+  /**
+   * Nur Switch (Layer 2): unmanaged, also ein einfacher Switch ohne Verwaltung. Er lernt MAC-Adressen
+   * und leitet weiter, hat aber keine Konsole, keine Verwaltungsadresse, keine VLANs, kein Spanning Tree
+   * und keine Schutzfunktionen (Einstellungen dazu lehnt das Modell ab). Fehlt = managed (alte Projekte).
+   */
+  unmanaged?: boolean;
   /** Nur Switch: Spanning Tree aktiv; erst dann sind Schleifen zwischen Switches erlaubt. */
   stp?: boolean;
   /** Nur Switch: STP-Priorität (Standard 32768); kleiner = eher Root-Bridge. */
@@ -364,8 +454,18 @@ export interface Device {
   startupConfig?: string;
   /** IP-Telefon: Rufnummer und Telefonanlage (SIP, RFC 3261). */
   voip?: VoipConfig;
+  /**
+   * Physischer Schutz vor Vorfällen (Reiter «Schutz»): «Bad USB» wirkt nicht auf ein Gerät mit
+   * gesperrten USB-Anschlüssen; Überspannung zerstört ein Gerät mit Überspannungsschutz/USV nicht;
+   * bei Diebstahl bleiben die Daten einer verschlüsselten Festplatte geschützt.
+   */
+  usbLocked?: true;
+  surgeProtection?: true;
+  diskEncrypted?: true;
   /** Server: Telefonanlage (SIP-Registrar und -Proxy). */
   sipServer?: boolean;
+  /** Telefonanlage: Rufgruppen, Umleitungen, Combox und Wählplan (nur mit `sipServer`). */
+  pbx?: PbxConfig;
   /** Switch, Layer-3-Switch, Router, Firewall: QoS mit Prioritäts-Warteschlangen (DiffServ, RFC 2474). */
   qos?: QosConfig;
   /** Nur Router: 802.1Q-Subinterfaces (Router-on-a-Stick). */
@@ -415,6 +515,12 @@ export interface Device {
   verbundProvider?: boolean;
   /** Nur Router: statisches NAT 1:1 (Source-NAT mit Rückweg). */
   staticNat?: StaticNat[];
+  /**
+   * NAT-Geräte: SIP-ALG eingeschaltet. Schreibt die Adresse im SDP auf die öffentliche um, öffnet
+   * aber keinen Port für die Sprache: der Provider schickt seine Sprache ins Leere (einseitiger Ton).
+   * Häufige Fehlerquelle in der Praxis; Abhilfe: ausschalten.
+   */
+  sipAlg?: true;
   /** Router, Internet-Box, Endgeräte: Paketfilter (Router: weitergeleitete Pakete, Endgerät: eingehende). */
   firewall?: FirewallConfig;
   /** Switches und Router: benannte Zugriffslisten (ACL), zugewiesen über `aclIn`/`aclOut` am Anschluss. */
@@ -870,6 +976,8 @@ export interface DocArea {
   public?: boolean;
   /** Stockwerk, auf dem der Bereich liegt; fehlt = auf allen sichtbar. */
   floor?: number;
+  /** Nur «rack»: abschliessbarer Schrank; eingebaute Geräte sind vor Diebstahl geschützt. */
+  locked?: true;
 }
 
 export interface Floor {

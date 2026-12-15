@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { backupFilename, parseBundle, serializeBundle } from '../../core';
+  import { backupFilename, parseBundle, serializeBundle, type Corrections } from '../../core';
   import { locale, t } from '../../i18n';
   import { pickFile } from '../actions';
   import { downloadText } from '../persist/files';
@@ -8,6 +8,8 @@
   import { reviewInbox } from '../state/reviewInbox';
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
+  import { examDossier } from '../examDossier';
+  import { parseExamKey, parseProject, readTasks } from '../../core';
   import { examLink } from '../invite';
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
@@ -28,6 +30,7 @@
     version = 0,
     focus = null,
     onwatch,
+    onedit,
   }: {
     version?: number;
     /** Diese Prüfung gleich öffnen (z.B. aus der Leiste «Prüfung läuft»). */
@@ -36,6 +39,8 @@
     notify: (kind: 'ok' | 'error', text: string) => void;
     /** Platz live ansehen (nur lesen). */
     onwatch?: (session: string, label: string) => void;
+    /** Zur Zeichenfläche wechseln (Abgabe aus Sicherung oder Archiv im Simulator ansehen). */
+    onedit?: () => void;
   } = $props();
 
   interface Seat {
@@ -53,7 +58,7 @@
     until: number | null;
     /** Von den Lernenden abgegeben um (ms); fehlt, wenn die Zeit ablief oder die Lehrperson beendete. */
     submitted?: number | null;
-    state: 'waiting' | 'open' | 'closed';
+    state: 'waiting' | 'ready' | 'open' | 'closed';
     joined: boolean;
     saved: number | null;
     /** Gerät hat sich in der letzten Minute gemeldet. */
@@ -70,6 +75,10 @@
     name: string;
     factor: number;
     started: number | null;
+    /** Freigegeben um: Lernende starten selbst. */
+    released?: number | null;
+    /** Starten nur bis dann (z.B. Nachprüfung). */
+    closesAt?: number | null;
     ended: number | null;
     state: 'ready' | 'running' | 'ended';
     seats: number;
@@ -87,6 +96,8 @@
     state: 'ready' | 'running' | 'ended';
     started: number | null;
     created: number;
+    /** Aus Sicherung oder Archiv zurückgeladen: nur noch auswerten und freigeben. */
+    restored?: number | null;
     expires: number;
     hasKey: boolean;
     /** Nur im Safe Exam Browser; key fehlt, sobald die Prüfung beendet ist. */
@@ -106,6 +117,10 @@
     key: unknown;
     keyError: string | null;
     submissions: { seat: string; code: string; group?: string; session?: string; updated: number; project: unknown }[];
+    /** Nachkorrektur je Platz (aus der Auswertung, auf dem Server abgelegt). */
+    corrections?: Corrections;
+    /** Freigegebene Resultate: wann und welche Plätze. */
+    results?: { released: number; seats: string[] } | null;
   }
 
   let exams = $state<Exam[]>([]);
@@ -201,7 +216,7 @@
     if (!learner) return;
     busy = true;
     try {
-      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), learner.variants > 1 ? learner.variants : seats), minutes, seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
+      const exam = await call<Exam>('POST', 'exams', { label, learner: learner.data, key: key?.data ?? null, ...planBody($state.snapshot(plan), learner.variants > 1 ? learner.variants : seats), minutes, seb, sebQuitLink: seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
       learner = null;
       plan = defaultPlan();
       seb = false;
@@ -273,7 +288,7 @@
   };
 
   /** Sicherung der Prüfung: Schlüssel, alle Abgaben und Angaben je Platz (Dauer, Start, Abgabezeit, Gruppe, Zeitfaktor). */
-  const bundleText = (data: Submissions) =>
+  const bundleText = (data: Submissions, archived = 0) =>
     serializeBundle({
       title: data.title,
       label: data.label,
@@ -283,8 +298,11 @@
         minutes: open?.minutes,
         started: open?.started ?? null,
         saved: Date.now(),
+        ...(archived ? { archived } : {}),
+        ...(data.results ? { results: data.results } : {}),
         seats: seatList.map((x) => ({ id: x.id, submitted: x.submitted ?? null, extra: x.extra, ...(groupName(x.group) ? { group: groupName(x.group) } : {}), ...(x.factor && x.factor !== 1 ? { factor: x.factor } : {}) })),
       },
+      ...(data.corrections && Object.keys(data.corrections).length ? { corrections: data.corrections } : {}),
     });
 
   /**
@@ -304,27 +322,29 @@
     const examId = open!.id;
     reviewInbox.value = {
       release: {
-        count: open?.results?.count ?? 0,
+        released: seatList.filter((x) => x.released).map((x) => x.id),
+        // Noch nicht begonnene Plätze, die starten können (z.B. Nachprüfung): Die Bewertung zeigt die Ziele.
+        pending: seatList.some((x) => x.state === 'ready' || x.state === 'waiting'),
         send: async (results) => {
           try {
             const next = await call<Exam>('POST', `exams/${examId}/results`, { results });
             if (open?.id === examId) open = next;
             notify('ok', t('admin.exams.released', { n: results.length }));
-            return next.results?.count ?? results.length;
+            return releasedOf(next);
           } catch (error) {
             notify('error', examErrorText(error, t));
             return null;
           }
         },
-        withdraw: async () => {
+        withdraw: async (seats) => {
           try {
-            const next = await call<Exam>('DELETE', `exams/${examId}/results`);
+            const next = await call<Exam>('POST', `exams/${examId}/results/withdraw`, { seats });
             if (open?.id === examId) open = next;
             notify('ok', t('admin.exams.releaseWithdrawn'));
-            return true;
+            return releasedOf(next);
           } catch (error) {
             notify('error', examErrorText(error, t));
-            return false;
+            return null;
           }
         },
       },
@@ -332,6 +352,15 @@
       key: parsed.key,
       files: parsed.files,
       bundle: parsed,
+      saveCorrections: async (bySeat) => {
+        try {
+          await call('POST', `exams/${examId}/corrections`, { corrections: bySeat });
+          return true;
+        } catch (error) {
+          notify('error', `${t('admin.exams.correctionsNotSaved')} ${examErrorText(error, t)}`);
+          return false;
+        }
+      },
       ...(onwatch
         ? {
             inspect: (seat: string) => {
@@ -356,6 +385,103 @@
     downloadText(backupFilename(data.label, new Date()), bundleText(data));
   }
 
+  /**
+   * Archivieren (z.B. für einen späteren Rekurs): Archivdatei mit Schlüssel, allen Abgaben, Angaben je
+   * Platz, Nachkorrektur und Freigaben herunterladen, danach die Prüfung auf dem Server löschen. Die
+   * Datei liest «Sicherung einlesen» wieder ein (Auswertung, Berichte, Abgaben im Simulator ansehen).
+   */
+  async function archive() {
+    if (!open) return;
+    const exam = open;
+    if (exam.state !== 'ended' && !confirm(t('admin.exams.archiveRunning'))) return;
+    open = await call<Exam>('GET', `exams/${exam.id}`).catch(() => open);
+    const data = await submissions();
+    if (!data) return;
+    if (data.keyError) return;
+    const now = new Date();
+    downloadText(backupFilename(data.label, now, '_Archiv'), bundleText(data, now.getTime()));
+    // Erst löschen, wenn die Lehrperson bestätigt, dass die Datei gespeichert ist.
+    if (!confirm(t('admin.exams.archiveConfirm', { label: exam.label, n: data.submissions.length }))) return notify('ok', t('admin.exams.archiveKept'));
+    try {
+      await call('DELETE', `exams/${exam.id}`);
+      if (open?.id === exam.id) open = null;
+      await load();
+      notify('ok', t('admin.exams.archived', { label: exam.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
+  /**
+   * Prüfungsdossier für die Ablage (ZIP): Übersicht, Auftrag, Bewertung, Startnetz, Prüfungsdatei,
+   * Schlüssel und die Offline-Datei dieser Version. Ohne Abgaben, Platz-Codes und Namen.
+   */
+  async function dossier() {
+    if (!open) return;
+    try {
+      const data = await call<{ title: string; label: string; minutes: number; created: number; seats: number; groups: { name: string; seats: number; factor: number }[]; learner: unknown; key: unknown; keyError: string | null }>('GET', `exams/${open.id}/dossier`);
+      if (data.keyError) notify('error', t('admin.exams.keyUnreadable'));
+      const learner = parseProject(JSON.stringify(data.learner));
+      if (!learner.ok || !learner.tasks) throw new Error('learner');
+      const key = data.key ? parseExamKey(JSON.stringify(data.key), readTasks) : null;
+      const offline = await call<{ html: string }>('GET', 'offline').then((r) => new TextEncoder().encode(r.html)).catch(() => null);
+      const { name, bytes } = examDossier({
+        title: data.title,
+        label: data.label,
+        minutes: data.minutes,
+        created: data.created,
+        seats: data.seats,
+        groups: data.groups,
+        learner: { topology: learner.topology, tasks: learner.tasks },
+        key: key?.ok ? key.key : null,
+        offline,
+        version: __APP_VERSION__,
+      });
+      downloadText(name, bytes, 'application/zip');
+      notify('ok', offline ? t('dossier.done', { name }) : t('dossier.noOffline'));
+    } catch {
+      notify('error', t('dossier.failed'));
+    }
+  }
+
+  /**
+   * Sicherung oder Archiv zurück auf den Server laden: als beendete Prüfung mit allen Abgaben, Schlüssel
+   * und Nachkorrektur, z.B. für einen Rekurs oder um Resultate (wieder) freizugeben. Die Platz-Codes
+   * sind neu; Lernende brauchen für das Resultat eine neue Platzkarte.
+   */
+  async function restoreBackup() {
+    const file = await pickFile('.json,application/json');
+    if (!file) return;
+    const parsed = parseBundle(file.text, '');
+    if (!parsed) return notify('error', t('admin.exams.backupInvalid'));
+    if (!parsed.key) return notify('error', t('admin.exams.restoreNoKey'));
+    const label = prompt(t('admin.exams.restoreLabel'), parsed.label || parsed.title)?.trim();
+    if (!label) return;
+    let corrections: unknown = undefined;
+    try {
+      corrections = (JSON.parse(file.text) as { corrections?: unknown }).corrections;
+    } catch {
+      /* bereits von parseBundle geprüft */
+    }
+    try {
+      const exam = await call<Exam>('POST', 'exams/restore', {
+        label,
+        title: parsed.title,
+        minutes: parsed.exam?.minutes ?? 0,
+        started: parsed.exam?.started ?? null,
+        key: JSON.parse(parsed.key),
+        seats: parsed.exam?.seats ?? [],
+        submissions: parsed.raw.submissions,
+        ...(corrections ? { corrections } : {}),
+      });
+      await load();
+      open = exam;
+      notify('ok', t('admin.exams.restored', { label, n: parsed.files.length }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
   /** Sicherung einlesen: öffnet die Auswertung mit allen Abgaben, Schlüssel und Korrektur. */
   async function importBackup() {
     const file = await pickFile('.json,application/json');
@@ -363,7 +489,7 @@
     const parsed = parseBundle(file.text, t('exam.seatWord'));
     if (!parsed) return notify('error', t('admin.exams.backupInvalid'));
     if (parsed.files.length === 0) return notify('error', t('admin.exams.noSubmissions'));
-    reviewInbox.value = { title: parsed.title, key: parsed.key, files: parsed.files, bundle: parsed };
+    reviewInbox.value = { title: parsed.title, key: parsed.key, files: parsed.files, bundle: parsed, ...(onedit ? { onopened: onedit } : {}) };
     dialogs.show('review');
   }
 
@@ -569,19 +695,45 @@
       notify('error', errorText(error));
     }
   }
-  let newGroup = $state<{ name: string; seats: number; factor: number } | null>(null);
-  function startNewGroup() {
-    const last = groups[groups.length - 1];
-    newGroup = { name: t('admin.plan.groupName', { n: groups.length + 1 }), seats: last?.seats || 25, factor: 1 };
+  let newGroup = $state<{ name: string; seats: number; factor: number; release: boolean; until: string } | null>(null);
+  /** Vorgabe für «starten bis»: in 14 Tagen, 17 Uhr (Ortszeit, Format von datetime-local). */
+  function defaultUntil(): string {
+    const d = new Date(Date.now() + 14 * 86_400_000);
+    d.setHours(17, 0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T17:00`;
   }
+  const released = (g: Group) => !!(g.released || g.started);
+  function startNewGroup(makeUp = false) {
+    const last = groups[groups.length - 1];
+    newGroup = makeUp
+      ? { name: t('admin.groups.makeUpName'), seats: 1, factor: 1, release: true, until: defaultUntil() }
+      : { name: t('admin.plan.groupName', { n: groups.length + 1 }), seats: last?.seats || 25, factor: 1, release: false, until: defaultUntil() };
+  }
+  /** «Starten bis» einer freigegebenen Gruppe ändern bzw. eine beendete für die Übrigen wieder freigeben. */
+  async function releaseUntil(g: Group, value: string) {
+    const closesAt = value ? new Date(value).getTime() : 0;
+    if (value && !Number.isFinite(closesAt)) return;
+    await act(`groups/${g.id}/release`, { closesAt });
+  }
+  const localInput = (ms: number | null | undefined) => {
+    if (!ms) return '';
+    const d = new Date(ms);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
   async function addGroup(event: SubmitEvent) {
     event.preventDefault();
     if (!newGroup || !open) return;
     try {
-      open = await call<Exam>('POST', `exams/${open.id}/groups`, { name: newGroup.name.trim(), seats: newGroup.seats, factor: newGroup.factor });
+      const sebBefore = open.seb?.key ?? null;
+      const closesAt = newGroup.release && newGroup.until ? new Date(newGroup.until).getTime() : 0;
+      open = await call<Exam>('POST', `exams/${open.id}/groups`, { name: newGroup.name.trim(), seats: newGroup.seats, factor: newGroup.factor, ...(newGroup.release ? { release: true, closesAt } : {}) });
       const added = open.groups?.[open.groups.length - 1];
       if (added) expanded[added.id] = true;
       newGroup = null;
+      // Nach dem Ende der Hauptprüfung gibt es für die Nachprüfung einen neuen SEB-Schlüssel.
+      if (open.seb?.key && open.seb.key !== sebBefore) notify('ok', t('admin.groups.newSebFile'));
     } catch (error) {
       notify('error', errorText(error));
     }
@@ -593,12 +745,14 @@
   }
   const submittedIn = (list: Seat[]) => list.filter((x) => x.submitted).length;
 
+  /** Plätze mit freigegebenem Resultat. */
+  const releasedOf = (e: Exam) => (Array.isArray(e.seats) ? e.seats.filter((x) => x.released).map((x) => x.id) : []);
   /** Farbe je Platz (wie die Lernendenliste von deep-check). */
   function seatTone(s: Seat): 'submitted' | 'online' | 'offline' | 'waiting' | 'absent' | 'locked' {
     if (s.unlockLocked) return 'locked';
     if (s.submitted || s.state === 'closed') return 'submitted';
     if (!s.joined) return 'absent';
-    if (s.state === 'waiting') return 'waiting';
+    if (s.state === 'waiting' || s.state === 'ready') return 'waiting';
     return s.online ? 'online' : 'offline';
   }
   const tones = $derived(seatList.reduce<Record<string, number>>((acc, s) => ((acc[seatTone(s)] = (acc[seatTone(s)] ?? 0) + 1), acc), {}));
@@ -622,6 +776,7 @@
 
 <div class="row top-actions">
   <button onclick={importBackup} title={t('admin.exams.importHint')}><Icon name="upload" size={16} />{t('admin.exams.import')}</button>
+  <button onclick={restoreBackup} title={t('admin.exams.restoreHint')}><Icon name="upload" size={16} />{t('admin.exams.restore')}</button>
 </div>
 <details class="create-box" bind:open={createOpen}>
 <summary><Icon name="plus" size={16} />{t('admin.exams.createTitle')}</summary>
@@ -691,6 +846,7 @@
     <div>
       <h3>{open.label} <span class="pill {open.state === 'running' ? 'live' : open.state === 'ready' ? 'ok' : ''}">{#if open.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${open.state}`)}</span></h3>
       {#if open.title !== open.label}<p class="muted small">{open.title}</p>{/if}
+      {#if open.restored}<p class="muted small">{t('admin.exams.restoredNote', { date: new Date(open.restored).toLocaleDateString() })}</p>{/if}
     </div>
     {#if open.state !== 'ready'}
       <div class="progress">
@@ -702,18 +858,23 @@
   <div class="row toolbar">
     {#if open.mode === 'window'}
       {#if open.opensAt && open.opensAt > now}<button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmOpenNow'))}><Icon name="play" size={16} />{t('admin.exams.openNow')}</button>{/if}
-    {:else if groups.some((g) => !g.started)}
-      {@const waiting = groups.filter((g) => !g.started)}
+    {:else if groups.some((g) => !released(g))}
+      {@const waiting = groups.filter((g) => !released(g))}
       {@const n = seatList.filter((s) => waiting.some((g) => g.id === s.group)).length}
       <button class="primary" onclick={() => act('start', undefined, t('admin.exams.confirmStart', { n, min: open!.minutes }))}><Icon name="play" size={16} />{grouped && waiting.length > 1 ? t('admin.groups.startAll', { n: waiting.length }) : t('admin.exams.start')}</button>
     {/if}
     {#if open.state !== 'ended'}
       <button onclick={showSheets}><Icon name="printer" size={16} />{t('admin.exams.printSheets')}</button>
+    {/if}
+    {#if open.state !== 'ended' || open.restored}
+      <!-- Zurückgeladen: neue Platz-Codes, damit die Lernenden ihr Resultat ansehen können. -->
       <button onclick={() => printCards()}><Icon name="tag" size={16} />{t('admin.exams.print')}</button>
     {/if}
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>
     <button onclick={() => evaluate()} disabled={!open.started}><Icon name="checks" size={16} />{grouped ? t('admin.groups.evaluateAll') : t('admin.exams.evaluate')}</button>
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
+    <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
+    <button onclick={dossier} title={t('dossier.buttonHint')}><Icon name="download" size={16} />{t('dossier.button')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if open.results}<p class="muted small released" role="status"><Icon name="send" size={14} inline /> {t('admin.exams.resultsReleased', { n: open.results.count, date: when(open.results.released) })}</p>{/if}
@@ -831,8 +992,9 @@
             {#if g.factor !== 1}<span class="pill" title={t('admin.plan.factorHint')}>{factorLabel(g.factor)}</span>{/if}
             <span class="pill {g.state === 'running' ? 'live' : g.state === 'ready' ? 'ok' : ''}">{#if g.state === 'running'}<span class="led live"></span>{/if}{t(`admin.exams.state.${g.state}`)}</span>
             <span class="muted small">{t('admin.groups.summary', { seats: list.length, submitted: submittedIn(list), joined: list.filter((x) => x.joined).length })}</span>
+            {#if list.some((x) => x.released)}<span class="pill ok" title={t('admin.groups.resultsHint')}><Icon name="send" size={12} />{t('admin.groups.results', { n: list.filter((x) => x.released).length, total: list.length })}</span>{/if}
             <span class="group-actions">
-              {#if open.mode !== 'window' && !g.started}<button class="small primary" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/start`, undefined, t('admin.groups.confirmStart', { name: g.name, n: list.length, min: open!.minutes })))}><Icon name="play" size={14} />{t('admin.groups.start')}</button>{/if}
+              {#if open.mode !== 'window' && !released(g)}<button class="small primary" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/start`, undefined, t('admin.groups.confirmStart', { name: g.name, n: list.length, min: open!.minutes })))}><Icon name="play" size={14} />{t('admin.groups.start')}</button>{/if}
               {#if open.mode !== 'window' && g.state === 'running'}<button class="small danger" onclick={(e) => (e.preventDefault(), act(`groups/${g.id}/end`, undefined, t('admin.groups.confirmEnd', { name: g.name })))}>{t('admin.groups.end')}</button>{/if}
               {#if g.state !== 'ended'}<button class="small" onclick={(e) => (e.preventDefault(), printCards(g))} title={t('admin.exams.print')}><Icon name="tag" size={14} /></button>{/if}
               <button class="small" disabled={!submittedIn(list) && !list.some((x) => x.joined)} onclick={(e) => (e.preventDefault(), evaluate(g))}><Icon name="checks" size={14} />{t('admin.groups.evaluate')}</button>
@@ -852,7 +1014,13 @@
           {:else}
             <div class="row group-bar">
               <button class="small quiet" onclick={() => editGroup(g)}><Icon name="edit" size={14} />{t('admin.groups.edit')}</button>
-              {#if g.started}<span class="muted small">{t('admin.exams.startedAt', { time: time(g.started) })}</span>{/if}
+              {#if g.released}<span class="muted small">{t('admin.groups.releasedAt', { time: time(g.released) })}</span>
+              {:else if g.started}<span class="muted small">{t('admin.exams.startedAt', { time: time(g.started) })}</span>{/if}
+              {#if g.released && open.mode !== 'window'}
+                <label class="muted small until" title={t('admin.groups.closesAtHint')}>{t('admin.groups.closesAt')}
+                  <input type="datetime-local" value={localInput(g.closesAt)} onchange={(e) => releaseUntil(g, (e.currentTarget as HTMLInputElement).value)} />
+                </label>
+              {/if}
             </div>
           {/if}
           {@render seatTable(list)}
@@ -869,11 +1037,15 @@
       <label>{t('admin.plan.group')}<input bind:value={newGroup.name} maxlength="40" required /></label>
       <label class="short">{t('exam.seats')}<input type="number" min="1" max={MAX_SEATS} bind:value={newGroup.seats} required /></label>
       <label class="short" title={t('admin.plan.factorHint')}>{t('admin.plan.factor')}<input type="number" min={MIN_FACTOR} max={MAX_FACTOR} step="0.05" list="cockpit-factors" bind:value={newGroup.factor} required /></label>
+      {#if open.mode !== 'window'}
+        <label class="check" title={t('admin.groups.releaseNowHint')}><input type="checkbox" bind:checked={newGroup.release} />{t('admin.groups.releaseNow')}</label>
+        {#if newGroup.release}<label>{t('admin.groups.closesAt')}<input type="datetime-local" bind:value={newGroup.until} /></label>{/if}
+      {/if}
       <button type="submit" class="primary">{t('admin.groups.addSave')}</button>
       <button type="button" class="quiet" onclick={() => (newGroup = null)}>{t('admin.settings.reset')}</button>
     </form>
   {:else if open.state !== 'ended' || open.mode !== 'window'}
-    <div class="row"><button onclick={startNewGroup}><Icon name="plus" size={16} />{t('admin.groups.add')}</button><span class="muted small">{t('admin.groups.addHint')}</span></div>
+    <div class="row"><button onclick={() => startNewGroup()}><Icon name="plus" size={16} />{t('admin.groups.add')}</button>{#if open.mode !== 'window'}<button onclick={() => startNewGroup(true)} title={t('admin.groups.makeUpHint')}><Icon name="plus" size={16} />{t('admin.groups.makeUp')}</button>{/if}<span class="muted small">{t('admin.groups.addHint')}</span></div>
   {/if}
   {#if open.state !== 'ended'}
     <details class="panel" id="exam-sheets" open={open.state === 'ready'}>
@@ -1215,6 +1387,16 @@
   .group-edit label {
     display: grid;
     gap: 4px;
+  }
+  .group-edit label.check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .group-bar .until {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .settings-form .wide {
     flex: 1 1 260px;

@@ -125,7 +125,7 @@ test('Prüfungsplätze funktionieren auch bei vollem Speicher', async () => {
   const exam = await call('POST', '/api/admin/exams', { label: 'Test', learner, seats: 1, minutes: 30 }, auth);
   assert.equal(exam.status, 201);
   await call('POST', `/api/admin/exams/${exam.data.id}/start`, undefined, auth);
-  const join = await call('POST', '/api/exams/join', { seatCode: exam.data.seats[0].code }, { 'X-Forwarded-For': '192.0.2.20' });
+  const join = await call('POST', '/api/exams/join', { start: true, seatCode: exam.data.seats[0].code }, { 'X-Forwarded-For': '192.0.2.20' });
   assert.ok(join.data.session);
   const save = await call('PUT', `/api/sessions/${join.data.session}`, { project: learner }, { 'X-Forwarded-For': '192.0.2.20' });
   assert.equal(save.status, 200);

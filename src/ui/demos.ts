@@ -35,6 +35,8 @@ export type DemoCheck =
   | { kind: 'trace'; device: string }
   /** Telefongespräch endet mit guter Qualität («voip.ended.good»). */
   | { kind: 'call'; device: string }
+  /** Auf der Telefonanlage liegt eine Combox-Nachricht, die abgehört wurde. */
+  | { kind: 'voicemail'; device: string }
   /** Der Syslog-Server hat eine Meldung mit dieser MSGID erhalten. */
   | { kind: 'syslog'; device: string; msgid: string }
   /** Das Gerät ist Master der VRRP-Gruppe. */
@@ -396,6 +398,57 @@ export const DEMOS: readonly Demo[] = [
       { action: { at: 0, device: 'Telefon 201', command: 'call 202 8' }, highlight: 'Telefon 202' },
       { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'voip' } },
       { highlight: 'Router Zürich' },
+    ],
+  },
+  {
+    id: 'pbx',
+    file: 'telefonanlage.json',
+    topic: 'services',
+    layers: [7],
+    actions: [
+      { at: 5000, device: 'Telefon 204', command: 'call 200 4' },
+      { at: 12_000, device: 'Telefon 201', command: 'call 203 4' },
+      { at: 26_000, device: 'Telefon 203', command: 'call 800 10' },
+    ],
+    check: { kind: 'voicemail', device: 'Telefonanlage' },
+    until: 40_000,
+    tour: [
+      { sim: false, highlight: 'Telefonanlage', window: { device: 'Telefonanlage', tab: 'voip' } },
+      { sim: true, pause: false, action: { at: 0, device: 'Telefon 204', command: 'call 200 4' }, highlight: 'Telefon 201' },
+      { highlight: 'Telefon 203', window: { device: 'Telefon 203', tab: 'voip' } },
+      { action: { at: 0, device: 'Telefon 201', command: 'call 203 4' }, highlight: 'Telefon 203' },
+      { highlight: 'Telefonanlage', window: { device: 'Telefonanlage', tab: 'voip' } },
+      { action: { at: 0, device: 'Telefon 203', command: 'call 800 10' }, highlight: 'Telefon 203' },
+    ],
+  },
+  {
+    id: 'sipCrypto',
+    file: 'sip-crypto.json',
+    topic: 'services',
+    layers: [7],
+    actions: [{ at: 6000, device: 'Telefon 201', command: 'call 202 5' }],
+    check: { kind: 'call', device: 'Telefon 201' },
+    until: 14_000,
+    tour: [
+      { sim: false, highlight: 'Telefonanlage', window: { device: 'Telefonanlage', tab: 'voip' } },
+      { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'voip' } },
+      { sim: true, pause: false, action: { at: 0, device: 'Telefon 201', command: 'call 202 5' }, highlight: 'Telefon 202' },
+      { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'state' } },
+    ],
+  },
+  {
+    id: 'voiceVlan',
+    file: 'voice-vlan.json',
+    topic: 'switching',
+    layers: [2, 7],
+    actions: [{ at: 9000, device: 'Telefon 201', command: 'call 202 4' }],
+    check: { kind: 'call', device: 'Telefon 201' },
+    until: 16_000,
+    tour: [
+      { sim: false, highlight: 'Core', window: { device: 'Core', tab: 'switching' } },
+      { sim: true, pause: false, highlight: 'Telefon 201' },
+      { highlight: 'Telefon 201', window: { device: 'Telefon 201', tab: 'state' } },
+      { action: { at: 0, device: 'Telefon 201', command: 'call 202 4' }, highlight: 'Telefon 202' },
     ],
   },
   {

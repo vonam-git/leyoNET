@@ -4,12 +4,12 @@ kurz: Ein Switch, mehrere getrennte Netze: Access-Ports, Trunks mit 802.1Q-Tag, 
 reihenfolge: 2
 schicht: 2 (Sicherung)
 hilfe: [vlan, trunk, routerOnAStick]
-demos: [vlanStp, routerOnAStick]
-uebungen: [vlans, vlan-colors, router-on-a-stick, m145-ue03, m145-ue04, m145-x2, buero-einrichten]
-normen: [IEEE 802.1Q, IEEE 802.3]
+demos: [vlanStp, routerOnAStick, voiceVlan]
+uebungen: [vlans, vlan-colors, router-on-a-stick, m145-ue03, m145-ue04, m145-x2, buero-einrichten, tel-b3-voicevlan]
+normen: [IEEE 802.1Q, IEEE 802.3, IEEE 802.1AB]
 protokolle: [Ethernet II, 802.1Q]
 verwandt: [switch, layer3-switch, stp, netzwerkdesign, rahmen-und-pakete]
-stichworte: [VLAN, 802.1Q, Trunk, Access-Port, Native VLAN, Tag, Inter-VLAN-Routing, Router-on-a-Stick, SVI, Broadcastdomäne]
+stichworte: [VLAN, 802.1Q, Trunk, Access-Port, Native VLAN, Tag, Inter-VLAN-Routing, Router-on-a-Stick, SVI, Broadcastdomäne, Voice-VLAN, LLDP, LLDP-MED]
 ---
 ## Wozu
 
@@ -41,6 +41,10 @@ Auf dem Trunk fügt der Switch nach der Quell-MAC 4 Byte ein: TPID 0x8100 und da
 - **Router-on-a-Stick:** Ein Router hängt mit einem Trunk am Switch und hat je VLAN ein Subinterface (`eth0.10`), das als Gateway dient.
 - **Layer-3-Switch:** Der Switch routet selbst über VLAN-Interfaces (SVIs), siehe [[layer3-switch]].
 
+## Voice-VLAN
+
+Ein Access-Port kann zusätzlich ein **Voice-VLAN** haben: Rahmen ohne Tag gehören ins Daten-VLAN (PC), Rahmen mit Tag des Voice-VLANs ins Sprachnetz (IP-Telefon). Der Switch teilt das Voice-VLAN per LLDP-MED mit (IEEE 802.1AB, alle 30 s, an 01:80:C2:00:00:0E, nie weitergeleitet). Mehr auf [[telefonie]].
+
 ## Befehlszeile
 
 ```
@@ -48,6 +52,7 @@ Switch(config)# vlan 10
 Switch(config-vlan)# name VERWALTUNG
 Switch(config)# interface range port1-4
 Switch(config-if)# switchport access vlan 10
+Switch(config-if)# switchport voice vlan 20
 Switch(config)# interface port24
 Switch(config-if)# switchport mode trunk
 Switch(config-if)# switchport trunk allowed vlan 10,20

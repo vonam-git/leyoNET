@@ -5,7 +5,7 @@ import type { NetInterface } from '../model/types';
 import type { ModemKind } from '../model/types';
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps } from './wlan';
-import { BROADCAST_MAC, LACP_MAC, STP_MAC, type EthernetFrame, type LacpPdu, type LinkControl, type RstpFlags, type StpBpdu } from './frames';
+import { BROADCAST_MAC, LACP_MAC, LLDP_MAC, STP_MAC, type EthernetFrame, type LacpPdu, type LinkControl, type RstpFlags, type StpBpdu } from './frames';
 import type { NodeContext, SimNode } from './simulation';
 import { AclCounters, type AclState } from './firewall';
 
@@ -41,6 +41,8 @@ export const STORM_QUIET = 1000;
 
 /** LACP mit kurzen Zeiten (fast rate): LACPDU jede Sekunde, Partner gilt 3 s. */
 export const LACP_INTERVAL = 1000;
+/** LLDP: alle 30 s (msgTxInterval, IEEE 802.1AB). */
+export const LLDP_INTERVAL = 30_000;
 export const LACP_TIMEOUT = 3000;
 
 /** Zustand eines Ports in einem Port-Channel. */
@@ -164,6 +166,7 @@ export class SwitchNode implements SimNode {
   /** Zuletzt gemeldeter Zustand je Channel-Port (für Konsolenmeldungen bei Änderungen). */
   #channelNoted = new Map<number, string>();
   #lacpRunning = false;
+  #lldpRunning = false;
   /** RSTP: Ports, deren Vorschlag (Proposal) die Gegenseite bestätigt hat (Agreement). */
   #agreed = new Set<number>();
   /** RSTP: Ports, an denen ein Switch mit klassischem STP hängt (BPDU Version 0). */
@@ -236,6 +239,10 @@ export class SwitchNode implements SimNode {
     return this.#device?.interfaces[port]?.vlan ?? DEFAULT_VLAN;
   }
 
+  #voiceVlan(port: number) {
+    return this.#device?.interfaces[port]?.voiceVlan;
+  }
+
   #native(port: number) {
     return this.#device?.interfaces[port]?.nativeVlan ?? DEFAULT_VLAN;
   }
@@ -249,7 +256,7 @@ export class SwitchNode implements SimNode {
   #member(port: number, vlan: number) {
     if (!this.#exists(vlan)) return false;
     const iface = this.#device?.interfaces[port];
-    return iface?.trunk ? trunkAllows(iface, vlan) : this.#vlanOf(port) === vlan;
+    return iface?.trunk ? trunkAllows(iface, vlan) : this.#vlanOf(port) === vlan || iface?.voiceVlan === vlan;
   }
 
   /** Am Port hängt ein Endgerät oder Router: keine Schleifengefahr, darum sofort weiterleiten. */
@@ -271,6 +278,7 @@ export class SwitchNode implements SimNode {
   boot() {
     this.start();
     this.#startLacp();
+    this.#startLldp();
     // RSTP reagiert sofort auf eine ausgefallene oder neue Verbindung, nicht erst beim nächsten Hello.
     if (this.#rstp && this.#helloRunning) this.#recompute();
   }
@@ -459,10 +467,11 @@ export class SwitchNode implements SimNode {
   // --- Weiterleiten -------------------------------------------------------------
 
   #send(port: number, frame: EthernetFrame, vlan: number) {
-    // Auf Trunks mit Tag (ausser dem Native VLAN), auf Access-Ports immer ohne.
+    // Auf Trunks mit Tag (ausser dem Native VLAN), auf Access-Ports ohne, ausser im Voice-VLAN.
     const { vlan: _v, ...untagged } = frame;
     // Port-Channel: ein gebündelter Port nach Hash der MAC-Adressen (gleiche Verbindung, gleicher Weg).
-    this.ctx.transmit(this.#egress(port, frame), this.#isTrunk(port) && vlan !== this.#native(port) ? { ...untagged, vlan } : untagged);
+    const tagged = this.#isTrunk(port) ? vlan !== this.#native(port) : vlan === this.#voiceVlan(port);
+    this.ctx.transmit(this.#egress(port, frame), tagged ? { ...untagged, vlan } : untagged);
   }
 
   receive(member: number, frame: EthernetFrame) {
@@ -470,6 +479,8 @@ export class SwitchNode implements SimNode {
     if (!device) return;
     if (frame.payload.kind === 'lacp') return this.#onLacp(member, frame.payload);
     if (frame.payload.kind === 'stp' && this.#stp) return this.#onBpdu(member, frame.payload);
+    // LLDP bleibt auf der Leitung (Nearest Bridge): der Switch nimmt es an und leitet nie weiter.
+    if (frame.payload.kind === 'lldp') return;
     // Ausgestellter Port im Channel: nimmt nichts an (verhindert Schleifen bei falscher Verkabelung).
     if (this.#suspendedPort(member)) return;
     const inPort = this.#rep(member);
@@ -483,9 +494,9 @@ export class SwitchNode implements SimNode {
     const inState = this.#state(inPort);
     if (inState === 'blocking' || inState === 'discarding') return;
     if (!this.#admit(frame)) return;
-    // Getaggte Rahmen gehören nur auf Trunks.
-    if (!this.#isTrunk(inPort) && frame.vlan !== undefined) return;
-    const vlan = this.#isTrunk(inPort) ? (frame.vlan ?? this.#native(inPort)) : this.#vlanOf(inPort);
+    // Getaggte Rahmen gehören nur auf Trunks, am Access-Port nur ins Voice-VLAN.
+    if (!this.#isTrunk(inPort) && frame.vlan !== undefined && frame.vlan !== this.#voiceVlan(inPort)) return;
+    const vlan = this.#isTrunk(inPort) ? (frame.vlan ?? this.#native(inPort)) : (frame.vlan ?? this.#vlanOf(inPort));
     // Unbekanntes VLAN (nicht angelegt) oder auf diesem Trunk nicht erlaubt: verwerfen.
     if (!this.#member(inPort, vlan)) return this.#noteVlan(inPort, vlan);
     const now = this.ctx.now;
@@ -760,6 +771,32 @@ export class SwitchNode implements SimNode {
       }
       this.#noteChannels();
       this.ctx.schedule(LACP_INTERVAL, tick);
+    };
+    this.ctx.schedule(0, tick);
+  }
+
+  /**
+   * LLDP-MED (IEEE 802.1AB, ANSI/TIA-1057): An Access-Ports mit Voice-VLAN meldet der Switch alle
+   * 30 s sein Voice-VLAN (Priorität 5, DSCP 46 = EF). IP-Telefone übernehmen es und senden mit Tag.
+   */
+  #startLldp() {
+    if (this.#lldpRunning || !this.#device?.interfaces.some((i) => i.voiceVlan)) return;
+    this.#lldpRunning = true;
+    const tick = () => {
+      const device = this.#device;
+      if (!device?.interfaces.some((i) => i.voiceVlan)) {
+        this.#lldpRunning = false;
+        return;
+      }
+      for (const iface of device.interfaces) {
+        if (!iface.voiceVlan || iface.trunk || iface.shutdown || !this.ctx.isConnected(iface.index)) continue;
+        this.ctx.transmit(iface.index, {
+          src: iface.mac,
+          dst: LLDP_MAC,
+          payload: { kind: 'lldp', chassis: device.interfaces[0]?.mac ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: 120, system: device.name, voice: { vlan: iface.voiceVlan, priority: 5, dscp: 46 } },
+        });
+      }
+      this.ctx.schedule(LLDP_INTERVAL, tick);
     };
     this.ctx.schedule(0, tick);
   }

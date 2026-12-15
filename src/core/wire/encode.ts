@@ -24,6 +24,7 @@ import {
   type RipMessage,
   type StpBpdu,
   type LacpPdu,
+  type LldpPdu,
   type VxlanMessage,
   type SipMessage,
   type RtpPacket,
@@ -35,7 +36,6 @@ import {
   type TftpMessage,
   type CapwapMessage,
   type CapwapType,
-  RTP_PAYLOAD_BYTES,
   type TcpSegment,
   type UdpDatagram,
 } from '../sim/frames';
@@ -43,6 +43,7 @@ import { Part, crc32, fcs16, hex, internetChecksum, ipBytes, latin1, le, macByte
 import { ip6Bytes } from '../net/ipv6';
 import { dscpName } from '../net/qos';
 import { formatSyslog } from '../sim/syslog';
+import { CODECS, codecByPt } from '../net/emodel';
 
 export type { WireField, WireLayer, OsiLayer } from './part';
 
@@ -154,9 +155,29 @@ function dns(m: DnsMessage): Part {
 
 /** SIP (RFC 3261) als Text; Rumpf mit SDP (RFC 8866) bei INVITE und 200 OK. */
 export function sipText(m: SipMessage): string {
-  const REASONS: Record<number, string> = { 100: 'Trying', 180: 'Ringing', 200: 'OK', 404: 'Not Found', 480: 'Temporarily Unavailable', 486: 'Busy Here' };
+  const REASONS: Record<number, string> = {
+    100: 'Trying',
+    180: 'Ringing',
+    181: 'Call Is Being Forwarded',
+    200: 'OK',
+    202: 'Accepted',
+    401: 'Unauthorized',
+    403: 'Forbidden',
+    404: 'Not Found',
+    480: 'Temporarily Unavailable',
+    486: 'Busy Here',
+    487: 'Request Terminated',
+    488: 'Not Acceptable Here',
+    503: 'Service Unavailable',
+    603: 'Decline',
+  };
   const start = m.method ? `${m.method} ${m.uri} SIP/2.0` : `SIP/2.0 ${m.status} ${REASONS[m.status ?? 0] ?? ''}`.trimEnd();
-  const body = m.sdp ? ['v=0', `o=- ${m.cseq} 1 IN IP4 ${m.sdp.ip}`, 's=leyoNET', `c=IN IP4 ${m.sdp.ip}`, 't=0 0', `m=audio ${m.sdp.port} RTP/AVP 0`, 'a=rtpmap:0 PCMU/8000', ''].join('\r\n') : '';
+  const body = m.sdp
+    ? sdpText(m.sdp, m.cseq)
+    : m.body
+      ? `${m.body}\r\n`
+      : '';
+  const type = m.sdp ? 'application/sdp' : m.body ? (m.event === 'message-summary' ? 'application/simple-message-summary' : 'message/sipfrag') : '';
   const headers = [
     start,
     ...m.via.map((v) => `Via: SIP/2.0/UDP ${v}`),
@@ -165,30 +186,67 @@ export function sipText(m: SipMessage): string {
     `Call-ID: ${m.callId}`,
     `CSeq: ${m.cseq} ${m.cseqMethod}`,
     ...(m.contact ? [`Contact: <sip:${m.contact}>`] : []),
-    ...(m.sdp ? ['Content-Type: application/sdp'] : []),
+    ...(m.referTo ? [`Refer-To: <${m.referTo}>`] : []),
+    ...(m.challenge ? [`WWW-Authenticate: Digest realm="${m.challenge.realm}", nonce="${m.challenge.nonce}", algorithm=SHA-256`] : []),
+    ...(m.authorization ? [`Authorization: Digest username="${m.authorization.username}", realm="${m.authorization.realm}", nonce="${m.authorization.nonce}", uri="${m.authorization.uri}", response="${m.authorization.response}", algorithm=SHA-256`] : []),
+    ...(m.event ? [`Event: ${m.event}`] : []),
+    ...(type ? [`Content-Type: ${type}`] : []),
     `Content-Length: ${body.length}`,
   ];
   return `${headers.join('\r\n')}\r\n\r\n${body}`;
 }
 
+/** SDP (RFC 8866) mit den angebotenen Codecs (RFC 3551; G.729 ohne Anhang B, RFC 4856). */
+function sdpText(sdp: NonNullable<SipMessage['sdp']>, version: number): string {
+  const codecs = (sdp.codecs ?? ['pcmu']).map((c) => CODECS[c]);
+  return [
+    'v=0',
+    `o=- ${version} 1 IN IP4 ${sdp.ip}`,
+    's=leyoNET',
+    `c=IN IP4 ${sdp.ip}`,
+    't=0 0',
+    `m=audio ${sdp.port} ${sdp.encrypted ? 'RTP/SAVP' : 'RTP/AVP'} ${codecs.map((c) => c.pt).join(' ')}`,
+    ...codecs.flatMap((c) => [`a=rtpmap:${c.pt} ${c.sdp}/8000`, ...(c.pt === 18 ? ['a=fmtp:18 annexb=no'] : [])]),
+    // SRTP-Schlüssel (RFC 4568); in der Simulation ein fester Platzhalter, keine echte Verschlüsselung.
+    ...(sdp.encrypted ? ['a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:(SRTP-Schluessel)'] : []),
+    `a=${sdp.direction ?? 'sendrecv'}`,
+    '',
+  ].join('\r\n');
+}
+
 function sip(m: SipMessage): Part {
   const p = new Part();
   const text = sipText(m);
+  if (m.tls) {
+    // Über TLS (SIPS): auf der Leitung nur verschlüsselte Anwendungsdaten.
+    const bytes = latin1(text).map((b, i) => (b * 167 + i * 59 + 123) & 0xff);
+    p.field('app.encrypted', `${bytes.length} Bytes`, bytes);
+    p.close(7, 'TLS', 0, { note: 'note.sips' });
+    return p;
+  }
   p.field('app.data', text.split('\r\n')[0]!, latin1(text));
   p.close(7, 'SIP', 0, { text });
   return p;
 }
 
-/** RTP-Kopf (RFC 3550, 12 Bytes) und 20 ms G.711 µ-law (RFC 3551, Payload Type 0). */
+/** RTP-Kopf (RFC 3550, 12 Bytes) und 20 ms Sprache im ausgehandelten Codec (RFC 3551). */
 function rtp(m: RtpPacket): Part {
   const p = new Part();
+  const codec = CODECS[codecByPt(m.pt)];
   p.u8('rtp.flags', 0x80, '0x80 (Version 2)');
-  p.u8('rtp.payloadType', 0, '0 (PCMU, G.711 µ-law)');
+  p.u8('rtp.payloadType', codec.pt, `${codec.pt} (${codec.sdp}, ${codec.label})`);
   p.u16('rtp.seq', m.seq & 0xffff);
   p.u32('rtp.timestamp', m.timestamp >>> 0);
   p.u32('rtp.ssrc', m.ssrc >>> 0, hex(m.ssrc >>> 0, 8));
-  // Stille in µ-law ist 0xFF; die Simulation überträgt keine echte Sprache.
-  p.field('rtp.payload', `${RTP_PAYLOAD_BYTES} Bytes`, new Array(RTP_PAYLOAD_BYTES).fill(0xff));
+  if (m.srtp) {
+    // SRTP (RFC 3711): Kopf im Klartext, Nutzlast verschlüsselt, dazu ein Authentisierungs-Anhang.
+    p.field('srtp.payload', `${codec.bytes} Bytes`, new Array(codec.bytes).fill(0).map((_, i) => (m.seq * 31 + i * 101 + 7) & 0xff));
+    p.field('srtp.authTag', '10 Bytes (HMAC-SHA1)', new Array(10).fill(0).map((_, i) => (m.ssrc + i * 13) & 0xff));
+    p.close(7, 'SRTP', 0, { note: 'note.srtp' });
+    return p;
+  }
+  // Stille (µ-law 0xFF, A-law 0xD5); die Simulation überträgt keine echte Sprache.
+  p.field('rtp.payload', `${codec.bytes} Bytes`, new Array(codec.bytes).fill(codec.silence));
   p.close(7, 'RTP', 0);
   return p;
 }
@@ -1109,6 +1167,47 @@ function lacp(l: LacpPdu): Part {
   return p;
 }
 
+/**
+ * LLDPDU nach IEEE 802.1AB: TLVs mit 7 Bit Typ und 9 Bit Länge. Chassis-ID (MAC), Port-ID
+ * (Name), TTL, Systemname; LLDP-MED (ANSI/TIA-1057, OUI 00-12-BB): Fähigkeiten und Network
+ * Policy für Sprache (Voice-VLAN mit Tag, Priorität, DSCP); am Ende das End-TLV.
+ */
+function lldp(l: LldpPdu): Part {
+  const p = new Part();
+  const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0) & 0x7f);
+  const head = (key: string, type: number, length: number, shown: string) => p.u16(key, (type << 9) | (length & 0x1ff), shown);
+  const port = ascii(l.port).slice(0, 255);
+  const system = ascii(l.system).slice(0, 255);
+  head('lldp.chassisTlv', 1, 7, 'Chassis ID, 7 Bytes');
+  p.u8('lldp.chassisSubtype', 4, '4 (MAC-Adresse)');
+  p.mac('lldp.chassisId', l.chassis);
+  head('lldp.portTlv', 2, port.length + 1, `Port ID, ${port.length + 1} Bytes`);
+  p.u8('lldp.portSubtype', 5, '5 (Interface-Name)');
+  p.field('lldp.portId', l.port, port);
+  head('lldp.ttlTlv', 3, 2, 'Time To Live, 2 Bytes');
+  p.u16('lldp.ttl', l.ttl, `${l.ttl} s`);
+  head('lldp.systemTlv', 5, system.length, `System Name, ${system.length} Bytes`);
+  p.field('lldp.systemName', l.system, system);
+  if (l.voice) {
+    const { vlan, priority, dscp } = l.voice;
+    head('lldp.medCapTlv', 127, 7, 'LLDP-MED Capabilities, 7 Bytes');
+    p.field('lldp.medOui', '00-12-BB (TIA)', [0x00, 0x12, 0xbb]);
+    p.u8('lldp.medSubtype', 1, '1 (Capabilities)');
+    p.u16('lldp.medCapabilities', 0x0003, '0x0003 (Capabilities, Network Policy)');
+    p.u8('lldp.medDeviceType', 4, '4 (Network Connectivity)');
+    head('lldp.policyTlv', 127, 8, 'LLDP-MED Network Policy, 8 Bytes');
+    p.field('lldp.policyOui', '00-12-BB (TIA)', [0x00, 0x12, 0xbb]);
+    p.u8('lldp.policySubtype', 2, '2 (Network Policy)');
+    p.u8('lldp.policyApp', 1, '1 (Voice)');
+    // U = 0 (Policy bekannt), T = 1 (mit Tag), X = 0, VLAN (12 Bit), Priorität (3 Bit), DSCP (6 Bit).
+    const bits = (1 << 22) | ((vlan & 0xfff) << 9) | ((priority & 7) << 6) | (dscp & 0x3f);
+    p.field('lldp.policy', `VLAN ${vlan}, mit Tag, Priorität ${priority}, DSCP ${dscp}`, [(bits >> 16) & 0xff, (bits >> 8) & 0xff, bits & 0xff]);
+  }
+  head('lldp.endTlv', 0, 0, 'End of LLDPDU');
+  p.close(2, 'LLDP', 0, { note: 'note.lldp' });
+  return p;
+}
+
 const LACP_STATE = ['Activity', 'Timeout', 'Aggregation', 'Synchronization', 'Collecting', 'Distributing', 'Defaulted', 'Expired'];
 
 function macOrZero(mac: string): number[] {
@@ -1139,6 +1238,7 @@ function payloadPart(frame: EthernetFrame): { part: Part; etherType: number; ppp
   if (p.kind === 'ipv6') return { part: ipv6(p), etherType: 0x86dd, pppProtocol: 0x0057 };
   if (p.kind === 'stp') return { part: stp(p), etherType: 0, pppProtocol: 0 };
   if (p.kind === 'lacp') return { part: lacp(p), etherType: 0x8809, pppProtocol: 0 };
+  if (p.kind === 'lldp') return { part: lldp(p), etherType: 0x88cc, pppProtocol: 0 };
   if (p.kind === 'ppp') return { part: pppControl(p), etherType: 0, pppProtocol: p.protocol === 'lcp' ? 0xc021 : 0x8021 };
   return { part: new Part(), etherType: 0, pppProtocol: 0 };
 }
@@ -1152,7 +1252,7 @@ function ethernet(frame: EthernetFrame, inner: Part, etherType: number, header =
     const pcp = (frame.pcp ?? 0) & 7;
     p.u16('eth.tci', (pcp << 13) | (frame.vlan & 0xfff), `PCP ${pcp}, VLAN ${frame.vlan}`);
   }
-  if (etherType) p.u16('eth.type', etherType, `${hex(etherType, 4)} (${{ 0x0800: 'IPv4', 0x86dd: 'IPv6', 0x0806: 'ARP', 0x8863: 'PPPoE Discovery', 0x8864: 'PPPoE Session', 0x888e: '802.1X', 0x8809: 'Slow Protocols' }[etherType] ?? ''})`);
+  if (etherType) p.u16('eth.type', etherType, `${hex(etherType, 4)} (${{ 0x0800: 'IPv4', 0x86dd: 'IPv6', 0x0806: 'ARP', 0x8863: 'PPPoE Discovery', 0x8864: 'PPPoE Session', 0x888e: '802.1X', 0x8809: 'Slow Protocols', 0x88cc: 'LLDP' }[etherType] ?? ''})`);
   else p.u16('eth.length', inner.length, `${inner.length} (IEEE 802.3)`);
   p.append(inner);
   // Mindestlänge 64 Byte mit FCS: kürzere Rahmen füllt der Sender mit Nullen auf (IEEE 802.3, 3.2.8).

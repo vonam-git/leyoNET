@@ -92,6 +92,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   poePowered: [{ key: 'device', kind: 'device' }],
   apJoined: [{ key: 'device', kind: 'device' }],
   configSaved: [{ key: 'device', kind: 'device' }],
+  protected: [
+    { key: 'device', kind: 'device' },
+    { key: 'measure', kind: 'choice', label: 'protectMeasure', options: ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] },
+  ],
   call: [
     { key: 'from', kind: 'device', label: 'callFrom' },
     { key: 'to', kind: 'device', label: 'callTo' },
@@ -99,6 +103,14 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'loadTo', kind: 'device', optional: true },
     { key: 'loadKbps', kind: 'number', optional: true },
     { key: 'maxLoss', kind: 'number', optional: true },
+    { key: 'minMos', kind: 'number', optional: true },
+  ],
+  dial: [
+    { key: 'from', kind: 'device', label: 'callFrom' },
+    { key: 'number', kind: 'text', label: 'dialNumber' },
+    { key: 'expect', kind: 'text', label: 'dialExpect' },
+    { key: 'away', kind: 'devices', optional: true, label: 'dialAway' },
+    { key: 'busy', kind: 'devices', optional: true, label: 'dialBusy' },
   ],
   verbundSite: [{ key: 'level', kind: 'choice', optional: true, label: 'verbundLevel', options: ['online', 'services'] }],
   verbundWeb: [{ key: 'from', kind: 'device' }],

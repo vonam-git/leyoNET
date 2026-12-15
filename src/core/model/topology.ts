@@ -8,6 +8,7 @@ import { cliIfaceName } from '../cli/names';
 import { DEFAULT_GROUP_SIZE, DEVICE_SPECS, MAX_GROUP_SIZE, isRouterLike, canAutoRoute, canHostServices, canRouteDynamically, hasRoutingTable, isRackable, isSwitchType, isWifiCapable } from './devices';
 import { MIN_SIGNAL, portMedium, signalBetween } from './links';
 import { macFor, normalizeMac } from './mac';
+import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
 import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type VpnTunnel } from './security';
@@ -38,6 +39,7 @@ import type {
   PoeConfig,
   QosConfig,
   VoipConfig,
+  PbxConfig,
   PortForward,
   PowerSource,
   StaticRoute,
@@ -98,6 +100,7 @@ export type ErrorCode =
   | 'invalidPort'
   | 'duplicateForward'
   | 'notASwitch'
+  | 'unmanagedSwitch'
   | 'invalidVlan'
   | 'invalidChannel'
   | 'invalidVrfName'
@@ -141,6 +144,7 @@ export type ErrorCode =
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
+  | 'notApplicable'
   | 'notAComputer'
   | 'invalidPortSecurity'
   | 'notSyslogCapable'
@@ -151,7 +155,9 @@ export type ErrorCode =
   | 'invalidRate'
   | 'notAPhone'
   | 'invalidPhoneNumber'
+  | 'invalidCodecs'
   | 'duplicatePhoneNumber'
+  | 'invalidPbx'
   | 'notPowerable'
   | 'invalidPoeBudget'
   | 'invalidPoeClass'
@@ -396,6 +402,7 @@ export function firewallZone(index: number): string {
 export function setDefaultGateway(t: Topology, id: string, gateway: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (DEVICE_SPECS[device.type].role === 'endpoint' || device.type === 'accesspoint' || device.type === 'modem') return fail('notARouter');
   const value = gateway.trim();
   if (value && parseIp(value) === null) return { ok: false, error: { code: 'invalidIp', params: { value }, field: 'gateway' } };
@@ -683,7 +690,39 @@ function switchDevice(t: Topology, id: string): Result<Device> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!isSwitchType(device.type)) return fail('notASwitch');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   return ok(device);
+}
+
+/** Switch mit Verwaltung (Konsole, VLANs, STP, Verwaltungsadresse)? Alle anderen Geräte gelten als verwaltbar. */
+export const isManaged = (device: Pick<Device, 'unmanaged'>): boolean => !device.unmanaged;
+
+/** Geräte-Einstellungen, die ein unmanaged Switch nicht hat (werden beim Umstellen entfernt). */
+const MANAGED_DEVICE_FIELDS = ['routes', 'stp', 'stpPriority', 'stpMode', 'dhcpSnooping', 'syslog', 'ntp', 'snmp', 'snmpManager', 'svis', 'vlanDb', 'vlanNames', 'cli', 'startupConfig', 'acls', 'qos'] as const;
+/** Port-Einstellungen, die ein unmanaged Switch nicht hat. */
+const MANAGED_PORT_FIELDS = ['vlan', 'trunk', 'allowedVlans', 'nativeVlan', 'channel', 'channelMode', 'aclIn', 'aclOut', 'dhcpTrusted', 'portSecurity', 'ipSourceGuard', 'shutdown', 'poeOff', 'rate', 'description'] as const;
+
+/** Unmanaged machen: alle Verwaltungs-Einstellungen entfernen (VLANs, STP, Adresse, Schutz, Konsole). */
+export function stripManaged(device: Device): Device {
+  const next: Record<string, unknown> = { ...device, unmanaged: true };
+  for (const k of MANAGED_DEVICE_FIELDS) delete next[k];
+  next.interfaces = device.interfaces.map((i) => {
+    const port: Record<string, unknown> = { ...i };
+    for (const k of MANAGED_PORT_FIELDS) delete port[k];
+    return port;
+  });
+  return next as unknown as Device;
+}
+
+/**
+ * Switch auf unmanaged oder managed umstellen. Nur Layer-2-Switches; beim Umstellen auf
+ * unmanaged gehen VLANs, Spanning Tree, Verwaltungsadresse, Schutz und Konsole verloren.
+ */
+export function setUnmanaged(t: Topology, id: string, unmanaged: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'switch') return fail('notASwitch');
+  return ok(updateDevice(t, id, (d) => (unmanaged ? stripManaged(d) : without(d, 'unmanaged'))));
 }
 
 function updatePort(t: Topology, id: string, index: number, change: (i: NetInterface) => NetInterface): Topology {
@@ -757,6 +796,20 @@ export function setPortVlan(t: Topology, id: string, index: number, vlan: number
     return vlan === 1 ? base : { ...base, vlan };
   });
   return ok(vlanExists(device.value, vlan) ? next : updateDevice(next, id, (d) => withVlans(d, [vlan])));
+}
+
+/** Voice-VLAN eines Access-Ports (null = keines). Muss sich vom Daten-VLAN unterscheiden; unbekannt → angelegt. */
+export function setVoiceVlan(t: Topology, id: string, index: number, vlan: number | null): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  const iface = device.value.interfaces[index];
+  if (!iface) return fail('unknownInterface');
+  if (vlan !== null && (!validVlanId(vlan) || vlan === (iface.vlan ?? 1) || iface.trunk)) return fail('invalidVlan');
+  const next = updatePort(t, id, index, (i) => {
+    const { voiceVlan: _v, ...base } = i;
+    return vlan === null ? base : { ...base, voiceVlan: vlan };
+  });
+  return ok(vlan === null || vlanExists(device.value, vlan) ? next : updateDevice(next, id, (d) => withVlans(d, [vlan])));
 }
 
 /** Erlaubte VLANs eines Trunks; null = alle. */
@@ -879,6 +932,7 @@ export function setSyslog(t: Topology, id: string, target: string): Result<Topol
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canLog(device.type)) return fail('notSyslogCapable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   const value = target.trim();
   if (!value) return ok(updateDevice(t, id, (d) => without(d, 'syslog')));
   if (parseIp(value) === null) return fail('invalidIp', { value });
@@ -1560,6 +1614,7 @@ export function setSvi(t: Topology, id: string, vlan: number, ip: string, mask: 
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (device.type !== 'l3switch' && device.type !== 'switch') return fail('notASwitch');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!validVlan(vlan)) return { ok: false, error: { code: 'invalidVlan', field: 'vlan' } };
   const issue = checkAddress(ip, mask);
   if (issue) return { ok: false, error: issue };
@@ -1612,6 +1667,14 @@ export function setIpRouting(t: Topology, id: string, enabled: boolean): Result<
 // --- NAT ---------------------------------------------------------------------
 
 /** Markiert ein Router-Interface als Internet-Seite: Ausgehendes erhält dessen Adresse (NAT). */
+/** SIP-ALG am NAT-Gerät ein- oder ausschalten (Fehlerquelle für einseitigen Ton). */
+export function setSipAlg(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!natCapable(device)) return fail('notARouter');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, sipAlg: true as const } : without(d, 'sipAlg'))));
+}
+
 export function setInterfaceNat(t: Topology, id: string, index: number, nat: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
@@ -1915,6 +1978,7 @@ export function setInterfaceAddress(t: Topology, id: string, index: number, ip: 
 export function setInterfaceShutdown(t: Topology, id: string, index: number, shutdown: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!device.interfaces[index]) return fail('unknownInterface');
   return ok(
     updatePort(t, id, index, (i) => {
@@ -1939,6 +2003,7 @@ export function setInterfaceColor(t: Topology, id: string, index: number, color:
 export function setInterfaceDescription(t: Topology, id: string, index: number, description: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!device.interfaces[index]) return fail('unknownInterface');
   const value = description.trim();
   if (value.length > 80) return fail('textTooLong', { max: 80 });
@@ -2230,6 +2295,7 @@ function checkArea(area: DocArea): Result<DocArea> {
   if (area.note?.trim()) clean.note = area.note;
   if (area.floor !== undefined) clean.floor = area.floor;
   if (area.public) clean.public = true;
+  if (area.locked && clean.kind === 'rack') clean.locked = true;
   return ok(clean);
 }
 
@@ -2265,6 +2331,7 @@ export function removeArea(t: Topology, id: string): Result<Topology> {
 export function setCliConfig(t: Topology, id: string, cli: CliConfig): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   for (const user of cli.users ?? []) {
     if (!/^[A-Za-z0-9._-]{1,32}$/.test(user.name)) return fail('invalidUser', { name: user.name });
     if (!user.password || user.password.length > 64) return fail('passwordRequired');
@@ -2287,6 +2354,7 @@ export function setCliConfig(t: Topology, id: string, cli: CliConfig): Result<To
 export function setVlanName(t: Topology, id: string, vlan: number, name: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!isSwitchType(device.type)) return fail('notASwitch');
   if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094) return fail('invalidVlan');
   const value = name.trim();
@@ -2666,6 +2734,7 @@ export function canAccessList(type: DeviceType): boolean {
 export function setAccessList(t: Topology, id: string, name: string, rules: AccessList['rules'] | null, standard?: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canAccessList(device.type)) return fail('notAclCapable');
   const existing = device.acls?.find((a) => a.name === name);
   const others = (device.acls ?? []).filter((a) => a.name !== name);
@@ -2690,6 +2759,7 @@ const aclNameError = (name: string): Result<Topology> => ({ ok: false, error: { 
 export function setPortAccessList(t: Topology, id: string, iface: number, name: string | null, direction: 'in' | 'out' = 'in'): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canAccessList(device.type) || (direction === 'out' && device.type !== 'router')) return fail('notAclCapable');
   if (!device.interfaces[iface]) return fail('unknownInterface');
   if (name !== null && !ACL_NAME.test(name)) return aclNameError(name);
@@ -2722,6 +2792,7 @@ export function setSubinterfaceAccessList(t: Topology, id: string, parent: numbe
 export function setSviAccessList(t: Topology, id: string, vlan: number, direction: 'in' | 'out', name: string | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canAccessList(device.type)) return fail('notAclCapable');
   if (!isSwitchType(device.type)) return fail('notAclCapable');
   if (!device.svis?.some((s) => s.vlan === vlan)) return fail('unknownSubinterface');
@@ -3061,6 +3132,7 @@ export function setPoe(t: Topology, id: string, config: PoeConfig | null): Resul
 export function setPortPoe(t: Topology, id: string, index: number, enabled: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canSupplyPoe(device.type)) return fail('notPoeCapable');
   if (!device.interfaces[index]) return fail('unknownInterface');
   return ok(updatePort(t, id, index, (i) => (enabled ? without(i, 'poeOff') : { ...i, poeOff: true })));
@@ -3093,6 +3165,7 @@ export const canQos = (type: DeviceType) => type === 'switch' || type === 'l3swi
 export function setQos(t: Topology, id: string, config: QosConfig | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canQos(device.type)) return fail('notQosCapable');
   if (config === null) return ok(updateDevice(t, id, (d) => without(d, 'qos')));
   return ok(updateDevice(t, id, (d) => ({ ...d, qos: config.trust === false ? { trust: false } : {} })));
@@ -3102,11 +3175,22 @@ export function setQos(t: Topology, id: string, config: QosConfig | null): Resul
 export function setPortRate(t: Topology, id: string, index: number, rate: number | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canQos(device.type)) return fail('notQosCapable');
   if (!device.interfaces[index]) return fail('unknownInterface');
   if (rate === null) return ok(updatePort(t, id, index, (i) => without(i, 'rate')));
   if (!Number.isInteger(rate) || rate < MIN_RATE || rate > MAX_RATE) return fail('invalidRate', { value: String(rate) });
   return ok(updatePort(t, id, index, (i) => ({ ...i, rate })));
+}
+
+/** SIP-Passwort: 1–64 Zeichen ohne Steuerzeichen, «"» und «\» (es landet im Header-Text). */
+export function validSipPassword(v: unknown): v is string {
+  return typeof v === 'string' && v.length >= 1 && v.length <= 64 && !/[\u0000-\u001f"\\]/.test(v);
+}
+
+/** Codec-Liste eines Telefons: 1–3 verschiedene bekannte Codecs. */
+export function validCodecs(list: unknown): list is Codec[] {
+  return Array.isArray(list) && list.length >= 1 && list.length <= CODEC_IDS.length && new Set(list).size === list.length && list.every((c) => (CODEC_IDS as readonly unknown[]).includes(c));
 }
 
 /** Rufnummer: 2–15 Ziffern (Nebenstelle bis Nummer im E.164-Umfang, ITU-T E.164). */
@@ -3123,15 +3207,195 @@ export function setVoip(t: Topology, id: string, config: VoipConfig | null): Res
   if (t.devices.some((d) => d.id !== id && d.voip?.number === number)) return fail('duplicatePhoneNumber', { value: number });
   const server = config.server?.trim() ?? '';
   if (server && parseIp(server) === null) return { ok: false, error: { code: 'invalidIp', params: { value: server }, field: 'server' } };
-  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}) } })));
+  const codecs = config.codecs;
+  if (codecs !== undefined && !validCodecs(codecs)) return fail('invalidCodecs');
+  const password = config.password;
+  if (password !== undefined && !validSipPassword(password)) return { ok: false, error: { code: 'invalidPassword', field: 'password' } };
+  const encrypt = config.encrypt === true;
+  return ok(updateDevice(t, id, (d) => ({ ...d, voip: { number, ...(server ? { server } : {}), ...(config.marking === false ? { marking: false } : {}), ...(config.autoAnswer === false ? { autoAnswer: false } : {}), ...(config.dnd ? { dnd: true } : {}), ...(codecs ? { codecs: [...codecs] } : {}), ...(password ? { password } : {}), ...(encrypt ? { encrypt: true } : {}) } })));
+}
+
+/** Grenzen der Telefonanlage (Rufgruppen, Mitglieder, Umleitungen, Comboxen, Wählplan-Regeln). */
+export const PBX_LIMITS = { groups: 20, members: 20, forwards: 50, boxes: 100, rules: 30, accounts: 20, extensions: 100 } as const;
+/** Benutzername eines SIP-Kontos und Durchwahl-Präfix. */
+export const SIP_USER = /^[A-Za-z0-9._-]{1,32}$/;
+export const DDI_PREFIX = /^[0-9]{2,13}$/;
+/** Muster im Wählplan: Ziffern, X für eine beliebige Ziffer, «.» am Ende für beliebig viele weitere. */
+export const DIAL_PATTERN = /^[0-9X]{1,15}\.?$/;
+
+/** Passt eine gewählte Nummer auf ein Muster des Wählplans? */
+export function matchesDialPattern(pattern: string, number: string): boolean {
+  const open = pattern.endsWith('.');
+  const body = open ? pattern.slice(0, -1) : pattern;
+  if (open ? number.length < body.length : number.length !== body.length) return false;
+  for (let i = 0; i < body.length; i++) if (body[i] !== 'X' && body[i] !== number[i]) return false;
+  return true;
+}
+
+/**
+ * Prüft und bereinigt die Einstellungen einer Telefonanlage. Liefert eine Fehlermeldung mit dem
+ * betroffenen Feld oder die bereinigte Konfiguration.
+ */
+export function cleanPbx(config: PbxConfig): Result<PbxConfig> {
+  const bad = (field: string, value = '') => ({ ok: false as const, error: { code: 'invalidPbx' as const, params: { field, value }, field } });
+  const num = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const out: PbxConfig = {};
+  const used = new Set<string>();
+  const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const arr = (v: unknown): unknown[] | null => (v === undefined ? [] : Array.isArray(v) ? v : null);
+  if (config.voicemail !== undefined && !isObj(config.voicemail)) return bad('voicemail');
+  if (config.voicemail) {
+    const number = num(config.voicemail.number);
+    if (!PHONE_NUMBER.test(number)) return bad('voicemail', number);
+    const rawBoxes = arr(config.voicemail.boxes);
+    if (!rawBoxes) return bad('boxes');
+    const boxes = [...new Set(rawBoxes.map(num))];
+    if (boxes.length > PBX_LIMITS.boxes) return bad('boxes', String(boxes.length));
+    for (const b of boxes) if (!PHONE_NUMBER.test(b) || b === number) return bad('boxes', b);
+    out.voicemail = { number, boxes };
+    used.add(number);
+  }
+  if (config.groups !== undefined && !Array.isArray(config.groups)) return bad('groups');
+  if (config.forwards !== undefined && !Array.isArray(config.forwards)) return bad('forwards');
+  if (config.dialPlan !== undefined && !Array.isArray(config.dialPlan)) return bad('dialPlan');
+  if (config.groups?.length) {
+    if (config.groups.length > PBX_LIMITS.groups) return bad('groups', String(config.groups.length));
+    out.groups = [];
+    for (const g of config.groups) {
+      if (!isObj(g)) return bad('group');
+      const number = num(g.number);
+      if (!PHONE_NUMBER.test(number) || used.has(number)) return bad('group', number);
+      used.add(number);
+      const rawMembers = arr(g.members);
+      if (!rawMembers) return bad('members', number);
+      const members = [...new Set(rawMembers.map(num))];
+      if (members.length === 0 || members.length > PBX_LIMITS.members) return bad('members', number);
+      for (const m of members) if (!PHONE_NUMBER.test(m) || m === number) return bad('members', m);
+      const name = typeof g.name === 'string' ? g.name.trim().slice(0, 40) : '';
+      out.groups.push({ number, ...(name ? { name } : {}), members, ...(g.mode === 'sequential' ? { mode: 'sequential' as const } : {}) });
+    }
+  }
+  if (config.forwards?.length) {
+    if (config.forwards.length > PBX_LIMITS.forwards) return bad('forwards', String(config.forwards.length));
+    out.forwards = [];
+    const seen = new Set<string>();
+    for (const f of config.forwards) {
+      if (!isObj(f)) return bad('forwardFrom');
+      const from = num(f.from);
+      const to = num(f.to);
+      if (!PHONE_NUMBER.test(from)) return bad('forwardFrom', from);
+      if (!PHONE_NUMBER.test(to) || to === from) return bad('forwardTo', to);
+      if (f.when !== 'always' && f.when !== 'busy' && f.when !== 'noAnswer') return bad('forwardWhen', String(f.when));
+      if (seen.has(`${from}/${f.when}`)) return bad('forwardFrom', from);
+      seen.add(`${from}/${f.when}`);
+      out.forwards.push({ from, when: f.when, to });
+    }
+  }
+  if (config.dialPlan?.length) {
+    if (config.dialPlan.length > PBX_LIMITS.rules) return bad('dialPlan', String(config.dialPlan.length));
+    out.dialPlan = [];
+    for (const r of config.dialPlan) {
+      if (!isObj(r)) return bad('pattern');
+      const pattern = num(r.pattern).toUpperCase();
+      if (!DIAL_PATTERN.test(pattern)) return bad('pattern', pattern);
+      if (r.action !== 'trunk' && r.action !== 'block') return bad('action', String(r.action));
+      out.dialPlan.push({ pattern, action: r.action });
+    }
+  }
+  const password = (v: unknown) => (validSipPassword(v) ? v : null);
+  if (config.trunk !== undefined) {
+    const tr = config.trunk;
+    if (!isObj(tr)) return bad('trunk');
+    const provider = num(tr.provider);
+    if (parseIp(provider) === null) return bad('provider', provider);
+    const user = num(tr.user);
+    if (!SIP_USER.test(user)) return bad('user', user);
+    const pw = password(tr.password);
+    if (pw === null) return bad('password');
+    const ddi = num(tr.ddi);
+    if (!DDI_PREFIX.test(ddi)) return bad('ddi', ddi);
+    const main = num(tr.main);
+    if (main && !PHONE_NUMBER.test(main)) return bad('main', main);
+    out.trunk = { provider, user, password: pw, ddi, ...(main ? { main } : {}) };
+  }
+  if (config.accounts !== undefined) {
+    if (!Array.isArray(config.accounts) || config.accounts.length > PBX_LIMITS.accounts) return bad('accounts');
+    const users = new Set<string>();
+    const accounts = [];
+    for (const a of config.accounts) {
+      if (!isObj(a)) return bad('accounts');
+      const user = num(a.user);
+      if (!SIP_USER.test(user) || users.has(user)) return bad('user', user);
+      users.add(user);
+      const pw = password(a.password);
+      if (pw === null) return bad('password');
+      const ddi = num(a.ddi);
+      if (!DDI_PREFIX.test(ddi)) return bad('ddi', ddi);
+      accounts.push({ user, password: pw, ddi });
+    }
+    if (accounts.length) out.accounts = accounts;
+  }
+  if (config.extensions !== undefined) {
+    if (!Array.isArray(config.extensions) || config.extensions.length > PBX_LIMITS.extensions) return bad('extensions');
+    const numbers = new Set<string>();
+    const extensions = [];
+    for (const e of config.extensions) {
+      if (!isObj(e)) return bad('extensions');
+      const number = num(e.number);
+      if (!PHONE_NUMBER.test(number) || numbers.has(number)) return bad('extension', number);
+      numbers.add(number);
+      const pw = password(e.password);
+      if (pw === null) return bad('password', number);
+      extensions.push({ number, password: pw });
+    }
+    if (extensions.length) out.extensions = extensions;
+  }
+  if (config.encrypt !== undefined && config.encrypt !== true) return bad('encrypt');
+  if (config.encrypt) out.encrypt = true;
+  if (config.ringSeconds !== undefined) {
+    if (!Number.isInteger(config.ringSeconds) || config.ringSeconds < 3 || config.ringSeconds > 60) return bad('ringSeconds', String(config.ringSeconds));
+    if (config.ringSeconds !== 10) out.ringSeconds = config.ringSeconds;
+  }
+  return ok(out);
+}
+
+/** Telefonanlage einrichten (Rufgruppen, Umleitungen, Combox, Wählplan); null = alles löschen. */
+export function setPbx(t: Topology, id: string, config: PbxConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!device.sipServer) return fail('notAServer');
+  if (config === null) return ok(updateDevice(t, id, (d) => without(d, 'pbx')));
+  const clean = cleanPbx(config);
+  if (!clean.ok) return clean;
+  const empty = Object.keys(clean.value).length === 0;
+  return ok(updateDevice(t, id, (d) => (empty ? without(d, 'pbx') : { ...d, pbx: clean.value })));
 }
 
 /** Server: Telefonanlage (SIP) ein- oder ausschalten. */
+/** Physische Schutzmassnahmen eines Geräts (Reiter «Schutz»). */
+export const PROTECTIONS = ['usbLocked', 'surgeProtection', 'diskEncrypted'] as const;
+export type Protection = (typeof PROTECTIONS)[number];
+
+/** Welche Geräte eine Schutzmassnahme haben können. */
+export function canProtect(type: DeviceType, measure: Protection): boolean {
+  if (measure === 'surgeProtection') return type !== 'internet';
+  // USB-Sperre und Festplattenverschlüsselung nur auf Rechnern (PC, Notebook, Server).
+  return canInstall(type);
+}
+
+/** Physische Schutzmassnahme ein- oder ausschalten. */
+export function setPhysicalProtection(t: Topology, id: string, measure: Protection, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (isAttacker(device) || !canProtect(device.type, measure)) return fail('notApplicable');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, [measure]: true } : without(d, measure))));
+}
+
 export function setSipServer(t: Topology, id: string, enabled: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canHostServices(device.type)) return fail('notAServer');
-  return ok(updateDevice(t, id, (d) => (enabled ? { ...d, sipServer: true } : without(d, 'sipServer'))));
+  return ok(updateDevice(t, id, (d) => (enabled ? { ...d, sipServer: true } : without(without(d, 'sipServer'), 'pbx'))));
 }
 
 /** Grösse der gespeicherten Konfiguration (Text) höchstens. */
@@ -3141,6 +3405,7 @@ export const MAX_STARTUP_CONFIG = 200_000;
 export function setStartupConfig(t: Topology, id: string, text: string | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (text === null) return ok(updateDevice(t, id, (d) => without(d, 'startupConfig')));
   if (text.length > MAX_STARTUP_CONFIG) return fail('tooMany', { max: MAX_STARTUP_CONFIG });
   return ok(updateDevice(t, id, (d) => ({ ...d, startupConfig: text })));
@@ -3173,6 +3438,7 @@ export function setNtp(t: Topology, id: string, target: string): Result<Topology
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canManage(device.type)) return fail('notManageable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   const value = target.trim();
   if (!value) return ok(updateDevice(t, id, (d) => without(d, 'ntp')));
   const ip = parseIp(value);
@@ -3193,6 +3459,7 @@ export function setSnmp(t: Topology, id: string, config: SnmpAgentConfig | null)
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canManage(device.type)) return fail('notManageable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!config) return ok(updateDevice(t, id, (d) => without(d, 'snmp')));
   const checked = checkSnmpAgent(config);
   if (!checked.ok) return checked;
@@ -3240,6 +3507,7 @@ export function checkSnmpManager(config: SnmpManagerConfig): Result<SnmpManagerC
 export function setBackupJob(t: Topology, id: string, job: BackupJob | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
   if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
   if (!job) return ok(updateDevice(t, id, (d) => without(d, 'backupJob')));
   const checked = checkBackupJob(job);

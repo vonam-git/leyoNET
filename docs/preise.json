@@ -49,6 +49,16 @@
       "max": 60,
       "beschreibung": "pro SFP-Einschub"
     },
+    "unmanagedBase": {
+      "min": 0,
+      "max": 40,
+      "beschreibung": "Unmanaged Switch (Desktop) Grundpreis"
+    },
+    "unmanagedPort": {
+      "min": 3,
+      "max": 12,
+      "beschreibung": "Unmanaged Switch pro Gigabit-Port"
+    },
     "l3Base": {
       "min": 500,
       "max": 1800,

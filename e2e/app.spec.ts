@@ -72,6 +72,21 @@ test('Gerät aus dem Shop holen und rückgängig machen', async ({ page }) => {
   await expect(pc).toHaveCount(0);
 });
 
+test('unmanaged Switch aus dem Shop: günstig, ohne Konsole, umstellbar auf managed', async ({ page }) => {
+  await page.getByRole('button', { name: 'Switches' }).click();
+  await page.getByRole('dialog', { name: 'Switches' }).getByRole('button', { name: /^Switch 8 Port, unmanaged/ }).click();
+  const sw = page.getByRole('application').getByRole('button', { name: /^Switch 1,/ });
+  await expect(sw).toBeVisible();
+  await expect(page.getByRole('button', { name: /^CHF / })).toHaveText(/63/);
+  await expect(page.getByText('Switch (unmanaged)').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Befehlszeile/ })).toHaveCount(0);
+  await sw.dblclick();
+  const win = page.getByRole('dialog', { name: /Switch 1/ });
+  await expect(win.getByRole('tab', { name: 'VLAN & STP' })).toHaveCount(0);
+  await win.getByLabel('Managed (mit Verwaltung)').check();
+  await expect(win.getByRole('tab', { name: 'VLAN & STP' })).toBeVisible();
+});
+
 test('Ping über einen Router in der Simulation, mit Filter und OSI-Ansicht', async ({ page }) => {
   await openProject(page, example('zwei-subnetze'));
   await page.keyboard.press('m');
@@ -141,15 +156,21 @@ test('Abgaben mehrerer Lernender auswerten', async ({ page }) => {
 
 test('Auswertung: unsichere Stellen orange, Vorschlag übernehmen, dann Export ohne Warnung', async ({ page }) => {
   const data = JSON.parse(readFileSync(task('zwei-subnetze-loesung'), 'utf8'));
+  // Tippfehler im Gerätenamen: leyoNET ordnet das Gerät selbst zu (alle Ziele zählen).
   data.topology.devices.find((d: { name: string }) => d.name === 'PC 1').name = 'pc-1';
+  // Freitext anders formuliert: «bitte prüfen».
+  data.tasks.goals.push({ id: 'frage', text: 'Wozu braucht PC 1 ein Gateway?', check: { type: 'answer', accept: ['um andere Netze zu erreichen'] } });
+  data.tasks.answers = { frage: 'damit es ins andere Subnetz kommt' };
   await page.getByRole('button', { name: 'Abgaben auswerten …' }).click();
   const dialog = page.getByRole('dialog', { name: 'Abgaben auswerten' });
   await dialog.locator('input[type=file]').setInputFiles([{ name: 'tippfehler.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) }]);
   const row = dialog.getByRole('row', { name: /tippfehler\.json/ });
   await expect(row.locator('.pill.check')).toContainText('zu prüfen');
+  await expect(row.locator('td.check')).toHaveCount(1);
   await expect(row.locator('td.check').first()).toHaveText('?');
+  await expect(row).toContainText('8/9');
   await dialog.getByRole('button', { name: 'Nächste offene Stelle →' }).first().click();
-  await expect(dialog.locator('.checkbox')).toContainText('pc-1 → PC 1');
+  await expect(dialog.locator('.checkbox')).toContainText('damit es ins andere Subnetz kommt');
   // Alle offenen Stellen: Vorschlag (richtiger Name) übernehmen.
   for (let i = 0; i < 10 && (await row.locator('td.check').count()) > 0; i++) {
     await dialog.getByRole('button', { name: /^Vorschlag übernehmen|^Bestätigen/ }).first().click();

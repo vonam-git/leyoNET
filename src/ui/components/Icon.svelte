@@ -22,6 +22,7 @@
     terminal: 'M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5',
     desktop: 'M3 4h18v12H3z M8 20h8 M12 16v4',
     trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13',
+    archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
     copy: 'M8 8h11v12H8z M5 16V4h11',
     plus: 'M12 5v14 M5 12h14',
     close: 'M6 6l12 12 M18 6 6 18',

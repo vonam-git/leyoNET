@@ -191,6 +191,10 @@
       "titel": "SIP: Session Initiation Protocol",
       "verwendung": "Telefonie: REGISTER, INVITE, ACK, BYE, Registrar und Proxy"
     },
+    "3264": {
+      "titel": "An Offer/Answer Model with the Session Description Protocol (SDP)",
+      "verwendung": "Halten: re-INVITE mit a=sendonly bzw. a=sendrecv (Abschnitt 8.4)"
+    },
     "3339": {
       "titel": "Date and Time on the Internet: Timestamps",
       "verwendung": "Zeitstempel in Syslog-Meldungen und Dateien"
@@ -207,13 +211,17 @@
       "titel": "Management Information Base (MIB) for the Simple Network Management Protocol (SNMP)",
       "verwendung": "MIB-II system-Gruppe, Standard-Traps"
     },
+    "3515": {
+      "titel": "The Session Initiation Protocol (SIP) Refer Method",
+      "verwendung": "Weiterverbinden ohne Rückfrage (REFER, Refer-To, 202 Accepted, NOTIFY mit sipfrag)"
+    },
     "3550": {
       "titel": "RTP: A Transport Protocol for Real-Time Applications",
       "verwendung": "Sprachpakete (RTP-Kopf), Jitter nach Abschnitt 6.4.1"
     },
     "3551": {
       "titel": "RTP Profile for Audio and Video Conferences with Minimal Control",
-      "verwendung": "Payload Type 0 (PCMU, G.711 µ-law, 8000 Hz)"
+      "verwendung": "Statische Payload Types 0 (PCMU), 8 (PCMA) und 18 (G.729), je 8000 Hz und 20 ms"
     },
     "3581": {
       "titel": "An Extension to SIP for Symmetric Response Routing",
@@ -222,6 +230,14 @@
     "3596": {
       "titel": "DNS Extensions to Support IP Version 6",
       "verwendung": "AAAA-Einträge, Rückwärtsauflösung unter ip6.arpa"
+    },
+    "3711": {
+      "titel": "The Secure Real-time Transport Protocol (SRTP)",
+      "verwendung": "Verschlüsselte Sprache: RTP-Kopf im Klartext, Nutzlast verschlüsselt, HMAC-SHA1-Anhang"
+    },
+    "3842": {
+      "titel": "A Message Summary and Message Waiting Indication Event Package for the Session Initiation Protocol (SIP)",
+      "verwendung": "Nachrichtenanzeige der Combox (NOTIFY message-summary)"
     },
     "3849": {
       "titel": "IPv6 Address Prefix Reserved for Documentation",
@@ -238,6 +254,10 @@
     "3986": {
       "titel": "Uniform Resource Identifier (URI): Generic Syntax",
       "verwendung": "URLs im Browser, IPv6-Adressen in eckigen Klammern"
+    },
+    "4180": {
+      "titel": "Common Format and MIME Type for Comma-Separated Values (CSV) Files",
+      "verwendung": "Anrufliste der Telefonanlage als CSV speichern"
     },
     "4193": {
       "titel": "Unique Local IPv6 Unicast Addresses",
@@ -271,6 +291,10 @@
       "titel": "Internet Control Message Protocol (ICMPv6) for the Internet Protocol Version 6 (IPv6) Specification",
       "verwendung": "ICMPv6: Echo, Destination Unreachable, Time Exceeded"
     },
+    "4568": {
+      "titel": "Session Description Protocol (SDP) Security Descriptions for Media Streams",
+      "verwendung": "SDP «a=crypto» und «RTP/SAVP» für SRTP"
+    },
     "4594": {
       "titel": "Configuration Guidelines for DiffServ Service Classes",
       "verwendung": "Empfohlene Klassen: Telefonie EF, Signalisierung CS5, Netzsteuerung CS6"
@@ -278,6 +302,10 @@
     "4632": {
       "titel": "Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan",
       "verwendung": "Präfixschreibweise /24, Zusammenfassen von Netzen"
+    },
+    "4856": {
+      "titel": "Media Type Registration of Payload Formats in the RTP Profile for Audio and Video Conferences",
+      "verwendung": "SDP-Parameter «annexb=no» für G.729"
     },
     "4861": {
       "titel": "Neighbor Discovery for IP version 6 (IPv6)",
@@ -383,6 +411,10 @@
       "titel": "IANA-Reserved IPv4 Prefix for Shared Address Space",
       "verwendung": "CGNAT 100.64.0.0/10"
     },
+    "6665": {
+      "titel": "SIP-Specific Event Notification",
+      "verwendung": "NOTIFY und Event-Kopf (Combox, Stand des Weiterverbindens)"
+    },
     "6724": {
       "titel": "Default Address Selection for Internet Protocol Version 6 (IPv6)",
       "verwendung": "Dual Stack: AAAA vor A, wenn eine globale IPv6-Adresse vorhanden ist"
@@ -423,6 +455,10 @@
       "titel": "Source Address Validation Solution for DHCP (SAVI-DHCP)",
       "verwendung": "DHCP-Snooping am Switch (vertrauenswürdige Ports)"
     },
+    "7616": {
+      "titel": "HTTP Digest Access Authentication",
+      "verwendung": "Digest-Anmeldung mit Nonce und SHA-256 (WWW-Authenticate, Authorization), Grundlage für SIP"
+    },
     "7868": {
       "titel": "Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)",
       "verwendung": "EIGRP als Beispiel eines herstellereigenen IGP (Informational), nicht simuliert"
@@ -450,6 +486,10 @@
     "8201": {
       "titel": "Path MTU Discovery for IP version 6",
       "verwendung": "Wiki: Path MTU Discovery bei IPv6 (Packet Too Big)"
+    },
+    "8760": {
+      "titel": "The Session Initiation Protocol (SIP) Digest Access Authentication Scheme",
+      "verwendung": "SIP-Trunk: Anmeldung beim Provider mit Digest und SHA-256 (401, Authorization)"
     },
     "8866": {
       "titel": "SDP: Session Description Protocol",
@@ -657,12 +697,52 @@
     {
       "id": "ITU-T G.711",
       "organisation": "ITU-T",
-      "verwendung": "Sprachcodec PCM 64 kbit/s (µ-law), in RTP als Payload Type 0",
+      "verwendung": "Sprachcodec PCM 64 kbit/s (µ-law und A-law), in RTP als Payload Type 0 und 8",
       "aktuell": "ITU-T G.711 (11/1988) mit Ergänzungen",
       "bemerkung": "Weiterhin gültig und in der Telefonie Standard.",
       "geprueft": "2026-11-16",
       "titel": "Pulse code modulation (PCM) of voice frequencies",
       "link": "https://www.itu.int/rec/T-REC-G.711"
+    },
+    {
+      "id": "ITU-T Q.23",
+      "organisation": "ITU-T",
+      "verwendung": "Wähltöne (DTMF) der Telefon-App: je Taste eine Zeilen- und eine Spaltenfrequenz",
+      "aktuell": "ITU-T Q.23 (11/1988)",
+      "bemerkung": "Gültig; die Frequenzen sind seit Jahrzehnten unverändert.",
+      "geprueft": "2026-12-14",
+      "titel": "Technical features of push-button telephone sets",
+      "link": "https://www.itu.int/rec/T-REC-Q.23"
+    },
+    {
+      "id": "ITU-T G.107",
+      "organisation": "ITU-T",
+      "verwendung": "E-Modell: R-Faktor und MOS aus Laufzeit, Jitter, Verlust und Codec (vereinfacht, Standardwerte für Echo und Lärm)",
+      "aktuell": "ITU-T G.107 (06/2015)",
+      "bemerkung": "Gültig; die Breitband-Variante G.107.1 nutzt leyoNET nicht.",
+      "geprueft": "2026-12-14",
+      "titel": "The E-model: a computational model for use in transmission planning",
+      "link": "https://www.itu.int/rec/T-REC-G.107"
+    },
+    {
+      "id": "ITU-T G.113",
+      "organisation": "ITU-T",
+      "verwendung": "Werte Ie und Bpl je Codec für das E-Modell (Anhang I)",
+      "aktuell": "ITU-T G.113 (11/2007) mit Ergänzungen",
+      "bemerkung": "Gültig.",
+      "geprueft": "2026-12-14",
+      "titel": "Transmission impairments due to speech processing",
+      "link": "https://www.itu.int/rec/T-REC-G.113"
+    },
+    {
+      "id": "ITU-T G.729",
+      "organisation": "ITU-T",
+      "verwendung": "Sprachcodec 8 kbit/s (CS-ACELP), in RTP als Payload Type 18, 20 Bytes je 20 ms",
+      "aktuell": "ITU-T G.729 (06/2012)",
+      "bemerkung": "Gültig; Patente abgelaufen, in Telefonanlagen weit verbreitet.",
+      "geprueft": "2026-12-14",
+      "titel": "Coding of speech at 8 kbit/s using code-excited linear prediction (CS-ACELP)",
+      "link": "https://www.itu.int/rec/T-REC-G.729"
     },
     {
       "id": "ITU-T G.114",
@@ -703,6 +783,29 @@
       "bemerkung": "Zweite Ausgabe, seither bestätigt; die Erweiterung für IP steht in RFC 1195.",
       "geprueft": "2026-12-08",
       "link": "https://standards.iso.org/ittf/PubliclyAvailableStandards/"
+    },
+    {
+      "id": "IEEE 802.1AB",
+      "organisation": "IEEE",
+      "verwendung": "LLDP: Switch stellt sich am Port vor (Chassis, Port, Name), Grundlage für LLDP-MED",
+      "aktuell": "IEEE 802.1AB-2016",
+      "bemerkung": "Station and Media Access Control Connectivity Discovery. TLV-Format (7 Bit Typ, 9 Bit Länge) und Ziel-MAC 01:80:C2:00:00:0E unverändert.",
+      "geprueft": "2026-12-14",
+      "titel": "Station and Media Access Control Connectivity Discovery",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
+    },
+    {
+      "id": "ANSI/TIA-1057",
+      "auch": [
+        "TIA-1057",
+        "LLDP-MED"
+      ],
+      "organisation": "TIA",
+      "verwendung": "LLDP-MED: Network Policy mit Voice-VLAN, Priorität und DSCP für IP-Telefone",
+      "aktuell": "ANSI/TIA-1057 (2006)",
+      "bemerkung": "Link Layer Discovery Protocol for Media Endpoint Devices. OUI 00-12-BB, Subtyp 2 = Network Policy.",
+      "geprueft": "2026-12-14",
+      "titel": "Link Layer Discovery Protocol for Media Endpoint Devices"
     }
   ]
 }

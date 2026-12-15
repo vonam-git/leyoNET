@@ -26,6 +26,7 @@ import {
   setIpRouting,
   setPortTrunk,
   setPortVlan,
+  setVoiceVlan,
   setStartupConfig,
   setStp,
   setDhcpSnooping,
@@ -148,8 +149,10 @@ export interface CliOutput {
   action?: { kind: 'ping' | 'traceroute'; target: string; vrf?: string; count?: number; source?: string } | ({ kind: 'tftp' } & TftpRequest);
 }
 
-/** Gerätetypen mit Befehlszeile. */
-export function hasCli(type: DeviceType): boolean {
+/** Gerätetypen mit Befehlszeile; mit Gerät zusätzlich: kein unmanaged Switch (der hat keine Konsole). */
+export function hasCli(of: DeviceType | Pick<Device, 'type' | 'unmanaged'>): boolean {
+  if (typeof of !== 'string' && of.unmanaged) return false;
+  const type = typeof of === 'string' ? of : of.type;
   return type === 'router' || type === 'firewall' || type === 'switch' || type === 'l3switch' || type === 'wlc' || type === 'accesspoint';
 }
 
@@ -1114,6 +1117,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport trunk allowed vlan', help: 'All VLANs on this trunk', run: (call) => forPorts(call, (t, p) => setTrunkAllowed(t, call.device.id, p, null)) },
   { modes: ['if'], types: SWITCHES, syntax: 'switchport trunk native vlan <vlan>', help: 'VLAN sent without a tag on this trunk', run: (call) => forPorts(call, (t, p) => setTrunkNative(t, call.device.id, p, Number(call.args[0]))) },
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport trunk native vlan', help: 'Native VLAN 1', run: (call) => forPorts(call, (t, p) => setTrunkNative(t, call.device.id, p, 1)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'switchport voice vlan <vlan>', help: 'Voice VLAN for IP phones (LLDP-MED, tagged)', run: (call) => forPorts(call, (t, p) => setVoiceVlan(t, call.device.id, p, Number(call.args[0]))) },
+  { modes: ['if'], types: SWITCHES, syntax: 'no switchport voice vlan', help: 'No voice VLAN', run: (call) => forPorts(call, (t, p) => setVoiceVlan(t, call.device.id, p, null)) },
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport access vlan', help: 'Back to VLAN 1', run: (call) => forPorts(call, (t, p) => setPortVlan(t, call.device.id, p, 1)) },
   { modes: ['if'], types: SWITCHES, syntax: 'spanning-tree portfast', help: 'Ports with end devices forward at once (always on here)', run: () => ok() },
   // --- DHCP-Snooping und Port-Sicherheit (Switches) ----------------------------
@@ -2836,6 +2841,7 @@ export function runningConfig(device: Device): string[] {
         if (p.allowedVlans) lines.push(` switchport trunk allowed vlan ${formatVlanList(p.allowedVlans)}`);
       }
       else if (p.vlan && p.vlan !== 1) lines.push(' switchport mode access', ` switchport access vlan ${p.vlan}`);
+      if (p.voiceVlan && !p.trunk) lines.push(` switchport voice vlan ${p.voiceVlan}`);
       if (p.channel) lines.push(` channel-group ${p.channel} mode ${p.channelMode ?? 'active'}`);
       if (p.aclIn) lines.push(` ip access-group ${p.aclIn} in`);
       if (p.dhcpTrusted) lines.push(' ip dhcp snooping trust');

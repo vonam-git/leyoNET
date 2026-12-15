@@ -24,6 +24,21 @@ Ein Switch verbindet Geräte zu einem lokalen Netz. Er arbeitet auf Schicht 2: E
 | Ports abschalten (`shutdown`), Farben und Beschreibungen | [[dokumentieren]] |
 | Befehlszeile und SSH | [[ssh]] |
 
+## Managed oder unmanaged
+
+Im Büro oder Schulzimmer steht oft ein kleiner **unmanaged** Switch: einstecken, fertig. Er lernt MAC-Adressen und leitet weiter, kann aber sonst nichts. Ein **managed** Switch hat dazu eine Befehlszeile, eine Verwaltungsadresse (für Ping, SSH, Syslog, SNMP), VLANs, Spanning Tree und Schutzfunktionen wie Port-Sicherheit.
+
+| | unmanaged | managed |
+|---|---|---|
+| MAC-Tabelle, Weiterleiten | ja | ja |
+| Befehlszeile, Verwaltungsadresse | nein | ja |
+| VLANs, Trunks | nein | ja |
+| Spanning Tree | nein: Schleife = Broadcast-Sturm | ja |
+| Port-Sicherheit, DHCP-Snooping, ACL | nein | ja |
+| Preis (8 Ports, Richtwert) | rund CHF 60 | rund CHF 280 |
+
+In leyoNET gibt es im Shop unmanaged Switches mit 5, 8 und 16 Ports. Im Reiter **Allgemein** lässt sich jeder Layer-2-Switch umstellen; beim Wechsel auf unmanaged gehen VLANs, Spanning Tree, Adresse und Schutz verloren. Ältere Projekte gelten als managed.
+
 Je nach Ausführung hat ein Switch 8, 16, 24 oder mehr RJ45-Ports und SFP-Einschübe für [[medien|Glasfaser]]. Die Frontansicht rechts zeigt die Ports wie auf dem Gerät; ein Klick auf einen belegten und dann auf einen freien Port steckt das Kabel um.
 
 ## Befehlszeile

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isAttacker, DEVICE_SPECS, MAX_NAME_LENGTH, MAX_SFP_SLOTS, canHaveSfp, convert, copperPorts, devicePrice, floorsOf, hasCli, isRackable, type Device } from '../../core';
+  import { isAttacker, DEVICE_SPECS, MAX_NAME_LENGTH, MAX_SFP_SLOTS, canHaveSfp, convert, copperPorts, devicePrice, floorsOf, hasCli, isRackable, setUnmanaged, type Device } from '../../core';
   import { t } from '../../i18n';
   import { roleLabel, typeLabel } from '../labels';
   import { openCli } from '../state/cli.svelte';
@@ -46,7 +46,7 @@
 </label>
 <dl class="facts">
   <dt>{t('inspector.type')}</dt>
-  <dd>{isAttacker(device) ? t('shop.attacker') : typeLabel(device.type)}{device.variant === 'rack' ? ` (${t('shop.serverRack')})` : device.variant === 'loadbalancer' ? ` (${t('shop.serverLb')})` : ''}</dd>
+  <dd>{isAttacker(device) ? t('shop.attacker') : typeLabel(device.type)}{device.variant === 'rack' ? ` (${t('shop.serverRack')})` : device.variant === 'loadbalancer' ? ` (${t('shop.serverLb')})` : ''}{device.unmanaged ? ` (${t('switch.unmanaged')})` : ''}</dd>
   <dt>{t('inspector.role')}</dt>
   <dd>{roleLabel(device.type)}</dd>
   {#if ui.showPrices && devicePrice(device) > 0}
@@ -54,6 +54,15 @@
     <dd>{money(devicePrice(device))}</dd>
   {/if}
 </dl>
+
+{#if device.type === 'switch' && full && editor.editable}
+  <!-- Managed oder unmanaged: Umstellen auf unmanaged entfernt VLANs, STP, Adresse, Schutz und Konsole. -->
+  <label class="toggle" title={t('switch.managedHint')}>
+    <input type="checkbox" checked={!device.unmanaged} onchange={(e) => editor.apply(setUnmanaged(editor.topology, device.id, !e.currentTarget.checked))} />
+    {t('switch.managed')}
+  </label>
+  <p class="muted small">{t(device.unmanaged ? 'switch.unmanagedInfo' : 'switch.managedHint')}</p>
+{/if}
 
 {#if floors.length > 1 && ui.has('tool.floors')}
   <label class="field">
@@ -96,7 +105,7 @@
   </div>
 {/if}
 
-{#if hasCli(device.type) && ui.has('net.cli')}
+{#if hasCli(device) && ui.has('net.cli')}
   <button class="cli" onclick={() => openCli(device.id)} title={t('cli.openHint')}>›_ {t('cli.open')}</button>
 {/if}
 

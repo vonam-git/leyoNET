@@ -15,6 +15,7 @@ import { configSaved } from '../cli/cli';
 import { duplicateAddresses } from '../model/duplicates';
 import { isForeignId, isInfraId } from '../model/federation';
 import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology } from '../model/types';
+import { CODECS } from '../net/emodel';
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { protocolOf } from '../sim/protocol';
@@ -70,8 +71,17 @@ export type Check =
   | { type: 'apJoined'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
-  /** Telefongespräch (SIP, RTP) gelingt, optional unter Last (iperf) und mit höchstens `maxLoss` % Verlust. */
-  | { type: 'call'; from: string; to: string; loadFrom?: string; loadTo?: string; loadKbps?: number; maxLoss?: number }
+  /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
+  | { type: 'protected'; device: string; measure: 'usbLocked' | 'surgeProtection' | 'diskEncrypted' | 'rackLocked' }
+  /** Telefongespräch (SIP, RTP) gelingt, optional unter Last (iperf), mit höchstens `maxLoss` % Verlust und mindestens MOS `minMos` (E-Modell). */
+  | { type: 'call'; from: string; to: string; loadFrom?: string; loadTo?: string; loadKbps?: number; maxLoss?: number; minMos?: number }
+  /**
+   * Telefonanlage: `from` wählt `number`; abnehmen soll das Telefon `expect` (Gerätename), die
+   * Combox («voicemail»), die Anlage sperrt die Nummer («blocked») oder schickt sie nach aussen
+   * («outside», SIP-Trunk). `away` nehmen nicht ab,
+   * `busy` haben «nicht stören» eingeschaltet (für Umleitungen bei keiner Antwort bzw. besetzt).
+   */
+  | { type: 'dial'; from: string; number: string; expect: string; away?: string[]; busy?: string[] }
   /** Alle (oder mindestens `min`) Rechner der Client-Gruppe haben eine Adresse. */
   | { type: 'groupLeases'; device: string; min?: number }
   /** Gesamtkosten höchstens so viele CHF. */
@@ -168,7 +178,9 @@ export const CHECK_TYPES = [
   'poePowered',
   'apJoined',
   'configSaved',
+  'protected',
   'call',
+  'dial',
   'verbundSite',
   'verbundWeb',
   'verbundVpn',
@@ -409,7 +421,9 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
     case 'inNetwork': {
       const device = need(check.device);
       if (!device) return missing(check.device);
-      const actual = networkOfDevice(device);
+      // DHCP-Client: die bezogene Adresse zählt (z.B. ein Telefon im Voice-VLAN).
+      const lease = device.dhcp && !device.interfaces[0]?.ip ? readOnlyBoot(topology).getDeviceState(device.id).address : undefined;
+      const actual = lease ? networkOfDevice({ ...device, interfaces: [{ ...device.interfaces[0]!, ip: lease.ip ?? '', mask: lease.mask ?? '' }] }) : networkOfDevice(device);
       const [netText = '', prefixText = ''] = check.network.split('/');
       const wantedIp = parseIp(netText);
       const prefix = parseMask(prefixText);
@@ -670,6 +684,14 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       if (!device.startupConfig) return fail(id, 'configNotSaved', { name: device.name });
       return configSaved(device) ? { id, passed: true } : fail(id, 'configChanged', { name: device.name });
     }
+    case 'protected': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const ok = check.measure === 'rackLocked'
+        ? !!device.rack && !!topology.areas?.some((a) => a.id === device.rack && a.kind === 'rack' && a.locked)
+        : !!device[check.measure];
+      return ok ? { id, passed: true } : fail(id, 'notProtected', { name: device.name });
+    }
     case 'poePowered': {
       const device = need(check.device);
       if (!device) return missing(check.device);
@@ -708,7 +730,47 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const call = sim.getDeviceState(from.id).voip?.call;
       if (!call || call.stats.received === 0) return fail(id, 'callFailed', { from: from.name, to: check.to, reason: call?.reason ? `(${call.reason})` : '' });
       const maxLoss = check.maxLoss ?? 5;
-      return call.stats.loss <= maxLoss ? { id, passed: true } : fail(id, 'callQuality', { loss: call.stats.loss, max: maxLoss, jitter: call.stats.jitter, delay: call.stats.delay });
+      // Mit Mindest-MOS zuerst den MOS melden: Der Hinweis auf den Codec passt dann besser als «QoS».
+      if (check.minMos !== undefined && (call.stats.mos ?? 1) < check.minMos) return fail(id, 'callMos', { mos: (call.stats.mos ?? 1).toFixed(2), min: check.minMos.toFixed(1), codec: CODECS[call.stats.codec].label, loss: call.stats.loss });
+      if (call.stats.loss > maxLoss) return fail(id, 'callQuality', { loss: call.stats.loss, max: maxLoss, jitter: call.stats.jitter, delay: call.stats.delay });
+      return { id, passed: true };
+    }
+    case 'dial': {
+      const from = need(check.from);
+      if (!from) return missing(check.from);
+      if (from.type !== 'ipphone') return fail(id, 'notAPhone', { name: from.name });
+      for (const n of [...(check.away ?? []), ...(check.busy ?? [])]) if (!need(n)) return missing(n);
+      // Abwesende Telefone nehmen nicht ab, besetzte weisen ab (nur für diese Prüfung).
+      const away = new Set((check.away ?? []).map((n) => need(n)!.id));
+      const busy = new Set((check.busy ?? []).map((n) => need(n)!.id));
+      const changed: Topology = {
+        ...topology,
+        devices: topology.devices.map((d) => (d.voip && (away.has(d.id) || busy.has(d.id)) ? { ...d, voip: { ...d.voip, ...(away.has(d.id) ? { autoAnswer: false as const } : {}), ...(busy.has(d.id) ? { dnd: true as const } : {}) } } : d)),
+      };
+      const sim = bootedSimulation(changed);
+      sim.call(from.id, check.number, 4);
+      // Höchstens 60 s (Klingeldauer mal Umleitungen), früher fertig, wenn der Anruf vorbei ist.
+      const end = sim.now + 60_000;
+      while (sim.now < end) {
+        sim.runUntil(Math.min(end, sim.now + 1000));
+        const phase = sim.getDeviceState(from.id).voip?.call?.phase;
+        if (phase === 'ended' || phase === 'failed') break;
+      }
+      const call = sim.getDeviceState(from.id).voip?.call;
+      const reason = call?.reason ?? '';
+      const answeredBy = topology.devices.find((d) => d.id !== from.id && d.type === 'ipphone' && (() => {
+        const c = sim.getDeviceState(d.id).voip?.call;
+        return !!c && c.incoming && c.stats.received > 0;
+      })());
+      const voicemail = topology.devices.some((d) => d.sipServer && (sim.getDeviceState(d.id).voicemails ?? []).some((m) => m.from === (from.voip?.number ?? '')));
+      // «outside»: Die Anlage schickt den Anruf zum SIP-Trunk (ohne Trunk 503, mit Trunk nimmt ein Telefon draussen ab).
+      // Abgenommen, aber beim Anrufer kommt nichts an: einseitiger Ton (z.B. SIP-ALG, NAT).
+      if (answeredBy && answeredBy.name === need(check.expect.trim())?.name && (call?.stats.received ?? 0) === 0) return fail(id, 'dialOneWay', { from: from.name, number: check.number, peer: answeredBy.name });
+      const got = answeredBy ? answeredBy.name : voicemail ? 'voicemail' : reason === '403' ? 'blocked' : reason === '503' ? 'outside' : reason ? `(${reason})` : '–';
+      const want = check.expect.trim();
+      const target = want === 'voicemail' || want === 'blocked' || want === 'outside' ? want : need(want)?.name;
+      if (!target) return missing(want);
+      return got === target ? { id, passed: true } : fail(id, 'dialWrong', { from: from.name, number: check.number, expect: target, got });
     }
     case 'groupLeases': {
       const device = need(check.device);
@@ -1185,6 +1247,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           const optNumber = (v: unknown, path: string, max: number) => (v === undefined ? undefined : typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : invalid(path));
           const loadKbps = optNumber(c.loadKbps, `${cp}.loadKbps`, 100_000);
           const maxLoss = optNumber(c.maxLoss, `${cp}.maxLoss`, 100);
+          const minMos = optNumber(c.minMos, `${cp}.minMos`, 4.5);
           check = {
             type,
             from: str(c.from, `${cp}.from`),
@@ -1193,6 +1256,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
             ...(c.loadTo !== undefined ? { loadTo: str(c.loadTo, `${cp}.loadTo`) } : {}),
             ...(loadKbps !== undefined ? { loadKbps } : {}),
             ...(maxLoss !== undefined ? { maxLoss } : {}),
+            ...(minMos !== undefined ? { minMos } : {}),
           };
           break;
         }
@@ -1202,6 +1266,12 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'apJoined':
           check = { type, device: str(c.device, `${cp}.device`) };
           break;
+        case 'protected': {
+          const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;
+          if (!measures.includes(c.measure as (typeof measures)[number])) invalid(`${cp}.measure`);
+          check = { type, device: str(c.device, `${cp}.device`), measure: c.measure as (typeof measures)[number] };
+          break;
+        }
         case 'verbundSite':
           if (c.level !== undefined && c.level !== 'online' && c.level !== 'services') invalid(`${cp}.level`);
           check = { type, ...(c.level ? { level: c.level as 'online' | 'services' } : {}) };
@@ -1210,6 +1280,19 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'verbundVpn':
           check = { type, from: str(c.from, `${cp}.from`) };
           break;
+        case 'dial': {
+          const number = str(c.number, `${cp}.number`);
+          if (!/^[0-9]{2,15}$/.test(number)) invalid(`${cp}.number`);
+          check = {
+            type,
+            from: str(c.from, `${cp}.from`),
+            number,
+            expect: str(c.expect, `${cp}.expect`),
+            ...(c.away !== undefined ? { away: names(c.away, `${cp}.away`) } : {}),
+            ...(c.busy !== undefined ? { busy: names(c.busy, `${cp}.busy`) } : {}),
+          };
+          break;
+        }
         case 'groupLeases': {
           const min = optNum(c.min, `${cp}.min`);
           check = { type, device: str(c.device, `${cp}.device`), ...(min !== undefined ? { min } : {}) };

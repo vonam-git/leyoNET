@@ -9,13 +9,13 @@
   <link rel="alternate" hreflang="en" href="https://leyonet.ch/wiki/en/switch.html">
   <link rel="alternate" hreflang="de" href="https://leyonet.ch/wiki/switch.html">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../css/site.css?v=1.16.0">
-  <link rel="stylesheet" href="../farben.css?v=1.16.0">
-  <link rel="stylesheet" href="../aufbau.css?v=1.16.0">
-  <link rel="stylesheet" href="../wiki.css?v=1.16.0">
-  <script src="../../js/site.js?v=1.16.0" defer></script>
-  <script src="suche.js?v=1.16.0" defer></script>
-  <script src="../wiki.js?v=1.16.0" defer></script>
+  <link rel="stylesheet" href="../../css/site.css?v=1.18.0">
+  <link rel="stylesheet" href="../farben.css?v=1.18.0">
+  <link rel="stylesheet" href="../aufbau.css?v=1.18.0">
+  <link rel="stylesheet" href="../wiki.css?v=1.18.0">
+  <script src="../../js/site.js?v=1.18.0" defer></script>
+  <script src="suche.js?v=1.18.0" defer></script>
+  <script src="../wiki.js?v=1.18.0" defer></script>
 </head>
 <body class="wiki">
   <a class="skip" href="#inhalt">Skip to content</a>
@@ -66,8 +66,8 @@
         <ul><li><a href="crashkurs.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Crash course: ready in 30 minutes</span></a></li><li><a href="erstes-netz.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">The first network in 10 minutes</span></a></li><li><a href="simulation-verstehen.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Understanding the simulation and the packet list</span></a></li><li><a href="profile.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Choosing feature profiles</span></a></li><li><a href="dokumentieren.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Documenting networks</span></a></li><li><a href="uebungen-einsetzen.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Exercises and worksheets in class</span></a></li><li><a href="aufgaben-erstellen.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Creating your own tasks</span></a></li><li><a href="pruefungen.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Running exams</span></a></li><li><a href="webversion.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Web version: sessions, classes and watching</span></a></li><li><a href="klassen-verbund.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Class network in the classroom</span></a></li><li><a href="faq.html"><span class="nav-dot" aria-hidden="true"></span><span class="nav-title">Frequently asked questions</span></a></li></ul>
       </details>
       <details class="wiki-group wiki-group-module">
-        <summary><span>Swiss ICT modules</span><span class="nav-count">4</span></summary>
-        <ul><li><a href="m117.html"><span class="nav-tag">M117</span><span class="nav-title">Module 117: IT and network infrastructure</span></a></li><li><a href="m129.html"><span class="nav-tag">M129</span><span class="nav-title">Module 129: Putting LAN components into operation</span></a></li><li><a href="m145.html"><span class="nav-tag">M145</span><span class="nav-title">Module 145: Operating and extending a network</span></a></li><li><a href="ipv6-grundkurs.html"><span class="nav-tag">IPV6-GRUNDKURS</span><span class="nav-title">IPv6 basic course</span></a></li></ul>
+        <summary><span>Swiss ICT modules</span><span class="nav-count">5</span></summary>
+        <ul><li><a href="m117.html"><span class="nav-tag">M117</span><span class="nav-title">Module 117: IT and network infrastructure</span></a></li><li><a href="m129.html"><span class="nav-tag">M129</span><span class="nav-title">Module 129: Putting LAN components into operation</span></a></li><li><a href="m145.html"><span class="nav-tag">M145</span><span class="nav-title">Module 145: Operating and extending a network</span></a></li><li><a href="ipv6-grundkurs.html"><span class="nav-tag">IPV6-GRUNDKURS</span><span class="nav-title">IPv6 basic course</span></a></li><li><a href="telefonie-uebungen.html"><span class="nav-tag">TELEFONIE-UEBUNGEN</span><span class="nav-title">Telephony</span></a></li></ul>
       </details>
       <details class="wiki-group wiki-group-grundlagen">
         <summary><span>Basics</span><span class="nav-count">19</span></summary>
@@ -104,7 +104,8 @@ Switch(config-if)# description Office printer</code></pre>
 <p class="muted">The same text as in the app’s help (F1 key).</p>
 <div class="help-block"><h3>Switch</h3>
 <p>Connects devices in the same network. It learns which MAC address is on which port and forwards frames accordingly (<a href="ethernet-mac.html">Switching</a>). Managed switches support <a href="domaenen-duplex.html">VLANs</a>, <a href="vlan.html">Trunks</a> and <a href="stp.html">Spanning tree (STP)</a>. SFP slots accept fibre modules (<a href="medien.html">SFP modules</a>).</p>
-<p><strong>Management address:</strong> with the VLAN feature the switch has a VLAN interface in the <strong>Addresses</strong> tab, reachable by ping and SSH (<code>interface vlan 1</code>, <code>ip address …</code>, <code>ip default-gateway …</code>). It does not route.</p></div></section>
+<p><strong>Management address:</strong> with the VLAN feature the switch has a VLAN interface in the <strong>Addresses</strong> tab, reachable by ping and SSH (<code>interface vlan 1</code>, <code>ip address …</code>, <code>ip default-gateway …</code>). It does not route.</p>
+<p><strong>Managed or unmanaged:</strong> The shop also has simple <strong>unmanaged</strong> switches (5, 8, 16 ports). They learn MAC addresses and forward frames, nothing more: no console, no management address, no VLANs, no spanning tree, no protection. In return they are cheap. A loop of unmanaged switches causes a broadcast storm. In the <strong>General</strong> tab a switch can be switched over (“Managed” toggle); its management settings are lost.</p></div></section>
 <section aria-labelledby="ueben"><h2 id="ueben">Practise</h2>
 <ul class="exercises"><li><span class="stars" aria-label="2 of 5 stars">★★☆☆☆</span> <strong>Small LAN with a switch</strong> <span class="muted">· 4 goals</span> · <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/arbeitsblaetter/Uebung_switch-lan.pdf">Worksheet</a> (German)</li><li><span class="stars" aria-label="1 of 5 stars">★☆☆☆☆</span> <strong>Lock out the guest</strong> <span class="muted">· 2 goals</span> · <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/arbeitsblaetter/Uebung_port-shutdown.pdf">Worksheet</a> (German)</li><li><span class="stars" aria-label="3 of 5 stars">★★★☆☆</span> <strong>Separate networks with VLANs</strong> <span class="muted">· 4 goals</span> · <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/arbeitsblaetter/Uebung_vlans.pdf">Worksheet</a> (German)</li><li><span class="stars" aria-label="3 of 5 stars">★★★☆☆</span> <strong>A loop without a storm</strong> <span class="muted">· 3 goals</span> · <a class="link" href="https://github.com/vonam-git/leyoNET/blob/main/docs/arbeitsblaetter/Uebung_stp-loop.pdf">Worksheet</a> (German)</li></ul><p class="muted">In leyoNET under Tools → Exercise catalogue. Every exercise checks itself.</p></section>
 <section aria-labelledby="weiter"><h2 id="weiter">Read on</h2>
@@ -119,7 +120,7 @@ Switch(config-if)# description Office printer</code></pre>
   </div>
   <footer class="foot">
     <div class="wrap foot-row">
-      <p>leyoNET wiki · as of version 1.16.0 · texts under the same licence as leyoNET (AGPL-3.0).</p>
+      <p>leyoNET wiki · as of version 1.18.0 · texts under the same licence as leyoNET (AGPL-3.0).</p>
       <ul>
         <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
         <li><a href="https://patreon.com/leyonet">Patreon</a></li>

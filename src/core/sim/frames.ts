@@ -1,5 +1,6 @@
 import type { DnsRecord, DnsType } from '../model/types';
 import type { SyslogMessage } from './syslog';
+import type { Codec } from '../net/emodel';
 export type { SyslogMessage } from './syslog';
 
 export type { DnsRecord, DnsType };
@@ -139,7 +140,9 @@ export interface VxlanMessage {
 export const VXLAN_PORT = 4789;
 
 /** SIP (RFC 3261): Anfrage (REGISTER, INVITE, ACK, BYE) oder Antwort (Statuscode), als Text über UDP 5060. */
-export type SipMethod = 'REGISTER' | 'INVITE' | 'ACK' | 'BYE';
+export type SipMethod = 'REGISTER' | 'INVITE' | 'ACK' | 'BYE' | 'CANCEL' | 'REFER' | 'NOTIFY';
+/** Richtung der Sprache im SDP (RFC 3264, Abschnitt 8.4): Halten = sendonly bzw. inactive. */
+export type MediaDirection = 'sendrecv' | 'sendonly' | 'recvonly' | 'inactive';
 export interface SipMessage {
   kind: 'sip';
   method?: SipMethod;
@@ -153,10 +156,22 @@ export interface SipMessage {
   cseqMethod: SipMethod;
   /** Adresse, unter der der Absender erreichbar ist. */
   contact?: string;
-  /** Session Description (RFC 8866): Adresse und Port für die Sprache, Codec G.711 µ-law. */
-  sdp?: { ip: string; port: number };
+  /** Session Description (RFC 8866): Adresse und Port für die Sprache, Codecs (fehlt = nur G.711 µ-law). */
+  sdp?: { ip: string; port: number; direction?: MediaDirection; codecs?: Codec[]; encrypted?: true };
   /** Weg über die Telefonanlage (Via), damit Antworten zurückfinden. */
   via: string[];
+  /** Diese Nachricht läuft über TLS (SIPS, Port 5061): auf der Leitung nur Chiffrat. */
+  tls?: true;
+  /** Weiterverbinden (REFER, RFC 3515): neues Ziel, z.B. «sip:203@192.168.10.5». */
+  referTo?: string;
+  /** Ereignis bei NOTIFY (RFC 6665): «refer» (Stand des Weiterverbindens) oder «message-summary» (Combox, RFC 3842). */
+  event?: string;
+  /** Rumpf ohne SDP, z.B. «Messages-Waiting: yes» oder «SIP/2.0 200 OK» (sipfrag). */
+  body?: string;
+  /** 401: Aufforderung zur Digest-Anmeldung (WWW-Authenticate, RFC 8760). */
+  challenge?: { realm: string; nonce: string };
+  /** Antwort auf die Aufforderung (Authorization): Benutzer, Nonce und Hash, nie das Passwort. */
+  authorization?: { username: string; realm: string; nonce: string; uri: string; response: string };
 }
 export const SIP_PORT = 5060;
 
@@ -166,6 +181,10 @@ export interface RtpPacket {
   ssrc: number;
   seq: number;
   timestamp: number;
+  /** Nutzlasttyp (RFC 3551); fehlt = 0 (PCMU). */
+  pt?: number;
+  /** SRTP (RFC 3711): Nutzlast verschlüsselt, Kopf im Klartext; auf der Leitung nicht abhörbar. */
+  srtp?: true;
   /** Nur für die Auswertung in der Simulation (nicht auf der Leitung): Sendezeit in ms. */
   sentAt: number;
 }
@@ -503,6 +522,22 @@ export interface LacpPdu {
 
 /** Ziel-MAC der Slow Protocols (LACP), wird von Switches nie weitergeleitet. */
 export const LACP_MAC = '01:80:C2:00:00:02';
+/** Ziel-MAC für LLDP (Nearest Bridge, IEEE 802.1AB): bleibt auf der Leitung, kein Switch leitet weiter. */
+export const LLDP_MAC = '01:80:C2:00:00:0E';
+
+/**
+ * LLDPDU (IEEE 802.1AB) mit LLDP-MED-Erweiterung (ANSI/TIA-1057): Der Switch stellt sich vor
+ * (Chassis, Port, Name) und meldet in der «Network Policy» das Voice-VLAN, die Priorität im
+ * 802.1Q-Tag und den DSCP-Wert für Sprache.
+ */
+export interface LldpPdu {
+  kind: 'lldp';
+  chassis: string;
+  port: string;
+  ttl: number;
+  system: string;
+  voice?: { vlan: number; priority: number; dscp: number };
+}
 
 /**
  * PPP-Steuerpaket (RFC 1661/1332): LCP handelt die Verbindung aus, IPCP die
@@ -546,7 +581,7 @@ export interface EthernetFrame {
   pcp?: number;
   l2?: 'hdlc' | 'ppp';
   access?: AccessTech;
-  payload: ArpPacket | Ipv4Packet | Ipv6Packet | StpBpdu | LacpPdu | PppControl | LinkControl;
+  payload: ArpPacket | Ipv4Packet | Ipv6Packet | StpBpdu | LacpPdu | LldpPdu | PppControl | LinkControl;
 }
 
 export type AccessTech = 'docsis' | 'gpon' | 'adsl' | 'vdsl' | 'lte';

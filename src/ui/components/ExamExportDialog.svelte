@@ -4,6 +4,9 @@
   import { t } from '../../i18n';
   import { downloadKeyFile, downloadLearnerFile, faultVariants, prepareExam, stripConfiguration, type BuiltExam } from '../examFiles';
   import { editor } from '../state/editor.svelte';
+  import { examDossier } from '../examDossier';
+  import { downloadText } from '../persist/files';
+  import { catalogEntryOf } from '../catalog';
   import Modal from './Modal.svelte';
 
   /**
@@ -15,6 +18,8 @@
 
   type Start = 'empty' | 'devices' | 'current' | 'faults';
   const tasks = editor.tasks;
+  /** Übung aus dem Katalog: Ihre Musterlösung ist öffentlich (Quellcode, Arbeitsblätter). */
+  const fromCatalog = catalogEntryOf(tasks);
   let title = $state(tasks?.title ?? '');
   let minutes = $state('45');
   let code = $state(randomCode());
@@ -32,6 +37,18 @@
     void [title, minutes, code, start, seats, faults];
     built = null;
   });
+
+  /** Dossier für die Ablage; die Offline-Datei kann diese Ansicht nicht beilegen (Hinweis im Dossier). */
+  function saveDossier() {
+    if (!built) return;
+    try {
+      const { name, bytes } = examDossier({ title: built.key.title, minutes: built.key.minutes, learner: built.learner, key: built.key, version: __APP_VERSION__ });
+      downloadText(name, bytes, 'application/zip');
+      editor.notify(t('dossier.noOffline'));
+    } catch {
+      editor.notify(t('dossier.failed'));
+    }
+  }
 
   async function create() {
     if (!tasks) return;
@@ -82,6 +99,7 @@
     {/if}
   </fieldset>
   <p class="muted">{t('exam.export.total', { points: total, goals: tasks?.goals.length ?? 0 })}</p>
+  {#if fromCatalog}<p class="error" role="note">{t('exam.export.catalogWarning')}</p>{/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if built}
     <div class="done" role="status">
@@ -90,6 +108,7 @@
       <div class="buttons">
         <button class="primary" onclick={() => built && downloadLearnerFile(built)}>{t('exam.export.saveLearner')}</button>
         <button onclick={() => built && downloadKeyFile(built)}>{t('exam.export.saveKey')}</button>
+        <button onclick={saveDossier} title={t('dossier.buttonHint')}>{t('dossier.button')}</button>
       </div>
     </div>
   {/if}

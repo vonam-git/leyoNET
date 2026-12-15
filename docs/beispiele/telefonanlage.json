@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "PoE-Switch",
+        "position": {
+          "x": 0,
+          "y": -120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": [],
+        "poe": {
+          "standard": "at",
+          "budget": 60
+        }
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "Telefonanlage",
+        "position": {
+          "x": 0,
+          "y": -260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.20.5",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "sipServer": true,
+        "pbx": {
+          "voicemail": {
+            "number": "800",
+            "boxes": [
+              "203"
+            ]
+          },
+          "groups": [
+            {
+              "number": "200",
+              "name": "Empfang",
+              "members": [
+                "201",
+                "202"
+              ]
+            }
+          ],
+          "forwards": [
+            {
+              "from": "203",
+              "when": "noAnswer",
+              "to": "800"
+            }
+          ],
+          "ringSeconds": 5
+        }
+      },
+      {
+        "id": "d4",
+        "type": "ipphone",
+        "name": "Telefon 201",
+        "position": {
+          "x": -390,
+          "y": 120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "192.168.20.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "voip": {
+          "number": "201",
+          "server": "192.168.20.5"
+        }
+      },
+      {
+        "id": "d5",
+        "type": "ipphone",
+        "name": "Telefon 202",
+        "position": {
+          "x": -130,
+          "y": 120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00",
+            "ip": "192.168.20.2",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "voip": {
+          "number": "202",
+          "server": "192.168.20.5"
+        }
+      },
+      {
+        "id": "d6",
+        "type": "ipphone",
+        "name": "Telefon 203",
+        "position": {
+          "x": 130,
+          "y": 120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00",
+            "ip": "192.168.20.3",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "voip": {
+          "number": "203",
+          "server": "192.168.20.5",
+          "autoAnswer": false
+        }
+      },
+      {
+        "id": "d7",
+        "type": "ipphone",
+        "name": "Telefon 204",
+        "position": {
+          "x": 390,
+          "y": 120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:07:00",
+            "ip": "192.168.20.4",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "voip": {
+          "number": "204",
+          "server": "192.168.20.5"
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c8",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c11",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 3
+        }
+      },
+      {
+        "id": "c12",
+        "a": {
+          "device": "d7",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 4
+        }
+      }
+    ],
+    "nextId": 13,
+    "areas": [
+      {
+        "id": "a1",
+        "title": "Firma Muster AG",
+        "color": "orange",
+        "x": -560,
+        "y": -320,
+        "width": 1120,
+        "height": 640
+      }
+    ]
+  },
+  "configuration": {}
+}

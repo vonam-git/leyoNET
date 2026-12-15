@@ -32,7 +32,7 @@
   import { learnerReport, reviewDiff } from '../reviewDiff';
   import { reviewReportHtml } from '../reviewReport';
   import { editor } from '../state/editor.svelte';
-  import { reviewInbox, type ResultRelease } from '../state/reviewInbox';
+  import { reviewInbox, type ResultRelease, type ReviewInput } from '../state/reviewInbox';
 
   /**
    * Für Lehrpersonen: Projektdateien der Klasse auf einmal öffnen und gegen die
@@ -53,7 +53,47 @@
   let inspect = $state.raw<((seat: string) => boolean) | null>(null);
   /** Resultate über den Platz-Code freigeben (nur Server-Prüfung). */
   let release = $state.raw<ResultRelease | null>(null);
-  let releasedCount = $state(0);
+  /** Server-Prüfung: Nachkorrektur laufend auf dem Server ablegen (für Sicherung und Archiv). */
+  let saveRemote: ReviewInput['saveCorrections'] | null = null;
+  let onopened: (() => void) | null = null;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastSaved = '';
+  /** Nachkorrektur aller Plätze dieser Auswertung (leer = keine, damit der Server sie löscht). */
+  function correctionsToSave() {
+    const plain = $state.snapshot(corrections) as Corrections;
+    return Object.fromEntries((bundle?.files ?? []).map((f) => [f.seat, plain[f.name] ?? {}]));
+  }
+  function flushCorrections() {
+    clearTimeout(saveTimer);
+    if (!saveRemote || !bundle) return;
+    const next = correctionsToSave();
+    const text = JSON.stringify(next);
+    if (text === lastSaved) return;
+    lastSaved = text;
+    void saveRemote(next).then((ok) => {
+      if (!ok) lastSaved = '';
+    });
+  }
+  // Jede Änderung der Nachkorrektur nach kurzer Ruhe speichern; beim Schliessen sofort.
+  $effect(() => {
+    JSON.stringify(corrections);
+    if (!saveRemote) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushCorrections, 1200);
+  });
+  $effect(() => () => flushCorrections());
+
+  /** Abgabe aus einer Sicherung bzw. einem Archiv im Simulator öffnen (z.B. bei einem Rekurs); ohne Prüfungsmodus. */
+  function openArchived(review: Ok) {
+    const { exam: _exam, ...tasks } = review.tasks;
+    if (editor.acting) editor.setMode('design');
+    editor.replace(review.topology, { undoable: true, tasks, snapshots: [] });
+    editor.notify(t('review.openedArchived', { name: review.name }));
+    close();
+    onopened?.();
+  }
+  /** Freigegebene Plätze (alle Gruppen); angezeigt und zurückgezogen werden nur die der angezeigten Abgaben. */
+  let releasedSeats = $state<string[]>([]);
   /** Vergleich «abgegeben – erwartet» (mit der Lösung) in die Freigabe aufnehmen. */
   let releaseDiff = $state(true);
   let releasing = $state(false);
@@ -133,7 +173,13 @@
       if (inbox.bundle) useBundle(inbox.bundle);
       inspect = inbox.inspect ?? null;
       release = inbox.release ?? null;
-      releasedCount = inbox.release?.count ?? 0;
+      saveRemote = inbox.saveCorrections ?? null;
+      onopened = inbox.onopened ?? null;
+      // Was vom Server kam, gilt als gespeichert.
+      lastSaved = saveRemote && inbox.bundle ? JSON.stringify(Object.fromEntries(inbox.bundle.files.map((f) => [f.seat, inbox.bundle!.corrections[f.name] ?? {}]))) : '';
+      releasedSeats = inbox.release?.released ?? [];
+      // Kann noch jemand starten (z.B. Nachprüfung), zeigt die Freigabe vorerst keine Lösung: Varianten wiederholen sich.
+      releaseDiff = !inbox.release?.pending;
       texts = inbox.files;
       void evaluate();
     }
@@ -272,16 +318,26 @@
       return r.ok && seat ? [{ seat, report: learnerReport(r, plain[r.name], releaseDiff) }] : [];
     });
     if (results.length === 0) return editor.notify(t('review.release.none'), 'error');
-    if (!confirm(t(releaseDiff ? 'review.release.confirmDiff' : 'review.release.confirm', { n: results.length }))) return;
+    const warn = release.pending ? `\n\n${t('review.release.pending')}` : '';
+    if (!confirm(t(releaseDiff ? 'review.release.confirmDiff' : 'review.release.confirm', { n: results.length }) + warn)) return;
     releasing = true;
-    const count = await release.send(results);
+    const seats = await release.send(results);
     releasing = false;
-    if (count !== null) releasedCount = count;
+    if (seats !== null) releasedSeats = seats;
   }
 
+  /** Freigegebene Plätze unter den angezeigten Abgaben (z.B. der gewählten Gruppe). */
+  const releasedShown = $derived(
+    shown.flatMap((r) => {
+      const seat = r.ok ? seatOfFile(r.name) : null;
+      return seat && releasedSeats.includes(seat) ? [seat] : [];
+    }),
+  );
+
   async function withdrawResults() {
-    if (!release || !confirm(t('review.release.withdrawConfirm', { n: releasedCount }))) return;
-    if (await release.withdraw()) releasedCount = 0;
+    if (!release || !releasedShown.length || !confirm(t('review.release.withdrawConfirm', { n: releasedShown.length }))) return;
+    const rest = await release.withdraw(releasedShown);
+    if (rest !== null) releasedSeats = rest;
   }
 
   function close() {
@@ -447,7 +503,7 @@
                     <button
                       class="cell"
                       onclick={() => ((selected = { file: review.name, goal: goal.id }), showGoal(goal.id))}
-                      title={m?.skipped ? t('review.skipped') : m && !m.skipped && m.check && !own ? `${t('review.checkHint')}: ${t(`review.check.${m.check.code}`, m.check.params)}` : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
+                      title={m?.skipped ? t('review.skipped') : m && !m.skipped && m.check && !own ? `${t('review.checkHint')}: ${t(`review.check.${m.check.code}`, m.check.params)}` : m && !m.skipped && m.assumed ? t('review.assumed', { names: m.assumed }) : m && !m.passed && m.reason ? t(`tasks.reason.${m.reason.code}`, m.reason.params) : (g?.text ?? goal.text)}
                     >
                       {#if !m}{''}{:else if m.skipped}–{:else if m.check && !own}{m.manual ? '✎' : '?'}{:else if withPoints && g}{fmt(p ?? 0)}{:else if g && p !== null}{p >= pointsOf(g) ? '✓' : p > 0 ? '◐' : '✗'}{:else}{m.passed ? '✓' : '✗'}{/if}{#if own && m && !m.skipped && m.check}<Icon name="check" size="0.9em" inline />{:else if own || c?.notes?.[goal.id]}*{/if}
                     </button>
@@ -476,11 +532,14 @@
         <strong>{selectedReview.name}</strong>
         {#if inspect && seatOfFile(selectedReview.name)}
           <button class="inspect" title={t('review.inspectHint')} onclick={() => inspect && inspect(seatOfFile(selectedReview.name)!) && close()}><Icon name="eye" size={14} />{t('review.inspect')}</button>
+        {:else if bundle && !inspect}
+          <button class="inspect" title={t('review.openArchivedHint')} onclick={() => openArchived(selectedReview)}><Icon name="eye" size={14} />{t('review.openArchived')}</button>
         {/if}
         {#if selectedGoal && selected.goal}
           {@const goalId = selected.goal}
           <span>– {selectedGoal.text} ({t('tasks.points', { n: pointsOf(selectedGoal) })})</span>
           {#if selectedMark && !selectedMark.skipped && !selectedMark.passed && selectedMark.reason}<p class="muted">{t(`tasks.reason.${selectedMark.reason.code}`, selectedMark.reason.params)}</p>{/if}
+          {#if selectedMark && !selectedMark.skipped && selectedMark.assumed}<p class="muted">{t('review.assumed', { names: selectedMark.assumed })}</p>{/if}
           {#if selectedMark && !selectedMark.skipped && selectedMark.check}
             {@const chk = selectedMark.check}
             {@const own = corrections[selectedReview.name]?.points?.[goalId]}
@@ -540,7 +599,7 @@
         <strong>{t('review.release.label')}</strong>
         <label title={t('review.release.diffHint')}><input type="checkbox" bind:checked={releaseDiff} />{t('review.release.diff')}</label>
         <button onclick={releaseResults} disabled={!columns || reviews.length === 0 || running > 0 || releasing} title={t('review.release.hint')}><Icon name="send" size={16} />{groupFilter && groupNames.includes(groupFilter) ? t('review.release.buttonGroup', { group: groupFilter }) : t('review.release.button')}</button>
-        {#if releasedCount}<span class="released"><span class="muted">{t('review.release.count', { n: releasedCount })}</span><button class="quiet" onclick={withdrawResults}>{t('review.release.withdraw')}</button></span>{/if}
+        {#if releasedShown.length}<span class="released"><span class="muted">{t('review.release.count', { n: releasedShown.length })}</span><button class="quiet" onclick={withdrawResults}>{t('review.release.withdraw')}</button></span>{/if}
       </span>
     {/if}
     <button onclick={saveReports} disabled={!columns || reviews.length === 0 || running > 0}><Icon name="book" size={16} />{t('review.reports')}</button>

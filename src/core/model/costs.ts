@@ -17,6 +17,9 @@ export const PRICES = {
   switchBase: 120,
   switchPort: 20,
   switchSfp: 25,
+  /** Unmanaged Switch (Desktop, ohne Verwaltung): Grundpreis und je Port. */
+  unmanagedBase: 15,
+  unmanagedPort: 6,
   l3Base: 900,
   l3Port: 50,
   l3Sfp: 40,
@@ -53,7 +56,7 @@ export function convert(chf: number, currency: Currency): number {
 }
 
 /** Preis eines Geräts ohne eingesteckte Module. */
-export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'variant' | 'groupSize' | 'modem' | 'poe'>): number {
+export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'variant' | 'groupSize' | 'modem' | 'poe' | 'unmanaged'>): number {
   const slots = device.interfaces.filter((i) => i.sfpSlot).length;
   const serial = device.interfaces.filter((i) => i.serial).length;
   const copper = copperPorts(device as Device).length - serial;
@@ -71,6 +74,7 @@ export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'varian
     case 'clientgroup':
       return (device.groupSize ?? 0) * PRICES.groupMember;
     case 'switch':
+      if (device.unmanaged) return PRICES.unmanagedBase + copper * (PRICES.unmanagedPort + (device.poe ? PRICES.poePort[device.poe.standard] : 0)) + slots * PRICES.switchSfp;
       return PRICES.switchBase + copper * (PRICES.switchPort + (device.poe ? PRICES.poePort[device.poe.standard] : 0)) + slots * PRICES.switchSfp;
     case 'l3switch':
       return PRICES.l3Base + copper * (PRICES.l3Port + (device.poe ? PRICES.poePort[device.poe.standard] : 0)) + slots * PRICES.l3Sfp;

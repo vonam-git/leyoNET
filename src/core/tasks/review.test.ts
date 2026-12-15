@@ -76,21 +76,50 @@ describe('Abgaben auswerten', () => {
 });
 
 describe('Bitte prüfen (unsichere Automatik)', () => {
-  it('Gerät mit Tippfehler im Namen: orange, mit Vorschlag der Punkte bei richtigem Namen', () => {
+  it('Gerät mit Tippfehler im Namen: zugeordnet, die übrigen Ziele zählen (mit Hinweis)', () => {
     const data = JSON.parse(solution);
     data.topology.devices.find((d: { name: string }) => d.name === 'PC 1').name = 'pc-1';
     const r = reviewSubmission('dana.json', JSON.stringify(data), tasks);
     if (!r.ok) throw new Error('Abgabe');
-    const cable = r.marks.find((m) => m.id === 'kabel-pc1')!;
-    expect(cable).toMatchObject({ passed: false, check: { code: 'nameSimilar', params: { names: 'pc-1 → PC 1' }, suggested: 1 } });
-    // Ziele, die PC 1 nicht betreffen, bleiben sicher.
-    expect(r.marks.find((m) => m.id === 'kabel-pc2')).not.toHaveProperty('check');
-    const open = openChecks(r);
-    expect(open).toContain('kabel-pc1');
-    // Bestätigen bzw. eigene Punkte: geprüft, nicht mehr offen.
-    const c = { points: Object.fromEntries(open.map((id) => [id, 1])) };
-    expect(openChecks(r, c)).toEqual([]);
-    expect(checkedCount(r, c)).toBe(open.length);
+    expect(r.renamed).toEqual([{ from: 'pc-1', to: 'PC 1' }]);
+    expect(r.marks.find((m) => m.id === 'kabel-pc1')).toMatchObject({ passed: true, assumed: 'pc-1 → PC 1' });
+    // Ziele, die PC 1 nicht betreffen, ohne Hinweis.
+    expect(r.marks.find((m) => m.id === 'kabel-pc2')).not.toHaveProperty('assumed');
+    expect(r.passed).toBe(8);
+    expect(openChecks(r)).toEqual([]);
+  });
+
+  it('falscher Name kostet nur das Benennungsziel (Wunsch Mark 14.12.)', () => {
+    const own = { ...tasks!, goals: [{ id: 'name-pc1', text: 'PC 1 vorhanden', points: 1, check: { type: 'device' as const, names: ['PC 1'], deviceType: 'pc' as const } }, ...tasks!.goals] };
+    const data = JSON.parse(solution);
+    data.topology.devices.find((d: { name: string }) => d.name === 'PC 1').name = 'WS-BE-07';
+    const r = reviewSubmission('emil.json', JSON.stringify(data), own);
+    if (!r.ok) throw new Error('Abgabe');
+    expect(r.marks.find((m) => m.id === 'name-pc1')).toMatchObject({ passed: false });
+    for (const id of ['kabel-pc1', 'netz-pc1', 'gw-pc1', 'ping']) expect(r.marks.find((m) => m.id === id)).toMatchObject({ passed: true, assumed: 'WS-BE-07 → PC 1' });
+    expect(r.points).toBe(r.maxPoints - 1);
+  });
+
+  it('beide PCs umbenannt: Zuordnung nach dem verlangten Netz, nicht nach der Reihenfolge', () => {
+    const data = JSON.parse(solution);
+    data.topology.devices.find((d: { name: string }) => d.name === 'PC 1').name = 'B';
+    data.topology.devices.find((d: { name: string }) => d.name === 'PC 2').name = 'A';
+    const r = reviewSubmission('fio.json', JSON.stringify(data), tasks);
+    if (!r.ok) throw new Error('Abgabe');
+    expect(r.renamed).toEqual(expect.arrayContaining([{ from: 'B', to: 'PC 1' }, { from: 'A', to: 'PC 2' }]));
+    expect(r.passed).toBe(8);
+  });
+
+  it('unklar (zwei gleich gute Kandidaten): keine Zuordnung, das Ziel bleibt offen', () => {
+    const data = JSON.parse(solution);
+    const pc1 = data.topology.devices.find((d: { name: string }) => d.name === 'PC 1');
+    pc1.name = 'X';
+    data.topology.devices.push({ ...structuredClone(pc1), id: 'd9', name: 'Y', position: { x: 900, y: 900 }, interfaces: pc1.interfaces.map((i: { ip?: string }) => ({ ...i, mac: '02:00:00:00:09:00', ip: '192.168.1.11' })) });
+    data.topology.nextId = 10;
+    const r = reviewSubmission('gil.json', JSON.stringify(data), tasks);
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    expect(r.renamed).toBeUndefined();
+    expect(r.marks.find((m) => m.id === 'netz-pc1')).toMatchObject({ passed: false });
   });
 
   it('ähnliche Namen: nur eindeutige Treffer, kurze Namen nur mit Schreibweise', () => {
@@ -154,6 +183,14 @@ describe('Abgaben einer Server-Prüfung', () => {
       { id: 'A01', submitted: null, extra: 10, group: 'ICT1b', factor: 1.5 },
       { id: 'A02', submitted: null, extra: 0 },
     ]);
+  });
+
+  it('Archiv: Zeitpunkt und freigegebene Resultate bleiben erhalten, ungültige fallen weg', () => {
+    const text = serializeBundle({ title: 'T', key: null, submissions: [{ seat: '01', updated: 1, project: JSON.parse(start) }], exam: { archived: 7, results: { released: 5, seats: ['01', '../x'] } } });
+    expect(parseBundle(text, 'Platz')!.exam).toEqual({ archived: 7, results: { released: 5, seats: ['01'] } });
+    const bad = parseBundle(JSON.stringify({ meta: { format: 'netzwerk-simulator-abgaben' }, submissions: [], exam: { archived: 'x', results: { released: 'y', seats: [] } } }), 'P')!;
+    expect(bad.exam).toEqual({});
+    expect(backupFilename('LB3', new Date(2026, 11, 14), '_Archiv')).toBe('LB3_2026-12-14_Archiv.json');
   });
 
   it('Dateiname «Prüfungsname_Datum»', () => {

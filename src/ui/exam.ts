@@ -496,20 +496,46 @@ const COMPANIES = ['Nordstern', 'Bergkristall', 'Talblick', 'Sonnenhang', 'Waldr
 const BRANCHES = ['Informatik AG', 'Treuhand GmbH', 'Bau AG', 'Logistik AG', 'Druck GmbH', 'Elektro AG', 'Velo GmbH', 'Garten AG'];
 const COLORS: TagColor[] = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
 
+/**
+ * Startwert einer Variante: eine Zahl (von Hand gewählt, wiederholbar, 32 Bit) oder vier 32-Bit-Wörter
+ * echter Zufall (128 Bit, Cockpit «Hier erstellen»). Mit 32 Bit liesse sich der Startwert einer Prüfung
+ * mit dem öffentlichen Generator in Stunden durchprobieren und daraus das fehlerfreie Netz ableiten.
+ */
+export type ExamSeed = number | readonly number[];
+
 /** Kleiner Zufallsgenerator mit Startwert, damit eine Variante wiederholbar ist. */
-function rng(seed: number) {
-  let s = seed >>> 0 || 1;
-  const next = () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 0x100000000;
-  };
+function rng(seed: ExamSeed) {
+  let next: () => number;
+  if (typeof seed === 'number') {
+    let s = seed >>> 0 || 1;
+    next = () => {
+      s ^= s << 13;
+      s ^= s >>> 17;
+      s ^= s << 5;
+      return (s >>> 0) / 0x100000000;
+    };
+  } else {
+    // xoshiro128** mit 128 Bit Zustand.
+    let [a, b, c, d] = [0, 1, 2, 3].map((i) => (seed[i] ?? 0) >>> 0) as [number, number, number, number];
+    if (!(a | b | c | d)) a = 1;
+    const rotl = (x: number, k: number) => (x << k) | (x >>> (32 - k));
+    next = () => {
+      const result = Math.imul(rotl(Math.imul(b, 5), 7), 9) >>> 0;
+      const t = b << 9;
+      c ^= a;
+      d ^= b;
+      b ^= c;
+      a ^= d;
+      c ^= t;
+      d = rotl(d, 11);
+      return result / 0x100000000;
+    };
+  }
   return { next, int: (min: number, max: number) => min + Math.floor(next() * (max - min + 1)), pick: <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]! };
 }
 
 /** Neue Variante aus einem Startwert: verschiedene Präfixe (/17 bis /27), private Adressen, keine Überschneidungen. */
-export function randomExam(seed: number, id = 'Z'): ExamSpec {
+export function randomExam(seed: ExamSeed, id = 'Z'): ExamSpec {
   const r = rng(seed);
   for (let attempt = 0; attempt < 50; attempt++) {
     const towns = new Set<string>();

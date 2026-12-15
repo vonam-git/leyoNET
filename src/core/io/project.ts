@@ -6,8 +6,9 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
+import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -305,6 +306,7 @@ function readTopology(v: unknown): Topology {
     if (o.note !== undefined) area.note = text(o.note, `${path}.note`, 4000);
     if (o.floor !== undefined) area.floor = int(o.floor, `${path}.floor`);
     if (o.public !== undefined && bool(o.public, `${path}.public`)) area.public = true;
+    if (o.locked !== undefined && bool(o.locked, `${path}.locked`)) { if (area.kind !== 'rack') throw new Invalid(`${path}.locked`); area.locked = true; }
     return area;
   });
   const floors = t.floors === undefined ? [] : arr(t.floors, 'topology.floors').map((raw, i): Floor => ({
@@ -405,6 +407,11 @@ function readDevice(v: unknown, path: string): Device {
       if (mode !== 'active') iface.channelMode = mode;
     }
     if (io.allowedVlans !== undefined) iface.allowedVlans = vlanList(io.allowedVlans, `${p}.allowedVlans`);
+    if (io.voiceVlan !== undefined) {
+      const vlan = int(io.voiceVlan, `${p}.voiceVlan`);
+      if (vlan < 1 || vlan > 4094) throw new Invalid(`${p}.voiceVlan`);
+      iface.voiceVlan = vlan;
+    }
     if (io.nativeVlan !== undefined) {
       const vlan = int(io.nativeVlan, `${p}.nativeVlan`);
       if (vlan < 2 || vlan > 4094) throw new Invalid(`${p}.nativeVlan`);
@@ -647,11 +654,40 @@ function readDevice(v: unknown, path: string): Device {
     const server = v.server === undefined ? undefined : text(v.server, `${path}.voip.server`, 15);
     if (server !== undefined && parseIp(server) === null) throw new Invalid(`${path}.voip.server`);
     if (v.marking !== undefined && typeof v.marking !== 'boolean') throw new Invalid(`${path}.voip.marking`);
-    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}) };
+    if (v.autoAnswer !== undefined && v.autoAnswer !== false) throw new Invalid(`${path}.voip.autoAnswer`);
+    if (v.dnd !== undefined && v.dnd !== true) throw new Invalid(`${path}.voip.dnd`);
+    if (v.codecs !== undefined && !validCodecs(v.codecs)) throw new Invalid(`${path}.voip.codecs`);
+    if (v.password !== undefined && !validSipPassword(v.password)) throw new Invalid(`${path}.voip.password`);
+    if (v.encrypt !== undefined && v.encrypt !== true) throw new Invalid(`${path}.voip.encrypt`);
+    device.voip = { number, ...(server ? { server } : {}), ...(v.marking === false ? { marking: false } : {}), ...(v.autoAnswer === false ? { autoAnswer: false } : {}), ...(v.dnd ? { dnd: true } : {}), ...(v.codecs ? { codecs: [...(v.codecs as Codec[])] } : {}), ...(v.password ? { password: v.password as string } : {}), ...(v.encrypt ? { encrypt: true } : {}) };
   }
   if (o.sipServer !== undefined) {
     if (o.sipServer !== true || !canHostServices(device.type)) throw new Invalid(`${path}.sipServer`);
     device.sipServer = true;
+  }
+  for (const measure of ['usbLocked', 'surgeProtection', 'diskEncrypted'] as const) {
+    if (o[measure] === undefined) continue;
+    if (o[measure] !== true || !canProtect(device.type, measure)) throw new Invalid(`${path}.${measure}`);
+    device[measure] = true;
+  }
+  if (o.pbx !== undefined) {
+    // Gleiche Prüfung wie im Editor; Felder mit falschem Typ fallen als Fehler auf.
+    if (!device.sipServer) throw new Invalid(`${path}.pbx`);
+    const raw = obj(o.pbx, `${path}.pbx`);
+    const list = (v: unknown, p: string) => (v === undefined ? undefined : Array.isArray(v) ? v : (() => { throw new Invalid(p); })());
+    const clean = cleanPbx({
+      ...(raw.groups !== undefined ? { groups: list(raw.groups, `${path}.pbx.groups`) as never } : {}),
+      ...(raw.forwards !== undefined ? { forwards: list(raw.forwards, `${path}.pbx.forwards`) as never } : {}),
+      ...(raw.voicemail !== undefined ? { voicemail: obj(raw.voicemail, `${path}.pbx.voicemail`) as never } : {}),
+      ...(raw.dialPlan !== undefined ? { dialPlan: list(raw.dialPlan, `${path}.pbx.dialPlan`) as never } : {}),
+      ...(raw.ringSeconds !== undefined ? { ringSeconds: raw.ringSeconds as number } : {}),
+      ...(raw.trunk !== undefined ? { trunk: raw.trunk as never } : {}),
+      ...(raw.accounts !== undefined ? { accounts: raw.accounts as never } : {}),
+      ...(raw.extensions !== undefined ? { extensions: raw.extensions as never } : {}),
+      ...(raw.encrypt !== undefined ? { encrypt: raw.encrypt as never } : {}),
+    });
+    if (!clean.ok) throw new Invalid(`${path}.pbx.${clean.error.field ?? ''}`);
+    if (Object.keys(clean.value).length) device.pbx = clean.value;
   }
   if (o.qos !== undefined) {
     const q = obj(o.qos, `${path}.qos`);
@@ -913,6 +949,10 @@ function readDevice(v: unknown, path: string): Device {
     const variant = text(o.variant, `${path}.variant`, 24);
     if (!/^[a-z0-9-]+$/.test(variant)) throw new Invalid(`${path}.variant`);
     device.variant = variant;
+  }
+  if (o.sipAlg !== undefined) {
+    if (o.sipAlg !== true || (type !== 'router' && type !== 'firewall' && type !== 'cpe')) throw new Invalid(`${path}.sipAlg`);
+    device.sipAlg = true;
   }
   if (o.staticNat !== undefined) {
     if (type !== 'router' && type !== 'firewall' && type !== 'cpe') throw new Invalid(`${path}.staticNat`);
@@ -1191,6 +1231,11 @@ function readDevice(v: unknown, path: string): Device {
     const r = setLoadBalancer({ devices: [device], cables: [], nextId: 0 }, device.id, config);
     if (!r.ok || !r.value.devices[0]?.loadBalancer) throw new Invalid(`${path}.loadBalancer`);
     device.loadBalancer = r.value.devices[0].loadBalancer;
+  }
+  // Unmanaged Switch: nur beim Layer-2-Switch; Verwaltungs-Einstellungen aus der Datei fallen weg.
+  if (o.unmanaged !== undefined) {
+    if (typeof o.unmanaged !== 'boolean') throw new Invalid(`${path}.unmanaged`);
+    if (o.unmanaged && device.type === 'switch') return stripManaged(device);
   }
   return device;
 }
