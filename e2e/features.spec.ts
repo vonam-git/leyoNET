@@ -271,7 +271,7 @@ test('Doppelte Adresse wird markiert', async ({ page }) => {
 
 test('Kabel mit gewähltem Anschluss', async ({ page }) => {
   await shop(page, 'Endgeräte', /^Desktop-PC/);
-  await shop(page, 'Switches', /^Switch 8/);
+  await shop(page, 'Switches', /^Switch 8 Port(?!,)/);
   await page.keyboard.press('k');
   await page.getByLabel('aus Liste wählen').check();
   await page.getByRole('button', { name: /^PC 1,/ }).click();
@@ -695,7 +695,7 @@ test('Firewall als Gerät und ACL am Switch im Formular', async ({ page }) => {
   await page.getByRole('button', { name: 'P2' }).click();
   await page.getByRole('dialog', { name: 'Funktionsumfang' }).getByRole('radio', { name: /Profi/ }).click();
   await page.keyboard.press('Escape');
-  await shop(page, 'Router', /^Firewall 4 Port/);
+  await shop(page, 'Router', /^Firewall \(4 Interfaces\)/);
   await page.keyboard.press('e');
   const fw = page.getByRole('dialog', { name: 'Firewall' });
   await fw.getByRole('tab', { name: 'Firewall' }).click();
@@ -703,7 +703,7 @@ test('Firewall als Gerät und ACL am Switch im Formular', async ({ page }) => {
   await expect(fw.getByRole('radio', { name: 'Verbieten' })).toBeChecked();
   await fw.getByRole('button', { name: /Schliessen/ }).first().click();
 
-  await shop(page, 'Switches', /^Switch 8/);
+  await shop(page, 'Switches', /^Switch 8 Port(?!,)/);
   await page.keyboard.press('e');
   const sw = page.getByRole('dialog', { name: 'Switch' });
   await sw.getByRole('tab', { name: 'ACL' }).click();
