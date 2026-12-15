@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_TYPES, extractJson, fromAiExchange, toAiExchange } from '../core';
+import { CHECK_TYPES, EXAM_FORMAT, extractJson, fromAiExchange, fromExamExchange, toAiExchange } from '../core';
 import { buildAiPrompt } from './examAi';
 import { CATALOG } from './catalog';
 
@@ -13,6 +13,19 @@ describe('Anleitung für eine KI', () => {
       // Das eingebaute Beispiel muss selbst gültig sein, sonst lernt die KI Falsches.
       const r = fromAiExchange(extractJson(prompt.slice(prompt.lastIndexOf('```json')))!);
       expect(r.ok ? 'ok' : JSON.stringify(r)).toBe('ok');
+    }
+  });
+
+  it('erzeugt eine Anleitung für eine ganze Prüfung mit importierbarem Beispiel (de und en)', () => {
+    for (const lang of ['de', 'en'] as const) {
+      const prompt = buildAiPrompt(lang, null, 'Prüfung M117, 4 Varianten', 'exam');
+      expect(prompt).toContain(`"${EXAM_FORMAT}"`);
+      expect(prompt).toContain('"variants"');
+      expect(prompt).toContain('Prüfung M117, 4 Varianten');
+      // Das eingebaute Prüfungs-Beispiel muss selbst gültig sein (zwei Varianten).
+      const r = fromExamExchange(extractJson(prompt.slice(prompt.lastIndexOf('```json')))!);
+      expect(r.ok ? 'ok' : JSON.stringify(r)).toBe('ok');
+      if (r.ok) expect(r.variants.length).toBe(2);
     }
   });
 

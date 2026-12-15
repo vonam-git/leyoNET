@@ -11,6 +11,7 @@
   import { examDossier } from '../examDossier';
   import { parseExamKey, parseProject, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, MAX_EXAM_VARIANTS, type ParsedExamVariant, type Topology } from '../../core';
   import { prepareExam, fileBase } from '../examFiles';
+  import { buildAiPrompt } from '../examAi';
   import { examLink } from '../invite';
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
@@ -317,6 +318,24 @@
     jsonFiles = [];
     jsonLabel = '';
     jsonError = '';
+  }
+
+  // KI-Anleitung für eine ganze Prüfung (Format «leyonet-pruefung»): kopieren oder als Datei speichern,
+  // in einer KI nach Wahl ausfüllen lassen und die Antwort oben mit «JSON-Datei wählen» einlesen.
+  let aiWish = $state('');
+  let aiCopied = $state(false);
+  const examPrompt = () => buildAiPrompt(locale(), null, aiWish, 'exam');
+  async function copyExamPrompt() {
+    try {
+      await navigator.clipboard.writeText(examPrompt());
+      aiCopied = true;
+      setTimeout(() => (aiCopied = false), 2000);
+    } catch {
+      saveExamPrompt();
+    }
+  }
+  function saveExamPrompt() {
+    downloadText(t('admin.exams.json.aiFileName') + '.md', examPrompt(), 'text/markdown');
   }
 
   async function createFromJson(event: SubmitEvent) {
@@ -931,6 +950,15 @@
 {:else if createMode === 'json'}
 <form class="create" onsubmit={createFromJson}>
   <p class="muted small">{t('admin.exams.json.intro')}</p>
+  <details class="ai-box">
+    <summary>{t('admin.exams.json.aiTitle')}</summary>
+    <p class="muted small">{t('admin.exams.json.aiIntro')}</p>
+    <label>{t('admin.exams.json.aiWish')}<textarea bind:value={aiWish} rows="2" maxlength="2000" placeholder={t('admin.exams.json.aiWishPlaceholder')}></textarea></label>
+    <div class="row">
+      <button type="button" class="primary" onclick={copyExamPrompt}>{aiCopied ? t('examAi.copied') : t('examAi.copy')}</button>
+      <button type="button" onclick={saveExamPrompt}>{t('examAi.save')}</button>
+    </div>
+  </details>
   <div class="row">
     <button type="button" onclick={addJsonFile}><Icon name="upload" size={16} />{jsonVariants.length ? t('admin.exams.json.add') : t('admin.exams.json.choose')}</button>
     {#if jsonVariants.length}<button type="button" class="quiet" onclick={clearJson}>{t('admin.exams.json.clear')}</button>{/if}
@@ -1433,6 +1461,23 @@
     padding: 8px 12px;
     margin: 16px 0 12px;
     background: var(--surface);
+  }
+  .ai-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 6px 0 10px;
+  }
+  .ai-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .ai-box textarea {
+    width: 100%;
+    resize: vertical;
+    font: inherit;
+    font-size: 0.85rem;
   }
   .trash-box summary {
     cursor: pointer;

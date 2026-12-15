@@ -83,6 +83,7 @@ Eine **ganze Prüfung** steht in einer Datei im Format `leyonet-pruefung` (Versi
 ```
 
 - **Einlesen:** Admin-Konsole → Prüfungen → **Neue Prüfung → «Aus JSON»**. Eine oder mehrere Dateien wählen (`leyonet-pruefung` oder einzelne `leyonet-ki-aufgabe`); die Varianten werden gesammelt (**einzelne Fragen zu einer Prüfung zusammenstellen**), dann Plätze und Zeit festlegen und erstellen. Jede Variante wird über `fromAiExchange` streng geprüft (fremde Eingabe); der Fehler nennt die Variante (`variants[1].start.links[0].b`).
+- **Mit KI erstellen:** Im selben Fenster erzeugt «Mit einer KI erstellen» die **Anleitung für eine ganze Prüfung** (Prompt, Markdown): Regeln, Schema mit allen Prüfbausteinen und ein Beispiel mit zwei Varianten. In einer KI nach Wahl ausfüllen lassen, die Antwort als Datei speichern und mit «JSON-Datei wählen» einlesen (`buildAiPrompt(…, 'exam')` in `src/ui/examAi.ts`). Im Editor erzeugt «Werkzeuge → Aufgaben mit KI» die Anleitung für eine **einzelne** Aufgabe. leyoNET verbindet sich mit keiner KI.
 - **Auslesen:** Im Cockpit **«Als JSON»** lädt die Prüfung in diesem Format herunter (Startnetze aus der Prüfungsdatei, Ziele mit Autokorrektur aus dem Schlüssel – nur für die angemeldete Lehrperson). Im Editor exportiert «Aufgaben mit KI → Aufgabe als JSON» eine einzelne Aufgabe.
 - Grenzen: 3 000 000 Zeichen, höchstens 60 Varianten (= `MAX_EXAM_VARIANTS`), `minutes` 1–600, je Variante die Grenzen von `leyonet-ki-aufgabe`. Die ausgelesene Datei enthält die **Lösung** (wie der Schlüssel) und gehört nicht in die Hände der Lernenden.
 
