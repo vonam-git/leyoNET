@@ -1,73 +1,73 @@
 WEBVTT
 
-00:00:04.051 --> 00:00:08.536
+00:00:04.300 --> 00:00:10.153
 In diesem Video baust du dein erstes Netz: zwei PCs und ein Switch.
 
-00:00:08.536 --> 00:00:13.032
+00:00:10.153 --> 00:00:15.438
 Öffne links Endgeräte und klicke auf Desktop-PC.
 
-00:00:13.032 --> 00:00:16.380
+00:00:15.438 --> 00:00:19.236
 Mit gedrückter Maustaste verschiebst du das Gerät.
 
-00:00:16.380 --> 00:00:22.927
+00:00:19.236 --> 00:00:23.621
 Noch ein PC …
 
-00:00:22.927 --> 00:00:29.172
+00:00:23.621 --> 00:00:28.954
 … und ein Switch aus der Kategorie Switches.
 
-00:00:29.172 --> 00:00:33.624
+00:00:28.954 --> 00:00:34.736
 Jetzt die Kabel: Werkzeug Kabel ziehen wählen, oder Taste K.
 
-00:00:33.624 --> 00:00:37.209
+00:00:34.736 --> 00:00:39.029
 Zuerst PC 1 anklicken, dann den Switch.
 
-00:00:37.209 --> 00:00:40.894
+00:00:39.029 --> 00:00:42.705
 Dasselbe für PC 2.
 
-00:00:40.894 --> 00:00:44.975
+00:00:42.705 --> 00:00:46.826
 Zurück zu Auswählen. Das geht auch mit Esc.
 
-00:00:44.975 --> 00:00:48.706
+00:00:46.826 --> 00:00:51.557
 Grüne Punkte an den Kabeln heissen: Die Verbindung steht.
 
-00:00:48.706 --> 00:00:53.495
+00:00:51.557 --> 00:00:56.417
 Klicke PC 1 an. Rechts erscheinen seine Eigenschaften.
 
-00:00:53.495 --> 00:01:02.331
+00:00:56.417 --> 00:01:12.372
 Hier kommt die IP-Adresse hin. Wir nehmen das Netz 192.168.1.0/24.
 
-00:01:02.331 --> 00:01:14.622
+00:01:12.372 --> 00:01:27.190
 PC 1 bekommt 192.168.1.10. Die Maske 255.255.255.0 ergänzt leyoNET.
 
-00:01:14.622 --> 00:01:23.080
+00:01:27.190 --> 00:01:36.915
 PC 2 bekommt 192.168.1.11. Jede Adresse darf nur einmal vorkommen.
 
-00:01:23.080 --> 00:01:27.890
+00:01:36.915 --> 00:01:41.783
 Gespeichert wird von selbst. Einen Knopf «Übernehmen» braucht es nicht.
 
-00:01:27.890 --> 00:01:30.988
+00:01:41.783 --> 00:01:48.441
 Mit der Taste M geht es in die Simulation.
 
-00:01:30.988 --> 00:01:35.366
+00:01:48.441 --> 00:01:53.058
 PC 1 auswählen und rechts Desktop öffnen.
 
-00:01:35.366 --> 00:01:41.846
+00:01:53.058 --> 00:02:01.976
 In der Befehlszeile: ping 192.168.1.11 und Enter.
 
-00:01:41.846 --> 00:01:46.090
+00:02:01.976 --> 00:02:06.344
 Vier Antworten: Deine PCs erreichen sich!
 
-00:01:46.090 --> 00:01:49.658
+00:02:06.344 --> 00:02:10.397
 Schliessen wir den Desktop und schauen die Paketliste an.
 
-00:01:49.658 --> 00:01:56.632
+00:02:10.397 --> 00:02:21.186
 Zuerst fragt PC 1 mit ARP nach der MAC-Adresse, danach folgt ICMP, der Ping.
 
-00:01:56.632 --> 00:02:01.108
+00:02:21.186 --> 00:02:30.043
 Ein Klick auf eine Zeile zeigt das Paket Schicht für Schicht.
 
-00:02:01.108 --> 00:02:06.865
+00:02:30.043 --> 00:02:36.258
 Kein Erfolg? Prüfe der Reihe nach: Kabel, IP-Adresse, Maske.
 
-00:02:06.865 --> 00:02:10.981
+00:02:36.258 --> 00:02:41.061
 Im nächsten Video löst du Aufgaben und arbeitest in einer Klasse.

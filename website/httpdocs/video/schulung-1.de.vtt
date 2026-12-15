@@ -1,70 +1,70 @@
 WEBVTT
 
-00:00:04.057 --> 00:00:08.606
+00:00:04.300 --> 00:00:10.388
 Willkommen bei leyoNET. In diesem Video lernst du, was wo zu finden ist.
 
-00:00:08.606 --> 00:00:12.559
+00:00:10.388 --> 00:00:15.049
 In der Mitte liegt die Zeichenfläche. Hier baust du dein Netz.
 
-00:00:12.559 --> 00:00:18.979
+00:00:15.049 --> 00:00:22.611
 Links findest du die Geräte: Endgeräte, Server, Switches, Router, WLAN und mehr.
 
-00:00:18.979 --> 00:00:22.409
+00:00:22.611 --> 00:00:26.350
 Darunter steht die Aufgabe mit ihren Lernzielen.
 
-00:00:22.409 --> 00:00:25.929
+00:00:26.350 --> 00:00:30.846
 Rechts siehst du die Eigenschaften des ausgewählten Geräts.
 
-00:00:25.929 --> 00:00:30.443
+00:00:30.846 --> 00:00:35.696
 Ganz oben sind die Menüs. Alle Funktionen findest du auch hier.
 
-00:00:30.443 --> 00:00:37.355
+00:00:35.696 --> 00:00:42.404
 Im Menü Datei öffnest und speicherst du Projekte. Speichern geht auch mit Strg+S.
 
-00:00:37.355 --> 00:00:43.089
+00:00:42.404 --> 00:00:47.879
 Im Menü Werkzeuge sind der Aufgaben-Katalog und der IP-Rechner.
 
-00:00:43.089 --> 00:00:46.816
+00:00:47.879 --> 00:00:52.492
 In der Werkzeugleiste: Auswählen und Kabel ziehen.
 
-00:00:46.816 --> 00:00:51.939
+00:00:52.492 --> 00:00:59.066
 Falsch geklickt? Rückgängig nimmt den letzten Schritt zurück (Strg+Z).
 
-00:00:51.939 --> 00:00:56.764
+00:00:59.066 --> 00:01:04.290
 Hier steht der Projektname. So heisst später auch deine Datei.
 
-00:00:56.764 --> 00:01:01.700
+00:01:04.290 --> 00:01:09.952
 leyoNET hat zwei Modi. Im Entwurf baust du und stellst ein.
 
-00:01:01.700 --> 00:01:06.943
+00:01:09.952 --> 00:01:15.852
 In der Simulation läuft dein Netz wirklich. Wechseln kannst du mit der Taste M.
 
-00:01:06.943 --> 00:01:10.509
+00:01:15.852 --> 00:01:20.142
 Schauen wir ein fertiges Beispiel an: Demo-Netze.
 
-00:01:10.509 --> 00:01:14.811
+00:01:20.142 --> 00:01:25.330
 «ARP und Ping im LAN» auswählen und Vorführen klicken.
 
-00:01:14.811 --> 00:01:19.823
+00:01:25.330 --> 00:01:34.239
 Die Simulation startet, und PC 1 pingt einen anderen PC.
 
-00:01:19.823 --> 00:01:25.108
+00:01:34.239 --> 00:01:40.264
 Das ist der Desktop des PCs: Befehlszeile, Webbrowser und E-Mail.
 
-00:01:25.108 --> 00:01:29.111
+00:01:40.264 --> 00:01:48.727
 Wir minimieren den Desktop und sehen uns die Pakete an.
 
-00:01:29.111 --> 00:01:34.691
+00:01:48.727 --> 00:01:54.754
 Unten steht die Paketliste. Jede Zeile ist ein Paket, das gesendet wurde.
 
-00:01:34.691 --> 00:01:40.355
+00:01:54.754 --> 00:02:01.450
 Ein Klick auf ein Gerät zeigt rechts, was es gerade weiss, z.B. seine Adresse.
 
-00:01:40.355 --> 00:01:47.474
+00:02:01.450 --> 00:02:09.420
 Nicht sicher? F1 öffnet die Hilfe. Sie passt zu dem, was du gerade tust.
 
-00:01:47.474 --> 00:01:53.380
+00:02:09.420 --> 00:02:18.700
 Und Strg+K sucht jede Funktion. Tippe einfach, was du brauchst.
 
-00:01:53.380 --> 00:01:57.737
+00:02:18.700 --> 00:02:23.885
 Das war der Überblick. Im nächsten Video baust du dein erstes Netz.
