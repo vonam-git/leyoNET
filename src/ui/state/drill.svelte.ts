@@ -172,7 +172,7 @@ class DrillStore {
     this.drill = drill ?? { kind, origin: 'inside', options: [kind], evidence: [{ device: '', time: 0, key: `response.symptom.${kind}` }] };
     // Sechs Massnahmen: die richtige, zwei andere echte, drei Irrwege.
     const rnd = seeded(seed + 1);
-    const right = MEASURE_FOR[kind];
+    const right = MEASURE_FOR[kind]!;
     const real = rnd.shuffle(MEASURES.slice(0, 6).filter((m) => m !== right)).slice(0, 2);
     const wrong = rnd.shuffle(MEASURES.slice(6)).slice(0, 3);
     this.measures = rnd.shuffle([right, ...real, ...wrong]);

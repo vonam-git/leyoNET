@@ -14,7 +14,7 @@ import { ATTACK_MSGIDS } from '../sim/syslog';
 export const ATTACKER_NAME = 'Angreifer (Lehrperson)';
 const FIRST_ID = 8_000_000;
 /** Angriffe aus dem eigenen Netz (am Switch angeschlossen). */
-const INSIDE = new Set<AttackKind>(['arpSpoof', 'dhcpRogue', 'macFlood']);
+const INSIDE = new Set<AttackKind>(['arpSpoof', 'dhcpRogue', 'macFlood', 'sipFraud']);
 const OUTSIDE = { provider: '198.18.0.1', attacker: '198.18.0.2', prefix: '30' };
 
 const freePort = (t: Topology, d: Device) => copperPorts(d).find((p) => !p.shutdown && !cableAt(t, { device: d.id, iface: p.index }));
@@ -112,6 +112,8 @@ export function attackEffect(topology: Topology, kind: AttackKind): AttackEffect
     return s;
   };
   if (kind === 'sshGuess') return sim(attacked.topology, undefined, 60_000).getDeviceState(attacked.attacker).attack?.compromised ? 'effective' : 'blocked';
+  // Gebührenbetrug: wirksam, wenn sich der Angreifer als Nebenstelle anmelden konnte (Anruf auf fremde Kosten).
+  if (kind === 'sipFraud') return sim(attacked.topology, undefined, 60_000).getDeviceState(attacked.attacker).attack?.compromised ? 'effective' : 'blocked';
   if (kind === 'portScan') {
     const scan = sim(attacked.topology, undefined, 30_000).getDeviceState(attacked.attacker).scan;
     return scan?.hosts.some((h) => h.ports.some((p) => p.state === 'open' && !PUBLIC_PORTS.has(p.port))) ? 'effective' : 'blocked';

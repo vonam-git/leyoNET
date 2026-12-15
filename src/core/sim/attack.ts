@@ -21,14 +21,19 @@ import type { NodeContext } from './simulation';
  *   macFlood  Information Disclosure: Rahmen mit erfundenen Absender-MACs füllen die MAC-Tabelle des
  *             Switches. Er vergisst die echten Geräte und schickt ihren Verkehr an alle Ports, auch an
  *             den Angreifer («fail open»). Abwehr: Port-Sicherheit (höchstens n MAC-Adressen je Port).
+ *   sipFraud  Elevation of Privilege (Gebührenbetrug, Toll Fraud): sich bei der Telefonanlage als
+ *             Nebenstelle anmelden, um auf Firmenkosten zu telefonieren. Ohne Nebenstellen-Passwörter
+ *             gelingt es sofort; sonst werden schwache Passwörter geraten. Abwehr: Nebenstellen-Passwörter.
  */
 export { ATTACK_KINDS, type AttackKind };
-export const STRIDE: Record<AttackKind, 'S' | 'T' | 'D' | 'I' | 'E'> = { arpSpoof: 'S', synFlood: 'D', portScan: 'I', sshGuess: 'E', dhcpRogue: 'T', macFlood: 'I' };
+export const STRIDE: Record<AttackKind, 'S' | 'T' | 'D' | 'I' | 'E'> = { arpSpoof: 'S', synFlood: 'D', portScan: 'I', sshGuess: 'E', dhcpRogue: 'T', macFlood: 'I', sipFraud: 'E' };
 
 /** Häufige schwache Passwörter (nur diese probiert der Angreifer). */
 export const WEAK_PASSWORDS: readonly string[] = ['admin', 'cisco', 'password', 'passwort', '1234', '12345678', 'geheim', 'schule', 'test'];
 const WEAK_USERS: readonly string[] = ['admin', 'root', 'cisco'];
-const TICK = { arpSpoof: 500, synFlood: 25, portScan: 20_000, sshGuess: 1500, dhcpRogue: 200, macFlood: 100 } as const;
+/** Gebührenbetrug: häufige Nebenstellen, die der Angreifer zuerst probiert. */
+const WEAK_EXTENSIONS: readonly string[] = ['200', '201', '202', '203', '204', '100', '101', '301'];
+const TICK = { arpSpoof: 500, synFlood: 25, portScan: 20_000, sshGuess: 1500, dhcpRogue: 200, macFlood: 100, sipFraud: 1500 } as const;
 /** MAC-Flooding: so viele erfundene Absender je Takt (400 je Sekunde). */
 const FLOOD_PER_TICK = 40;
 /** DHCP Starvation: so viele erfundene Clients höchstens, je Takt so viele neue. */
@@ -79,6 +84,7 @@ export class AttackRun {
   constructor(
     private readonly node: AttackNode,
     private readonly trySsh: (target: string, user: string, password: string, done: (ok: boolean) => void) => void,
+    private readonly trySip: (target: string, extension: string, password: string, done: (ok: boolean) => void) => void,
   ) {}
 
   state(): AttackState | undefined {
@@ -216,6 +222,23 @@ export class AttackRun {
           state.compromised = user;
           state.running = false;
         });
+        return;
+      }
+      case 'sipFraud': {
+        // Gebührenbetrug: als Nebenstelle anmelden. Zuerst ohne Passwort (fällt auf, wenn die Anlage
+        // keine Nebenstellen-Passwörter verlangt), dann schwache Passwörter je Nebenstelle durchprobieren.
+        const n = state.sent;
+        const extension = WEAK_EXTENSIONS[Math.floor(n / WEAK_PASSWORDS.length)];
+        if (extension === undefined) {
+          state.running = false;
+          return;
+        }
+        state.sent++;
+        this.trySip(target, extension, WEAK_PASSWORDS[n % WEAK_PASSWORDS.length]!, (ok) => {
+          if (!ok || this.#state !== state) return;
+          state.compromised = extension;
+          state.running = false;
+        });
       }
     }
   }
@@ -260,6 +283,15 @@ export function resolveTarget(t: Topology, attacker: Device, kind: AttackKind): 
   if (kind === 'sshGuess') {
     for (const d of ownDevices(t)) {
       if (!d.cli?.ssh || !['router', 'firewall', 'l3switch'].includes(d.type)) continue;
+      const ip = outside ? d.interfaces.find((i) => i.ip && !isPrivate(i.ip))?.ip : staticIp(d);
+      if (ip) return ip;
+    }
+    return null;
+  }
+  // Gebührenbetrug: die Telefonanlage im eigenen Netz.
+  if (kind === 'sipFraud') {
+    for (const d of ownDevices(t)) {
+      if (!d.sipServer) continue;
       const ip = outside ? d.interfaces.find((i) => i.ip && !isPrivate(i.ip))?.ip : staticIp(d);
       if (ip) return ip;
     }

@@ -145,6 +145,15 @@ SIP und RTP sind von Haus aus Klartext: Wer mitschneidet, liest Rufnummern, SDP-
 
 In leyoNET schaltet man beides mit einem Häkchen ein (Telefon: «Verschlüsselt (TLS/SRTP)», Anlage: «Verschlüsselte Signalisierung»). Beide Seiten müssen es können, sonst wird unverschlüsselt telefoniert. In der Paketliste steht dann **TLS** bzw. **SRTP**, und die Details zeigen nur Chiffrat. Die Simulation rechnet intern im Klartext weiter (es gibt keine echten Schlüssel) – es geht darum, zu zeigen, was auf der Leitung sichtbar bleibt und was nicht.
 
+## Gebührenbetrug (Angriff zum Anschauen)
+
+Eine Telefonanlage ohne Nebenstellen-Passwörter nimmt jede Anmeldung an. Ein fremdes Gerät im Netz kann sich dann als Nebenstelle ausgeben und auf Firmenkosten telefonieren – das nennt man **Gebührenbetrug** (englisch *toll fraud*). In leyoNET lässt sich das vorführen: Man stellt ein Gerät auf «Angreifer (nur Simulation)» und wählt den Angriff **Gebührenbetrug**. Der Angreifer versucht, sich bei der Anlage als eine von einigen häufigen Nebenstellen anzumelden, und probiert dazu nur schwache Standard-Passwörter.
+
+- **Ohne Nebenstellen-Passwörter** gelingt die Anmeldung sofort: Der Angreifer ist «drin» und könnte Gespräche aufbauen.
+- **Mit starken Nebenstellen-Passwörtern** verlangt die Anlage eine Digest-Anmeldung (401 mit Nonce, SHA-256 wie beim Trunk). Das geratene Passwort passt nicht, die Anlage antwortet mit 403, und jeder Fehlversuch geht als **SIPFAIL** ans Syslog. Der Angriff läuft ins Leere und ist sichtbar protokolliert.
+
+Die Abwehr ist also dieselbe wie oben: Nebenstellen mit starkem Passwort einrichten (Reiter «Nebenstellen» der Anlage). Alles läuft nur in der Simulation; es entsteht nie ein echtes Paket.
+
 ## In leyoNET
 
 - Telefon: Einstellungen → Telefonie: Rufnummer und Adresse der Anlage bzw. des SIP-Providers. In der Simulation öffnet ein Doppelklick das **Telefon** mit Wähltastatur: Nummer eingeben, Anrufen, Auflegen. Auf der Befehlszeile: `call 202`, `call 192.168.1.22`, `hangup`.

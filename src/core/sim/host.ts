@@ -1,7 +1,8 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
 import type { EapolPdu, EthernetFrame, LldpPdu } from './frames';
-import { EAPOL_MAC, RADIUS_PORT } from './frames';
+import { EAPOL_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
+import { digestResponse } from '../net/sha256';
 import { RadiusServer, supplicantReply } from './dot1x';
 import { isGroupMac } from './switch';
 import type { Device } from '../model/types';
@@ -143,7 +144,14 @@ export class HostNode extends IpNode {
   /** Datensicherung: Sicherungsjob und Sicherungsserver. */
   readonly backup: Backup;
   readonly scanner = new NetScan(this);
-  readonly attacker = new AttackRun(this, (target, user, password, done) => this.#trySsh(target, user, password, done));
+  readonly attacker = new AttackRun(
+    this,
+    (target, user, password, done) => this.#trySsh(target, user, password, done),
+    (target, extension, password, done) => this.#trySip(target, extension, password, done),
+  );
+  /** Laufende Anmeldeversuche des Gebührenbetrugs, nach Call-ID. */
+  readonly #sipFraud = new Map<string, { extension: string; password: string; done: (ok: boolean) => void; authed: boolean }>();
+  #sipFraudSeq = 0;
   /** Falscher DHCP-Server des Angreifers: vergibt oben im eigenen Netz und nennt sich selbst als Gateway und DNS. */
   readonly #rogue = new DhcpServer(this, {
     resolve: () => {
@@ -307,6 +315,8 @@ export class HostNode extends IpNode {
     }
     if (msg.kind === 'sip') {
       const device = this.ctx.device();
+      // Antwort der Anlage auf einen Gebührenbetrug-Versuch dieses Angreifers.
+      if (msg.status !== undefined && this.#sipFraud.has(msg.callId)) return this.#onFraudReply(packet.src, msg);
       // Anfragen an die Anlage (REGISTER, Rufnummer bei dieser Adresse) und Nachrichten laufender Gespräche.
       if (device?.sipServer && this.pbx.handles(packet, msg)) return this.pbx.onSip(packet, datagram, msg);
       if (device?.type === 'ipphone') this.phone.onSip(packet, msg);
@@ -468,6 +478,56 @@ export class HostNode extends IpNode {
       onError: () => finish(false),
     });
     if (!conn) finish(false);
+  }
+
+  /**
+   * Gebührenbetrug (Toll Fraud): sich bei der Telefonanlage als Nebenstelle anmelden. Ohne
+   * Nebenstellen-Passwörter antwortet die Anlage sofort mit 200 (Betrug gelingt). Mit Passwörtern
+   * schickt sie 401 mit Nonce; der Angreifer versucht einmal eine Digest-Antwort mit dem geratenen
+   * Passwort. Falsch → 403 und ein Eintrag «SIPFAIL» im Syslog.
+   */
+  #trySip(target: string, extension: string, password: string, done: (ok: boolean) => void) {
+    const ip = this.effectiveDevice()?.interfaces[0]?.ip;
+    if (!ip) return done(false);
+    const callId = `fraud-${extension}-${++this.#sipFraudSeq}`;
+    this.#sipFraud.set(callId, { extension, password, done, authed: false });
+    const aor = `sip:${extension}@${target}`;
+    this.#sendFraud(target, { kind: 'sip', method: 'REGISTER', uri: `sip:${target}`, from: aor, to: aor, callId, cseq: 1, cseqMethod: 'REGISTER', contact: `${extension}@${ip}`, via: [ip] });
+    // Antwortet die Anlage nicht (nicht erreichbar), gilt der Versuch als gescheitert.
+    this.ctx.schedule(4000, () => {
+      const pending = this.#sipFraud.get(callId);
+      if (!pending) return;
+      this.#sipFraud.delete(callId);
+      pending.done(false);
+    });
+  }
+
+  #onFraudReply(from: string, msg: SipMessage) {
+    const pending = this.#sipFraud.get(msg.callId);
+    if (!pending) return;
+    // 401 mit Nonce: einmal mit dem geratenen Passwort antworten.
+    if (msg.status === 401 && msg.challenge && !pending.authed) {
+      pending.authed = true;
+      const ip = this.effectiveDevice()?.interfaces[0]?.ip;
+      if (!ip) return;
+      const aor = `sip:${pending.extension}@${from}`;
+      const uri = `sip:${from}`;
+      const authorization = {
+        username: pending.extension,
+        realm: msg.challenge.realm,
+        nonce: msg.challenge.nonce,
+        uri,
+        response: digestResponse({ username: pending.extension, realm: msg.challenge.realm, password: pending.password, method: 'REGISTER', uri, nonce: msg.challenge.nonce }),
+      };
+      this.#sendFraud(from, { kind: 'sip', method: 'REGISTER', uri, from: aor, to: aor, callId: msg.callId, cseq: 2, cseqMethod: 'REGISTER', contact: `${pending.extension}@${ip}`, via: [ip], authorization });
+      return;
+    }
+    this.#sipFraud.delete(msg.callId);
+    pending.done(msg.status === 200);
+  }
+
+  #sendFraud(target: string, msg: SipMessage) {
+    this.sendIp(target, { kind: 'udp', srcPort: SIP_PORT, dstPort: SIP_PORT, payload: msg });
   }
 
   #start() {

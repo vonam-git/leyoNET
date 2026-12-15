@@ -1,6 +1,6 @@
 import type { Codec } from '../net/emodel';
 
-export const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'] as const;
+export const ATTACK_KINDS = ['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood', 'sipFraud'] as const;
 export type AttackKind = (typeof ATTACK_KINDS)[number];
 export interface AttackConfig {
   kind: AttackKind;

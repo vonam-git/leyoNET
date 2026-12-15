@@ -47,7 +47,7 @@ describe('Abwehr-Einsatz', () => {
   it.each(['arpSpoof', 'synFlood', 'portScan', 'sshGuess', 'dhcpRogue', 'macFlood'] as AttackKind[])('%s: Die passende Massnahme wehrt ab, Irrwege ändern nichts', (kind) => {
     const { t } = firm(kind === 'dhcpRogue');
     expect(attackEffect(t, kind)).toBe('effective');
-    const fixed = applyMeasure(t, MEASURE_FOR[kind]);
+    const fixed = applyMeasure(t, MEASURE_FOR[kind]!);
     expect(fixed).not.toBe(t);
     // SSH aus: Der Angreifer findet kein Ziel mehr («noTarget»), das gilt auch als abgewehrt.
     expect(attackEffect(fixed, kind)).not.toBe('effective');

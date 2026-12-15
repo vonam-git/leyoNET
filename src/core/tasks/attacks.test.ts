@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
-import { addDevice, configureHost, connect, setAttack, setPortSecurity, setCliConfig, setInterfaceAddress, setProtection, setWebServerEnabled, addPortForward, setInterfaceNat, addStaticRoute } from '../model/topology';
+import { addDevice, configureHost, connect, setAttack, setPortSecurity, setCliConfig, setInterfaceAddress, setProtection, setWebServerEnabled, addPortForward, setInterfaceNat, addStaticRoute, setSipServer, setPbx, setVoip, setPowerSource, setSyslog, setSyslogServer } from '../model/topology';
 import { emptyTopology } from '../model/topology';
 import { Simulation } from '../sim/simulation';
-import { attackEffect, withAttacker } from './attacks';
+import { attackEffect, attackLogged, withAttacker } from './attacks';
 import type { Result } from '../model/topology';
 import type { DeviceType, Topology } from '../model/types';
 import { evaluateGoal, readTasks } from './tasks';
@@ -148,6 +148,38 @@ describe('Angriffe und Abwehr', () => {
     raw.topology.devices.find((d: { id: string }) => d.id === added.id).attack = { kind: 'rm' };
     expect(parseProject(JSON.stringify(raw)).ok).toBe(false);
   });
+  it('Gebührenbetrug: ohne Nebenstellen-Passwörter meldet sich der Angreifer an; starke Passwörter wehren ab und werden protokolliert', () => {
+    // Kleine Telefonanlage mit einem Telefon an einem Switch; die Anlage protokolliert bei sich selbst.
+    let p: Topology = emptyTopology();
+    const pid: Record<string, string> = {};
+    for (const [type, name] of [['server', 'Anlage'], ['ipphone', 'Telefon 201'], ['switch', 'Switch']] as const) {
+      const r = u(addDevice(p, type, name, { x: 0, y: 0 }));
+      p = r.topology;
+      pid[name] = r.id;
+    }
+    p = u(configureHost(p, pid['Anlage']!, { ip: '192.168.20.5', mask: '24', gateway: '192.168.20.254' }));
+    p = u(setSipServer(p, pid['Anlage']!, true));
+    p = u(configureHost(p, pid['Telefon 201']!, { ip: '192.168.20.201', mask: '24', gateway: '192.168.20.254' }));
+    p = u(setVoip(p, pid['Telefon 201']!, { number: '201', server: '192.168.20.5' }));
+    p = u(setPowerSource(p, pid['Telefon 201']!, 'local'));
+    p = u(connect(p, pid['Telefon 201']!, pid['Switch']!)).topology;
+    p = u(connect(p, pid['Anlage']!, pid['Switch']!)).topology;
+
+    expect(attackEffect(p, 'sipFraud')).toBe('effective');
+    // Die virtuelle Anlage meldet den übernommenen Anschluss.
+    const a = withAttacker(p, 'sipFraud')!;
+    const sim = new Simulation(a.topology);
+    sim.runUntil(60_000, 400_000);
+    expect(sim.getDeviceState(a.attacker).attack!.compromised).toBeTruthy();
+
+    // Nebenstellen mit starkem Passwort: der Angriff scheitert.
+    const secured = u(setPbx(p, pid['Anlage']!, { extensions: [{ number: '201', password: 'Zug-nach-Sursee-17' }] }));
+    expect(attackEffect(secured, 'sipFraud')).toBe('blocked');
+    // Und er landet als SIPFAIL im Syslog.
+    const logging = u(setSyslog(u(setSyslogServer(secured, pid['Anlage']!, true)), pid['Anlage']!, '192.168.20.5'));
+    expect(attackLogged(logging, 'sipFraud')).toBe('logged');
+  });
+
   it('Prüfbaustein «resist»', () => {
     const goal = (attack: string) => readTasks({ title: 'x', goals: [{ id: 'a', text: 'a', check: { type: 'resist', attack } }] }, (p) => { throw new Error(p); }).goals[0]!;
     expect(evaluateGoal(t, goal('synFlood'))).toMatchObject({ passed: false, reason: { code: 'attackEffective' } });

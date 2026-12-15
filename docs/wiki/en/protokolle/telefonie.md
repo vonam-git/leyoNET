@@ -139,6 +139,15 @@ SIP and RTP are plaintext by default: anyone capturing reads numbers, SDP addres
 
 In leyoNET you enable both with a checkbox (phone: “Encrypted (TLS/SRTP)”, system: “Encrypted signalling”). Both ends must support it, otherwise the call is unencrypted. The packet list then shows **TLS** or **SRTP**, and the details only show ciphertext. The simulation still computes in plaintext internally (there are no real keys) – the point is to show what stays visible on the wire and what does not.
 
+## Toll fraud (an attack to watch)
+
+A phone system without extension passwords accepts any registration. A foreign device on the network can then pose as an extension and make calls at the company's expense – this is called **toll fraud**. leyoNET can demonstrate it: set a device to «Attacker (simulation only)» and choose the **toll fraud** attack. The attacker tries to register with the system as one of a few common extensions, using only weak default passwords.
+
+- **Without extension passwords** the registration succeeds at once: the attacker is «in» and could set up calls.
+- **With strong extension passwords** the system demands a digest login (401 with a nonce, SHA-256 as with the trunk). The guessed password does not match, the system answers with 403, and every failed attempt goes to the syslog as **SIPFAIL**. The attack comes to nothing and is clearly logged.
+
+So the defence is the same as above: give extensions a strong password (the system's «Extensions» tab). Everything runs in the simulation only; no real packet is ever created.
+
 ## In leyoNET
 
 - Phone: settings → Telephony: number and address of the phone system or SIP provider. In the simulation a double click opens the **phone** with a keypad: enter the number, call, hang up. On the command line: `call 202`, `call 192.168.1.22`, `hangup`.

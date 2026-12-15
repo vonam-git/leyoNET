@@ -314,3 +314,12 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Angriff | Abwehr |
 |---|---|
 | Gebührenbetrug/Schleife, wenn zwei Anlagen direkt gekoppelt sind | Kein neuer Mechanismus: die Kopplung nutzt denselben SIP-Trunk mit Digest-Anmeldung (RFC 8760) wie beim Provider. Vom Trunk hereingekommene Anrufe (`call.inbound`) laufen nie über den Wählplan zurück auf einen Trunk (`rule.action === 'trunk' && !call.inbound`), also entsteht keine A→B→A-Schleife; die Hop-Grenze (`MAX_HOPS`) fängt Umleitungsketten zusätzlich ab. Trunk- und Kontodaten prüft `cleanPbx` wie in Stufe B (Benutzer, Passwort, Durchwahl-Präfix 2–13 Ziffern). Übung «tel-verbund», Musterlösung in catalogTelephony.ts; der Katalog-Test fährt beide Richtungen (Bern↔Zürich). |
+
+
+## Gebührenbetrug-Angriff «zum Anschauen» (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Der neue Angreifer-Typ `sipFraud` könnte echten Gebührenbetrug ermöglichen | Nein. Der Angreifer läuft wie alle anderen (`arpSpoof`, `sshGuess` …) **nur in der Simulation** (`AttackRun`/`#trySip` in `host.ts`): es entsteht nie ein echtes Paket. Er probiert ausschliesslich einige häufige Nebenstellen (`WEAK_EXTENSIONS`) mit der bekannten Liste schwacher Passwörter (`WEAK_PASSWORDS`) gegen die simulierte Anlage – keine Wortlisten, kein Import, keine echten Zugangsdaten. Die Anlage antwortet mit demselben Digest-Weg wie sonst (401/Nonce, SHA-256). |
+| Der Angreifer liest fremde Nebenstellen-Passwörter | Nein. `#trySip` sendet nur geratene Digest-Antworten; die Anlage prüft sie gegen das gespeicherte Passwort (`#digest`) und verrät es nie (RFC 8760). Ein Treffer bedeutet nur, dass ein Passwort in der kurzen Schwach-Liste stand. |
+| Der Versuch bleibt unbemerkt | Jeder Fehlversuch zählt und geht als `SIPFAIL` ans Syslog (`#failed`). Mit Nebenstellen-Passwörtern scheitert der Angriff (`attackEffect` → `blocked`) und wird protokolliert (`attackLogged` → `logged`); Tests in `attacks.test.ts`. Abwehr für Lernende: Nebenstellen mit starkem Passwort (Reiter «Nebenstellen»). |

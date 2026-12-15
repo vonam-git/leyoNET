@@ -21,8 +21,13 @@ export const DRILL_KINDS: readonly AttackKind[] = ['arpSpoof', 'synFlood', 'port
 /** Massnahmen zur Auswahl. Die ersten ändern das Netz wirklich, die letzten sind Irrwege. */
 export const MEASURES = ['arpGuard', 'synCookies', 'dhcpSnooping', 'portSecurity', 'sshOff', 'closePorts', 'rebootSwitch', 'blockPing', 'newSubnet', 'antivirus'] as const;
 export type Measure = (typeof MEASURES)[number];
-/** Welche Massnahme gegen welchen Angriff gedacht ist (für die Erklärung, geprüft wird in der Simulation). */
-export const MEASURE_FOR: Record<AttackKind, Measure> = {
+/**
+ * Welche Massnahme gegen welchen Angriff gedacht ist (für die Erklärung, geprüft wird in der
+ * Simulation). Nur für die Angriffe des automatischen Trainings (`DRILL_KINDS`); Gebührenbetrug
+ * (`sipFraud`) läuft nicht im Lagezentrum, sondern wird in einer eigenen Übung abgewehrt
+ * (Nebenstellen-Passwörter).
+ */
+export const MEASURE_FOR: Partial<Record<AttackKind, Measure>> = {
   arpSpoof: 'arpGuard',
   synFlood: 'synCookies',
   portScan: 'closePorts',
