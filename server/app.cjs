@@ -119,6 +119,9 @@ const dirs = {
   classes: path.join(DATA_DIR, 'classes'),
   tenants: path.join(DATA_DIR, 'tenants'),
   exams: path.join(DATA_DIR, 'exams'),
+  // Papierkorb: gelöschte Prüfungen bleiben hier erhalten (gleiche Aufbewahrung wie Prüfungen),
+  // damit versehentliches Löschen rückgängig gemacht werden kann.
+  trash: path.join(DATA_DIR, 'trash'),
 };
 
 /** Prüfungen: Aufbewahrung der Abgaben, Gnadenfrist fürs letzte Speichern, Grenzen. */
@@ -669,8 +672,9 @@ async function cleanup() {
   for (const kind of Object.keys(indexes)) {
     for (const [key, m] of indexes[kind]) if (!(m.expires > now)) drop(kind, key);
   }
-  // Klassen und Prüfungen legt nur der Admin an; es sind wenige Dateien.
-  for (const dir of [dirs.classes, dirs.exams]) {
+  // Klassen und Prüfungen legt nur der Admin an; es sind wenige Dateien. Der Papierkorb hat dieselbe
+  // Aufbewahrungsfrist wie die Prüfungen (expires); abgelaufene Einträge fallen hier ebenfalls weg.
+  for (const dir of [dirs.classes, dirs.exams, dirs.trash]) {
     let names = [];
     try {
       names = await fs.promises.readdir(dir);
@@ -793,6 +797,12 @@ const resultsFile = (id) => path.join(dirs.exams, `${id}.results`);
 const correctionsFile = (id) => path.join(dirs.exams, `${id}.corrections`);
 /** Grösse aller Nachkorrekturen einer Prüfung als JSON. */
 const MAX_CORRECTIONS_BYTES = 2 * 1024 * 1024;
+/** Papierkorb: dieselbe Dateistruktur wie bei Prüfungen, nur in einem anderen Ordner. */
+const trashFile = (id) => path.join(dirs.trash, `${id}.json`);
+const trashResultsFile = (id) => path.join(dirs.trash, `${id}.results`);
+const trashCorrectionsFile = (id) => path.join(dirs.trash, `${id}.corrections`);
+/** Höchstens so viele Prüfungen je Zugang im Papierkorb; ältere werden endgültig entfernt. */
+const MAX_TRASH_PER_TENANT = 30;
 
 /** Bericht eines Platzes, falls freigegeben. */
 function seatResult(exam, seat) {
@@ -848,6 +858,83 @@ function removeExam(exam) {
   remove(correctionsFile(exam.id));
   examCache.delete(exam.id);
   if (seatIndex) for (const s of exam.seats) seatIndex.delete(s.code);
+}
+
+/**
+ * In den Papierkorb legen statt endgültig löschen: die Prüfung mit allen Abgaben bleibt erhalten und
+ * kann wiederhergestellt werden. Die Plätze werden aus dem Platz-Index genommen (keine neuen Beitritte),
+ * die Sessions bleiben aber liegen, damit beim Wiederherstellen alle Abgaben wieder da sind.
+ */
+function trashExam(exam) {
+  // Nicht unbegrenzt wachsen lassen: zu viele im Papierkorb? Die ältesten endgültig entfernen.
+  const mine = listTrash(exam.owner).sort((a, b) => (a.trashedAt || 0) - (b.trashedAt || 0));
+  while (mine.length >= MAX_TRASH_PER_TENANT) purgeTrashed(mine.shift());
+  writeJson(trashFile(exam.id), { ...exam, trashedAt: Date.now() });
+  for (const [from, to] of [[resultsFile(exam.id), trashResultsFile(exam.id)], [correctionsFile(exam.id), trashCorrectionsFile(exam.id)]]) {
+    try {
+      fs.renameSync(from, to);
+    } catch {
+      // keine Datei vorhanden
+    }
+  }
+  remove(examFile(exam.id));
+  examCache.delete(exam.id);
+  if (seatIndex) for (const s of exam.seats) seatIndex.delete(s.code);
+}
+
+/** Prüfungen im Papierkorb (gültig, also nicht abgelaufen), auf Wunsch nur die eines Zugangs. */
+function listTrash(owner) {
+  const now = Date.now();
+  let names = [];
+  try {
+    names = fs.readdirSync(dirs.trash).filter((n) => n.endsWith('.json'));
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const n of names) {
+    const e = readJson(path.join(dirs.trash, n));
+    if (!e || !(e.expires > now)) continue;
+    if (owner !== undefined && e.owner !== owner) continue;
+    out.push(e);
+  }
+  return out;
+}
+
+/** Eine einzelne Prüfung aus dem Papierkorb (als Arbeitskopie). */
+function loadTrashed(id) {
+  if (!/^[0-9a-f]{16}$/.test(id || '')) return null;
+  const e = readJson(trashFile(id));
+  return e && e.expires > Date.now() ? normalizeExam(e) : null;
+}
+
+/** Aus dem Papierkorb zurück als wieder voll nutzbare Prüfung (Abgaben und Freigaben inbegriffen). */
+function restoreTrashed(exam) {
+  const { trashedAt, ...clean } = exam;
+  for (const [from, to] of [[trashResultsFile(exam.id), resultsFile(exam.id)], [trashCorrectionsFile(exam.id), correctionsFile(exam.id)]]) {
+    try {
+      fs.renameSync(from, to);
+    } catch {
+      // keine Datei vorhanden
+    }
+  }
+  remove(trashFile(exam.id));
+  saveExam(clean);
+  return normalizeExam(clean);
+}
+
+/** Endgültig entfernen: Papierkorb-Dateien und alle Abgaben dieser Prüfung. */
+function purgeTrashed(exam) {
+  remove(trashFile(exam.id));
+  remove(trashResultsFile(exam.id));
+  remove(trashCorrectionsFile(exam.id));
+  for (const s of entries('sessions')) if (s.exam && s.exam.id === exam.id) drop('sessions', s.code);
+}
+
+/** Kurzinfo einer Prüfung im Papierkorb (für die Liste). */
+function trashSummary(exam) {
+  const submissions = entries('sessions').filter((x) => x.exam && x.exam.id === exam.id).length;
+  return { id: exam.id, label: exam.label, title: exam.title, trashedAt: exam.trashedAt || null, created: exam.created, expires: exam.expires, seats: exam.seats.length, submissions };
 }
 
 /** Platz-Code → Kennung der Prüfung; einmal aufgebaut, danach beim Speichern und Löschen nachgeführt. */
@@ -2393,6 +2480,29 @@ async function adminExams(req, res, parts, method, who) {
     }
     return json(res, 201, examSummary(exam, true));
   }
+  // Papierkorb: gelöschte Prüfungen ansehen, wiederherstellen oder endgültig entfernen.
+  if (parts[0] === 'trash') {
+    if (parts.length === 1 && method === 'GET') {
+      return json(res, 200, listTrash(ownerOf(who)).sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0)).map((e) => trashSummary(e)));
+    }
+    if (parts.length >= 2) {
+      const trashed = loadTrashed(parts[1]);
+      if (!trashed || !canSee(who, trashed.owner)) return fail(res, 404, 'unknownExam');
+      if (parts.length === 3 && parts[2] === 'restore' && method === 'POST') {
+        // Die Zahl der aktiven Prüfungen prüfen (der Papierkorb zählt nicht mit, beim Zurückholen aber schon).
+        if (who.role !== 'super') {
+          const own = list(dirs.exams).filter((e) => e.owner === who.tenant);
+          if (own.length >= MAX_EXAMS_PER_TENANT) return fail(res, 507, 'quotaExceeded');
+        }
+        return json(res, 201, examSummary(restoreTrashed(trashed), true));
+      }
+      if (parts.length === 2 && method === 'DELETE') {
+        purgeTrashed(trashed);
+        return json(res, 200, { ok: true });
+      }
+    }
+    return fail(res, 404, 'unknownExam');
+  }
   if (parts.length === 0 && method === 'POST') {
     const body = await readBody(req, MAX_EXAM_BODY);
     const learner = body.learner;
@@ -2479,9 +2589,10 @@ async function adminExams(req, res, parts, method, who) {
   const now = Date.now();
   if (parts.length === 1 && method === 'GET') return json(res, 200, examSummary(exam, true));
   if (parts.length === 1 && method === 'DELETE') {
-    for (const s of entries('sessions')) if (s.exam && s.exam.id === exam.id) drop('sessions', s.code);
-    removeExam(exam);
-    return json(res, 200, { ok: true });
+    // Nicht endgültig löschen: in den Papierkorb legen, damit versehentliches Löschen rückgängig
+    // gemacht werden kann. Die Abgaben bleiben erhalten; Platz-Codes werden stillgelegt.
+    trashExam(exam);
+    return json(res, 200, { ok: true, trashed: true });
   }
   // Zurückgeladene Prüfung (aus Sicherung oder Archiv): nur noch auswerten, korrigieren und Resultate
   // freigeben. Kein Start, keine neuen Plätze, keine Nachprüfung (die Prüfungsdatei fehlt).

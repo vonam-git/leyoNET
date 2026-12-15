@@ -14,6 +14,7 @@
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
   import ExamProfileField from './ExamProfileField.svelte';
+  import Modal from './Modal.svelte';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
@@ -161,6 +162,52 @@
       if (exams.length === 0) createOpen = true;
     }
     if (open) open = await call<Exam>('GET', `exams/${open.id}`);
+    await loadTrash();
+  }
+
+  /** Papierkorb: gelöschte Prüfungen, mit allen Abgaben erhalten und wiederherstellbar. */
+  type Trashed = { id: string; label: string; title: string; trashedAt: number | null; created: number; expires: number; seats: number; submissions: number };
+  let trash = $state<Trashed[]>([]);
+  let trashOpen = $state(false);
+
+  async function loadTrash() {
+    try {
+      trash = await call<Trashed[]>('GET', 'exams/trash');
+    } catch {
+      trash = [];
+    }
+  }
+
+  /** Rote Rückfrage vor dem Löschen (eigener Dialog statt des blassen Browser-Hinweises). */
+  let danger = $state<{ title: string; body: string; ok: string; resolve: (v: boolean) => void } | null>(null);
+  function confirmDanger(opts: { title: string; body: string; ok: string }): Promise<boolean> {
+    return new Promise((resolve) => (danger = { ...opts, resolve }));
+  }
+  function closeDanger(ok: boolean) {
+    danger?.resolve(ok);
+    danger = null;
+  }
+
+  async function restoreTrash(x: Trashed) {
+    try {
+      const exam = await call<Exam>('POST', `exams/trash/${x.id}/restore`, {});
+      await load();
+      open = exam;
+      notify('ok', t('admin.exams.trash.restored', { label: x.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
+  async function purgeTrash(x: Trashed) {
+    if (!(await confirmDanger({ title: t('admin.exams.trash.purgeTitle'), body: t('admin.exams.trash.purgeBody', { label: x.label }), ok: t('admin.exams.trash.purgeOk') }))) return;
+    try {
+      await call('DELETE', `exams/trash/${x.id}`);
+      await loadTrash();
+      notify('ok', t('admin.exams.trash.purged', { label: x.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
   }
 
   $effect(() => {
@@ -260,11 +307,12 @@
   }
 
   async function remove(exam: Exam) {
-    if (!confirm(t('admin.exams.confirmDelete', { label: exam.label }))) return;
+    if (!(await confirmDanger({ title: t('admin.exams.confirmDeleteTitle'), body: t('admin.exams.confirmDelete', { label: exam.label }), ok: t('admin.exams.confirmDeleteOk') }))) return;
     try {
       await call('DELETE', `exams/${exam.id}`);
       if (open?.id === exam.id) open = null;
       await load();
+      notify('ok', t('admin.exams.trash.moved', { label: exam.label }));
     } catch (error) {
       notify('error', errorText(error));
     }
@@ -400,8 +448,8 @@
     if (data.keyError) return;
     const now = new Date();
     downloadText(backupFilename(data.label, now, '_Archiv'), bundleText(data, now.getTime()));
-    // Erst löschen, wenn die Lehrperson bestätigt, dass die Datei gespeichert ist.
-    if (!confirm(t('admin.exams.archiveConfirm', { label: exam.label, n: data.submissions.length }))) return notify('ok', t('admin.exams.archiveKept'));
+    // Erst löschen, wenn die Lehrperson bestätigt, dass die Datei gespeichert ist (rote Rückfrage).
+    if (!(await confirmDanger({ title: t('admin.exams.archiveConfirmTitle'), body: t('admin.exams.archiveConfirm', { label: exam.label, n: data.submissions.length }), ok: t('admin.exams.archiveConfirmOk') }))) return notify('ok', t('admin.exams.archiveKept'));
     try {
       await call('DELETE', `exams/${exam.id}`);
       if (open?.id === exam.id) open = null;
@@ -840,6 +888,43 @@
   </table>
 {/if}
 
+{#if trash.length}
+  <details class="trash-box" bind:open={trashOpen}>
+    <summary><Icon name="trash" size={16} />{t('admin.exams.trash.title', { n: trash.length })}</summary>
+    <p class="muted small">{t('admin.exams.trash.hint')}</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{t('admin.exams.label')}</th><th>{t('admin.exams.trash.deleted')}</th><th>{t('exam.seats')}</th><th>{t('admin.until')}</th><th></th></tr>
+        </thead>
+        <tbody>
+          {#each trash as x (x.id)}
+            <tr>
+              <td><span class="name"><strong>{x.label}</strong>{#if x.submissions}<span class="pill">{t('admin.exams.trash.subs', { n: x.submissions })}</span>{/if}</span></td>
+              <td>{when(x.trashedAt)}</td>
+              <td>{x.seats}</td>
+              <td>{when(x.expires)}</td>
+              <td class="actions">
+                <button onclick={() => restoreTrash(x)}><Icon name="upload" size={16} />{t('admin.exams.trash.restore')}</button>
+                <button class="danger icon" title={t('admin.exams.trash.purge')} aria-label={`${t('admin.exams.trash.purge')}: ${x.label}`} onclick={() => purgeTrash(x)}><Icon name="trash" size={16} /></button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </details>
+{/if}
+
+{#if danger}
+  <Modal title={danger.title} width={460} onclose={() => closeDanger(false)}>
+    <p class="error">{danger.body}</p>
+    {#snippet actions()}
+      <button class="danger" onclick={() => closeDanger(true)}>{danger?.ok}</button>
+    {/snippet}
+  </Modal>
+{/if}
+
 {#if open}
   <section class="cockpit">
   <div class="cockpit-head">
@@ -1219,6 +1304,23 @@
   .create-box summary {
     cursor: pointer;
     font-weight: 600;
+  }
+  .trash-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin: 16px 0 12px;
+    background: var(--surface);
+  }
+  .trash-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .trash-box .table-wrap {
+    margin-top: 8px;
   }
   .unlock {
     display: flex;

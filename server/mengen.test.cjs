@@ -60,6 +60,19 @@ test('Mengengrenzen: Klassen und Prüfungen je Zugang, Sessions je Klasse; Haupt
   assert.equal((await call('POST', '/api/admin/exams', { label: 'P2', learner, seats: 1, minutes: 10 }, teacher)).data.error, 'quotaExceeded');
   assert.equal((await call('POST', '/api/admin/exams', { label: 'P2', learner, seats: 1, minutes: 10 }, admin)).status, 201);
 
+  // Papierkorb: Löschen legt die Prüfung in den Papierkorb und gibt die Mengengrenze frei;
+  // Wiederherstellen prüft die Grenze erneut; ein fremder Zugang kommt nicht an den Papierkorb.
+  const p1 = (await call('GET', '/api/admin/exams', null, teacher)).data.find((e) => e.label === 'P1');
+  assert.equal((await call('DELETE', `/api/admin/exams/${p1.id}`, null, teacher)).data.trashed, true);
+  assert.equal((await call('GET', '/api/admin/exams/trash', null, teacher)).data.length, 1);
+  assert.equal((await call('POST', '/api/admin/exams', { label: 'P3', learner, seats: 1, minutes: 10 }, teacher)).status, 201);
+  const back = await call('POST', `/api/admin/exams/trash/${p1.id}/restore`, {}, teacher);
+  assert.deepEqual([back.status, back.data.error], [507, 'quotaExceeded']);
+  const other = (await call('POST', '/api/admin/login', { password: (await call('POST', '/api/admin/tenants', { label: 'LP Zwei', role: 'teacher' }, admin)).data.key })).data.token;
+  assert.equal((await call('GET', '/api/admin/exams/trash', null, other)).data.length, 0);
+  assert.equal((await call('POST', `/api/admin/exams/trash/${p1.id}/restore`, {}, other)).status, 404);
+  assert.equal((await call('DELETE', `/api/admin/exams/trash/${p1.id}`, null, other)).status, 404);
+
   // Sessions je Klasse.
   for (let i = 0; i < 2; i++) assert.equal((await call('POST', '/api/sessions', { classCode: again.code, project: project(1) })).status, 201);
   const full = await call('POST', '/api/sessions', { classCode: again.code, project: project(1) });

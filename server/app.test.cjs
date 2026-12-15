@@ -324,10 +324,26 @@ test('Prüfung: Plätze mit Code, warten, starten, speichern, Nachteilsausgleich
   assert.equal(subs.submissions[0].seat, '01');
   assert.equal(subs.submissions[0].project.topology.devices.length, 3);
 
-  // «Alle Sessions löschen» lässt Prüfungsabgaben stehen; die Prüfung löschen entfernt sie.
+  // «Alle Sessions löschen» lässt Prüfungsabgaben stehen; die Prüfung löschen legt sie in den Papierkorb.
   await call('DELETE', '/api/admin/sessions', null, token);
   assert.equal((await call('GET', `/api/admin/exams/${exam.id}/submissions`, null, token)).data.submissions.length, 1);
+  const del = (await call('DELETE', `/api/admin/exams/${exam.id}`, null, token)).data;
+  assert.equal(del.trashed, true);
+  // Nicht mehr aktiv, aber im Papierkorb; die Abgabe bleibt erhalten.
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}`, null, token)).status, 404);
+  const trash = (await call('GET', '/api/admin/exams/trash', null, token)).data;
+  assert.equal(trash.length, 1);
+  assert.equal(trash[0].id, exam.id);
+  assert.equal(trash[0].submissions, 1);
+  // Wiederherstellen: Prüfung wieder da, Abgabe wieder erreichbar, Papierkorb leer.
+  const restored = (await call('POST', `/api/admin/exams/trash/${exam.id}/restore`, {}, token)).data;
+  assert.equal(restored.id, exam.id);
+  assert.equal((await call('GET', `/api/admin/exams/${exam.id}/submissions`, null, token)).data.submissions.length, 1);
+  assert.equal((await call('GET', '/api/admin/exams/trash', null, token)).data.length, 0);
+  // Erneut löschen, dann endgültig entfernen: Abgabe und Session sind weg.
   await call('DELETE', `/api/admin/exams/${exam.id}`, null, token);
+  await call('DELETE', `/api/admin/exams/trash/${exam.id}`, null, token);
+  assert.equal((await call('GET', '/api/admin/exams/trash', null, token)).data.length, 0);
   assert.equal((await call('GET', `/api/sessions/${join.session}`)).status, 404);
   void seat2;
 });
