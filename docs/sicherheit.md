@@ -307,3 +307,10 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Dynamisches VLAN aus der Antwort als Sprung ins falsche Netz | Der Authenticator übernimmt ein VLAN nur, wenn es der RADIUS-Server im Access-Accept nennt (RFC 3580), und nur für den angemeldeten Port; ohne Angabe bleibt der Port in seinem Access-VLAN. |
 | Umgehen der Übung durch Abschalten von 802.1X | Die Übung «sec-dot1x» verlangt zusätzlich, dass der nicht angemeldete PC 2 den Server NICHT erreicht (`noPing`): Wer 802.1X abschaltet, lässt auch PC 2 durch und scheitert. |
 | SHA-256 selbst geschrieben | Nur für die Simulation (kein Schutz echter Daten); geprüft gegen FIPS 180-4 und `node:crypto` (`src/core/net/sha256.test.ts`). Server (`server/`) unverändert, kein neuer Weg nach aussen. |
+
+
+## Telefonie-Verbund: zwei Anlagen koppeln (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Gebührenbetrug/Schleife, wenn zwei Anlagen direkt gekoppelt sind | Kein neuer Mechanismus: die Kopplung nutzt denselben SIP-Trunk mit Digest-Anmeldung (RFC 8760) wie beim Provider. Vom Trunk hereingekommene Anrufe (`call.inbound`) laufen nie über den Wählplan zurück auf einen Trunk (`rule.action === 'trunk' && !call.inbound`), also entsteht keine A→B→A-Schleife; die Hop-Grenze (`MAX_HOPS`) fängt Umleitungsketten zusätzlich ab. Trunk- und Kontodaten prüft `cleanPbx` wie in Stufe B (Benutzer, Passwort, Durchwahl-Präfix 2–13 Ziffern). Übung «tel-verbund», Musterlösung in catalogTelephony.ts; der Katalog-Test fährt beide Richtungen (Bern↔Zürich). |

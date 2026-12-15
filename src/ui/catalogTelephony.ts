@@ -159,6 +159,75 @@ export function branchOffice(): Start {
     });
 }
 
+/** Adressen und Trunk-Konten für den Verbund zweier Standorte (Bern und Zürich). */
+export const VERBUND = {
+  bern: { pbx: '192.168.20.5', phones: [['201', '192.168.20.201'], ['202', '192.168.20.202']] as [string, string][] },
+  zuerich: { pbx: '192.168.30.5', phones: [['301', '192.168.30.31'], ['302', '192.168.30.32']] as [string, string][] },
+  secretBern: 'Trunk-Bern-91', // Passwort, mit dem sich Bern bei Zürich anmeldet.
+  secretZuerich: 'Trunk-ZH-24', // Passwort, mit dem sich Zürich bei Bern anmeldet.
+} as const;
+
+/**
+ * Startnetz «Verbund»: zwei Firmen (Bern und Zürich), jede mit eigener Telefonanlage und zwei
+ * Telefonen, über eine WAN-Leitung (10.0.0.0/30) verbunden. Intern telefoniert jeder Standort
+ * schon; die beiden Anlagen sind noch nicht gekoppelt.
+ */
+export function twoSitePbx(): Start {
+  const s = new Start()
+    .area('Bern', 'orange', -760, -320, 660, 640)
+    .area('Zürich', 'blue', 180, -320, 660, 640)
+    .add('switch', 'Switch Bern', -440, -40, { ports: 8 })
+    .add('server', 'Anlage Bern', -640, -220)
+    .add('ipphone', 'Telefon 201', -600, 180)
+    .add('ipphone', 'Telefon 202', -320, 180)
+    .router('Router Bern', -220, -220, ['192.168.20.254/24', '10.0.0.1/30'])
+    .router('Router Zürich', 300, -220, ['10.0.0.2/30', '192.168.30.254/24'])
+    .add('switch', 'Switch Zürich', 500, -40, { ports: 8 })
+    .add('server', 'Anlage Zürich', 700, -220)
+    .add('ipphone', 'Telefon 301', 420, 180)
+    .add('ipphone', 'Telefon 302', 700, 180)
+    .link('Router Bern', 'Switch Bern')
+    .link('Router Bern', 'Router Zürich')
+    .link('Router Zürich', 'Switch Zürich')
+    .link('Anlage Bern', 'Switch Bern')
+    .link('Telefon 201', 'Switch Bern')
+    .link('Telefon 202', 'Switch Bern')
+    .link('Anlage Zürich', 'Switch Zürich')
+    .link('Telefon 301', 'Switch Zürich')
+    .link('Telefon 302', 'Switch Zürich')
+    .route('Router Bern', '192.168.30.0', '255.255.255.0', '10.0.0.2')
+    .route('Router Zürich', '192.168.20.0', '255.255.255.0', '10.0.0.1')
+    .host('Anlage Bern', VERBUND.bern.pbx, '24', '192.168.20.254')
+    .host('Anlage Zürich', VERBUND.zuerich.pbx, '24', '192.168.30.254');
+  return s.apply((topo, id) => {
+    let t = unwrap(setSipServer(topo, id('Anlage Bern'), true));
+    t = unwrap(setSipServer(t, id('Anlage Zürich'), true));
+    for (const [n, ip] of VERBUND.bern.phones) {
+      t = unwrap(configureHost(t, id(`Telefon ${n}`), { ip, mask: '24', gateway: '192.168.20.254' }));
+      t = unwrap(setVoip(t, id(`Telefon ${n}`), { number: n, server: VERBUND.bern.pbx }));
+      t = unwrap(setPowerSource(t, id(`Telefon ${n}`), 'local'));
+    }
+    for (const [n, ip] of VERBUND.zuerich.phones) {
+      t = unwrap(configureHost(t, id(`Telefon ${n}`), { ip, mask: '24', gateway: '192.168.30.254' }));
+      t = unwrap(setVoip(t, id(`Telefon ${n}`), { number: n, server: VERBUND.zuerich.pbx }));
+      t = unwrap(setPowerSource(t, id(`Telefon ${n}`), 'local'));
+    }
+    return t;
+  });
+}
+
+/** Kopplung der Musterlösung: jede Anlage ist Trunk-Konto UND Trunk-Client der anderen. */
+export const VERBUND_BERN: PbxConfig = {
+  accounts: [{ user: 'zuerich', password: VERBUND.secretZuerich, ddi: '70' }],
+  trunk: { provider: VERBUND.zuerich.pbx, user: 'bern', password: VERBUND.secretBern, ddi: '70', main: '201' },
+  dialPlan: [{ pattern: '80.', action: 'trunk' }],
+};
+export const VERBUND_ZUERICH: PbxConfig = {
+  accounts: [{ user: 'bern', password: VERBUND.secretBern, ddi: '80' }],
+  trunk: { provider: VERBUND.bern.pbx, user: 'zuerich', password: VERBUND.secretZuerich, ddi: '80', main: '301' },
+  dialPlan: [{ pattern: '70.', action: 'trunk' }],
+};
+
 const dial = (from: string, number: string, expect: string, extra: { away?: string[]; busy?: string[] } = {}): Check => ({ type: 'dial', from, number, expect, ...extra });
 const answer = (...accept: string[]): Check => ({ type: 'answer', accept });
 
@@ -256,13 +325,25 @@ export const TELEPHONY: CatalogEntry[] = [
       goal('telC1', 4, answer('24', '24 kbit/s')),
     ]),
   }), ['service.voip', 'net.qos']),
+  // --- Verbund: zwei Anlagen koppeln --------------------------------------------------------------
+  entry('tel-verbund', 4, () => ({
+    topology: twoSitePbx().topology,
+    tasks: task('telVerbund', 4, [
+      goal('telVerbund', 1, dial('Telefon 201', '80301', 'Telefon 301')),
+      goal('telVerbund', 2, dial('Telefon 301', '70201', 'Telefon 201')),
+      goal('telVerbund', 3, dial('Telefon 202', '80302', 'Telefon 302')),
+      goal('telVerbund', 4, dial('Telefon 201', '202', 'Telefon 202')),
+    ]),
+  }), ['service.voip', 'net.verbund']),
 ];
 
 const pbxOf = (t: Topology) => t.devices.find((d) => d.name === 'Telefonanlage')!.id;
 const withPbx = (config: PbxConfig) => (t: Topology) => unwrap(setPbx(t, pbxOf(t), config));
+const nameId = (t: Topology, name: string) => t.devices.find((d) => d.name === name)!.id;
 
 /** Musterlösungen (für den Test und die Lehrperson). */
 export const TELEPHONY_SOLUTIONS: Record<string, (t: Topology) => Topology> = {
+  'tel-verbund': (t) => unwrap(setPbx(unwrap(setPbx(t, nameId(t, 'Anlage Bern'), VERBUND_BERN)), nameId(t, 'Anlage Zürich'), VERBUND_ZUERICH)),
   'tel-a1-gruppe': withPbx({ groups: [{ number: '200', name: 'Empfang', members: ['201', '202'] }] }),
   'tel-a2-combox': withPbx({
     voicemail: { number: '800', boxes: ['203'] },

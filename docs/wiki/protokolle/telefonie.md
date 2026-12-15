@@ -5,7 +5,7 @@ reihenfolge: 27.5
 schicht: 7 (Anwendung, über UDP)
 hilfe: [voip, pbx]
 demos: [voipQos, sipProvider, pbx, voiceVlan, sipCrypto]
-uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan, tel-c1-codec]
+uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan, tel-c1-codec, tel-verbund]
 normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, RFC 3711, RFC 4568, RFC 4856, ITU-T G.711, ITU-T G.729, ITU-T G.107, ITU-T G.113, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
 protokolle: [SIP, SDP, RTP]
 verwandt: [qos, ip-telefon, udp, poe]
@@ -98,6 +98,15 @@ Eine Firmen-Telefonanlage meldet sich beim Provider nicht mit einer Nummer an, s
 4. Der Provider rechnet dasselbe mit dem gespeicherten Passwort. Stimmt es, folgt 200 OK, sonst 403.
 
 Das Passwort geht so nie über die Leitung, und weil jeder Nonce nur einmal gilt, nützt ein mitgeschnittener Hash nichts. **Durchwahl (DDI):** Der Block 0441234 gehört der Firma; nach aussen ist der Absender Präfix + Nebenstelle (0441234202), von aussen nimmt die Anlage das Präfix weg und lässt die Nebenstelle klingeln. Unbekannte Durchwahlen gehen an die Hauptnummer.
+
+## Verbund: zwei Anlagen koppeln
+
+Zwei Standorte mit je eigener Telefonanlage lassen sich **direkt** über einen SIP-Trunk verbinden – ohne Provider dazwischen. Dazu ist jede Anlage für die andere beides zugleich:
+
+- **Trunk-Konto** (`accounts`): damit sich die Gegenstelle anmelden darf (Benutzer, Passwort, Durchwahl-Block).
+- **Trunk-Client** (`trunk`): damit sie selbst dorthin anrufen kann (Adresse der Gegenstelle, Benutzer, Passwort, eigene Durchwahl).
+
+Beide Anlagen melden sich gegenseitig per Digest an. Ein **Wählplan** schickt die fremden Nummern auf den Trunk. Mit je einer Standortvorwahl (z.B. Bern 70, Zürich 80) wählt man von Bern 80 + Nebenstelle und von Zürich 70 + Nebenstelle; die empfangende Anlage schneidet ihre eigene Vorwahl (die Durchwahl) vorne ab und lässt die Nebenstelle klingeln. Eigene Nebenstellen erreicht jede Anlage direkt, ohne Wählplan. So bleiben die internen Nummernpläne gleich, und trotzdem ruft jeder jeden an. Übung: «Telefonie: zwei Standorte verbinden».
 
 ## Voice-VLAN
 

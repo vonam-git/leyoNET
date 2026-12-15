@@ -91,6 +91,15 @@ A company phone system does not register with the provider using one number but 
 
 The password never crosses the wire, and because every nonce is valid only once, a captured hash is useless. **Direct dial (DDI):** the block 0441234 belongs to the company; outgoing calls show prefix + extension (0441234202), incoming calls have the prefix stripped and ring the extension. Unknown extensions go to the main number.
 
+## Federation: coupling two systems
+
+Two sites, each with its own phone system, can be joined **directly** over a SIP trunk – with no provider in between. For that each system is both at once for the other:
+
+- **Trunk account** (`accounts`): so the far end may register (user, password, direct-dial block).
+- **Trunk client** (`trunk`): so it can call out itself (address of the far end, user, password, own direct-dial prefix).
+
+Both systems register with each other via Digest. A **dial plan** sends the foreign numbers to the trunk. With one dialling code per site (e.g. Bern 70, Zürich 80) you dial 80 + extension from Bern and 70 + extension from Zürich; the receiving system strips its own code (the direct-dial prefix) off the front and rings the extension. Each system reaches its own extensions directly, without the dial plan. The internal numbering plans stay the same, and yet everyone can call everyone. Exercise: «Telephony: connecting two sites».
+
 ## Voice VLAN
 
 In offices the PC often sits behind the phone on the same switch port. So that voice still runs separately and with priority, the port gets a **voice VLAN**: the switch announces it via **LLDP-MED** (IEEE 802.1AB with ANSI/TIA-1057) in the “network policy” together with priority 5 and DSCP 46. The phone then sends with an 802.1Q tag in the voice VLAN and gets an address there via DHCP; the PC sends untagged and stays in the data VLAN. See also [[vlan]].
