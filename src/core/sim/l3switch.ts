@@ -1,6 +1,6 @@
 import { decodeIface, interfaceAddresses, sviId, sviMac } from '../net/routing';
 import { formatIp } from '../net/ipv4';
-import { VXLAN_PORT, type EthernetFrame, type Ipv4Packet, type UdpDatagram } from './frames';
+import { RADIUS_PORT, VXLAN_PORT, type EthernetFrame, type Ipv4Packet, type RadiusMessage, type UdpDatagram } from './frames';
 import { RouterNode } from './ip';
 import type { IfaceAddress } from '../net/routing';
 import type { NodeContext } from './simulation';
@@ -44,9 +44,10 @@ class SviRouter extends RouterNode {
     return !name || this.owner.aclCheck(name, packet, `Vlan${ref.vlan} ${direction}`);
   }
 
-  /** VXLAN: Pakete an UDP 4789 der eigenen Adresse auspacken und ins VLAN geben. */
+  /** VXLAN auspacken; RADIUS-Antworten an den 802.1X-Authenticator geben. */
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     if (datagram.dstPort === VXLAN_PORT && datagram.payload.kind === 'vxlan') return this.owner.fromTunnel(packet.src, datagram.payload.vni, datagram.payload.frame);
+    if (datagram.dstPort === RADIUS_PORT && datagram.payload.kind === 'radius') return this.owner.onRadiusReply(datagram.payload);
     super.onUdp(packet, datagram, index, srcMac);
   }
 }
@@ -120,6 +121,17 @@ export class L3SwitchNode extends SwitchNode {
       return;
     }
     this.receiveOverlay(entry.vlan, frame, vtep);
+  }
+
+  /** 802.1X: RADIUS-Anfrage des Authenticators über das Management-Interface zum Server. */
+  protected override sendRadius(msg: RadiusMessage): void {
+    const server = this.ctx.device()?.radius?.server;
+    if (server) this.router.sendIp(server, { kind: 'udp', srcPort: RADIUS_PORT, dstPort: RADIUS_PORT, payload: msg });
+  }
+
+  /** RADIUS-Antwort des Servers an den Authenticator weitergeben. */
+  onRadiusReply(msg: RadiusMessage): void {
+    this.handleRadius(msg);
   }
 
   override boot() {

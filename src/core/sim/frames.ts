@@ -322,7 +322,30 @@ export interface TftpMessage {
 export const TFTP_PORT = 69;
 export const TFTP_BLOCK = 512;
 
-export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage;
+/** RADIUS-Code (RFC 2865, Abschnitt 3). Für die Simulation die vier Codes der Authentifizierung. */
+export type RadiusCode = 'accessRequest' | 'accessAccept' | 'accessReject' | 'accessChallenge';
+
+/**
+ * RADIUS-Meldung (RFC 2865) zwischen Authenticator (Switch) und RADIUS-Server, UDP 1812.
+ * Die EAP-Meldung reist im Attribut EAP-Message (RFC 3579); ein Access-Accept kann über
+ * Tunnel-Private-Group-ID (RFC 3580) ein VLAN zuweisen. `state` bindet Challenge und Antwort zusammen.
+ */
+export interface RadiusMessage {
+  kind: 'radius';
+  code: RadiusCode;
+  id: number;
+  /** Attribut User-Name (EAP-Identität). */
+  user?: string;
+  /** Attribut EAP-Message: die eingepackte EAP-Meldung. */
+  eap?: EapMessage;
+  /** Access-Accept: zugewiesenes VLAN (Tunnel-Private-Group-ID). */
+  vlan?: number;
+  /** Attribut State, das der Server in Challenge und Request wiederholt. */
+  state?: string;
+}
+export const RADIUS_PORT = 1812;
+
+export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage;
 
 export interface UdpDatagram {
   kind: 'udp';
@@ -566,6 +589,39 @@ export interface LinkControl {
   fields?: Record<string, string | number>;
 }
 
+/** Ziel-MAC für EAPOL (IEEE 802.1X PAE-Gruppe): bleibt zwischen Port und Switch, wird nie weitergeleitet. */
+export const EAPOL_MAC = '01:80:C2:00:00:03';
+
+/** EAP-Code und -Typ (RFC 3748). Für die Simulation nur Identity und MD5-Challenge (RFC 1994). */
+export type EapCode = 'request' | 'response' | 'success' | 'failure';
+export type EapType = 'identity' | 'md5';
+
+/**
+ * EAP-Meldung (RFC 3748). Bei `request`/`response` gibt `type` die Methode an:
+ * «identity» (Name) oder «md5» (Challenge/Response). `success`/`failure` schliessen ab.
+ */
+export interface EapMessage {
+  code: EapCode;
+  id: number;
+  type?: EapType;
+  /** EAP-Response/Identity: der Benutzername (EAP-Identität). */
+  identity?: string;
+  /** EAP-Request/MD5: die Zufalls-Challenge des Servers (hex). */
+  challenge?: string;
+  /** EAP-Response/MD5: MD5(id · Passwort · Challenge) als hex. */
+  response?: string;
+}
+
+/**
+ * EAPOL-Rahmen (EAP over LAN, IEEE 802.1X, EtherType 0x888E) zwischen Supplicant (Endgerät)
+ * und Authenticator (Switch-Port). «start» eröffnet, «eap» trägt eine EAP-Meldung, «logoff» meldet ab.
+ */
+export interface EapolPdu {
+  kind: 'eapol';
+  type: 'start' | 'eap' | 'logoff';
+  eap?: EapMessage;
+}
+
 /**
  * Rahmen auf einer Leitung. Ohne `l2` ist es Ethernet II (mit MAC-Adressen);
  * serielle Leitungen tragen Cisco-HDLC oder PPP (ohne MAC-Adressen).
@@ -581,7 +637,7 @@ export interface EthernetFrame {
   pcp?: number;
   l2?: 'hdlc' | 'ppp';
   access?: AccessTech;
-  payload: ArpPacket | Ipv4Packet | Ipv6Packet | StpBpdu | LacpPdu | LldpPdu | PppControl | LinkControl;
+  payload: ArpPacket | Ipv4Packet | Ipv6Packet | StpBpdu | LacpPdu | LldpPdu | PppControl | LinkControl | EapolPdu;
 }
 
 export type AccessTech = 'docsis' | 'gpon' | 'adsl' | 'vdsl' | 'lte';

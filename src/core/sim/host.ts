@@ -1,6 +1,8 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
-import type { EthernetFrame, LldpPdu } from './frames';
+import type { EapolPdu, EthernetFrame, LldpPdu } from './frames';
+import { EAPOL_MAC, RADIUS_PORT } from './frames';
+import { RadiusServer, supplicantReply } from './dot1x';
 import { isGroupMac } from './switch';
 import type { Device } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
@@ -153,6 +155,8 @@ export class HostNode extends IpNode {
       return { scope: { start: base + Math.max(2, size - 60), end: base + Math.max(2, size - 30), prefix: own.prefix, reserved: new Map(), gateway: ip, dns: ip }, own, leaseTime: 3600 };
     },
   });
+  /** RADIUS-Server (nur Geräte mit eingerichtetem Dienst). */
+  readonly #radius = new RadiusServer();
   /** Syslog-Server: zuletzt empfangene Meldungen. */
   #syslog: SyslogEntry[] = [];
   #alerts: Alert[] = [];
@@ -322,6 +326,14 @@ export class HostNode extends IpNode {
       else this.portUnreachable(packet, index);
       return;
     }
+    if (msg.kind === 'radius') {
+      const config = this.ctx.device()?.radiusServer;
+      if (config && datagram.dstPort === RADIUS_PORT) {
+        const reply = this.#radius.handle(config, msg);
+        if (reply) this.sendIp(packet.src, { kind: 'udp', srcPort: RADIUS_PORT, dstPort: datagram.srcPort, payload: reply }, { src: packet.dst });
+      } else this.portUnreachable(packet, index);
+      return;
+    }
     // Daten ohne Anwendung (UDP-Scan): Der Lastgenerator nimmt sie an, sonst ist der Port zu.
     if (msg.kind === 'data') {
       if (datagram.dstPort !== IPERF_PORT && !(datagram.dstPort === SYSLOG_PORT && this.ctx.device()?.syslogServer)) this.portUnreachable(packet, index);
@@ -468,6 +480,17 @@ export class HostNode extends IpNode {
     this.loadBalancer.boot();
     if (this.ctx.device()?.type === 'ipphone') this.phone.boot();
     if (this.ctx.device()?.sipServer) this.pbx.boot();
+    if (this.ctx.device()?.dot1x && this.ctx.isConnected(0)) this.ctx.transmit(0, { src: this.macOf(0) ?? '', dst: EAPOL_MAC, payload: { kind: 'eapol', type: 'start' } });
+  }
+
+  /** 802.1X-Supplicant: auf EAP-Requests des Switch-Ports antworten. */
+  #onEapol(port: number, pdu: EapolPdu) {
+    const sup = this.ctx.device()?.dot1x;
+    if (!sup) return;
+    const { pdu: next, result } = supplicantReply(sup.user, sup.pass, pdu);
+    if (result === 'success') this.ctx.print('dot1x.ok', { user: sup.user });
+    else if (result === 'failure') this.ctx.print('dot1x.fail', { user: sup.user });
+    if (next) this.ctx.transmit(port, { src: this.macOf(port) ?? '', dst: EAPOL_MAC, payload: next });
   }
 
   /** Access Point und dessen Funkplatz, falls das Gerät per WLAN verbunden ist. */
@@ -542,6 +565,7 @@ export class HostNode extends IpNode {
   override receive(port: number, frame: EthernetFrame) {
     const control = frame.payload;
     if (control.kind === 'lldp') return this.#onLldp(control);
+    if (control.kind === 'eapol') return this.#onEapol(port, control);
     if (control.kind === 'link') {
       const wlan = this.#wlan;
       if (!wlan || control.tech !== 'wlan') return;

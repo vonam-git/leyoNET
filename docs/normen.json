@@ -107,6 +107,10 @@
       "titel": "Post Office Protocol – Version 3",
       "verwendung": "POP3 im Mailserver"
     },
+    "1994": {
+      "titel": "PPP Challenge Handshake Authentication Protocol (CHAP)",
+      "verwendung": "EAP-MD5-Challenge bei 802.1X (Challenge/Response mit Hash)"
+    },
     "2080": {
       "titel": "RIPng for IPv6",
       "verwendung": "RIPng: UDP 521, ff02::9, Hop-Anzahl"
@@ -171,6 +175,10 @@
       "titel": "The Interfaces Group MIB",
       "verwendung": "ifTable: Status und Oktettzähler der Anschlüsse, linkDown/linkUp"
     },
+    "2865": {
+      "titel": "Remote Authentication Dial In User Service (RADIUS)",
+      "verwendung": "RADIUS-Server und -Client (Authenticator) bei 802.1X: Access-Request/Challenge/Accept/Reject"
+    },
     "2992": {
       "titel": "Analysis of an Equal-Cost Multi-Path Algorithm",
       "verwendung": "ECMP: Weg je Datenfluss nach Hash-Threshold (statische Routen, OSPF)"
@@ -223,6 +231,14 @@
       "titel": "RTP Profile for Audio and Video Conferences with Minimal Control",
       "verwendung": "Statische Payload Types 0 (PCMU), 8 (PCMA) und 18 (G.729), je 8000 Hz und 20 ms"
     },
+    "3579": {
+      "titel": "RADIUS (Remote Authentication Dial In User Service) Support For Extensible Authentication Protocol (EAP)",
+      "verwendung": "EAP-Message-Attribut: EAP-Meldungen im RADIUS zwischen Authenticator und Server"
+    },
+    "3580": {
+      "titel": "IEEE 802.1X Remote Authentication Dial In User Service (RADIUS) Usage Guidelines",
+      "verwendung": "VLAN-Zuweisung durch den RADIUS-Server (Tunnel-Private-Group-ID) bei 802.1X"
+    },
     "3581": {
       "titel": "An Extension to SIP for Symmetric Response Routing",
       "verwendung": "Telefonanlage antwortet an die gesehene Adresse und den Port (received, rport), nötig hinter NAT"
@@ -234,6 +250,10 @@
     "3711": {
       "titel": "The Secure Real-time Transport Protocol (SRTP)",
       "verwendung": "Verschlüsselte Sprache: RTP-Kopf im Klartext, Nutzlast verschlüsselt, HMAC-SHA1-Anhang"
+    },
+    "3748": {
+      "titel": "Extensible Authentication Protocol (EAP)",
+      "verwendung": "EAP bei 802.1X: Identity und MD5-Challenge, Request/Response/Success/Failure"
     },
     "3842": {
       "titel": "A Message Summary and Message Waiting Indication Event Package for the Session Initiation Protocol (SIP)",

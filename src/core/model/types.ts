@@ -218,6 +218,12 @@ export interface NetInterface {
   /** Nur Switch: Port-Sicherheit, höchstens so viele MAC-Adressen an diesem Port («switchport port-security maximum»); weitere werden verworfen. */
   portSecurity?: number;
   /**
+   * Nur Switch (Zugangsport): 802.1X-Portkontrolle (IEEE 802.1X-2020). Der Port bleibt gesperrt,
+   * bis sich das Gerät per EAP über einen RADIUS-Server (`Device.radius`) angemeldet hat. EAPOL
+   * (EtherType 0x888E) ist immer erlaubt, alles andere erst nach «authorized».
+   */
+  dot1x?: boolean;
+  /**
    * Nur Switch mit DHCP-Snooping: IP Source Guard («ip verify source»). IPv4-Pakete von diesem Port
    * nur mit der Adresse, die der DHCP-Server dem Gerät (MAC) zugeteilt hat; gefälschte oder fest
    * eingetragene Absender werden verworfen.
@@ -440,6 +446,12 @@ export interface Device {
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */
   backupServer?: boolean;
+  /** Nur Rechner: RADIUS-Server (RFC 2865), prüft 802.1X-Anmeldungen der Switches (UDP 1812). */
+  radiusServer?: RadiusServerConfig;
+  /** Nur Switch: RADIUS-Client (Authenticator) für die 802.1X-Portkontrolle (`Interface.dot1x`). */
+  radius?: RadiusClientConfig;
+  /** PC, Notebook, Server: 802.1X-Supplicant mit Anmeldedaten für die Portanmeldung per EAP. */
+  dot1x?: Dot1xSupplicant;
   /** Nur Rechner: Sicherungsjob, sichert die Daten der Dienste regelmässig auf einen Sicherungsserver. */
   backupJob?: BackupJob;
   /** Nur Rechner: abgelegte Dateien (TFTP-Server, Sicherungsserver). */
@@ -577,6 +589,37 @@ export interface SnmpManagerConfig {
   targets: string[];
   /** Abfrageintervall in Sekunden (fehlt = 30). */
   interval?: number;
+}
+
+/** Ein Benutzer auf dem RADIUS-Server (Name und Passwort, nur für die Simulation im Klartext). */
+export interface RadiusUser {
+  user: string;
+  pass: string;
+  /** Wird dieser Benutzer angenommen, teilt der Server dem Port dieses VLAN zu (RFC 3580, Tunnel-Private-Group-ID); fehlt = VLAN des Ports. */
+  vlan?: number;
+}
+
+/**
+ * RADIUS-Server (Authentifizierungsserver, RFC 2865) auf einem Rechner: prüft 802.1X-Anmeldungen
+ * (EAP, RFC 3748) der Authenticators (Switches) und antwortet mit Access-Accept oder Access-Reject.
+ */
+export interface RadiusServerConfig {
+  /** Gemeinsames Geheimnis mit den Authenticators (Switches); nur für die Simulation im Klartext. */
+  secret: string;
+  /** Erlaubte Benutzer (EAP-Identität und Passwort). */
+  users: RadiusUser[];
+}
+
+/** RADIUS-Client auf einem Switch (Authenticator): Adresse des Servers und das gemeinsame Geheimnis. */
+export interface RadiusClientConfig {
+  server: string;
+  secret: string;
+}
+
+/** 802.1X-Supplicant auf einem Endgerät: Anmeldedaten für die Portanmeldung (EAP-Identität und Passwort). */
+export interface Dot1xSupplicant {
+  user: string;
+  pass: string;
 }
 
 /** Sicherungsjob: Daten der Dienste alle `interval` Minuten zum Sicherungsserver `server`. */

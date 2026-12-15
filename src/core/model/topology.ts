@@ -72,6 +72,8 @@ import type {
   ApGroup,
   WlanProfile,
   WlcConfig,
+  RadiusServerConfig,
+  Dot1xSupplicant,
 } from './types';
 import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
@@ -145,6 +147,7 @@ export type ErrorCode =
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
   | 'notApplicable'
+  | 'radiusNoSecret'
   | 'notAComputer'
   | 'invalidPortSecurity'
   | 'notSyslogCapable'
@@ -925,6 +928,42 @@ export function setIpSourceGuard(t: Topology, id: string, iface: number, on: boo
   if (!device.ok) return device;
   if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, ipSourceGuard: true } : without(i, 'ipSourceGuard'))) })));
+}
+
+/** 802.1X-Portkontrolle an einem Switch-Zugangsport ein- oder ausschalten (IEEE 802.1X). */
+export function setDot1x(t: Topology, id: string, iface: number, on: boolean): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
+  return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, dot1x: true } : without(i, 'dot1x'))) })));
+}
+
+/** RADIUS-Client (Authenticator) am Switch: Serveradresse und Geheimnis; leere Adresse schaltet aus. */
+export function setRadiusClient(t: Topology, id: string, server: string, secret: string): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  const addr = server.trim();
+  if (!addr) return ok(updateDevice(t, id, (d) => without(d, 'radius')));
+  if (parseIp(addr) === null) return fail('invalidIp', { value: addr });
+  if (!secret.trim()) return fail('radiusNoSecret');
+  return ok(updateDevice(t, id, (d) => ({ ...d, radius: { server: addr, secret: secret.trim() } })));
+}
+
+/** RADIUS-Server-Dienst auf einem Rechner setzen (Geheimnis und Benutzerliste); null schaltet ihn aus. */
+export function setRadiusServer(t: Topology, id: string, config: RadiusServerConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (config && !canHostServices(device.type)) return fail('notAServer');
+  if (config && !config.secret.trim()) return fail('radiusNoSecret');
+  return ok(updateDevice(t, id, (d) => (config ? { ...d, radiusServer: { secret: config.secret.trim(), users: config.users.map((u) => ({ user: u.user, pass: u.pass, ...(u.vlan ? { vlan: u.vlan } : {}) })) } } : without(d, 'radiusServer'))));
+}
+
+/** 802.1X-Supplicant (Anmeldedaten) auf einem Endgerät setzen; null entfernt ihn. */
+export function setDot1xSupplicant(t: Topology, id: string, supplicant: Dot1xSupplicant | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (supplicant && !canInstall(device.type)) return fail('notApplicable');
+  return ok(updateDevice(t, id, (d) => (supplicant ? { ...d, dot1x: { user: supplicant.user, pass: supplicant.pass } } : without(d, 'dot1x'))));
 }
 
 /** Syslog-Server, an den das Gerät seine Meldungen schickt; leer schaltet es aus. */

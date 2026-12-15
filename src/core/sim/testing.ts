@@ -159,6 +159,7 @@ export function describe(topology: Topology, entry: PacketLogEntry): string {
   if (p.kind === 'lldp') return `${route} LLDP ${p.system} ${p.port}${p.voice ? ` voice-vlan=${p.voice.vlan}` : ''}`;
   if (p.kind === 'ppp') return `${route} PPP ${p.protocol.toUpperCase()} ${p.code}`;
   if (p.kind === 'link') return `${route} ${p.tech.toUpperCase()} ${p.message}`;
+  if (p.kind === 'eapol') return `${route} EAPOL ${p.type}${p.eap ? ` ${p.eap.code}${p.eap.type ? `/${p.eap.type}` : ''}` : ''}`;
   if (p.kind === 'ipv6') {
     const v6 = p.payload;
     if (v6.kind === 'icmpv6') return `${route} ICMPv6 ${v6.type}${v6.target ? ` ${v6.target}` : ''} ${p.src}>${p.dst}`;
@@ -195,6 +196,7 @@ export function describe(topology: Topology, entry: PacketLogEntry): string {
     if (msg.kind === 'snmp') return `${route} SNMP ${msg.pdu} ${p.src}>${p.dst}`;
     if (msg.kind === 'capwap') return `${route} CAPWAP ${msg.type}${msg.wlan ? ` ${msg.wlan.ssid}` : ''} ${p.src}>${p.dst}`;
     if (msg.kind === 'tftp') return `${route} TFTP ${msg.op}${msg.block !== undefined ? ` ${msg.block}` : ''} ${p.src}>${p.dst}`;
+    if (msg.kind === 'radius') return `${route} RADIUS ${msg.code} ${p.src}>${p.dst}`;
     return `${route} DHCP ${msg.op} ${p.src}>${p.dst}`;
   }
   return `${route} ICMP ${inner.type} ${p.src}>${p.dst}`;

@@ -91,6 +91,12 @@ export function infoOf(frame: EthernetFrame): string {
     return `${p.message}${fields ? ` – ${fields}` : ''}`;
   }
   if (p.kind === 'ipv6') return (frame.access ? `[${frame.access.toUpperCase()}] ` : '') + infoOf6(frame, p);
+  if (p.kind === 'eapol') {
+    if (p.type !== 'eap' || !p.eap) return t('packets.eapol', { type: p.type });
+    const e = p.eap;
+    const method = e.type === 'identity' ? ' Identity' : e.type === 'md5' ? ' MD5-Challenge' : '';
+    return t('packets.eap', { code: e.code, method, extra: e.identity ? ` «${e.identity}»` : '' });
+  }
   const inner = p.payload;
   const access = frame.access ? `[${frame.access.toUpperCase()}] ` : '';
   if (inner.kind === 'ospf') {
@@ -170,6 +176,7 @@ export function infoOf(frame: EthernetFrame): string {
     return access + t(`packets.tftp.${msg.op}`, { block: msg.block ?? 0, bytes: msg.data?.length ?? 0 });
   }
   if (msg.kind === 'capwap') return access + capwapInfo(msg);
+  if (msg.kind === 'radius') return access + t('packets.radius', { code: msg.code, user: msg.user ? ` ${msg.user}` : '', vlan: msg.vlan ? ` VLAN ${msg.vlan}` : '' });
   if (msg.kind === 'dhcpv6') return access + t(`packets.dhcp6.${msg.type}`, { address: msg.address ?? '', xid: hex(msg.xid) });
   return access + t(`packets.dhcp.${msg.op}`, { ip: msg.yourIp ?? msg.requestedIp ?? '', xid: hex(msg.xid) });
 }
@@ -314,6 +321,10 @@ const PROTOCOL_WORDS: Record<string, (proto: string, frame: EthernetFrame) => bo
   rtp: (p, f) => p === 'RTP' || p === 'SRTP' || udpKind(f) === 'rtp',
   srtp: (p) => p === 'SRTP',
   voip: (p, f) => ['SIP', 'TLS', 'RTP', 'SRTP'].includes(p) || udpKind(f) === 'sip' || udpKind(f) === 'rtp',
+  dot1x: (p, f) => p.startsWith('EAP') || udpKind(f) === 'radius',
+  eapol: (p) => p.startsWith('EAP'),
+  eap: (p) => p.startsWith('EAP'),
+  radius: (_p, f) => udpKind(f) === 'radius',
   vlan: (_p, f) => f.vlan !== undefined,
   broadcast: (_p, f) => f.dst === BROADCAST_MAC || (f.payload.kind === 'ipv4' && f.payload.dst === '255.255.255.255'),
 };
