@@ -67,6 +67,25 @@ Austauschformat in Kürze:
 
 Grenzen: 300 000 Zeichen, 150 Geräte, 300 Kabel, 100 Ziele. Das Startnetz kennt nur Geräte, Anschlüsse, feste Adressen, Gateway/DNS/DHCP der Endgeräte und Kabel; weitergehende Einstellungen (VLANs, SFP-Module, Dienste) gehören in die Aufgabe der Lernenden.
 
+### Ganze Prüfung als JSON (`leyonet-pruefung`)
+
+Eine **ganze Prüfung** steht in einer Datei im Format `leyonet-pruefung` (Version 1): Titel, optional `minutes` und `grading`, dazu `variants` – jede Variante hat dieselbe Gestalt wie eine `leyonet-ki-aufgabe` (`start`, `goals` samt Autokorrektur), zusätzlich eine kurze Kennung `id`. So lässt sich eine Prüfung mit mehreren Varianten (z.B. «4 Standorte», Telefonie, ein Protokoll) von einer KI oder von Hand schreiben, exportieren und wieder einlesen, **ohne das Repository neu zu bauen** (`src/core/tasks/examExchange.ts`).
+
+```json
+{
+  "format": "leyonet-pruefung", "version": 1,
+  "title": "M117 LB3", "minutes": 45, "grading": true,
+  "variants": [
+    { "id": "A", "title": "Variante A", "start": { "devices": [ … ], "links": [ … ] }, "goals": [ … ] },
+    { "id": "B", "title": "Variante B", "start": { … }, "goals": [ … ] }
+  ]
+}
+```
+
+- **Einlesen:** Admin-Konsole → Prüfungen → **Neue Prüfung → «Aus JSON»**. Eine oder mehrere Dateien wählen (`leyonet-pruefung` oder einzelne `leyonet-ki-aufgabe`); die Varianten werden gesammelt (**einzelne Fragen zu einer Prüfung zusammenstellen**), dann Plätze und Zeit festlegen und erstellen. Jede Variante wird über `fromAiExchange` streng geprüft (fremde Eingabe); der Fehler nennt die Variante (`variants[1].start.links[0].b`).
+- **Auslesen:** Im Cockpit **«Als JSON»** lädt die Prüfung in diesem Format herunter (Startnetze aus der Prüfungsdatei, Ziele mit Autokorrektur aus dem Schlüssel – nur für die angemeldete Lehrperson). Im Editor exportiert «Aufgaben mit KI → Aufgabe als JSON» eine einzelne Aufgabe.
+- Grenzen: 3 000 000 Zeichen, höchstens 60 Varianten (= `MAX_EXAM_VARIANTS`), `minutes` 1–600, je Variante die Grenzen von `leyonet-ki-aufgabe`. Die ausgelesene Datei enthält die **Lösung** (wie der Schlüssel) und gehört nicht in die Hände der Lernenden.
+
 ## Gerechtere Auswertung
 
 - **Teilpunkte:** Bei Gerätelisten, mehreren Pings und der Dokumentation gibt es Punkte anteilig (auf halbe Punkte gerundet).
@@ -206,7 +225,7 @@ Darum gehört zur Prüfung die **Organisation**:
 - Prüfungsdatei: normale Projektdatei (`netzwerk-simulator`) mit `tasks.exam` (Kennung, Variante bzw. Varianten zur Auswahl, Prüfwert des Codes, Dauer, Punkteraster). Antworten auf Fragen stehen in `tasks.answers`.
 - Schlüssel: `meta.format = "netzwerk-simulator-pruefungsschluessel"`, je Variante die vollständige Aufgabe.
 - Abgaben bzw. Sicherung einer Server-Prüfung: `meta.format = "netzwerk-simulator-abgaben"` mit Titel, Bezeichnung, Schlüssel und je Platz `seat`, `updated`, `project`; dazu optional `exam` (`minutes`, `started`, `saved`, je Platz `id`, `submitted`, `extra`) und `corrections` (Nachkorrektur je Platz, gleiche Felder wie die Korrekturdatei).
-- Austausch mit einer KI: `format = "leyonet-ki-aufgabe"`, siehe «Aufgaben und Prüfungen mit KI».
+- Austausch mit einer KI: `format = "leyonet-ki-aufgabe"` (eine Aufgabe) bzw. `format = "leyonet-pruefung"` (ganze Prüfung mit Varianten), siehe «Aufgaben und Prüfungen mit KI».
 - Korrektur: `meta.format = "netzwerk-simulator-korrektur"`, je Datei Punkte, Bemerkungen und Gesamtbemerkung. Sie enthält Dateinamen der Abgaben und bleibt bei der Lehrperson.
 
 Bausteine im Detail: [aufgaben.md](aufgaben.md).

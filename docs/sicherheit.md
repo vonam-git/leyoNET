@@ -335,3 +335,12 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Beitreten/Speichern an einer gelöschten Prüfung | Beim Verschieben in den Papierkorb werden die Platz-Codes aus dem Platz-Index genommen (`seatIndex`), und die Prüfung liegt nicht mehr im `exams/`-Ordner: `loadExam`/Beitritt liefern nichts. Die Sessions bleiben nur für das Wiederherstellen liegen und werden beim endgültigen Löschen (`purgeTrashed`) mitentfernt. |
 | Daten im Papierkorb unverschlüsselt | Die Dateien werden innerhalb des Datenordners verschoben (gleicher `DATA_KEY`); ist der Ordner verschlüsselt, bleibt auch der Papierkorb verschlüsselt. Löschen heisst neu **nicht mehr sofort weg**, sondern wiederherstellbar bis zur Frist – in `docs/datenschutz.md` dokumentiert. |
 | CSV-Injektion über die neue Spalte «SNName» | Die Spalte ist beim Export **leer** (die Lehrperson trägt Namen von Hand ein); `reviewCsv` entschärft weiterhin jede Zelle, die mit `= + - @` beginnt (`'`-Präfix). |
+
+
+## Prüfungen als JSON ein- und auslesen (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Eingeschleustes JSON (KI oder Hand) baut Unsinn oder lässt den Import abstürzen | Jede Variante wird über `fromAiExchange` geprüft – dieselbe strenge Kontrolle wie beim KI-Import: Gerätetypen, Adressen über die Kernfunktionen (`parseIp`, nur RFC 1918/5737), Domains `.example`, jeder Prüfbaustein über `readTasks`. Der Rahmen `leyonet-pruefung` begrenzt zusätzlich: 3 000 000 Zeichen, höchstens 60 Varianten, `minutes` 1–600, Kennung `^[A-Za-z0-9-]{1,12}$`, keine doppelten Kennungen. Bei einem Fehler wird nichts gebaut; die Meldung nennt die Variante (`variants[1].start…`). Tests in `src/core/tasks/examExchange.test.ts`. |
+| Neuer Weg, um fremde/zu grosse Prüfungen auf den Server zu legen | Nein, kein neuer Endpunkt: «Aus JSON» baut Prüfungsdatei und Schlüssel **im Browser** (`buildExam`) und schickt sie über den bestehenden `POST exams`, der sie wie beim Hochladen prüft (gültiges Projekt, Schlüsselformat, Mengen- und Speichergrenzen je Zugang). |
+| Lösung (Autokorrektur) gelangt an Lernende | «Als JSON exportieren» läuft nur in der angemeldeten Admin-Konsole über das Dossier (eigene Prüfung, `canSee`); die Datei enthält wie der Schlüssel die Lösung und ist nicht für Lernende. In der lokalen Datei und der Desktop-App gibt es den Export der Aufgabe nur über «Aufgaben mit KI», das dort ohnehin fehlt. Dokumentiert in `docs/pruefungen.md` und `docs/datenschutz.md`. |

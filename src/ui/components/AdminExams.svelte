@@ -9,7 +9,8 @@
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examDossier } from '../examDossier';
-  import { parseExamKey, parseProject, readTasks } from '../../core';
+  import { parseExamKey, parseProject, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, MAX_EXAM_VARIANTS, type ParsedExamVariant, type Topology } from '../../core';
+  import { prepareExam, fileBase } from '../examFiles';
   import { examLink } from '../invite';
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
@@ -135,7 +136,7 @@
   let busy = $state(false);
   let now = $state(Date.now());
   /** Neue Prüfung: hier erstellen (Vorlage) oder Prüfungsdatei hochladen. */
-  let createMode = $state<'build' | 'upload'>('build');
+  let createMode = $state<'build' | 'upload' | 'json'>('build');
   let policy = $state({ attempts: 5, lockMinutes: 10 });
   /** Art und Gruppen beim Hochladen einer Prüfungsdatei. */
   let plan = $state(defaultPlan());
@@ -277,6 +278,98 @@
       notify('error', errorText(error));
     } finally {
       busy = false;
+    }
+  }
+
+  /**
+   * Prüfung aus einer oder mehreren JSON-Dateien zusammenstellen (Format «leyonet-pruefung» oder eine
+   * einzelne «leyonet-ki-aufgabe»). Jede Datei bringt eine oder mehrere Varianten; sie werden gesammelt
+   * und am Ende zu einer Prüfung gebaut. So lassen sich Prüfungen von einer KI oder von Hand schreiben.
+   */
+  let jsonVariants = $state<ParsedExamVariant[]>([]);
+  let jsonFiles = $state<string[]>([]);
+  let jsonLabel = $state('');
+  let jsonError = $state('');
+
+  async function addJsonFile() {
+    const file = await pickFile('.json,application/json');
+    if (!file) return;
+    const result = fromExamExchange(file.text);
+    if (!result.ok) {
+      jsonError = t('admin.exams.json.invalid', { path: result.path });
+      return;
+    }
+    jsonError = '';
+    if (jsonVariants.length === 0) {
+      jsonLabel = result.title.slice(0, 60);
+      if (result.minutes) minutes = result.minutes;
+    }
+    if (jsonVariants.length + result.variants.length > MAX_EXAM_VARIANTS) {
+      jsonError = t('admin.exams.json.tooMany', { max: MAX_EXAM_VARIANTS });
+      return;
+    }
+    jsonVariants = [...jsonVariants, ...result.variants];
+    jsonFiles = [...jsonFiles, file.name];
+  }
+
+  function clearJson() {
+    jsonVariants = [];
+    jsonFiles = [];
+    jsonLabel = '';
+    jsonError = '';
+  }
+
+  async function createFromJson(event: SubmitEvent) {
+    event.preventDefault();
+    if (!jsonVariants.length || !jsonLabel.trim()) return;
+    busy = true;
+    try {
+      // Kennungen neu und eindeutig vergeben (Dateien könnten dieselbe id nennen).
+      const variants = jsonVariants.map((v, i) => ({ id: String(i + 1).padStart(2, '0'), tasks: v.tasks, topology: v.topology }));
+      const built = await prepareExam({ id: randomExamId(), title: jsonLabel.trim(), minutes, code: randomCode(8), variants });
+      const learnerData = JSON.parse(serializeProject(built.learner.topology, built.learner.tasks));
+      const keyData = JSON.parse(serializeExamKey(built.key));
+      const seatsWanted = plan.groups.length ? undefined : Math.max(seats, variants.length);
+      const exam = await call<Exam>('POST', 'exams', { label: jsonLabel.trim(), learner: learnerData, key: keyData, ...planBody($state.snapshot(plan), seatsWanted ?? variants.length), minutes, seb, sebQuitLink: seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
+      clearJson();
+      plan = defaultPlan();
+      seb = false;
+      open = exam;
+      createOpen = false;
+      await load();
+      notify('ok', t('admin.exams.created', { label: exam.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    } finally {
+      busy = false;
+    }
+  }
+
+  /**
+   * Prüfung als JSON exportieren (Format «leyonet-pruefung»): Startnetz, Ziele und Autokorrektur je
+   * Variante plus Eckdaten, zum Weiterbearbeiten oder als Vorlage für eine KI. Startnetze kommen aus
+   * der Prüfungsdatei, die Ziele mit Lösungen aus dem Schlüssel (nur für die angemeldete Lehrperson).
+   */
+  async function exportJson() {
+    if (!open) return;
+    try {
+      const data = await call<{ title: string; label: string; minutes: number; learner: unknown; key: unknown; keyError: string | null }>('GET', `exams/${open.id}/dossier`);
+      if (data.keyError || !data.key) return notify('error', t('admin.exams.keyUnreadable'));
+      const parsedKey = parseExamKey(JSON.stringify(data.key), readTasks);
+      if (!parsedKey.ok) return notify('error', t('admin.exams.keyUnreadable'));
+      const learner = parseProject(JSON.stringify(data.learner));
+      const startFor = (id: string): Topology => {
+        if (!learner.ok) return emptyTopology();
+        const vs = learner.tasks?.exam?.variants;
+        if (vs && vs.length) return vs.find((x) => x.id === id)?.topology ?? emptyTopology();
+        return learner.topology;
+      };
+      const variants = parsedKey.key.variants.map((v) => ({ id: v.id, title: v.tasks.title, topology: startFor(v.id), tasks: v.tasks }));
+      const exchange = toExamExchange({ title: data.label || data.title, minutes: data.minutes, grading: variants.some((v) => v.tasks.grading), variants });
+      downloadText(`${fileBase(data.label || data.title)}.json`, JSON.stringify(exchange, null, 2), 'application/json');
+      notify('ok', t('admin.exams.json.exported'));
+    } catch (error) {
+      notify('error', errorText(error));
     }
   }
 
@@ -830,10 +923,38 @@
 <summary><Icon name="plus" size={16} />{t('admin.exams.createTitle')}</summary>
 <div class="modes" role="tablist">
   <button type="button" role="tab" aria-selected={createMode === 'build'} class:on={createMode === 'build'} onclick={() => (createMode = 'build')}>{t('admin.build.tabBuild')}</button>
+  <button type="button" role="tab" aria-selected={createMode === 'json'} class:on={createMode === 'json'} onclick={() => (createMode = 'json')}>{t('admin.build.tabJson')}</button>
   <button type="button" role="tab" aria-selected={createMode === 'upload'} class:on={createMode === 'upload'} onclick={() => (createMode = 'upload')}>{t('admin.build.tabUpload')}</button>
 </div>
 {#if createMode === 'build'}
   <AdminExamBuilder {call} {notify} oncreated={async (exam) => ((open = exam as Exam), (createOpen = false), await load())} />
+{:else if createMode === 'json'}
+<form class="create" onsubmit={createFromJson}>
+  <p class="muted small">{t('admin.exams.json.intro')}</p>
+  <div class="row">
+    <button type="button" onclick={addJsonFile}><Icon name="upload" size={16} />{jsonVariants.length ? t('admin.exams.json.add') : t('admin.exams.json.choose')}</button>
+    {#if jsonVariants.length}<button type="button" class="quiet" onclick={clearJson}>{t('admin.exams.json.clear')}</button>{/if}
+  </div>
+  {#if jsonError}<p class="warn" role="status">{jsonError}</p>{/if}
+  {#if jsonVariants.length}
+    <p class="muted small">{t('admin.exams.json.loaded', { files: jsonFiles.join(', '), n: jsonVariants.length })}</p>
+    <div class="row">
+      <label>{t('admin.exams.label')}<input bind:value={jsonLabel} maxlength="60" required /></label>
+      {#if plan.groups.length}
+        <span class="muted">{t('admin.plan.total', { n: plan.groups.reduce((n, g) => n + g.seats, 0) })}</span>
+      {:else}
+        <label class="short">{t('exam.seats')}<input type="number" min={jsonVariants.length} max={MAX_SEATS} bind:value={seats} /></label>
+      {/if}
+      <label class="short">{t('admin.exams.minutesRequired')}<input type="number" min={plan.mode === 'window' ? 0 : 1} max="600" step="1" bind:value={minutes} required /></label>
+      <ExamProfileField bind:value={uploadProfile} />
+      <button type="submit" class="primary" disabled={busy || !jsonLabel.trim()}>{t('admin.exams.create')}</button>
+      {#if !jsonLabel.trim()}<span class="warn" role="status">{t('admin.build.missing.label')}</span>{/if}
+    </div>
+    <ExamPlanFields bind:plan {seats} {minutes} />
+    <label class="check"><input type="checkbox" bind:checked={seb} /> {t('seb.create')}</label>
+  {/if}
+  <p class="muted">{t('admin.exams.json.hint')}</p>
+</form>
 {:else}
 <form class="create" onsubmit={create}>
   <div class="row">
@@ -960,6 +1081,7 @@
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
     <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
     <button onclick={dossier} title={t('dossier.buttonHint')}><Icon name="download" size={16} />{t('dossier.button')}</button>
+    <button onclick={exportJson} title={t('admin.exams.json.exportHint')}><Icon name="download" size={16} />{t('admin.exams.json.export')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if open.results}<p class="muted small released" role="status"><Icon name="send" size={14} inline /> {t('admin.exams.resultsReleased', { n: open.results.count, date: when(open.results.released) })}</p>{/if}
