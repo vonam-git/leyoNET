@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telefonie-Kurs online: SIP, Telefonanlage, Übungen – leyoNET</title>
+  <meta name="description" content="Kostenloser Online-Kurs zur IP-Telefonie in sieben Einheiten: SIP und RTP, Telefonanlage, SIP-Trunk, Voice-VLAN, Verbund und Sicherheit, mit Übungen und Labor.">
+  <link rel="canonical" href="https://leyonet.ch/kurs-telefonie.html">
+  <link rel="alternate" hreflang="de" href="https://leyonet.ch/kurs-telefonie.html">
+  <link rel="alternate" hreflang="en" href="https://leyonet.ch/en/kurs-telefonie.html">
+  <link rel="alternate" hreflang="x-default" href="https://leyonet.ch/kurs-telefonie.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leyonet.ch/kurs-telefonie.html">
+  <meta property="og:title" content="Telefonie-Kurs online: SIP, Telefonanlage, Übungen – leyoNET">
+  <meta property="og:description" content="Kostenloser Online-Kurs zur IP-Telefonie in sieben Einheiten: SIP und RTP, Telefonanlage, SIP-Trunk, Voice-VLAN, Verbund und Sicherheit, mit Übungen und Labor.">
+  <meta property="og:locale" content="de_CH">
+  <meta property="og:site_name" content="leyoNET">
+  <link rel="stylesheet" href="css/site.css?v=1.18.0">
+  <script src="js/site.js?v=1.18.0" defer></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Telefonie-Kurs (IP-Telefonie)",
+  "description": "Online-Kurs in sieben Einheiten von SIP und RTP über die Telefonanlage und den SIP-Trunk bis zu Verbund und Sicherheit, mit Übungen und Laborarbeit im Netzwerksimulator leyoNET.",
+  "url": "https://leyonet.ch/kurs-telefonie.html",
+  "inLanguage": "de",
+  "isAccessibleForFree": true,
+  "provider": {
+    "@type": "Organization",
+    "name": "leyoNET",
+    "url": "https://leyonet.ch/"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "CHF",
+    "category": "Free"
+  }
+}
+  </script>
+</head>
+<body class="lern-page kurs-page">
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html" aria-label="leyoNET Startseite">
+        <svg viewBox="30 50 470 100" role="img" aria-hidden="true" class="logo">
+          <g stroke="#8a8f98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M48 66v50"/><path d="M140 85l18 25 22-25M158 110l-14 26"/>
+          </g>
+          <g fill="#8a8f98">
+            <circle cx="48" cy="66" r="5"/><circle cx="48" cy="116" r="5"/>
+            <circle cx="140" cy="85" r="5"/><circle cx="180" cy="85" r="5"/><circle cx="144" cy="136" r="5"/>
+            <text x="76" y="120" font-family="'Courier New', Courier, monospace" font-size="88">e</text>
+            <text x="188" y="120" font-family="'Courier New', Courier, monospace" font-size="88">o</text>
+          </g>
+          <text x="244" y="120" fill="currentColor" font-family="'Courier New', Courier, monospace" font-size="112" font-weight="700">NET</text>
+        </svg>
+      </a>
+      <nav aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="#einheit-1">Einheiten</a></li>
+          <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+          <li><a href="schulung.html">Schulung</a></li>
+          <li><a href="index.html">Netzwerksimulator</a></li>
+        </ul>
+      </nav>
+      <a class="lang-switch" href="en/kurs-telefonie.html" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="theme-toggle" type="button" aria-label="Dunkles Design" aria-pressed="false" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <a class="btn btn-ink btn-small" href="https://app.leyonet.ch/">Starten</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <section class="kurs-hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1><span class="hero-kicker">Online-Kurs · kostenlos · ohne Konto</span> <span class="nowrap">Telefonie-Kurs</span></h1>
+          <p class="lead">In sieben Einheiten von den Grundlagen der IP-Telefonie bis zum eigenen Telefonnetz: SIP und RTP, die Telefanlage mit Rufgruppen, Combox und Wählplan, der SIP-Trunk nach aussen, Sprachqualität im LAN, der Verbund zweier Standorte und die Sicherheit. Mit Theorie, Übungen mit Lösungen und Laborarbeit im Netzwerksimulator leyoNET. Aufgebaut als Schulungskonzept für die Berufsfachschule und das Studium (HF, FH), genauso geeignet fürs Selbststudium.</p>
+          <div class="cta">
+            <a class="btn btn-ink" href="#einheit-1">Kurs starten</a>
+            <a class="btn btn-line" href="#ablauf">So funktioniert der Kurs</a>
+          </div>
+          <ul class="kurs-facts">
+            <li><b>7</b> Einheiten</li>
+            <li><b>11</b> Laborübungen</li>
+            <li><b>1</b> Verbundszenario</li>
+            <li><b>0</b> Franken</li>
+          </ul>
+        </div>
+        <figure class="v6-addr" aria-label="Ein Anruf über SIP und RTP">
+          <p class="v6-caption">Ein Anruf, Schritt für Schritt</p>
+          <p class="v6-text"><span class="v6-p">INVITE</span> sip:<span class="v6-s">202</span>@anlage</p>
+          <p class="v6-text"><span class="v6-i">100 Trying · 180 Ringing · 200 OK</span></p>
+          <p class="v6-text"><span class="v6-s">ACK</span> → Sprache als <span class="v6-p">RTP</span> (G.711)</p>
+          <div class="v6-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <ul class="v6-legend">
+            <li><b>SIP</b>Verbindungsaufbau (RFC 3261)</li>
+            <li><b>SDP</b>Codec aushandeln (RFC 3264)</li>
+            <li><b>RTP</b>Sprache übertragen (RFC 3550)</li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ablauf" class="kurs-section">
+      <div class="wrap">
+        <h2>So funktioniert der Kurs</h2>
+        <p class="section-lead">Telefonie läuft heute über das Datennetz. Wer Netzwerke unterrichtet oder lernt, trifft früher oder später auf SIP, RTP, QoS und die Telefonanlage. Dieser Kurs führt Schritt für Schritt hinein – alles im Browser, ohne echte Telefonanlage und ohne Kosten. Jede Einheit folgt demselben Ablauf:</p>
+        <ol class="aviva">
+          <li><b>Ziel</b>Worum es geht und was du danach kannst: die Lernziele der Einheit.</li>
+          <li><b>Verstehen</b>Die Theorie zum Nachlesen, mit den passenden Normen (RFC, ITU-T).</li>
+          <li><b>Üben</b>Eine oder mehrere Laborübungen in leyoNET mit automatischer Prüfung und Arbeitsblatt.</li>
+          <li><b>Vertiefen</b>Der Link ins Wiki mit dem ganzen Hintergrund zum Thema.</li>
+        </ol>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Das kannst du am Schluss</h3>
+            <ul>
+              <li>einen Anruf über SIP und RTP erklären und in der Paketliste verfolgen</li>
+              <li>eine Telefonanlage mit Rufgruppen, Combox und Wählplan einrichten</li>
+              <li>einen SIP-Trunk mit Durchwahlen (DDI) zum Provider aufbauen</li>
+              <li>Sprachqualität messen (MOS) und mit Voice-VLAN und QoS sichern</li>
+              <li>zwei Standorte zu einem Verbund koppeln und Gebührenbetrug abwehren</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Für wen</h3>
+            <ul>
+              <li>Lernende Informatik ab dem 2. Lehrjahr, die IP-Adressen und VLANs kennen</li>
+              <li>Studierende an Höheren Fachschulen und Fachhochschulen</li>
+              <li>Lehrpersonen, die IP-Telefonie unterrichten wollen</li>
+              <li>Fachleute aus der Praxis zum Auffrischen</li>
+            </ul>
+            <p style="margin:0.8rem 0 0">Du brauchst nur einen Browser. leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a>, ohne Konto.</p>
+          </div>
+          <div class="kurs-box">
+            <h3>Auf dem Stand der Normen</h3>
+            <ul>
+              <li>SIP nach RFC 3261, SDP nach RFC 3264/4566</li>
+              <li>RTP nach RFC 3550, Codecs nach RFC 3551</li>
+              <li>Digest-Anmeldung nach RFC 8760/7616 (SHA-256)</li>
+              <li>Sprachqualität nach ITU-T G.107 (E-Modell), G.114, G.711, G.729</li>
+            </ul>
+            <p style="margin:0.8rem 0 0;color:var(--muted);font-size:0.9rem">leyoNET prüft jede Woche automatisch, ob eine zitierte Norm abgelöst wurde.</p>
+          </div>
+        </div>
+        <ol class="kurs-map" aria-label="Die sieben Einheiten">
+          <li><a href="#einheit-1"><span class="lern-no">1</span><b>IP-Telefonie: SIP und RTP</b><small>Labor ★★</small></a></li>
+          <li><a href="#einheit-2"><span class="lern-no">2</span><b>Die Telefonanlage</b><small>Labor ★★–★★★</small></a></li>
+          <li><a href="#einheit-3"><span class="lern-no">3</span><b>Komfort und Codecs</b><small>Labor ★★–★★★★</small></a></li>
+          <li><a href="#einheit-4"><span class="lern-no">4</span><b>Nach aussen: SIP-Trunk</b><small>Labor ★★★</small></a></li>
+          <li><a href="#einheit-5"><span class="lern-no">5</span><b>Fehlersuche und NAT</b><small>Labor ★★★</small></a></li>
+          <li><a href="#einheit-6"><span class="lern-no">6</span><b>Sprachqualität im LAN</b><small>Labor ★★★★</small></a></li>
+          <li><a href="#einheit-7"><span class="lern-no">7</span><b>Verbund und Sicherheit</b><small>Labor ★★★★</small></a></li>
+        </ol>
+      </div>
+    </section>
+
+    <nav class="kurs-nav" aria-label="Einheiten">
+      <ol class="wrap">
+        <li><a href="#einheit-1"><span>1</span> SIP und RTP</a></li>
+        <li><a href="#einheit-2"><span>2</span> Anlage</a></li>
+        <li><a href="#einheit-3"><span>3</span> Komfort</a></li>
+        <li><a href="#einheit-4"><span>4</span> Trunk</a></li>
+        <li><a href="#einheit-5"><span>5</span> NAT</a></li>
+        <li><a href="#einheit-6"><span>6</span> Qualität</a></li>
+        <li><a href="#einheit-7"><span>7</span> Verbund</a></li>
+        <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+      </ol>
+    </nav>
+
+    <!-- ============================== Einheit 1 ============================== -->
+    <section id="einheit-1" class="kurs-unit" aria-labelledby="e1-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">1</span>
+          <p class="kicker">Einheit 1 von 7</p>
+          <h2 id="e1-titel">IP-Telefonie verstehen: SIP und RTP</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, warum Telefonie über das Datennetz läuft und was ein IP-Telefon ausmacht.</li>
+          <li>Du unterscheidest Signalisierung (SIP) und Sprache (RTP).</li>
+          <li>Du verfolgst einen Anruf in der Paketliste vom INVITE bis zum Gespräch.</li>
+          <li>Du richtest zwei Telefone an einer Anlage ein und telefonierst.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Zwei Protokolle, eine Aufgabe</h3>
+          <div class="kurs-theory">
+            <p>Ein Telefongespräch über das Datennetz besteht aus zwei Teilen. Zuerst wird die Verbindung <b>aufgebaut</b>: Wer ruft wen, nimmt jemand ab? Das macht <b>SIP</b> (Session Initiation Protocol, RFC 3261) mit Textnachrichten wie <code>INVITE</code>, <code>180 Ringing</code>, <code>200 OK</code> und <code>BYE</code>. Dann wird <b>gesprochen</b>: Die Stimme wird in kleine Pakete zerlegt und als <b>RTP</b> (Real-time Transport Protocol, RFC 3550) übertragen – oft direkt zwischen den Telefonen.</p>
+            <p>Welche Sprach-Codierung (Codec) beide verwenden, handeln sie im <b>SDP</b> aus, das im SIP-Paket mitreist (Offer/Answer, RFC 3264). Standard ist G.711 (RFC 3551): gute Qualität, rund 64 kbit/s je Richtung.</p>
+            <pre class="kurs-term">PC/Telefon 201            Telefonanlage            Telefon 202
+   │   INVITE sip:202@anlage  │                         │
+   │ ───────────────────────► │   INVITE                │
+   │                          │ ──────────────────────► │
+   │        180 Ringing       │        180 Ringing      │
+   │ ◄─────────────────────── │ ◄────────────────────── │
+   │        200 OK (SDP)      │                         │
+   │ ◄─────────────────────── │                         │
+   │   RTP (G.711) ◄────────────────────────────────►   │</pre>
+            <div class="merke" data-label="Merke"><p>SIP baut auf und ab, RTP trägt die Sprache. Die Anlage vermittelt die Signalisierung; die Sprache kann direkt zwischen den Telefonen fliessen.</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Laborarbeit in leyoNET</h3>
+          <div class="labor">
+            <div>
+              <h4>Übung «Büro einrichten»</h4>
+              <p><span class="prompt">leyonet&gt;</span> Telefone verkabeln, Rufnummern vergeben, Anlage einschalten und den ersten Anruf führen.</p>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=buero-einrichten">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_buero-einrichten.pdf">Arbeitsblatt (PDF)</a></p>
+            </div>
+            <div>
+              <h4>Übung «Sprachqualität (QoS)»</h4>
+              <p><span class="prompt">leyonet&gt;</span> Messen, wie Verlust, Laufzeit und Jitter die Sprachqualität (MOS) verändern.</p>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=voip-qos">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_voip-qos.pdf">Arbeitsblatt (PDF)</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">Telefonie (SIP und RTP)</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 2 ============================== -->
+    <section id="einheit-2" class="kurs-unit" aria-labelledby="e2-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">2</span>
+          <p class="kicker">Einheit 2 von 7</p>
+          <h2 id="e2-titel">Die Telefonanlage: Rufgruppen, Combox, Wählplan</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du richtest eine Rufgruppe (Sammelnummer) ein – gleichzeitig oder der Reihe nach.</li>
+          <li>Du leitest Anrufe um (immer, bei besetzt, bei keiner Antwort) und richtest eine Combox ein.</li>
+          <li>Du schreibst einen Wählplan mit Mustern, der Notrufe hinauslässt und Ausland sperrt.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Was eine Anlage leistet</h3>
+          <div class="kurs-theory">
+            <p>Die Telefonanlage ist zugleich <b>Registrar</b> (sie merkt sich, unter welcher Adresse eine Nummer erreichbar ist) und <b>Proxy</b> (sie vermittelt Anrufe). Darüber hinaus bietet sie Komfort: <b>Rufgruppen</b> lassen mehrere Telefone zusammen klingeln, <b>Umleitungen</b> leiten Anrufe weiter, die <b>Combox</b> nimmt Nachrichten auf (angezeigt per NOTIFY, RFC 3842), und der <b>Wählplan</b> entscheidet mit Mustern, welche Nummern nach aussen dürfen.</p>
+            <p>Ein Wählplan-Muster besteht aus Ziffern, <code>X</code> (eine beliebige Ziffer) und <code>.</code> am Ende (beliebig viele). Die «Vorlage Schweiz» lässt Notrufe hinaus und sperrt Mehrwert- und Auslandsnummern.</p>
+            <div class="norm-note"><p>Reihenfolge zählt: Die Anlage prüft erst interne Nummern und Rufgruppen, dann Umleitungen und zuletzt den Wählplan. Die erste passende Regel gewinnt.</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Drei Laborübungen</h3>
+          <div class="labor">
+            <div>
+              <h4>A1 · Rufgruppe für den Empfang</h4>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-a1-gruppe">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-a1-gruppe.pdf">Arbeitsblatt</a></p>
+            </div>
+            <div>
+              <h4>A2 · Umleitungen und Combox</h4>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-a2-combox">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-a2-combox.pdf">Arbeitsblatt</a></p>
+            </div>
+            <div>
+              <h4>A3 · Wählplan mit Notrufen und Sperren</h4>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-a3-waehlplan">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-a3-waehlplan.pdf">Arbeitsblatt</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">Funktionen der Telefonanlage</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 3 ============================== -->
+    <section id="einheit-3" class="kurs-unit" aria-labelledby="e3-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">3</span>
+          <p class="kicker">Einheit 3 von 7</p>
+          <h2 id="e3-titel">Komfortfunktionen und Codecs</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du beobachtest Halten und Weiterverbinden in der Paketliste (re-INVITE, REFER).</li>
+          <li>Du erklärst, was ein Codec ist, und wählst für eine schmale Leitung einen passenden.</li>
+          <li>Du liest nach dem Gespräch Codec, Bandbreite und MOS ab.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Halten, Weiterverbinden, Codecs</h3>
+          <div class="kurs-theory">
+            <p><b>Halten</b> schickt ein <b>re-INVITE</b> (RFC 3264), das den Sprachfluss anhält; <b>Weiterverbinden</b> nutzt <b>REFER</b> (RFC 3515): Das Telefon bittet die Gegenseite, eine neue Nummer anzurufen. Beides lässt sich in leyoNET Nachricht für Nachricht mitlesen.</p>
+            <p>Ein <b>Codec</b> wandelt die Stimme in Daten. <b>G.711</b> klingt gut, braucht aber rund 64 kbit/s je Richtung. <b>G.729</b> kommt mit rund 8 kbit/s aus – ideal für eine schmale Leitung, zu etwas geringerer Qualität. Finden beide Seiten keinen gemeinsamen Codec, scheitert der Anruf mit <code>488</code>. Die Qualität misst leyoNET als <b>MOS</b> nach dem E-Modell (ITU-T G.107).</p>
+            <div class="merke" data-label="Merke"><p>Mehr Kompression spart Bandbreite, kostet aber Qualität. Der MOS-Wert zeigt, wo die Grenze für ein gutes Gespräch liegt (ITU-T G.114 für die Laufzeit).</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Zwei Laborübungen</h3>
+          <div class="labor">
+            <div>
+              <h4>A4 · Halten und Weiterverbinden beobachten</h4>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-a4-halten">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-a4-halten.pdf">Arbeitsblatt</a></p>
+            </div>
+            <div>
+              <h4>C1 · Codec für eine schmale Leitung</h4>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-c1-codec">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-c1-codec.pdf">Arbeitsblatt</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">Codecs und Qualität</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 4 ============================== -->
+    <section id="einheit-4" class="kurs-unit" aria-labelledby="e4-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">4</span>
+          <p class="kicker">Einheit 4 von 7</p>
+          <h2 id="e4-titel">Nach aussen telefonieren: der SIP-Trunk</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du verbindest die Anlage über einen SIP-Trunk mit einem Provider.</li>
+          <li>Du erklärst die Digest-Anmeldung (401 mit Nonce, SHA-256) und trägst Benutzer und Passwort ein.</li>
+          <li>Du richtest Durchwahlen (DDI) und eine Hauptnummer ein.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Trunk, Anmeldung und Durchwahlen</h3>
+          <div class="kurs-theory">
+            <p>Ein <b>SIP-Trunk</b> ist die Leitung der Anlage zum Provider. Die Anlage meldet sich dort mit <b>Digest</b> an: Der Provider schickt <code>401</code> mit einem einmaligen <b>Nonce</b>, die Anlage antwortet mit einer Prüfsumme aus Benutzer, Passwort und Nonce (SHA-256, RFC 8760/7616). Das Passwort selbst steht in keiner Nachricht.</p>
+            <p>Von aussen kommen Anrufe auf den Nummernblock des Providers. Die <b>Durchwahl</b> (DDI) legt fest, welche Endziffern zu welcher Nebenstelle führen; unbekannte Durchwahlen landen auf der <b>Hauptnummer</b>.</p>
+            <div class="norm-note"><p>Sicherheit: Von aussen über den Trunk hereingekommene Anrufe gehen nie wieder über den Wählplan hinaus – sonst könnte jemand die Firma als Durchgang für Gebührenbetrug missbrauchen.</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Laborarbeit in leyoNET</h3>
+          <div class="labor">
+            <div>
+              <h4>B1 · SIP-Trunk mit Durchwahlen</h4>
+              <p><span class="prompt">leyonet&gt;</span> Die Anlage am Provider anmelden, Durchwahlen vergeben und von aussen anrufen.</p>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-b1-trunk">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-b1-trunk.pdf">Arbeitsblatt (PDF)</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">SIP-Provider und Trunk</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 5 ============================== -->
+    <section id="einheit-5" class="kurs-unit" aria-labelledby="e5-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">5</span>
+          <p class="kicker">Einheit 5 von 7</p>
+          <h2 id="e5-titel">Fehlersuche und NAT: einseitiger Ton</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, warum NAT der IP-Telefonie Mühe bereitet.</li>
+          <li>Du erkennst «einseitigen Ton» als typisches NAT-Problem und findest die Ursache.</li>
+          <li>Du schaltest das SIP-ALG am Router gezielt ein und aus und beobachtest die Wirkung.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Warum der Ton nur in eine Richtung kommt</h3>
+          <div class="kurs-theory">
+            <p>Im SDP schreibt ein Telefon seine eigene Adresse hinein, an die die Sprache fliessen soll. Hinter <b>NAT</b> ist das eine private Adresse, die von aussen niemand erreicht. Viele Router haben darum ein <b>SIP-ALG</b> (Application Layer Gateway), das die Adresse im SDP umschreibt – oft aber fehlerhaft: Es klingelt, man nimmt ab, doch der Ton kommt nur in eine Richtung.</p>
+            <p>In leyoNET lässt sich das SIP-ALG am Router mit einem Häkchen ein- und ausschalten. So wird sichtbar, wann es hilft und wann es stört.</p>
+            <div class="merke" data-label="Merke"><p>Einseitiger Ton ist fast immer ein NAT- oder ALG-Problem. Die Signalisierung (SIP) funktioniert, nur der Sprachweg (RTP) stimmt nicht.</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Laborarbeit in leyoNET</h3>
+          <div class="labor">
+            <div>
+              <h4>B2 · Einseitiger Ton (SIP-ALG)</h4>
+              <p><span class="prompt">leyonet&gt;</span> Den Fehler nachstellen, die Ursache in der Paketliste finden und beheben.</p>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-b2-alg">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-b2-alg.pdf">Arbeitsblatt (PDF)</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">SIP-ALG als Fehlerquelle</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 6 ============================== -->
+    <section id="einheit-6" class="kurs-unit" aria-labelledby="e6-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">6</span>
+          <p class="kicker">Einheit 6 von 7</p>
+          <h2 id="e6-titel">Sprachqualität im LAN: Voice-VLAN und QoS</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du richtest ein Voice-VLAN am Switch-Port ein (<code>switchport voice vlan</code>).</li>
+          <li>Du erklärst, wie das Telefon per LLDP-MED sein VLAN erfährt und mit Priorität sendet.</li>
+          <li>Du begründest, warum Sprache im Netz Vorrang (QoS) braucht.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Sprache zuerst</h3>
+          <div class="kurs-theory">
+            <p>Sprache verträgt keine Verzögerung. Darum trennt man sie im LAN in ein eigenes <b>Voice-VLAN</b> und gibt ihr <b>Vorrang</b>. Der Switch meldet dem Telefon das Voice-VLAN per <b>LLDP-MED</b> (IEEE 802.1AB, ANSI/TIA-1057); das Telefon sendet dann mit 802.1Q-Tag und Priorität 5 und holt sich im Voice-VLAN eine eigene Adresse. Über <b>DSCP</b> (RFC 4594) wird die Sprache auch auf Layer 3 bevorzugt behandelt.</p>
+            <div class="norm-note"><p>So bleibt ein Download auf einem PC am selben Port, ohne dass das Telefon stockt: Die Sprachpakete werden in der Warteschlange zuerst durchgelassen.</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Laborarbeit in leyoNET</h3>
+          <div class="labor">
+            <div>
+              <h4>B3 · Voice-VLAN mit LLDP-MED</h4>
+              <p><span class="prompt">leyonet&gt;</span> Das Voice-VLAN am Port einrichten und prüfen, dass das Telefon im richtigen VLAN landet.</p>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-b3-voicevlan">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-b3-voicevlan.pdf">Arbeitsblatt (PDF)</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">Voice-VLAN</a> und <a class="link" href="wiki/qos.html">Quality of Service</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 7 ============================== -->
+    <section id="einheit-7" class="kurs-unit" aria-labelledby="e7-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">7</span>
+          <p class="kicker">Einheit 7 von 7</p>
+          <h2 id="e7-titel">Verbund und Sicherheit</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du koppelst zwei Telefonanlagen zu einem Verbund, sodass Standorte einander direkt anrufen.</li>
+          <li>Du erklärst Gebührenbetrug (Toll Fraud) und wehrst ihn mit Nebenstellen-Passwörtern ab.</li>
+          <li>Du findest Fehlversuche als SIPFAIL im Syslog.</li>
+        </ol>
+        <div class="kurs-step">
+          <h3><span>Verstehen</span> Zwei Anlagen koppeln</h3>
+          <div class="kurs-theory">
+            <p>Zwei Standorte (etwa Bern und Zürich) lassen sich direkt koppeln: Jede Anlage ist zugleich <b>Provider</b> für die andere (Trunk-Konto) und <b>meldet sich</b> bei ihr an. Ein Wählplan-Präfix entscheidet, welche Nummern zum anderen Standort gehen. So telefonieren die Häuser ohne öffentlichen Provider miteinander – mit derselben Digest-Anmeldung wie beim Trunk.</p>
+            <h4>Gebührenbetrug</h4>
+            <p>Eine Anlage <b>ohne Nebenstellen-Passwörter</b> nimmt jede Anmeldung an. Ein fremdes Gerät kann sich dann als Nebenstelle ausgeben und auf Firmenkosten telefonieren. In leyoNET lässt sich das vorführen: ein Gerät auf «Angreifer (nur Simulation)» stellen und den Angriff <b>Gebührenbetrug</b> wählen. Mit <b>starken Nebenstellen-Passwörtern</b> verlangt die Anlage eine Digest-Anmeldung, der Angriff scheitert und jeder Fehlversuch geht als <code>SIPFAIL</code> ans Syslog.</p>
+            <div class="merke" data-label="Merke"><p>Alles läuft nur in der Simulation; es entsteht nie ein echtes Paket. Die Abwehr ist einfach: jeder Nebenstelle ein starkes Passwort geben.</p></div>
+          </div>
+        </div>
+        <div class="kurs-step">
+          <h3><span>Üben</span> Laborarbeit in leyoNET</h3>
+          <div class="labor">
+            <div>
+              <h4>Verbund · Zwei Anlagen koppeln</h4>
+              <p><span class="prompt">leyonet&gt;</span> Bern und Zürich verbinden, sodass 201 die 301 am anderen Standort erreicht.</p>
+              <p class="cta"><a class="btn btn-ink btn-small" href="https://app.leyonet.ch/?uebung=tel-verbund">Übung öffnen</a> <a class="btn btn-line btn-small" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_tel-verbund.pdf">Arbeitsblatt (PDF)</a></p>
+            </div>
+          </div>
+          <p class="kurs-more">Vertiefen im Wiki: <a class="link" href="wiki/telefonie.html">Verbund und Gebührenbetrug</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="lehrpersonen" class="kurs-section alt" aria-labelledby="lp-titel">
+      <div class="wrap">
+        <h2 id="lp-titel">Für Lehrpersonen: den Kurs durchführen</h2>
+        <p class="section-lead">Der Kurs ist als Baukasten gedacht. Die folgende Planung ist ein <b>Beispiel</b> mit Richtwerten – Daten, Uhrzeiten und die Verteilung auf Lektionen legen Sie selbst fest. Die Einheiten lassen sich zu Blöcken zusammenfassen oder einzeln als Vertiefung einsetzen; die Seite funktioniert genauso im Selbststudium.</p>
+        <div class="table-scroll">
+          <table class="kurs-table">
+            <thead><tr><th>Einheit</th><th>Schwerpunkt</th><th>Übungen</th><th>Umfang (Richtwert)</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>SIP und RTP: ein Anruf von A bis Z</td><td>Büro einrichten, QoS</td><td>ca. 1–2 Lektionen</td></tr>
+              <tr><td>2</td><td>Telefonanlage: Rufgruppen, Combox, Wählplan</td><td>A1, A2, A3</td><td>ca. 2 Lektionen</td></tr>
+              <tr><td>3</td><td>Komfort und Codecs</td><td>A4, C1</td><td>ca. 1–2 Lektionen</td></tr>
+              <tr><td>4</td><td>SIP-Trunk und Durchwahlen</td><td>B1</td><td>ca. 1 Lektion</td></tr>
+              <tr><td>5</td><td>Fehlersuche und NAT (SIP-ALG)</td><td>B2</td><td>ca. 1 Lektion</td></tr>
+              <tr><td>6</td><td>Voice-VLAN und QoS</td><td>B3</td><td>ca. 1 Lektion</td></tr>
+              <tr><td>7</td><td>Verbund und Sicherheit</td><td>Verbund, Gebührenbetrug</td><td>ca. 1–2 Lektionen</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-lead" style="margin-top:1rem">Tragen Sie Ihre eigenen Termine ein – zum Beispiel sieben Wochen zu je einer Doppellektion, ein Projekttag am Stück oder verteilt übers Semester. Eine leere Vorlage zum Ausfüllen finden Sie im Arbeitsblatt-Satz.</p>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Was es braucht</h3>
+            <ul>
+              <li>Einen Browser pro Person: leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a> oder offline als <a class="link" href="index.html#download">eine Datei</a>.</li>
+              <li>Mit einer <a class="link" href="wiki/webversion.html">Klasse in der Webversion</a> sehen Sie die Netze aller Lernenden live.</li>
+              <li>Keine echte Telefonanlage, kein Provider-Vertrag – alles ist simuliert.</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Material</h3>
+            <ul>
+              <li>Elf Laborübungen im Katalog, Reiter <b>Telefonie</b>, mit automatischer Prüfung</li>
+              <li>Arbeitsblätter als PDF: <a class="link" href="schulung.html#arbeitsblaetter">alle Arbeitsblätter</a></li>
+              <li>Musterlösungen für Lehrpersonen auf Anfrage über die <a class="link" href="impressum.html#kontakt">Kontaktseite</a></li>
+              <li>Hintergrund im Wiki: <a class="link" href="wiki/telefonie.html">Telefonie</a></li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Leistungsnachweis</h3>
+            <ul>
+              <li>Die Verbund-Übung aus Einheit 7 eignet sich als Produktabnahme.</li>
+              <li>Mit «Abgaben auswerten …» in leyoNET erhalten Sie die erfüllten Lernziele aller Projektdateien als Tabelle.</li>
+              <li>Eigene Telefonie-Aufgaben und Prüfungen erstellen Sie unter «Werkzeuge → Aufgabe erstellen».</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="kurs-section kurs-support" aria-labelledby="support-titel">
+      <div class="wrap">
+        <div class="kurs-support-box">
+          <div>
+            <h2 id="support-titel">Unterstütze leyoNET</h2>
+            <p>Der Kurs, die Arbeitsblätter und leyoNET selbst sind kostenlos, ohne Werbung und ohne Konto. Wer die Arbeit an leyoNET und am Schulungsmaterial unterstützen möchte, kann das freiwillig über Patreon tun. Jeder Beitrag hilft, weitere Kurse und Übungen zu machen.</p>
+          </div>
+          <p class="cta"><a class="btn btn-ink" href="https://patreon.com/leyonet">Auf Patreon unterstützen</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>leyoNET ist ein Projekt der Brüder Mark und Mika, entwickelt mit Hilfe von KI.</p>
+      <ul>
+        <li><a href="index.html">leyoNET</a></li>
+        <li><a href="wiki/">Wiki</a></li>
+        <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
+        <li><a href="impressum.html#kontakt">Kontakt</a></li>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
