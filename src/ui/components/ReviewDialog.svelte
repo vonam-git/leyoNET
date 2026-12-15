@@ -296,7 +296,7 @@
     const csv = reviewCsv(
       columns,
       out.reviews,
-      { file: t('review.file'), score: t('review.score'), error: t('review.error'), points: t('review.points'), grade: t('review.grade'), variant: t('exam.seatWord'), comment: t('review.report.comment') },
+      { file: t('review.file'), score: t('review.score'), error: t('review.error'), points: t('review.points'), grade: t('review.grade'), name: t('review.name'), variant: t('exam.seatWord'), comment: t('review.report.comment') },
       out.corrections,
     );
     // BOM, damit Excel Umlaute richtig liest.

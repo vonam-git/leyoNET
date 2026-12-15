@@ -5,7 +5,7 @@
  * als Beispiel. Die Lehrperson kopiert sie in eine KI ihrer Wahl; leyoNET selbst stellt keine
  * Verbindung her (keine externen Ressourcen, siehe docs/datenschutz.md).
  */
-import { AI_DEVICE_TYPES, AI_FORMAT, AI_FORMAT_VERSION, AI_LIMITS, CHECK_TYPES, MAX_GOAL_POINTS, MEDIA, type AiExchange } from '../core';
+import { AI_DEVICE_TYPES, AI_FORMAT, AI_FORMAT_VERSION, AI_LIMITS, CHECK_TYPES, EXAM_EXCHANGE_LIMITS, EXAM_FORMAT, EXAM_FORMAT_VERSION, MAX_GOAL_POINTS, MEDIA, type AiExchange, type ExamExchange } from '../core';
 import { t, type Locale } from '../i18n';
 import { CHECK_FIELDS, PROTOCOLS, type FieldSpec } from './taskForm';
 
@@ -39,6 +39,31 @@ const TEXT = {
     example: 'Beispiel (aktuelle Aufgabe in leyoNET)',
     exampleEmpty: 'Beispiel',
     answer: 'Antworte jetzt mit dem JSON-Objekt.',
+    exam: {
+      title: 'Anleitung für eine KI: eine ganze Prüfung für leyoNET schreiben',
+      roleNote: 'Du schreibst eine **ganze Prüfung mit mehreren Varianten**: Alle Lernenden schreiben dieselbe Prüfung, aber jeder Platz bekommt eine andere Variante (eigenes Startnetz, eigene Lösung), damit niemand abschreiben kann. Jede Variante ist eine vollständige Aufgabe im selben Stil, mit vergleichbarer Schwierigkeit und gleicher Punktzahl.',
+      ruleList: [
+        `Antworte mit genau einem JSON-Objekt in einem Codeblock \`\`\`json … \`\`\`. "format": "${EXAM_FORMAT}", "version": ${EXAM_FORMAT_VERSION}.`,
+        '"variants" ist eine Liste von Varianten (am besten 2–6). Jede Variante hat ein eigenes "start" und eigene "goals" wie eine einzelne Aufgabe, dazu eine kurze "id" (z.B. "A", "B") und optional einen "title".',
+        'Alle Varianten decken dieselben Lernziele ab, haben dieselben Teile ("section") und dieselbe Gesamtpunktzahl – nur andere Namen, Adressen und Werte.',
+        `Höchstens ${EXAM_EXCHANGE_LIMITS.variants} Varianten. "minutes" ist die Prüfungszeit (1–${EXAM_EXCHANGE_LIMITS.minutes}, optional). Für eine Prüfung mit Note "grading": true.`,
+        'Die übrigen Regeln (Adressen, Namen, Startnetz ohne Lösung, Prüfbausteine) gelten unverändert für jede Variante.',
+      ],
+      top: 'Oberste Ebene (Prüfung)',
+      variantHead: 'Variante (variants[])',
+      example: 'Beispiel (Prüfung mit zwei Varianten)',
+      answer: 'Antworte jetzt mit dem JSON-Objekt (ganze Prüfung).',
+      fields: {
+        title: 'Titel der Prüfung (höchstens 120 Zeichen)',
+        minutes: `Prüfungszeit in Minuten (1–${EXAM_EXCHANGE_LIMITS.minutes}, optional)`,
+        grading: 'true = Prüfung mit Note (empfohlen)',
+        variants: 'Liste der Varianten (mindestens eine)',
+        variantId: 'kurze Kennung, z.B. "A" (optional)',
+        variantTitle: 'Titel der Variante (optional)',
+        variantStart: 'Startnetz dieser Variante (wie oben)',
+        variantGoals: 'Prüfziele dieser Variante (wie oben)',
+      },
+    },
     fields: {
       title: 'Titel der Aufgabe (höchstens 120 Zeichen)',
       description: 'Auftrag für die Lernenden (Text, Zeilenumbrüche mit \\n)',
@@ -104,6 +129,31 @@ const TEXT = {
     example: 'Example (current task in leyoNET)',
     exampleEmpty: 'Example',
     answer: 'Now reply with the JSON object.',
+    exam: {
+      title: 'Instructions for an AI: writing a whole exam for leyoNET',
+      roleNote: 'You write a **whole exam with several variants**: all learners take the same exam, but each seat gets a different variant (its own start network and solution) so nobody can copy. Each variant is a complete task in the same style, with comparable difficulty and the same total points.',
+      ruleList: [
+        `Reply with exactly one JSON object in a code block \`\`\`json … \`\`\`. "format": "${EXAM_FORMAT}", "version": ${EXAM_FORMAT_VERSION}.`,
+        '"variants" is a list of variants (ideally 2–6). Each variant has its own "start" and "goals" like a single task, plus a short "id" (e.g. "A", "B") and an optional "title".',
+        'All variants cover the same goals, have the same parts ("section") and the same total points – only different names, addresses and values.',
+        `At most ${EXAM_EXCHANGE_LIMITS.variants} variants. "minutes" is the exam time (1–${EXAM_EXCHANGE_LIMITS.minutes}, optional). For a graded exam set "grading": true.`,
+        'The remaining rules (addresses, names, start network without the solution, checks) apply unchanged to every variant.',
+      ],
+      top: 'Top level (exam)',
+      variantHead: 'Variant (variants[])',
+      example: 'Example (exam with two variants)',
+      answer: 'Now reply with the JSON object (whole exam).',
+      fields: {
+        title: 'title of the exam (at most 120 characters)',
+        minutes: `exam time in minutes (1–${EXAM_EXCHANGE_LIMITS.minutes}, optional)`,
+        grading: 'true = graded exam (recommended)',
+        variants: 'list of variants (at least one)',
+        variantId: 'short id, e.g. "A" (optional)',
+        variantTitle: 'title of the variant (optional)',
+        variantStart: 'start network of this variant (as above)',
+        variantGoals: 'goals of this variant (as above)',
+      },
+    },
     fields: {
       title: 'title of the task (at most 120 characters)',
       description: 'assignment for the learners (text, line breaks as \\n)',
@@ -169,6 +219,36 @@ const fallback = (en: boolean): AiExchange => ({
   ],
 });
 
+/** Beispiel einer ganzen Prüfung (zwei Varianten) für die Anleitung. */
+function examExample(taskX: AiExchange, en: boolean): ExamExchange {
+  return {
+    format: EXAM_FORMAT,
+    version: EXAM_FORMAT_VERSION,
+    title: en ? 'Routing exam' : 'Prüfung Routing',
+    minutes: 45,
+    grading: true,
+    variants: [
+      { id: 'A', title: en ? 'Variant A' : 'Variante A', start: taskX.start, goals: taskX.goals },
+      {
+        id: 'B',
+        title: en ? 'Variant B' : 'Variante B',
+        start: {
+          devices: [
+            { name: 'PC3', type: 'pc', x: 120, y: 160 },
+            { name: 'R2', type: 'router', x: 320, y: 160 },
+            { name: 'PC4', type: 'pc', x: 520, y: 160 },
+          ],
+          links: [{ a: 'PC3', b: 'R2' }, { a: 'R2', b: 'PC4' }],
+        },
+        goals: [
+          { text: en ? 'R2 has the address 10.0.10.1/24.' : 'R2 hat die Adresse 10.0.10.1/24.', check: { type: 'address', device: 'R2', address: '10.0.10.1/24' }, points: 2 },
+          { text: en ? 'PC3 reaches PC4.' : 'PC3 erreicht PC4.', check: { type: 'ping', from: 'PC3', to: 'PC4' }, points: 3 },
+        ],
+      },
+    ],
+  };
+}
+
 function fieldLine(f: FieldSpec, k: (typeof TEXT)[Locale]['kinds'], optional: string): string {
   let kind: string = k[f.kind];
   if (f.kind === 'choice') kind += ' ' + (f.options ?? []).map((o) => `"${o}"`).join(', ');
@@ -177,19 +257,52 @@ function fieldLine(f: FieldSpec, k: (typeof TEXT)[Locale]['kinds'], optional: st
   return `"${f.key}": ${kind}${f.optional ? ` (${optional})` : ''}`;
 }
 
-/** Vollständige Anleitung als Markdown. */
-export function buildAiPrompt(lang: Locale, exchange: AiExchange | null, wish: string): string {
+/** Vollständige Anleitung als Markdown. `kind: 'exam'` erzeugt die Anleitung für eine ganze Prüfung. */
+export function buildAiPrompt(lang: Locale, exchange: AiExchange | null, wish: string, kind: 'task' | 'exam' = 'task'): string {
   const x = TEXT[lang === 'en' ? 'en' : 'de'];
   const f = x.fields;
-  const example = exchange && exchange.goals.length ? exchange : fallback(lang === 'en');
+  const en = lang === 'en';
+  const exam = kind === 'exam';
+  const taskX = exchange && exchange.goals.length ? exchange : fallback(en);
   const checks = CHECK_TYPES.map((type) => {
     const fields = CHECK_FIELDS[type].map((s) => fieldLine(s, x.kinds, x.optional));
     return `- \`${type}\` – ${t(`taskForm.type.${type}`)}${fields.length ? ': ' + fields.join('; ') : ''}`;
   });
+  // Oberste Ebene: bei einer Prüfung die Prüfungsfelder und die Variante, sonst die Aufgabenfelder.
+  const topLines = exam
+    ? [
+        `### ${x.exam.top}`,
+        '',
+        `- "format": "${EXAM_FORMAT}", "version": ${EXAM_FORMAT_VERSION}`,
+        `- "title": ${x.exam.fields.title}`,
+        `- "minutes": ${x.exam.fields.minutes}`,
+        `- "grading": ${x.exam.fields.grading}`,
+        `- "variants": ${x.exam.fields.variants}`,
+        '',
+        `### ${x.exam.variantHead}`,
+        '',
+        `- "id": ${x.exam.fields.variantId}`,
+        `- "title": ${x.exam.fields.variantTitle}`,
+        `- "start": ${x.exam.fields.variantStart}`,
+        `- "goals": ${x.exam.fields.variantGoals}`,
+      ]
+    : [
+        `### ${x.top}`,
+        '',
+        `- "format": "${AI_FORMAT}", "version": ${AI_FORMAT_VERSION}`,
+        `- "title": ${f.title}`,
+        `- "description": ${f.description}`,
+        `- "difficulty": ${f.difficulty}`,
+        `- "grading": ${f.grading}`,
+        `- "start": ${f.start}`,
+        `- "goals": ${f.goals}`,
+      ];
+  const rules = exam ? [...x.exam.ruleList, ...x.ruleList.slice(2)] : x.ruleList;
+  const example = exam ? examExample(taskX, en) : exchange && exchange.goals.length ? exchange : fallback(en);
   return [
-    `# ${x.title}`,
+    `# ${exam ? x.exam.title : x.title}`,
     '',
-    x.role,
+    x.role + (exam ? '\n\n' + x.exam.roleNote : ''),
     '',
     `## ${x.wish}`,
     '',
@@ -197,19 +310,11 @@ export function buildAiPrompt(lang: Locale, exchange: AiExchange | null, wish: s
     '',
     `## ${x.rules}`,
     '',
-    ...x.ruleList.map((r, i) => `${i + 1}. ${r}`),
+    ...rules.map((r, i) => `${i + 1}. ${r}`),
     '',
     `## ${x.schema}`,
     '',
-    `### ${x.top}`,
-    '',
-    `- "format": "${AI_FORMAT}", "version": ${AI_FORMAT_VERSION}`,
-    `- "title": ${f.title}`,
-    `- "description": ${f.description}`,
-    `- "difficulty": ${f.difficulty}`,
-    `- "grading": ${f.grading}`,
-    `- "start": ${f.start}`,
-    `- "goals": ${f.goals}`,
+    ...topLines,
     '',
     `### ${x.deviceHead}`,
     '',
@@ -240,13 +345,13 @@ export function buildAiPrompt(lang: Locale, exchange: AiExchange | null, wish: s
     '',
     ...checks,
     '',
-    `## ${exchange && exchange.goals.length ? x.example : x.exampleEmpty}`,
+    `## ${exam ? x.exam.example : exchange && exchange.goals.length ? x.example : x.exampleEmpty}`,
     '',
     '```json',
     JSON.stringify(example, null, 2),
     '```',
     '',
-    x.answer,
+    exam ? x.exam.answer : x.answer,
     '',
   ].join('\n');
 }

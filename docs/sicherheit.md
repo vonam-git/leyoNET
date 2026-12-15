@@ -323,3 +323,24 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Der neue Angreifer-Typ `sipFraud` könnte echten Gebührenbetrug ermöglichen | Nein. Der Angreifer läuft wie alle anderen (`arpSpoof`, `sshGuess` …) **nur in der Simulation** (`AttackRun`/`#trySip` in `host.ts`): es entsteht nie ein echtes Paket. Er probiert ausschliesslich einige häufige Nebenstellen (`WEAK_EXTENSIONS`) mit der bekannten Liste schwacher Passwörter (`WEAK_PASSWORDS`) gegen die simulierte Anlage – keine Wortlisten, kein Import, keine echten Zugangsdaten. Die Anlage antwortet mit demselben Digest-Weg wie sonst (401/Nonce, SHA-256). |
 | Der Angreifer liest fremde Nebenstellen-Passwörter | Nein. `#trySip` sendet nur geratene Digest-Antworten; die Anlage prüft sie gegen das gespeicherte Passwort (`#digest`) und verrät es nie (RFC 8760). Ein Treffer bedeutet nur, dass ein Passwort in der kurzen Schwach-Liste stand. |
 | Der Versuch bleibt unbemerkt | Jeder Fehlversuch zählt und geht als `SIPFAIL` ans Syslog (`#failed`). Mit Nebenstellen-Passwörtern scheitert der Angriff (`attackEffect` → `blocked`) und wird protokolliert (`attackLogged` → `logged`); Tests in `attacks.test.ts`. Abwehr für Lernende: Nebenstellen mit starkem Passwort (Reiter «Nebenstellen»). |
+
+
+## Prüfungs-Papierkorb und Wiederherstellen (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Fremder Papierkorb einsehen, wiederherstellen oder leeren | Die Endpunkte liegen unter `/api/admin` (angemeldet). `GET exams/trash` filtert mit `listTrash(ownerOf(who))`, einzelne Aktionen prüfen `canSee(who, trashed.owner)` – genau wie bei aktiven Prüfungen; ein fremder Zugang bekommt 404. Test in `server/mengen.test.cjs` (zweiter Zugang sieht leeren Papierkorb, Restore/Delete → 404). |
+| Pfad-Einschleusung über die Kennung | `loadTrashed` akzeptiert nur `^[0-9a-f]{16}$`, bevor eine Datei gelesen wird; kein Verzeichniswechsel. |
+| Speicher volllaufen lassen durch wiederholtes Löschen (gelöschtes bleibt liegen) | Je Zugang höchstens `MAX_TRASH_PER_TENANT` (30) Prüfungen im Papierkorb; beim Überschreiten wird die älteste endgültig entfernt. Der Papierkorb erbt die Aufbewahrungsfrist der Prüfung (`expires`); `cleanup()` räumt abgelaufene Einträge mit (Ordner `trash/` im Durchlauf). Die Zahl der **aktiven** Prüfungen prüft das Wiederherstellen erneut (`MAX_EXAMS_PER_TENANT`), der Papierkorb zählt dort nicht mit. |
+| Beitreten/Speichern an einer gelöschten Prüfung | Beim Verschieben in den Papierkorb werden die Platz-Codes aus dem Platz-Index genommen (`seatIndex`), und die Prüfung liegt nicht mehr im `exams/`-Ordner: `loadExam`/Beitritt liefern nichts. Die Sessions bleiben nur für das Wiederherstellen liegen und werden beim endgültigen Löschen (`purgeTrashed`) mitentfernt. |
+| Daten im Papierkorb unverschlüsselt | Die Dateien werden innerhalb des Datenordners verschoben (gleicher `DATA_KEY`); ist der Ordner verschlüsselt, bleibt auch der Papierkorb verschlüsselt. Löschen heisst neu **nicht mehr sofort weg**, sondern wiederherstellbar bis zur Frist – in `docs/datenschutz.md` dokumentiert. |
+| CSV-Injektion über die neue Spalte «SNName» | Die Spalte ist beim Export **leer** (die Lehrperson trägt Namen von Hand ein); `reviewCsv` entschärft weiterhin jede Zelle, die mit `= + - @` beginnt (`'`-Präfix). |
+
+
+## Prüfungen als JSON ein- und auslesen (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Eingeschleustes JSON (KI oder Hand) baut Unsinn oder lässt den Import abstürzen | Jede Variante wird über `fromAiExchange` geprüft – dieselbe strenge Kontrolle wie beim KI-Import: Gerätetypen, Adressen über die Kernfunktionen (`parseIp`, nur RFC 1918/5737), Domains `.example`, jeder Prüfbaustein über `readTasks`. Der Rahmen `leyonet-pruefung` begrenzt zusätzlich: 3 000 000 Zeichen, höchstens 60 Varianten, `minutes` 1–600, Kennung `^[A-Za-z0-9-]{1,12}$`, keine doppelten Kennungen. Bei einem Fehler wird nichts gebaut; die Meldung nennt die Variante (`variants[1].start…`). Tests in `src/core/tasks/examExchange.test.ts`. |
+| Neuer Weg, um fremde/zu grosse Prüfungen auf den Server zu legen | Nein, kein neuer Endpunkt: «Aus JSON» baut Prüfungsdatei und Schlüssel **im Browser** (`buildExam`) und schickt sie über den bestehenden `POST exams`, der sie wie beim Hochladen prüft (gültiges Projekt, Schlüsselformat, Mengen- und Speichergrenzen je Zugang). |
+| Lösung (Autokorrektur) gelangt an Lernende | «Als JSON exportieren» läuft nur in der angemeldeten Admin-Konsole über das Dossier (eigene Prüfung, `canSee`); die Datei enthält wie der Schlüssel die Lösung und ist nicht für Lernende. In der lokalen Datei und der Desktop-App gibt es den Export der Aufgabe nur über «Aufgaben mit KI», das dort ohnehin fehlt. Dokumentiert in `docs/pruefungen.md` und `docs/datenschutz.md`. |

@@ -41,6 +41,16 @@ describe('Abgaben auswerten', () => {
     expect(lines[2]).toBe('"x.json";"Fehler"');
   });
 
+  it('CSV: mit Benotung steht eine leere Spalte «SNName» direkt vor der Note', () => {
+    const graded = { ...tasks!, grading: true };
+    const reviews = [reviewSubmission('anna.json', solution, graded)];
+    const csv = reviewCsv(graded, reviews, { file: 'Datei', score: 'Ziele', error: 'Fehler', points: 'Punkte', grade: 'Note', name: 'SNName' });
+    const [header, row] = csv.trim().split('\r\n');
+    expect(header).toContain('"Punkte";"SNName";"Note"');
+    // Nach Total (Punkte/Max) eine leere Namenszelle, dann die Note.
+    expect(row).toMatch(/;"";"\d/);
+  });
+
   it('CSV: Formeln in Dateinamen und Bemerkungen werden entschärft', () => {
     const reviews = [reviewSubmission('=HYPERLINK("http://x.example")', solution, tasks)];
     const csv = reviewCsv(tasks!, reviews, { file: 'Datei', score: 'Punkte', error: 'Fehler' }, { '=HYPERLINK("http://x.example")': { comment: '+1 gut' } });

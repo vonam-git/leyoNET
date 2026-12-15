@@ -43,6 +43,13 @@
     downloadText(t('examAi.fileName') + '.md', prompt(), 'text/markdown');
   }
 
+  /** Die aktuelle Aufgabe als sauberes JSON (Format «leyonet-ki-aufgabe») herunterladen: von Hand oder
+   * mit einer KI weiterbearbeiten, einzeln aufheben oder im Admin unter «Aus JSON» zu einer Prüfung fügen. */
+  function exportTask() {
+    if (!editor.tasks) return;
+    downloadText((editor.tasks.title || t('examAi.taskFileName')).slice(0, 60) + '.json', JSON.stringify(toAiExchange(editor.topology, editor.tasks), null, 2), 'application/json');
+  }
+
   async function openFile() {
     const file = await pickFile('.json,.md,.txt,application/json,text/plain,text/markdown');
     if (file) answer = file.text;
@@ -72,6 +79,7 @@
     <div class="buttons">
       <button class="primary" onclick={copy}>{copied ? t('examAi.copied') : t('examAi.copy')}</button>
       <button onclick={save}>{t('examAi.save')}</button>
+      {#if editor.tasks?.goals.length}<button onclick={exportTask} title={t('examAi.exportJsonHint')}>{t('examAi.exportJson')}</button>{/if}
     </div>
   </fieldset>
   <fieldset>

@@ -9,11 +9,14 @@
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examDossier } from '../examDossier';
-  import { parseExamKey, parseProject, readTasks } from '../../core';
+  import { parseExamKey, parseProject, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, MAX_EXAM_VARIANTS, type ParsedExamVariant, type Topology } from '../../core';
+  import { prepareExam, fileBase } from '../examFiles';
+  import { buildAiPrompt } from '../examAi';
   import { examLink } from '../invite';
   import { appUrl } from '../adminPage.svelte';
   import { SEB_DEFAULTS, cleanSebSettings, isSebHash } from '../seb';
   import ExamProfileField from './ExamProfileField.svelte';
+  import Modal from './Modal.svelte';
   import SebPanel from './SebPanel.svelte';
   import AdminExamBuilder from './AdminExamBuilder.svelte';
   import ExamPlanFields from './ExamPlanFields.svelte';
@@ -134,7 +137,7 @@
   let busy = $state(false);
   let now = $state(Date.now());
   /** Neue Prüfung: hier erstellen (Vorlage) oder Prüfungsdatei hochladen. */
-  let createMode = $state<'build' | 'upload'>('build');
+  let createMode = $state<'build' | 'upload' | 'json'>('build');
   let policy = $state({ attempts: 5, lockMinutes: 10 });
   /** Art und Gruppen beim Hochladen einer Prüfungsdatei. */
   let plan = $state(defaultPlan());
@@ -161,6 +164,52 @@
       if (exams.length === 0) createOpen = true;
     }
     if (open) open = await call<Exam>('GET', `exams/${open.id}`);
+    await loadTrash();
+  }
+
+  /** Papierkorb: gelöschte Prüfungen, mit allen Abgaben erhalten und wiederherstellbar. */
+  type Trashed = { id: string; label: string; title: string; trashedAt: number | null; created: number; expires: number; seats: number; submissions: number };
+  let trash = $state<Trashed[]>([]);
+  let trashOpen = $state(false);
+
+  async function loadTrash() {
+    try {
+      trash = await call<Trashed[]>('GET', 'exams/trash');
+    } catch {
+      trash = [];
+    }
+  }
+
+  /** Rote Rückfrage vor dem Löschen (eigener Dialog statt des blassen Browser-Hinweises). */
+  let danger = $state<{ title: string; body: string; ok: string; resolve: (v: boolean) => void } | null>(null);
+  function confirmDanger(opts: { title: string; body: string; ok: string }): Promise<boolean> {
+    return new Promise((resolve) => (danger = { ...opts, resolve }));
+  }
+  function closeDanger(ok: boolean) {
+    danger?.resolve(ok);
+    danger = null;
+  }
+
+  async function restoreTrash(x: Trashed) {
+    try {
+      const exam = await call<Exam>('POST', `exams/trash/${x.id}/restore`, {});
+      await load();
+      open = exam;
+      notify('ok', t('admin.exams.trash.restored', { label: x.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
+  async function purgeTrash(x: Trashed) {
+    if (!(await confirmDanger({ title: t('admin.exams.trash.purgeTitle'), body: t('admin.exams.trash.purgeBody', { label: x.label }), ok: t('admin.exams.trash.purgeOk') }))) return;
+    try {
+      await call('DELETE', `exams/trash/${x.id}`);
+      await loadTrash();
+      notify('ok', t('admin.exams.trash.purged', { label: x.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
   }
 
   $effect(() => {
@@ -233,6 +282,116 @@
     }
   }
 
+  /**
+   * Prüfung aus einer oder mehreren JSON-Dateien zusammenstellen (Format «leyonet-pruefung» oder eine
+   * einzelne «leyonet-ki-aufgabe»). Jede Datei bringt eine oder mehrere Varianten; sie werden gesammelt
+   * und am Ende zu einer Prüfung gebaut. So lassen sich Prüfungen von einer KI oder von Hand schreiben.
+   */
+  let jsonVariants = $state<ParsedExamVariant[]>([]);
+  let jsonFiles = $state<string[]>([]);
+  let jsonLabel = $state('');
+  let jsonError = $state('');
+
+  async function addJsonFile() {
+    const file = await pickFile('.json,application/json');
+    if (!file) return;
+    const result = fromExamExchange(file.text);
+    if (!result.ok) {
+      jsonError = t('admin.exams.json.invalid', { path: result.path });
+      return;
+    }
+    jsonError = '';
+    if (jsonVariants.length === 0) {
+      jsonLabel = result.title.slice(0, 60);
+      if (result.minutes) minutes = result.minutes;
+    }
+    if (jsonVariants.length + result.variants.length > MAX_EXAM_VARIANTS) {
+      jsonError = t('admin.exams.json.tooMany', { max: MAX_EXAM_VARIANTS });
+      return;
+    }
+    jsonVariants = [...jsonVariants, ...result.variants];
+    jsonFiles = [...jsonFiles, file.name];
+  }
+
+  function clearJson() {
+    jsonVariants = [];
+    jsonFiles = [];
+    jsonLabel = '';
+    jsonError = '';
+  }
+
+  // KI-Anleitung für eine ganze Prüfung (Format «leyonet-pruefung»): kopieren oder als Datei speichern,
+  // in einer KI nach Wahl ausfüllen lassen und die Antwort oben mit «JSON-Datei wählen» einlesen.
+  let aiWish = $state('');
+  let aiCopied = $state(false);
+  const examPrompt = () => buildAiPrompt(locale(), null, aiWish, 'exam');
+  async function copyExamPrompt() {
+    try {
+      await navigator.clipboard.writeText(examPrompt());
+      aiCopied = true;
+      setTimeout(() => (aiCopied = false), 2000);
+    } catch {
+      saveExamPrompt();
+    }
+  }
+  function saveExamPrompt() {
+    downloadText(t('admin.exams.json.aiFileName') + '.md', examPrompt(), 'text/markdown');
+  }
+
+  async function createFromJson(event: SubmitEvent) {
+    event.preventDefault();
+    if (!jsonVariants.length || !jsonLabel.trim()) return;
+    busy = true;
+    try {
+      // Kennungen neu und eindeutig vergeben (Dateien könnten dieselbe id nennen).
+      const variants = jsonVariants.map((v, i) => ({ id: String(i + 1).padStart(2, '0'), tasks: v.tasks, topology: v.topology }));
+      const built = await prepareExam({ id: randomExamId(), title: jsonLabel.trim(), minutes, code: randomCode(8), variants });
+      const learnerData = JSON.parse(serializeProject(built.learner.topology, built.learner.tasks));
+      const keyData = JSON.parse(serializeExamKey(built.key));
+      const seatsWanted = plan.groups.length ? undefined : Math.max(seats, variants.length);
+      const exam = await call<Exam>('POST', 'exams', { label: jsonLabel.trim(), learner: learnerData, key: keyData, ...planBody($state.snapshot(plan), seatsWanted ?? variants.length), minutes, seb, sebQuitLink: seb, profile: uploadProfile === 'own' ? null : Number(uploadProfile) });
+      clearJson();
+      plan = defaultPlan();
+      seb = false;
+      open = exam;
+      createOpen = false;
+      await load();
+      notify('ok', t('admin.exams.created', { label: exam.label }));
+    } catch (error) {
+      notify('error', errorText(error));
+    } finally {
+      busy = false;
+    }
+  }
+
+  /**
+   * Prüfung als JSON exportieren (Format «leyonet-pruefung»): Startnetz, Ziele und Autokorrektur je
+   * Variante plus Eckdaten, zum Weiterbearbeiten oder als Vorlage für eine KI. Startnetze kommen aus
+   * der Prüfungsdatei, die Ziele mit Lösungen aus dem Schlüssel (nur für die angemeldete Lehrperson).
+   */
+  async function exportJson() {
+    if (!open) return;
+    try {
+      const data = await call<{ title: string; label: string; minutes: number; learner: unknown; key: unknown; keyError: string | null }>('GET', `exams/${open.id}/dossier`);
+      if (data.keyError || !data.key) return notify('error', t('admin.exams.keyUnreadable'));
+      const parsedKey = parseExamKey(JSON.stringify(data.key), readTasks);
+      if (!parsedKey.ok) return notify('error', t('admin.exams.keyUnreadable'));
+      const learner = parseProject(JSON.stringify(data.learner));
+      const startFor = (id: string): Topology => {
+        if (!learner.ok) return emptyTopology();
+        const vs = learner.tasks?.exam?.variants;
+        if (vs && vs.length) return vs.find((x) => x.id === id)?.topology ?? emptyTopology();
+        return learner.topology;
+      };
+      const variants = parsedKey.key.variants.map((v) => ({ id: v.id, title: v.tasks.title, topology: startFor(v.id), tasks: v.tasks }));
+      const exchange = toExamExchange({ title: data.label || data.title, minutes: data.minutes, grading: variants.some((v) => v.tasks.grading), variants });
+      downloadText(`${fileBase(data.label || data.title)}.json`, JSON.stringify(exchange, null, 2), 'application/json');
+      notify('ok', t('admin.exams.json.exported'));
+    } catch (error) {
+      notify('error', errorText(error));
+    }
+  }
+
   async function act(path: string, body?: unknown, confirmText?: string): Promise<boolean> {
     if (!open || (confirmText && !confirm(confirmText))) return false;
     try {
@@ -260,11 +419,12 @@
   }
 
   async function remove(exam: Exam) {
-    if (!confirm(t('admin.exams.confirmDelete', { label: exam.label }))) return;
+    if (!(await confirmDanger({ title: t('admin.exams.confirmDeleteTitle'), body: t('admin.exams.confirmDelete', { label: exam.label }), ok: t('admin.exams.confirmDeleteOk') }))) return;
     try {
       await call('DELETE', `exams/${exam.id}`);
       if (open?.id === exam.id) open = null;
       await load();
+      notify('ok', t('admin.exams.trash.moved', { label: exam.label }));
     } catch (error) {
       notify('error', errorText(error));
     }
@@ -400,8 +560,8 @@
     if (data.keyError) return;
     const now = new Date();
     downloadText(backupFilename(data.label, now, '_Archiv'), bundleText(data, now.getTime()));
-    // Erst löschen, wenn die Lehrperson bestätigt, dass die Datei gespeichert ist.
-    if (!confirm(t('admin.exams.archiveConfirm', { label: exam.label, n: data.submissions.length }))) return notify('ok', t('admin.exams.archiveKept'));
+    // Erst löschen, wenn die Lehrperson bestätigt, dass die Datei gespeichert ist (rote Rückfrage).
+    if (!(await confirmDanger({ title: t('admin.exams.archiveConfirmTitle'), body: t('admin.exams.archiveConfirm', { label: exam.label, n: data.submissions.length }), ok: t('admin.exams.archiveConfirmOk') }))) return notify('ok', t('admin.exams.archiveKept'));
     try {
       await call('DELETE', `exams/${exam.id}`);
       if (open?.id === exam.id) open = null;
@@ -782,10 +942,47 @@
 <summary><Icon name="plus" size={16} />{t('admin.exams.createTitle')}</summary>
 <div class="modes" role="tablist">
   <button type="button" role="tab" aria-selected={createMode === 'build'} class:on={createMode === 'build'} onclick={() => (createMode = 'build')}>{t('admin.build.tabBuild')}</button>
+  <button type="button" role="tab" aria-selected={createMode === 'json'} class:on={createMode === 'json'} onclick={() => (createMode = 'json')}>{t('admin.build.tabJson')}</button>
   <button type="button" role="tab" aria-selected={createMode === 'upload'} class:on={createMode === 'upload'} onclick={() => (createMode = 'upload')}>{t('admin.build.tabUpload')}</button>
 </div>
 {#if createMode === 'build'}
   <AdminExamBuilder {call} {notify} oncreated={async (exam) => ((open = exam as Exam), (createOpen = false), await load())} />
+{:else if createMode === 'json'}
+<form class="create" onsubmit={createFromJson}>
+  <p class="muted small">{t('admin.exams.json.intro')}</p>
+  <details class="ai-box">
+    <summary>{t('admin.exams.json.aiTitle')}</summary>
+    <p class="muted small">{t('admin.exams.json.aiIntro')}</p>
+    <label>{t('admin.exams.json.aiWish')}<textarea bind:value={aiWish} rows="2" maxlength="2000" placeholder={t('admin.exams.json.aiWishPlaceholder')}></textarea></label>
+    <div class="row">
+      <button type="button" class="primary" onclick={copyExamPrompt}>{aiCopied ? t('examAi.copied') : t('examAi.copy')}</button>
+      <button type="button" onclick={saveExamPrompt}>{t('examAi.save')}</button>
+    </div>
+  </details>
+  <div class="row">
+    <button type="button" onclick={addJsonFile}><Icon name="upload" size={16} />{jsonVariants.length ? t('admin.exams.json.add') : t('admin.exams.json.choose')}</button>
+    {#if jsonVariants.length}<button type="button" class="quiet" onclick={clearJson}>{t('admin.exams.json.clear')}</button>{/if}
+  </div>
+  {#if jsonError}<p class="warn" role="status">{jsonError}</p>{/if}
+  {#if jsonVariants.length}
+    <p class="muted small">{t('admin.exams.json.loaded', { files: jsonFiles.join(', '), n: jsonVariants.length })}</p>
+    <div class="row">
+      <label>{t('admin.exams.label')}<input bind:value={jsonLabel} maxlength="60" required /></label>
+      {#if plan.groups.length}
+        <span class="muted">{t('admin.plan.total', { n: plan.groups.reduce((n, g) => n + g.seats, 0) })}</span>
+      {:else}
+        <label class="short">{t('exam.seats')}<input type="number" min={jsonVariants.length} max={MAX_SEATS} bind:value={seats} /></label>
+      {/if}
+      <label class="short">{t('admin.exams.minutesRequired')}<input type="number" min={plan.mode === 'window' ? 0 : 1} max="600" step="1" bind:value={minutes} required /></label>
+      <ExamProfileField bind:value={uploadProfile} />
+      <button type="submit" class="primary" disabled={busy || !jsonLabel.trim()}>{t('admin.exams.create')}</button>
+      {#if !jsonLabel.trim()}<span class="warn" role="status">{t('admin.build.missing.label')}</span>{/if}
+    </div>
+    <ExamPlanFields bind:plan {seats} {minutes} />
+    <label class="check"><input type="checkbox" bind:checked={seb} /> {t('seb.create')}</label>
+  {/if}
+  <p class="muted">{t('admin.exams.json.hint')}</p>
+</form>
 {:else}
 <form class="create" onsubmit={create}>
   <div class="row">
@@ -840,6 +1037,43 @@
   </table>
 {/if}
 
+{#if trash.length}
+  <details class="trash-box" bind:open={trashOpen}>
+    <summary><Icon name="trash" size={16} />{t('admin.exams.trash.title', { n: trash.length })}</summary>
+    <p class="muted small">{t('admin.exams.trash.hint')}</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{t('admin.exams.label')}</th><th>{t('admin.exams.trash.deleted')}</th><th>{t('exam.seats')}</th><th>{t('admin.until')}</th><th></th></tr>
+        </thead>
+        <tbody>
+          {#each trash as x (x.id)}
+            <tr>
+              <td><span class="name"><strong>{x.label}</strong>{#if x.submissions}<span class="pill">{t('admin.exams.trash.subs', { n: x.submissions })}</span>{/if}</span></td>
+              <td>{when(x.trashedAt)}</td>
+              <td>{x.seats}</td>
+              <td>{when(x.expires)}</td>
+              <td class="actions">
+                <button onclick={() => restoreTrash(x)}><Icon name="upload" size={16} />{t('admin.exams.trash.restore')}</button>
+                <button class="danger icon" title={t('admin.exams.trash.purge')} aria-label={`${t('admin.exams.trash.purge')}: ${x.label}`} onclick={() => purgeTrash(x)}><Icon name="trash" size={16} /></button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </details>
+{/if}
+
+{#if danger}
+  <Modal title={danger.title} width={460} onclose={() => closeDanger(false)}>
+    <p class="error">{danger.body}</p>
+    {#snippet actions()}
+      <button class="danger" onclick={() => closeDanger(true)}>{danger?.ok}</button>
+    {/snippet}
+  </Modal>
+{/if}
+
 {#if open}
   <section class="cockpit">
   <div class="cockpit-head">
@@ -875,6 +1109,7 @@
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
     <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
     <button onclick={dossier} title={t('dossier.buttonHint')}><Icon name="download" size={16} />{t('dossier.button')}</button>
+    <button onclick={exportJson} title={t('admin.exams.json.exportHint')}><Icon name="download" size={16} />{t('admin.exams.json.export')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
   {#if open.results}<p class="muted small released" role="status"><Icon name="send" size={14} inline /> {t('admin.exams.resultsReleased', { n: open.results.count, date: when(open.results.released) })}</p>{/if}
@@ -1219,6 +1454,40 @@
   .create-box summary {
     cursor: pointer;
     font-weight: 600;
+  }
+  .trash-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin: 16px 0 12px;
+    background: var(--surface);
+  }
+  .ai-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 6px 0 10px;
+  }
+  .ai-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .ai-box textarea {
+    width: 100%;
+    resize: vertical;
+    font: inherit;
+    font-size: 0.85rem;
+  }
+  .trash-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .trash-box .table-wrap {
+    margin-top: 8px;
   }
   .unlock {
     display: flex;

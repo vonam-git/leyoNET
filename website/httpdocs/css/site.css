@@ -2009,6 +2009,14 @@ body:not(.lern-js) .lern-cards {
 .lern-js .lern-video:not(.on) {
   display: none;
 }
+.werbe-video {
+  max-width: 920px;
+  margin: 0 auto;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--paper);
+}
 .lern-stage {
   background: #0e131b;
   display: grid;

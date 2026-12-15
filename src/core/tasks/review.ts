@@ -355,7 +355,7 @@ export function similarPairs(reviews: readonly SubmissionReview[], threshold = 0
 export function reviewCsv(
   tasks: TaskSet,
   reviews: SubmissionReview[],
-  labels: { file: string; score: string; error: string; points?: string; grade?: string; variant?: string; comment?: string },
+  labels: { file: string; score: string; error: string; points?: string; grade?: string; name?: string; variant?: string; comment?: string },
   corrections: Corrections = {},
 ): string {
   // Zellen, die mit = + - @ beginnen, würde Excel als Formel ausführen (CSV-Injektion): mit ' entschärfen.
@@ -364,9 +364,11 @@ export function reviewCsv(
   const withPoints = tasks.grading || tasks.goals.some((g) => g.points !== undefined);
   const decimal = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
   const variants = reviews.some((r) => r.ok && r.variant);
+  // Vor der Note eine leere Spalte «SNName», damit die Lehrperson die Namen von Hand einträgt
+  // (leyoNET kennt keine Personennamen).
   const extra = [
     ...(variants ? [labels.variant ?? 'Variante'] : []),
-    ...(withPoints ? [labels.points ?? 'Punkte', ...(tasks.grading ? [labels.grade ?? 'Note'] : [])] : []),
+    ...(withPoints ? [labels.points ?? 'Punkte', ...(tasks.grading ? [labels.name ?? 'SNName', labels.grade ?? 'Note'] : [])] : []),
   ];
   const goalHeader = tasks.goals.map((g) => (withPoints ? `${g.text} (${pointsOf(g)})` : g.text));
   const header = [labels.file, labels.score, ...extra, ...goalHeader, labels.comment ?? 'Bemerkung'].map(quote).join(';');
@@ -380,7 +382,7 @@ export function reviewCsv(
       return p >= pointsOf(g) ? '1' : '0';
     });
     const score = correctedScore(r, c);
-    const totals = [...(variants ? [r.variant ?? ''] : []), ...(withPoints ? [`${decimal(score.points)}/${score.max}`, ...(tasks.grading ? [decimal(score.grade ?? 1)] : [])] : [])];
+    const totals = [...(variants ? [r.variant ?? ''] : []), ...(withPoints ? [`${decimal(score.points)}/${score.max}`, ...(tasks.grading ? ['', decimal(score.grade ?? 1)] : [])] : [])];
     return [quote(r.name), quote(`${r.passed}/${r.assessable}`), ...totals.map(quote), ...marks, quote(c?.comment ?? '')].join(';');
   });
   return [header, ...lines].join('\r\n') + '\r\n';
