@@ -26,6 +26,7 @@ import type {
   DocArea,
   Floor,
   NetInterface,
+  RadiusUser,
   SfpModule,
   StaticRoute,
   SubInterface,
@@ -430,6 +431,7 @@ function readDevice(v: unknown, path: string): Device {
       if (max < 1 || max > MAX_PORT_MACS) throw new Invalid(`${p}.portSecurity`);
       iface.portSecurity = max;
     }
+    if (io.dot1x !== undefined && bool(io.dot1x, `${p}.dot1x`)) iface.dot1x = true;
     if (io.shutdown !== undefined && bool(io.shutdown, `${p}.shutdown`)) iface.shutdown = true;
     if (io.poeOff !== undefined && bool(io.poeOff, `${p}.poeOff`)) iface.poeOff = true;
     if (io.rate !== undefined) {
@@ -669,6 +671,43 @@ function readDevice(v: unknown, path: string): Device {
     if (o[measure] === undefined) continue;
     if (o[measure] !== true || !canProtect(device.type, measure)) throw new Invalid(`${path}.${measure}`);
     device[measure] = true;
+  }
+  if (o.radiusServer !== undefined) {
+    if (!canHostServices(device.type)) throw new Invalid(`${path}.radiusServer`);
+    const r = obj(o.radiusServer, `${path}.radiusServer`);
+    const secret = str(r.secret, `${path}.radiusServer.secret`).trim();
+    if (!secret || secret.length > 64) throw new Invalid(`${path}.radiusServer.secret`);
+    const users = arr(r.users, `${path}.radiusServer.users`).map((raw, i): RadiusUser => {
+      const up = `${path}.radiusServer.users[${i}]`;
+      const u = obj(raw, up);
+      const user = str(u.user, `${up}.user`).trim();
+      const pass = str(u.pass, `${up}.pass`);
+      if (!user || user.length > 64 || pass.length > 64) throw new Invalid(up);
+      const entry: RadiusUser = { user, pass };
+      if (u.vlan !== undefined) {
+        const vlan = int(u.vlan, `${up}.vlan`);
+        if (vlan < 1 || vlan > 4094) throw new Invalid(`${up}.vlan`);
+        entry.vlan = vlan;
+      }
+      return entry;
+    });
+    device.radiusServer = { secret, users };
+  }
+  if (o.radius !== undefined) {
+    if (!isSwitchType(device.type)) throw new Invalid(`${path}.radius`);
+    const r = obj(o.radius, `${path}.radius`);
+    const server = str(r.server, `${path}.radius.server`).trim();
+    const secret = str(r.secret, `${path}.radius.secret`).trim();
+    if (parseIp(server) === null || !secret || secret.length > 64) throw new Invalid(`${path}.radius`);
+    device.radius = { server, secret };
+  }
+  if (o.dot1x !== undefined) {
+    if (!canInstall(device.type)) throw new Invalid(`${path}.dot1x`);
+    const d = obj(o.dot1x, `${path}.dot1x`);
+    const user = str(d.user, `${path}.dot1x.user`).trim();
+    const pass = str(d.pass, `${path}.dot1x.pass`);
+    if (!user || user.length > 64 || pass.length > 64) throw new Invalid(`${path}.dot1x`);
+    device.dot1x = { user, pass };
   }
   if (o.pbx !== undefined) {
     // Gleiche Prüfung wie im Editor; Felder mit falschem Typ fallen als Fehler auf.

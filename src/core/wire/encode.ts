@@ -35,6 +35,9 @@ import {
   type SnmpVarbind,
   type TftpMessage,
   type CapwapMessage,
+  type EapMessage,
+  type EapolPdu,
+  type RadiusMessage,
   type CapwapType,
   type TcpSegment,
   type UdpDatagram,
@@ -433,6 +436,56 @@ function tftp(m: TftpMessage): Part {
   return p;
 }
 
+// --- 802.1X / EAP (RFC 3748) und RADIUS (RFC 2865) ----------------------------------------------
+
+const EAP_CODE = { request: 1, response: 2, success: 3, failure: 4 } as const;
+const EAP_TYPE = { identity: 1, md5: 4 } as const;
+
+function fromHex(hex: string): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 1 < hex.length; i += 2) out.push(parseInt(hex.slice(i, i + 2), 16));
+  return out;
+}
+
+/** EAP-Paket (RFC 3748, Abschnitt 4): Code, Identifier, Länge und bei Request/Response Typ und Daten. */
+function eapBytes(m: EapMessage): number[] {
+  const body: number[] = [];
+  if ((m.code === 'request' || m.code === 'response') && m.type) {
+    body.push(EAP_TYPE[m.type]);
+    if (m.type === 'identity') body.push(...utf8(m.identity ?? ''));
+    else {
+      const value = fromHex(m.challenge ?? m.response ?? '');
+      body.push(value.length, ...value);
+    }
+  }
+  return [EAP_CODE[m.code], m.id & 0xff, ...u16(4 + body.length), ...body];
+}
+
+function eapLabel(m: EapMessage): string {
+  const method = m.type === 'identity' ? '/Identity' : m.type === 'md5' ? '/MD5-Challenge' : '';
+  return `${m.code}${method}, id ${m.id}`;
+}
+
+const RADIUS_CODE = { accessRequest: 1, accessAccept: 2, accessReject: 3, accessChallenge: 11 } as const;
+
+/** RADIUS (RFC 2865, Abschnitt 3): Code, Identifier, Länge, 16-Byte-Authenticator, dann Attribute. */
+function radius(m: RadiusMessage): Part {
+  const p = new Part();
+  const attrs: { type: number; name: string; shown: string; bytes: number[] }[] = [];
+  if (m.user !== undefined) attrs.push({ type: 1, name: 'radius.userName', shown: m.user, bytes: utf8(m.user) });
+  if (m.state !== undefined) attrs.push({ type: 24, name: 'radius.state', shown: m.state, bytes: utf8(m.state) });
+  if (m.eap) attrs.push({ type: 79, name: 'radius.eapMessage', shown: eapLabel(m.eap), bytes: eapBytes(m.eap) });
+  if (m.vlan !== undefined) attrs.push({ type: 81, name: 'radius.tunnelGroup', shown: `VLAN ${m.vlan}`, bytes: utf8(String(m.vlan)) });
+  const attrBytes = attrs.flatMap((a) => [a.type, 2 + a.bytes.length, ...a.bytes]);
+  p.u8('radius.code', RADIUS_CODE[m.code], `${RADIUS_CODE[m.code]} (${m.code})`);
+  p.u8('radius.id', m.id);
+  p.u16('radius.length', 20 + attrBytes.length);
+  p.field('radius.authenticator', '16 Bytes', Array(16).fill(0));
+  for (const a of attrs) p.field(a.name, a.shown, [a.type, 2 + a.bytes.length, ...a.bytes]);
+  p.close(7, 'RADIUS', 0, {});
+  return p;
+}
+
 // --- CAPWAP (RFC 5415) mit Bindung an IEEE 802.11 (RFC 5416) -------------------------------------
 
 /** Nachrichtentypen: CAPWAP selbst (Enterprise 0), IEEE 802.11 mit Enterprise 13277 (13277·256 + n). */
@@ -613,7 +666,7 @@ function readable(data: string): string {
 }
 
 function portName(port: number): string {
-  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 5246: 'CAPWAP Control', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', ...TCP_APPS };
+  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 5246: 'CAPWAP Control', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', 1812: 'RADIUS', ...TCP_APPS };
   return names[port] ? `${port} (${names[port]})` : String(port);
 }
 
@@ -630,7 +683,7 @@ function udp(d: UdpDatagram, srcIp: string, dstIp: string, v6 = false): Part {
   const p = new Part();
   const m = d.payload;
   const inner =
-    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : rip(m);
+    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : rip(m);
   p.u16('udp.srcPort', d.srcPort, portName(d.srcPort));
   p.u16('udp.dstPort', d.dstPort, portName(d.dstPort));
   p.u16('udp.length', 8 + inner.length);
@@ -1230,6 +1283,20 @@ function pppControl(c: PppControl): Part {
   return p;
 }
 
+const EAPOL_TYPE = { eap: 0, start: 1, logoff: 2 } as const;
+
+/** EAPOL-Rahmen (IEEE 802.1X): Version, Typ, Länge und bei «EAP-Packet» das eingebettete EAP-Paket. */
+function eapol(e: EapolPdu): Part {
+  const p = new Part();
+  const eap = e.type === 'eap' && e.eap ? eapBytes(e.eap) : [];
+  p.u8('eapol.version', 2, '2 (802.1X-2004)');
+  p.u8('eapol.type', EAPOL_TYPE[e.type], `${EAPOL_TYPE[e.type]} (${e.type === 'eap' ? 'EAP-Packet' : e.type === 'start' ? 'EAPOL-Start' : 'EAPOL-Logoff'})`);
+  p.u16('eapol.length', eap.length);
+  if (eap.length && e.eap) p.field('eapol.eap', eapLabel(e.eap), eap);
+  p.close(2, 'EAPOL', 0x888e, {});
+  return p;
+}
+
 /** Innerer Teil eines Rahmens (alles oberhalb von Ethernet/HDLC/PPP). */
 function payloadPart(frame: EthernetFrame): { part: Part; etherType: number; pppProtocol: number } {
   const p = frame.payload;
@@ -1240,6 +1307,7 @@ function payloadPart(frame: EthernetFrame): { part: Part; etherType: number; ppp
   if (p.kind === 'lacp') return { part: lacp(p), etherType: 0x8809, pppProtocol: 0 };
   if (p.kind === 'lldp') return { part: lldp(p), etherType: 0x88cc, pppProtocol: 0 };
   if (p.kind === 'ppp') return { part: pppControl(p), etherType: 0, pppProtocol: p.protocol === 'lcp' ? 0xc021 : 0x8021 };
+  if (p.kind === 'eapol') return { part: eapol(p), etherType: 0x888e, pppProtocol: 0 };
   return { part: new Part(), etherType: 0, pppProtocol: 0 };
 }
 

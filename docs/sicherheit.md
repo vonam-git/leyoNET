@@ -295,3 +295,31 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Schutzangaben aus der Datei als Einschleusung oder Bremse | `usbLocked`, `surgeProtection`, `diskEncrypted` sind nur `true`/weg und nur auf passenden Gerätetypen erlaubt (`canProtect`: USB-Sperre und Verschlüsselung nur auf PC/Notebook/Server, Überspannungsschutz auf allem ausser Internet); `locked` nur auf einem Rack-Bereich. Falsche Werte oder Gerätetypen ergeben beim Laden einen Fehler statt einer Ausnahme (`parseProject`). Tests in `src/core/tasks/protection.test.ts`. |
 | Schutz wirkungslos oder umgehbar | Die Vorfälle (`incidents.ts`) lassen geschützte Geräte gezielt aus (`isProtected`): USB-Sperre gegen Bad USB, Überspannungsschutz gegen Überspannung, abschliessbares Rack gegen Diebstahl eingebauter Geräte. Verschlüsselung verhindert den Diebstahl bewusst nicht (die Hardware ist weg), sondern steht für den geschützten Datenbestand – klar dokumentiert, damit niemand sie für einen Vollschutz hält. |
 | Prüfbaustein «Gerät physisch geschützt» als Bremse | `protected` prüft nur ein Feld bzw. die Rack-Zugehörigkeit, ohne Simulation; `measure` muss einer der vier festen Werte sein, sonst Fehler beim Laden. |
+
+
+## 802.1X-Portzugang mit RADIUS (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Gesperrter Port als offene Tür | Ein Port mit 802.1X lässt vor der Anmeldung nur EAPOL durch (kein ARP, DHCP, IP); der Switch verwirft alles andere, bis der RADIUS-Server Access-Accept schickt (`Dot1xAuthenticator`). Ohne Supplicant oder mit falschem Passwort bleibt der Port zu. Tests in `src/core/sim/dot1x.test.ts`. |
+| RADIUS-Geheimnis und Passwörter im Mitschnitt | Über die Leitung geht nur die EAP-MD5-Antwort (Hash aus EAP-Id, Passwort und Challenge, SHA-256 wie beim SIP-Digest); das Passwort selbst steht in keiner Nachricht. Geheimnis und Benutzerpasswörter stehen im Projekt wie jede andere Gerätekonfiguration (Simulation, keine echten Zugangsdaten); der Auftrag sagt das. |
+| RADIUS-/Supplicant-Daten aus der Datei als Einschleusung oder Bremse | `parseProject` prüft: RADIUS-Server nur auf Diensten (`canHostServices`), RADIUS-Client nur auf Switches, Supplicant nur auf PC/Notebook/Server; Server als IPv4-Adresse (`parseIp`); Geheimnis, Benutzer und Passwörter 1–64 Zeichen; Benutzerliste als Liste. Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Dynamisches VLAN aus der Antwort als Sprung ins falsche Netz | Der Authenticator übernimmt ein VLAN nur, wenn es der RADIUS-Server im Access-Accept nennt (RFC 3580), und nur für den angemeldeten Port; ohne Angabe bleibt der Port in seinem Access-VLAN. |
+| Umgehen der Übung durch Abschalten von 802.1X | Die Übung «sec-dot1x» verlangt zusätzlich, dass der nicht angemeldete PC 2 den Server NICHT erreicht (`noPing`): Wer 802.1X abschaltet, lässt auch PC 2 durch und scheitert. |
+| SHA-256 selbst geschrieben | Nur für die Simulation (kein Schutz echter Daten); geprüft gegen FIPS 180-4 und `node:crypto` (`src/core/net/sha256.test.ts`). Server (`server/`) unverändert, kein neuer Weg nach aussen. |
+
+
+## Telefonie-Verbund: zwei Anlagen koppeln (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Gebührenbetrug/Schleife, wenn zwei Anlagen direkt gekoppelt sind | Kein neuer Mechanismus: die Kopplung nutzt denselben SIP-Trunk mit Digest-Anmeldung (RFC 8760) wie beim Provider. Vom Trunk hereingekommene Anrufe (`call.inbound`) laufen nie über den Wählplan zurück auf einen Trunk (`rule.action === 'trunk' && !call.inbound`), also entsteht keine A→B→A-Schleife; die Hop-Grenze (`MAX_HOPS`) fängt Umleitungsketten zusätzlich ab. Trunk- und Kontodaten prüft `cleanPbx` wie in Stufe B (Benutzer, Passwort, Durchwahl-Präfix 2–13 Ziffern). Übung «tel-verbund», Musterlösung in catalogTelephony.ts; der Katalog-Test fährt beide Richtungen (Bern↔Zürich). |
+
+
+## Gebührenbetrug-Angriff «zum Anschauen» (ab 1.19.0)
+
+| Angriff | Abwehr |
+|---|---|
+| Der neue Angreifer-Typ `sipFraud` könnte echten Gebührenbetrug ermöglichen | Nein. Der Angreifer läuft wie alle anderen (`arpSpoof`, `sshGuess` …) **nur in der Simulation** (`AttackRun`/`#trySip` in `host.ts`): es entsteht nie ein echtes Paket. Er probiert ausschliesslich einige häufige Nebenstellen (`WEAK_EXTENSIONS`) mit der bekannten Liste schwacher Passwörter (`WEAK_PASSWORDS`) gegen die simulierte Anlage – keine Wortlisten, kein Import, keine echten Zugangsdaten. Die Anlage antwortet mit demselben Digest-Weg wie sonst (401/Nonce, SHA-256). |
+| Der Angreifer liest fremde Nebenstellen-Passwörter | Nein. `#trySip` sendet nur geratene Digest-Antworten; die Anlage prüft sie gegen das gespeicherte Passwort (`#digest`) und verrät es nie (RFC 8760). Ein Treffer bedeutet nur, dass ein Passwort in der kurzen Schwach-Liste stand. |
+| Der Versuch bleibt unbemerkt | Jeder Fehlversuch zählt und geht als `SIPFAIL` ans Syslog (`#failed`). Mit Nebenstellen-Passwörtern scheitert der Angriff (`attackEffect` → `blocked`) und wird protokolliert (`attackLogged` → `logged`); Tests in `attacks.test.ts`. Abwehr für Lernende: Nebenstellen mit starkem Passwort (Reiter «Nebenstellen»). |

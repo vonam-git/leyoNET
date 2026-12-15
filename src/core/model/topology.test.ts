@@ -164,6 +164,16 @@ describe('IP-Konfiguration', () => {
     expect('gateway' in getDevice(t, 'd1')!).toBe(false);
   });
 
+  it('normalisiert Adressen mit führenden Nullen (auch Router-Interfaces)', () => {
+    let t = add(emptyTopology(), 'pc', 'PC 1').topology;
+    t = unwrap(configureHost(t, 'd1', { ip: '192.168.20.01', mask: '255.255.255.0', gateway: '192.168.20.254' }));
+    const device = getDevice(t, 'd1')!;
+    expect(device.interfaces[0]!.ip).toBe('192.168.20.1');
+    const r = add(t, 'router', 'R1').topology;
+    const r2 = unwrap(setInterfaceAddress(r, 'd2', 0, '010.0.0.01', '/8'));
+    expect(getDevice(r2, 'd2')!.interfaces[0]!.ip).toBe('10.0.0.1');
+  });
+
   it('nennt das fehlerhafte Feld', () => {
     const t = add(emptyTopology(), 'pc', 'PC 1').topology;
     expect(configureHost(t, 'd1', { ip: '10.0.0.1', mask: '255.0.255.0' })).toMatchObject({

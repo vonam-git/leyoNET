@@ -12,6 +12,7 @@
   import SnmpManagerConfig from './SnmpManagerConfig.svelte';
   import TftpServerConfig from './TftpServerConfig.svelte';
   import BackupConfig from './BackupConfig.svelte';
+  import RadiusServerForm from './RadiusServerForm.svelte';
 
   /**
    * Entwurfsmodus, Rechner: Server-Dienste als Reiter (wie der Aufgabenkatalog). Der gewählte Reiter
@@ -20,9 +21,9 @@
   let { device }: { device: Device } = $props();
 
   const STORE = 'netzwerk-simulator.serviceTab';
-  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup' };
+  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
   /** Funktionsschalter je Dienst. */
-  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp' };
+  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', radius: 'net.dot1x' };
 
   const services = $derived(
     [
@@ -36,6 +37,7 @@
       { key: 'snmp', active: !!device.snmpManager },
       { key: 'tftp', active: !!device.tftpServer },
       { key: 'backup', active: !!device.backupServer || !!device.backupJob },
+      { key: 'radius', active: !!device.radiusServer },
     ].filter((s) => s.active || ui.has(FEATURE[s.key] ?? `service.${s.key}`)),
   );
 
@@ -112,6 +114,8 @@
         <TftpServerConfig {device} />
       {:else if current.key === 'backup'}
         <BackupConfig {device} />
+      {:else if current.key === 'radius'}
+        <RadiusServerForm {device} />
       {:else}
         <MailServerForm {device} />
       {/if}

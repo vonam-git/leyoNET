@@ -1,6 +1,6 @@
 <script lang="ts">
   import ResizeGrip from './ResizeGrip.svelte';
-  import { DEVICE_SPECS, canLog, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
+  import { DEVICE_SPECS, canInstall, canLog, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
   import { dialogs, type DeviceWindowState } from '../state/dialogs.svelte';
@@ -10,6 +10,8 @@
   import CpeConfig from './CpeConfig.svelte';
   import DeviceBasics from './DeviceBasics.svelte';
   import PhysicalProtection from './PhysicalProtection.svelte';
+  import Dot1xSupplicant from './Dot1xSupplicant.svelte';
+  import Dot1xSwitchConfig from './Dot1xSwitchConfig.svelte';
   import DhcpServerForm from './DhcpServerForm.svelte';
   import DhcpPoolConfig from './DhcpPoolConfig.svelte';
   import FirewallConfig from './FirewallConfig.svelte';
@@ -97,8 +99,9 @@
     if (isSwitchType(d.type)) list.push('switching');
     // Port-Schutz am Switch und Syslog an Netzgeräten.
     const l2 = isSwitchType(d.type) && d.type !== 'accesspoint' && (ui.has('net.l2security') || d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity));
+    const dot1x = isSwitchType(d.type) && d.type !== 'accesspoint' && (ui.has('net.dot1x') || d.radius || d.interfaces.some((i) => i.dot1x));
     const logs = role !== 'endpoint' && canLog(d.type) && (ui.has('net.syslog') || !!d.syslog);
-    if (l2 || logs) list.push('security');
+    if (l2 || dot1x || logs) list.push('security');
     if (canManage(d.type) && d.type !== 'clientgroup' && (ui.has('net.ntp') || ui.has('net.snmp') || d.ntp || d.snmp)) list.push('operations');
     if (canQos(d.type) && (ui.has('net.qos') || d.qos || d.interfaces.some((i) => i.rate))) list.push('qos');
     if (d.type === 'ipphone' || (canHostServices(d.type) && (ui.has('service.voip') || d.sipServer))) list.push('voip');
@@ -290,6 +293,7 @@
             {/if}
           </div>
           {#if ui.has('tool.physical') || device.usbLocked || device.surgeProtection || device.diskEncrypted}<PhysicalProtection {device} />{/if}
+          {#if canInstall(device.type) && (ui.has('net.dot1x') || device.dot1x)}<Dot1xSupplicant {device} />{/if}
         {:else if tab === 'state'}
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}<HostPanel {device} />{:else}<NetDevicePanel {device} />{/if}
         {:else if tab === 'addresses'}
@@ -343,6 +347,7 @@
           {#if device.type === 'l3switch' && ui.has('net.vxlan')}<VxlanConfig {device} />{/if}
         {:else if tab === 'security'}
           {#if isSwitchType(device.type) && device.type !== 'accesspoint' && (ui.has('net.l2security') || device.dhcpSnooping || device.interfaces.some((i) => i.portSecurity))}<L2SecurityConfig {device} />{/if}
+          {#if isSwitchType(device.type) && device.type !== 'accesspoint' && (ui.has('net.dot1x') || device.radius || device.interfaces.some((i) => i.dot1x))}<Dot1xSwitchConfig {device} />{/if}
           {#if canLog(device.type) && (ui.has('net.syslog') || device.syslog)}<SyslogConfig {device} />{/if}
         {:else if tab === 'operations'}
           <OperationsConfig {device} />

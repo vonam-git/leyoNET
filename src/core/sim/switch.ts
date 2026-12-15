@@ -5,9 +5,10 @@ import type { NetInterface } from '../model/types';
 import type { ModemKind } from '../model/types';
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps } from './wlan';
-import { BROADCAST_MAC, LACP_MAC, LLDP_MAC, STP_MAC, type EthernetFrame, type LacpPdu, type LinkControl, type RstpFlags, type StpBpdu } from './frames';
+import { BROADCAST_MAC, LACP_MAC, LLDP_MAC, STP_MAC, type EapolPdu, type EthernetFrame, type LacpPdu, type LinkControl, type RadiusMessage, type RstpFlags, type StpBpdu } from './frames';
 import type { NodeContext, SimNode } from './simulation';
 import { AclCounters, type AclState } from './firewall';
+import { Dot1xAuthenticator } from './dot1x';
 
 export type { AclState };
 
@@ -178,7 +179,32 @@ export class SwitchNode implements SimNode {
   /** RSTP: je Port, bis wann eigene BPDUs das TC-Flag tragen (nie zurück zum Port, von dem die Meldung kam). */
   #tcPorts = new Map<number, number>();
 
+  /** 802.1X-Authenticator (nur Ports mit `dot1x`). */
+  #dot1x = new Dot1xAuthenticator({
+    server: () => this.#device?.radius?.server ?? null,
+    toSupplicant: (port, mac, pdu) => {
+      this.ctx.transmit(port, { src: this.local?.mac || '02:00:00:00:00:01', dst: mac, payload: pdu });
+    },
+    toServer: (msg) => this.sendRadius(msg),
+    onAuthorized: (port, mac, user, vlan) => {
+      this.ctx.print('switch.dot1xAuth', { port: port + 1, mac, user: user || '—' });
+      this.syslog(SYSLOG_SEVERITY.notice, 'DOT1XAUTH', `802.1X authorized port ${port + 1} user ${user} mac ${mac}${vlan ? ` vlan ${vlan}` : ''}`, { port: String(port + 1), user, mac, ...(vlan ? { vlan: String(vlan) } : {}) });
+    },
+    onRejected: (port, mac, user) => {
+      this.ctx.print('switch.dot1xFail', { port: port + 1, mac, user: user || '—' });
+      this.syslog(SYSLOG_SEVERITY.warning, 'DOT1XFAIL', `802.1X failed port ${port + 1} user ${user} mac ${mac}`, { port: String(port + 1), user, mac });
+    },
+  });
+
   constructor(protected readonly ctx: NodeContext) {}
+
+  /** RADIUS-Meldung an den Server schicken; nur Switches mit Verwaltungs-Interface (siehe L3SwitchNode). */
+  protected sendRadius(_msg: RadiusMessage): void {}
+
+  /** RADIUS-Antwort vom Server an den Authenticator geben (aus L3SwitchNode). */
+  protected handleRadius(msg: RadiusMessage): void {
+    this.#dot1x.onRadius(msg);
+  }
 
   /**
    * Schleifenerkennung: Kommt derselbe Rahmen (gleiche Nutzlast) ein zweites
@@ -236,7 +262,8 @@ export class SwitchNode implements SimNode {
   }
 
   #vlanOf(port: number) {
-    return this.#device?.interfaces[port]?.vlan ?? DEFAULT_VLAN;
+    // 802.1X: Ein angemeldeter Port liegt im vom RADIUS-Server zugewiesenen VLAN (RFC 3580), sonst im konfigurierten.
+    return this.#dot1x.assignedVlan(port) ?? this.#device?.interfaces[port]?.vlan ?? DEFAULT_VLAN;
   }
 
   #voiceVlan(port: number) {
@@ -337,6 +364,8 @@ export class SwitchNode implements SimNode {
     for (const [port, info] of this.#received) {
       if (info.expires <= now || !this.ctx.isConnected(port)) this.#received.delete(port);
     }
+    // Ausgesteckte Ports vergessen ihre 802.1X-Anmeldung (neues Gerät muss sich neu anmelden).
+    for (const iface of this.#device?.interfaces ?? []) if (iface.dot1x && !this.ctx.isConnected(iface.index)) this.#dot1x.reset(iface.index);
     // Ausgesteckte Ports vergessen ihre Rolle (RSTP: auch Zustimmung und STP-Nachbar).
     for (const port of [...this.#roles.keys()]) {
       if (this.ctx.isConnected(port) && this.#isLogical(port)) continue;
@@ -487,12 +516,19 @@ export class SwitchNode implements SimNode {
     // Steuermeldungen der Leitung (802.11-Anmeldung) gehen nie weiter.
     if (frame.payload.kind === 'link') return this.#onLinkControl(inPort, frame);
     if (frame.payload.kind === 'ppp') return;
+    // EAPOL (802.1X) bleibt zwischen Port und Switch: nur an Ports mit Portkontrolle verarbeiten, nie weiterleiten.
+    if (frame.payload.kind === 'eapol') {
+      if (this.#device?.interfaces[inPort]?.dot1x) this.#dot1x.onEapol(inPort, frame.src, frame.payload);
+      return;
+    }
     // Verwalteter Access Point: Funkplätze ohne angemeldeten Client nehmen nichts an.
     if (!this.radioAdmits(inPort)) return;
 
     // Gesperrte Ports verwerfen sofort; dort ankommende Rahmen kreisen nicht (zählen nicht zum Sturm).
     const inState = this.#state(inPort);
     if (inState === 'blocking' || inState === 'discarding') return;
+    // 802.1X: Ein Port mit Portkontrolle nimmt von nicht angemeldeten Geräten nichts ausser EAPOL an.
+    if (this.#device?.interfaces[inPort]?.dot1x && !this.#dot1x.isAuthorized(inPort, frame.src)) return;
     if (!this.#admit(frame)) return;
     // Getaggte Rahmen gehören nur auf Trunks, am Access-Port nur ins Voice-VLAN.
     if (!this.#isTrunk(inPort) && frame.vlan !== undefined && frame.vlan !== this.#voiceVlan(inPort)) return;
@@ -949,7 +985,8 @@ export class SwitchNode implements SimNode {
     const channels = this.#channelState();
     const violations = [...this.#violations.entries()].sort((a, b) => a[0] - b[0]).map(([port, v]) => ({ port, ...v }));
     const bindings = [...this.#bindings.values()].filter((b) => b.expires > now).map(({ mac, ip, port, vlan }) => ({ mac, ip, port, vlan }));
-    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}) };
+    const dot1x = this.#dot1x.sessions();
+    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}), ...(dot1x.length ? { dot1x } : {}) };
     if (!this.#stp) return { macTable, ...extra };
     const device = this.#device;
     const ports = (device?.interfaces ?? [])

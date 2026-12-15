@@ -72,6 +72,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.firewall', 'network', 3),
   f('net.acl', 'network', 4),
   f('net.l2security', 'network', 4),
+  f('net.dot1x', 'network', 4),
   f('net.syslog', 'network', 4),
   f('net.ntp', 'network', 3),
   f('net.snmp', 'network', 4),
@@ -152,6 +153,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.scanner) used.add('tool.scanner');
     if (d.attack || d.arpGuard || d.synCookies || d.variant === 'attacker') used.add('tool.security');
     if (d.usbLocked || d.surgeProtection || d.diskEncrypted) used.add('tool.physical');
+    if (d.radiusServer || d.radius || d.dot1x || d.interfaces.some((i) => i.dot1x)) used.add('net.dot1x');
     if (d.mailServer || d.mailAccount) used.add('service.mail');
     if (d.stp) used.add('net.stp');
     if (d.vrrp?.length) used.add('net.vrrp');

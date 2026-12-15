@@ -33,6 +33,8 @@ import {
   setDhcpTrusted,
   setIpSourceGuard,
   setPortSecurity,
+  setDot1x,
+  setRadiusClient,
   setSyslog,
   setStpPriority,
   setStpMode,
@@ -1141,6 +1143,15 @@ const COMMANDS: Command[] = [
   { modes: EXEC, types: SWITCHES, syntax: 'show ip dhcp snooping binding', help: 'Addresses the DHCP server assigned, per port', run: ({ device, env }) => ok(showBindings(device, env)) },
   { modes: EXEC, types: SWITCHES, syntax: 'show ip verify source', help: 'IP Source Guard per port', run: ({ device, env }) => ok(showSourceGuard(device, env)) },
   { modes: EXEC, types: SWITCHES, syntax: 'show port-security', help: 'Port security per port', run: ({ device, env }) => ok(showPortSecurity(device, env)) },
+  // --- 802.1X / RADIUS (IEEE 802.1X, RFC 2865) -----------------------------
+  { modes: ['config'], types: SWITCHES, syntax: 'radius-server host <ip> key <text>', help: 'RADIUS server and shared secret for 802.1X', run: ({ device, env, args }) => apply(setRadiusClient(env.topology, device.id, args[0]!, args[1]!)) },
+  { modes: ['config'], types: SWITCHES, syntax: 'no radius-server', help: 'Remove the RADIUS server', run: ({ device, env }) => apply(setRadiusClient(env.topology, device.id, '', '')) },
+  { modes: ['config'], types: SWITCHES, syntax: 'dot1x system-auth-control', help: 'Enable 802.1X on this switch (ports need dot1x port-control)', run: () => ok([]) },
+  { modes: ['config'], types: SWITCHES, syntax: 'no dot1x system-auth-control', help: 'Disable 802.1X on this switch', run: () => ok([]) },
+  { modes: ['if'], types: SWITCHES, syntax: 'dot1x port-control auto', help: 'Port opens only after an 802.1X login', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, true)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'dot1x port-control force-authorized', help: 'Port always open (no 802.1X)', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, false)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'no dot1x port-control', help: 'No 802.1X on this port', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, false)) },
+  { modes: EXEC, types: SWITCHES, syntax: 'show authentication sessions', help: '802.1X sessions per port', run: ({ device, env }) => ok(showAuthSessions(device, env)) },
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
@@ -1438,6 +1449,20 @@ function showPortSecurity(device: Device, env: CliEnv): string[] {
   return [
     'Secure Port   MaxSecureAddr  SecurityViolation  Action',
     ...secured.map((p) => `${cliIfaceName(device, p.index).padEnd(14)}${String(p.portSecurity).padEnd(15)}${String(live?.find((v) => v.port === p.index)?.portSecurity ?? 0).padEnd(19)}Restrict`),
+  ];
+}
+
+function showAuthSessions(device: Device, env: CliEnv): string[] {
+  const live = (env.state as { dot1x?: { port: number; mac: string; user?: string; authorized: boolean; vlan?: number }[] } | undefined)?.dot1x;
+  const ports = device.interfaces.filter((p) => p.dot1x);
+  if (!ports.length) return ['(no 802.1X ports configured)'];
+  return [
+    'Interface      MAC Address       User            Status',
+    ...ports.map((p) => {
+      const s = live?.find((x) => x.port === p.index);
+      const status = !s ? 'Unauthorized' : s.authorized ? `Authorized${s.vlan ? ` (VLAN ${s.vlan})` : ''}` : 'Rejected';
+      return `${cliIfaceName(device, p.index).padEnd(15)}${(s?.mac ?? '-').padEnd(18)}${(s?.user ?? '-').padEnd(16)}${status}`;
+    }),
   ];
 }
 
@@ -2800,6 +2825,8 @@ export function runningConfig(device: Device): string[] {
       lines.push('!', `vlan ${v}`, ...(name ? [` name ${name}`] : []), ...(vni ? [` vn-segment ${vni}`] : []));
     }
     if (device.dhcpSnooping) lines.push('ip dhcp snooping');
+    if (device.radius) lines.push(`radius-server host ${device.radius.server} key ${device.radius.secret}`);
+    if (device.interfaces.some((i) => i.dot1x)) lines.push('dot1x system-auth-control');
   }
   for (const acl of device.acls ?? []) {
     // Nummerierte Listen wie bei Cisco als «access-list 10 …», benannte als Block.
@@ -2847,6 +2874,7 @@ export function runningConfig(device: Device): string[] {
       if (p.dhcpTrusted) lines.push(' ip dhcp snooping trust');
       if (p.ipSourceGuard) lines.push(' ip verify source');
       if (p.portSecurity) lines.push(' switchport port-security', ...(p.portSecurity > 1 ? [` switchport port-security maximum ${p.portSecurity}`] : []));
+      if (p.dot1x) lines.push(' dot1x port-control auto');
     } else {
       if (p.ip && p.mask) lines.push(` ip address ${p.ip}/${parseMask(p.mask)}`);
       if (p.dhcpRelay) lines.push(` ip helper-address ${p.dhcpRelay}`);

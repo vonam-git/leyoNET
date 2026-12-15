@@ -2,7 +2,7 @@
  * Sicherheits-Szenarien: Ein Angreifer (Gerät aus dem Shop oder der virtuelle Angreifer des
  * Prüfbausteins «resist») stört das Netz; die Lernenden finden die Ursache und wehren ihn ab.
  */
-import { addArea, setDeviceRack, updateArea, addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setPortSecurity, setProtection, setPhysicalProtection, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
+import { addArea, setDeviceRack, updateArea, addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setDot1x, setDot1xSupplicant, setInterfaceAddress, setPortSecurity, setProtection, setPhysicalProtection, setRadiusClient, setRadiusServer, setSvi, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
 import { t } from '../i18n';
 import { Start, goal, task, unwrap, type CatalogEntry } from './catalogKit';
 
@@ -175,7 +175,38 @@ function solvePhysical(start: Topology): Topology {
   return unwrap(updateArea(x, rack.id, { locked: true }));
 }
 
+/**
+ * 802.1X-Start: Zwei Zugangsports am Switch sind bereits auf «802.1X» gestellt, aber nichts ist
+ * angemeldet – PC 1 (berechtigt) und PC 2 (Eindringling) kommen nicht durch. Die Lernenden richten
+ * RADIUS-Server, RADIUS-Client am Switch und den Supplicant von PC 1 ein.
+ */
+function dot1xStart(): Topology {
+  return new Start()
+    .area('Firma 192.168.1.0/24', 'blue', -520, -220, 760, 460, '192.168.1.0/24')
+    .add('pc', 'PC 1', -420, -100)
+    .add('pc', 'PC 2', -420, 60)
+    .add('server', 'RADIUS-Server', 180, -20)
+    .add('l3switch', 'Switch', -180, -20)
+    .link('PC 1', 'Switch')
+    .link('PC 2', 'Switch')
+    .link('RADIUS-Server', 'Switch')
+    .host('PC 1', '192.168.1.10', '24', '192.168.1.1')
+    .host('PC 2', '192.168.1.11', '24', '192.168.1.1')
+    .host('RADIUS-Server', '192.168.1.5', '24', '192.168.1.1')
+    .apply((x, n) => unwrap(setSvi(x, n('Switch'), 1, '192.168.1.1', '24')))
+    .apply((x, n) => unwrap(setDot1x(x, n('Switch'), 0, true)))
+    .apply((x, n) => unwrap(setDot1x(x, n('Switch'), 1, true))).topology;
+}
+
+function solveDot1x(x: Topology): Topology {
+  let t = unwrap(setRadiusServer(x, id(x, 'RADIUS-Server'), { secret: 'r-geheim', users: [{ user: 'alice', pass: 'geheim' }] }));
+  t = unwrap(setRadiusClient(t, id(t, 'Switch'), '192.168.1.5', 'r-geheim'));
+  t = unwrap(setDot1xSupplicant(t, id(t, 'PC 1'), { user: 'alice', pass: 'geheim' }));
+  return t;
+}
+
 export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
+  'sec-dot1x': solveDot1x,
   'sec-physical': solvePhysical,
   'sec-backup': (x) => restoreBackup(x, afterFire().backup, BACKUP_VICTIMS),
   'sec-arp-spoof': (x) => protect(x, ['PC 1', 'PC 2'], 'arpGuard'),
@@ -192,6 +223,7 @@ export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
   },
 };
 export const SECURITY_ANSWERS: Record<string, Record<string, string>> = {
+  'sec-dot1x': { 'ziel-3': 'Spoofing' },
   'sec-arp-spoof': { 'ziel-4': 'Spoofing' },
   'sec-syn-flood': { 'ziel-3': 'Denial of Service' },
   'sec-ssh': { 'ziel-2': 'Elevation of Privilege' },
@@ -203,6 +235,20 @@ export const SECURITY_ANSWERS: Record<string, Record<string, string>> = {
 
 const features = ['tool.security', 'tool.sniffer'];
 export const SECURITY: CatalogEntry[] = [
+  {
+    id: 'sec-dot1x',
+    stars: 4,
+    level: 4,
+    features: ['net.dot1x', 'tool.sniffer'],
+    build: () => ({
+      topology: dot1xStart(),
+      tasks: task('secDot1x', 4, [
+        goal('secDot1x', 1, { type: 'ping', from: 'PC 1', to: '192.168.1.5' }),
+        goal('secDot1x', 2, { type: 'noPing', from: 'PC 2', to: '192.168.1.5' }),
+        goal('secDot1x', 3, stride('Spoofing')),
+      ]),
+    }),
+  },
   {
     id: 'sec-physical',
     stars: 2,

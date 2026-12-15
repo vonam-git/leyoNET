@@ -1,6 +1,9 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
-import type { EthernetFrame, LldpPdu } from './frames';
+import type { EapolPdu, EthernetFrame, LldpPdu } from './frames';
+import { EAPOL_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
+import { digestResponse } from '../net/sha256';
+import { RadiusServer, supplicantReply } from './dot1x';
 import { isGroupMac } from './switch';
 import type { Device } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
@@ -141,7 +144,14 @@ export class HostNode extends IpNode {
   /** Datensicherung: Sicherungsjob und Sicherungsserver. */
   readonly backup: Backup;
   readonly scanner = new NetScan(this);
-  readonly attacker = new AttackRun(this, (target, user, password, done) => this.#trySsh(target, user, password, done));
+  readonly attacker = new AttackRun(
+    this,
+    (target, user, password, done) => this.#trySsh(target, user, password, done),
+    (target, extension, password, done) => this.#trySip(target, extension, password, done),
+  );
+  /** Laufende Anmeldeversuche des Gebührenbetrugs, nach Call-ID. */
+  readonly #sipFraud = new Map<string, { extension: string; password: string; done: (ok: boolean) => void; authed: boolean }>();
+  #sipFraudSeq = 0;
   /** Falscher DHCP-Server des Angreifers: vergibt oben im eigenen Netz und nennt sich selbst als Gateway und DNS. */
   readonly #rogue = new DhcpServer(this, {
     resolve: () => {
@@ -153,6 +163,8 @@ export class HostNode extends IpNode {
       return { scope: { start: base + Math.max(2, size - 60), end: base + Math.max(2, size - 30), prefix: own.prefix, reserved: new Map(), gateway: ip, dns: ip }, own, leaseTime: 3600 };
     },
   });
+  /** RADIUS-Server (nur Geräte mit eingerichtetem Dienst). */
+  readonly #radius = new RadiusServer();
   /** Syslog-Server: zuletzt empfangene Meldungen. */
   #syslog: SyslogEntry[] = [];
   #alerts: Alert[] = [];
@@ -303,6 +315,8 @@ export class HostNode extends IpNode {
     }
     if (msg.kind === 'sip') {
       const device = this.ctx.device();
+      // Antwort der Anlage auf einen Gebührenbetrug-Versuch dieses Angreifers.
+      if (msg.status !== undefined && this.#sipFraud.has(msg.callId)) return this.#onFraudReply(packet.src, msg);
       // Anfragen an die Anlage (REGISTER, Rufnummer bei dieser Adresse) und Nachrichten laufender Gespräche.
       if (device?.sipServer && this.pbx.handles(packet, msg)) return this.pbx.onSip(packet, datagram, msg);
       if (device?.type === 'ipphone') this.phone.onSip(packet, msg);
@@ -320,6 +334,14 @@ export class HostNode extends IpNode {
     if (msg.kind === 'syslog') {
       if (datagram.dstPort === SYSLOG_PORT && this.ctx.device()?.syslogServer) this.#storeSyslog(msg, packet.src);
       else this.portUnreachable(packet, index);
+      return;
+    }
+    if (msg.kind === 'radius') {
+      const config = this.ctx.device()?.radiusServer;
+      if (config && datagram.dstPort === RADIUS_PORT) {
+        const reply = this.#radius.handle(config, msg);
+        if (reply) this.sendIp(packet.src, { kind: 'udp', srcPort: RADIUS_PORT, dstPort: datagram.srcPort, payload: reply }, { src: packet.dst });
+      } else this.portUnreachable(packet, index);
       return;
     }
     // Daten ohne Anwendung (UDP-Scan): Der Lastgenerator nimmt sie an, sonst ist der Port zu.
@@ -458,6 +480,56 @@ export class HostNode extends IpNode {
     if (!conn) finish(false);
   }
 
+  /**
+   * Gebührenbetrug (Toll Fraud): sich bei der Telefonanlage als Nebenstelle anmelden. Ohne
+   * Nebenstellen-Passwörter antwortet die Anlage sofort mit 200 (Betrug gelingt). Mit Passwörtern
+   * schickt sie 401 mit Nonce; der Angreifer versucht einmal eine Digest-Antwort mit dem geratenen
+   * Passwort. Falsch → 403 und ein Eintrag «SIPFAIL» im Syslog.
+   */
+  #trySip(target: string, extension: string, password: string, done: (ok: boolean) => void) {
+    const ip = this.effectiveDevice()?.interfaces[0]?.ip;
+    if (!ip) return done(false);
+    const callId = `fraud-${extension}-${++this.#sipFraudSeq}`;
+    this.#sipFraud.set(callId, { extension, password, done, authed: false });
+    const aor = `sip:${extension}@${target}`;
+    this.#sendFraud(target, { kind: 'sip', method: 'REGISTER', uri: `sip:${target}`, from: aor, to: aor, callId, cseq: 1, cseqMethod: 'REGISTER', contact: `${extension}@${ip}`, via: [ip] });
+    // Antwortet die Anlage nicht (nicht erreichbar), gilt der Versuch als gescheitert.
+    this.ctx.schedule(4000, () => {
+      const pending = this.#sipFraud.get(callId);
+      if (!pending) return;
+      this.#sipFraud.delete(callId);
+      pending.done(false);
+    });
+  }
+
+  #onFraudReply(from: string, msg: SipMessage) {
+    const pending = this.#sipFraud.get(msg.callId);
+    if (!pending) return;
+    // 401 mit Nonce: einmal mit dem geratenen Passwort antworten.
+    if (msg.status === 401 && msg.challenge && !pending.authed) {
+      pending.authed = true;
+      const ip = this.effectiveDevice()?.interfaces[0]?.ip;
+      if (!ip) return;
+      const aor = `sip:${pending.extension}@${from}`;
+      const uri = `sip:${from}`;
+      const authorization = {
+        username: pending.extension,
+        realm: msg.challenge.realm,
+        nonce: msg.challenge.nonce,
+        uri,
+        response: digestResponse({ username: pending.extension, realm: msg.challenge.realm, password: pending.password, method: 'REGISTER', uri, nonce: msg.challenge.nonce }),
+      };
+      this.#sendFraud(from, { kind: 'sip', method: 'REGISTER', uri, from: aor, to: aor, callId: msg.callId, cseq: 2, cseqMethod: 'REGISTER', contact: `${pending.extension}@${ip}`, via: [ip], authorization });
+      return;
+    }
+    this.#sipFraud.delete(msg.callId);
+    pending.done(msg.status === 200);
+  }
+
+  #sendFraud(target: string, msg: SipMessage) {
+    this.sendIp(target, { kind: 'udp', srcPort: SIP_PORT, dstPort: SIP_PORT, payload: msg });
+  }
+
   #start() {
     this.bootManagement();
     this.snmpManager.boot();
@@ -468,6 +540,17 @@ export class HostNode extends IpNode {
     this.loadBalancer.boot();
     if (this.ctx.device()?.type === 'ipphone') this.phone.boot();
     if (this.ctx.device()?.sipServer) this.pbx.boot();
+    if (this.ctx.device()?.dot1x && this.ctx.isConnected(0)) this.ctx.transmit(0, { src: this.macOf(0) ?? '', dst: EAPOL_MAC, payload: { kind: 'eapol', type: 'start' } });
+  }
+
+  /** 802.1X-Supplicant: auf EAP-Requests des Switch-Ports antworten. */
+  #onEapol(port: number, pdu: EapolPdu) {
+    const sup = this.ctx.device()?.dot1x;
+    if (!sup) return;
+    const { pdu: next, result } = supplicantReply(sup.user, sup.pass, pdu);
+    if (result === 'success') this.ctx.print('dot1x.ok', { user: sup.user });
+    else if (result === 'failure') this.ctx.print('dot1x.fail', { user: sup.user });
+    if (next) this.ctx.transmit(port, { src: this.macOf(port) ?? '', dst: EAPOL_MAC, payload: next });
   }
 
   /** Access Point und dessen Funkplatz, falls das Gerät per WLAN verbunden ist. */
@@ -542,6 +625,7 @@ export class HostNode extends IpNode {
   override receive(port: number, frame: EthernetFrame) {
     const control = frame.payload;
     if (control.kind === 'lldp') return this.#onLldp(control);
+    if (control.kind === 'eapol') return this.#onEapol(port, control);
     if (control.kind === 'link') {
       const wlan = this.#wlan;
       if (!wlan || control.tech !== 'wlan') return;

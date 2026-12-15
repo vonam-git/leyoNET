@@ -14,6 +14,7 @@ export function protocolOf(frame: EthernetFrame): string {
   if (p.kind === 'lldp') return 'LLDP';
   if (p.kind === 'ppp') return p.protocol === 'lcp' ? 'PPP LCP' : 'PPP IPCP';
   if (p.kind === 'link') return LINK_NAMES[p.tech];
+  if (p.kind === 'eapol') return p.type === 'eap' && p.eap ? (p.eap.code === 'success' ? 'EAP Success' : p.eap.code === 'failure' ? 'EAP Failure' : 'EAP') : 'EAPOL';
   if (p.kind === 'ipv6') {
     const v6 = p.payload;
     if (v6.kind === 'icmpv6') return 'ICMPv6';

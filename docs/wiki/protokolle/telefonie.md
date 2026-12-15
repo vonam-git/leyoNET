@@ -5,7 +5,7 @@ reihenfolge: 27.5
 schicht: 7 (Anwendung, über UDP)
 hilfe: [voip, pbx]
 demos: [voipQos, sipProvider, pbx, voiceVlan, sipCrypto]
-uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan, tel-c1-codec]
+uebungen: [voip-qos, buero-einrichten, tel-a1-gruppe, tel-a2-combox, tel-a3-waehlplan, tel-a4-halten, tel-b1-trunk, tel-b2-alg, tel-b3-voicevlan, tel-c1-codec, tel-verbund]
 normen: [RFC 3261, RFC 3264, RFC 3515, RFC 3581, RFC 3842, RFC 6665, RFC 7616, RFC 8760, RFC 8866, RFC 3550, RFC 3551, RFC 3711, RFC 4568, RFC 4856, ITU-T G.711, ITU-T G.729, ITU-T G.107, ITU-T G.113, ITU-T G.114, ITU-T E.164, ITU-T Q.23]
 protokolle: [SIP, SDP, RTP]
 verwandt: [qos, ip-telefon, udp, poe]
@@ -99,6 +99,15 @@ Eine Firmen-Telefonanlage meldet sich beim Provider nicht mit einer Nummer an, s
 
 Das Passwort geht so nie über die Leitung, und weil jeder Nonce nur einmal gilt, nützt ein mitgeschnittener Hash nichts. **Durchwahl (DDI):** Der Block 0441234 gehört der Firma; nach aussen ist der Absender Präfix + Nebenstelle (0441234202), von aussen nimmt die Anlage das Präfix weg und lässt die Nebenstelle klingeln. Unbekannte Durchwahlen gehen an die Hauptnummer.
 
+## Verbund: zwei Anlagen koppeln
+
+Zwei Standorte mit je eigener Telefonanlage lassen sich **direkt** über einen SIP-Trunk verbinden – ohne Provider dazwischen. Dazu ist jede Anlage für die andere beides zugleich:
+
+- **Trunk-Konto** (`accounts`): damit sich die Gegenstelle anmelden darf (Benutzer, Passwort, Durchwahl-Block).
+- **Trunk-Client** (`trunk`): damit sie selbst dorthin anrufen kann (Adresse der Gegenstelle, Benutzer, Passwort, eigene Durchwahl).
+
+Beide Anlagen melden sich gegenseitig per Digest an. Ein **Wählplan** schickt die fremden Nummern auf den Trunk. Mit je einer Standortvorwahl (z.B. Bern 70, Zürich 80) wählt man von Bern 80 + Nebenstelle und von Zürich 70 + Nebenstelle; die empfangende Anlage schneidet ihre eigene Vorwahl (die Durchwahl) vorne ab und lässt die Nebenstelle klingeln. Eigene Nebenstellen erreicht jede Anlage direkt, ohne Wählplan. So bleiben die internen Nummernpläne gleich, und trotzdem ruft jeder jeden an. Übung: «Telefonie: zwei Standorte verbinden».
+
 ## Voice-VLAN
 
 Im Büro hängt der PC oft hinter dem Telefon am selben Switch-Port. Damit die Sprache trotzdem getrennt und bevorzugt läuft, bekommt der Port ein **Voice-VLAN**: Der Switch meldet es per **LLDP-MED** (IEEE 802.1AB mit ANSI/TIA-1057) in der «Network Policy» zusammen mit Priorität 5 und DSCP 46. Das Telefon sendet danach mit 802.1Q-Tag im Voice-VLAN und holt dort per DHCP eine Adresse; der PC sendet ohne Tag und bleibt im Daten-VLAN. Siehe auch [[vlan]].
@@ -135,6 +144,15 @@ SIP und RTP sind von Haus aus Klartext: Wer mitschneidet, liest Rufnummern, SDP-
 - **SRTP** (RFC 3711): Die Sprache wird verschlüsselt. Der RTP-Kopf (Sequenznummer, Zeitstempel, SSRC) bleibt lesbar, damit der Empfänger die Pakete zuordnen kann; Nutzlast und ein HMAC-SHA1-Anhang sind geschützt. Der Schlüssel wird im SDP ausgehandelt (`a=crypto`, RFC 4568); das Medienformat heisst dann `RTP/SAVP`.
 
 In leyoNET schaltet man beides mit einem Häkchen ein (Telefon: «Verschlüsselt (TLS/SRTP)», Anlage: «Verschlüsselte Signalisierung»). Beide Seiten müssen es können, sonst wird unverschlüsselt telefoniert. In der Paketliste steht dann **TLS** bzw. **SRTP**, und die Details zeigen nur Chiffrat. Die Simulation rechnet intern im Klartext weiter (es gibt keine echten Schlüssel) – es geht darum, zu zeigen, was auf der Leitung sichtbar bleibt und was nicht.
+
+## Gebührenbetrug (Angriff zum Anschauen)
+
+Eine Telefonanlage ohne Nebenstellen-Passwörter nimmt jede Anmeldung an. Ein fremdes Gerät im Netz kann sich dann als Nebenstelle ausgeben und auf Firmenkosten telefonieren – das nennt man **Gebührenbetrug** (englisch *toll fraud*). In leyoNET lässt sich das vorführen: Man stellt ein Gerät auf «Angreifer (nur Simulation)» und wählt den Angriff **Gebührenbetrug**. Der Angreifer versucht, sich bei der Anlage als eine von einigen häufigen Nebenstellen anzumelden, und probiert dazu nur schwache Standard-Passwörter.
+
+- **Ohne Nebenstellen-Passwörter** gelingt die Anmeldung sofort: Der Angreifer ist «drin» und könnte Gespräche aufbauen.
+- **Mit starken Nebenstellen-Passwörtern** verlangt die Anlage eine Digest-Anmeldung (401 mit Nonce, SHA-256 wie beim Trunk). Das geratene Passwort passt nicht, die Anlage antwortet mit 403, und jeder Fehlversuch geht als **SIPFAIL** ans Syslog. Der Angriff läuft ins Leere und ist sichtbar protokolliert.
+
+Die Abwehr ist also dieselbe wie oben: Nebenstellen mit starkem Passwort einrichten (Reiter «Nebenstellen» der Anlage). Alles läuft nur in der Simulation; es entsteht nie ein echtes Paket.
 
 ## In leyoNET
 

@@ -119,6 +119,8 @@ export interface DeviceState {
   acls?: AclState[];
   /** Switch: Port-Channels mit Zustand der Ports. */
   channels?: ChannelState[];
+  /** Switch: 802.1X-Sitzungen je Port (angemeldet oder gesperrt). */
+  dot1x?: { port: number; mac: string; user?: string; authorized: boolean; vlan?: number }[];
   /** Client-Gruppe: Adressen der einzelnen Rechner. */
   group?: GroupMemberState[];
   /** Verwalteter Access Point: Beitritt zum Controller (CAPWAP), Funknetze und Clients. */
@@ -258,7 +260,7 @@ export class Simulation {
     const order = (d: Device) => (DEVICE_SPECS[d.type].role === 'endpoint' ? 1 : 0);
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !operations) continue;
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !operations) continue;
       this.#node(device.id)?.boot?.();
     }
   }
