@@ -342,6 +342,15 @@ export const DEMOS: readonly Demo[] = [
       { action: { at: 0, device: 'Büro-PC', command: 'ping 198.51.100.10' }, highlight: 'Büro-PC' },
       { highlight: 'Firewall', window: { device: 'Firewall', tab: 'firewall' } },
     ] },
+  { id: 'dot1x', file: 'dot1x.json', topic: 'security', layers: [2, 7], actions: [{ at: 8000, device: 'PC 1', command: 'ping 192.168.1.5' }, { at: 8500, device: 'PC 2', command: 'ping 192.168.1.5' }], check: { kind: 'ping', device: 'PC 1' }, until: 16_000,
+    tour: [
+      { sim: false, highlight: 'RADIUS-Server', window: { device: 'RADIUS-Server', tab: 'services' } },
+      { highlight: 'Switch', window: { device: 'Switch', tab: 'security' } },
+      { highlight: 'PC 1', window: { device: 'PC 1', tab: 'general' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ping 192.168.1.5' }, highlight: 'PC 1' },
+      { action: { at: 0, device: 'PC 2', command: 'ping 192.168.1.5' }, highlight: 'PC 2' },
+      { highlight: 'Switch', window: { device: 'Switch', tab: 'security' } },
+    ] },
   {
     id: 'vxlan',
     file: 'vxlan.json',

@@ -237,6 +237,27 @@ describe('CLI: Zugriffslisten auf dem Router', () => {
     expect(getDevice(removed, r)!.subinterfaces?.[0]?.aclOut).toBeUndefined();
   });
 
+  it('802.1X/RADIUS auf der Befehlszeile: einrichten, in running-config, show authentication sessions', () => {
+    const net = new NetBuilder();
+    const sw = net.add('l3switch', 'SW1');
+    const topology = run(net.topology, sw, ['en', 'conf t', 'radius-server host 192.168.1.5 key r-geheim', 'dot1x system-auth-control', 'int port1', 'dot1x port-control auto']).topology;
+    const dev = getDevice(topology, sw)!;
+    expect(dev.radius).toEqual({ server: '192.168.1.5', secret: 'r-geheim' });
+    expect(dev.interfaces[0]?.dot1x).toBe(true);
+    const config = runningConfig(dev).join('\n');
+    expect(config).toContain('radius-server host 192.168.1.5 key r-geheim');
+    expect(config).toContain('dot1x system-auth-control');
+    expect(config).toContain(' dot1x port-control auto');
+    // Sitzungsanzeige mit einem angemeldeten Port.
+    const sessions = run(topology, sw, ['en', 'show authentication sessions'], () => ({ dot1x: [{ port: 0, mac: '02:00:00:00:01:00', user: 'alice', authorized: true }] }) as ReturnType<Simulation['getDeviceState']>).output.join('\n');
+    expect(sessions).toContain('alice');
+    expect(sessions).toContain('Authorized');
+    // Wieder entfernen.
+    const off = run(topology, sw, ['en', 'conf t', 'no radius-server', 'int port1', 'no dot1x port-control']).topology;
+    expect(getDevice(off, sw)!.radius).toBeUndefined();
+    expect(getDevice(off, sw)!.interfaces[0]?.dot1x).toBeFalsy();
+  });
+
   it('Fehler: falsche Nummer, falscher Typ, Ziel in einer Standard-Liste, out am Switch-Port', () => {
     const net = new NetBuilder();
     const r = net.router('R1', ['192.168.1.1/24', '192.168.2.1/24']);
