@@ -1,6 +1,6 @@
 {
   "version": "1.19.0",
-  "date": "2026-12-16T01:04:54.089Z",
+  "date": "2026-12-16T09:44:30.573Z",
   "checks": [
     {
       "id": "privacy.noExternal",
@@ -108,7 +108,7 @@
       "id": "standards.registered",
       "category": "standards",
       "status": "pass",
-      "detail": "160 zitierte Normen, alle im Verzeichnis (137 RFCs, 25 IEEE/ITU-T/CableLabs)."
+      "detail": "161 zitierte Normen, alle im Verzeichnis (138 RFCs, 25 IEEE/ITU-T/CableLabs)."
     },
     {
       "id": "standards.reviewed",

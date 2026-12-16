@@ -28,6 +28,7 @@ export type { Alert } from './sim/host';
 export { MAX_HALF_OPEN } from './sim/tcp';
 export * from './tasks/review';
 export * from './tasks/exam';
+export * from './tasks/examSeal';
 export * from './tasks/faults';
 export type { MailClientState, ReceivedMail, MailStep } from './sim/mail';
 export * from './net/dhcp';

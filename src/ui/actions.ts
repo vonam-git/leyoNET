@@ -1,4 +1,4 @@
-import { chooseVariant, emptyTopology, parseProject, serializeProject, toPcapng } from '../core';
+import { chooseVariant, emptyTopology, parseProject, sealSubmission, serializeProject, toPcapng } from '../core';
 import { t } from '../i18n';
 import { usedFeatures } from './features';
 import { errorText, featureName } from './labels';
@@ -31,6 +31,26 @@ export function pickFile(accept: string): Promise<{ name: string; text: string }
   });
 }
 
+/** Mehrere Dateien wählen lassen und als Text lesen (für das Einlesen mehrerer Notfall-Abgaben). */
+export function pickFiles(accept: string): Promise<{ name: string; text: string }[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.multiple = true;
+    input.onchange = async () => {
+      const files = [...(input.files ?? [])];
+      try {
+        resolve(await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() }))));
+      } catch {
+        editor.notify(t('error.readFailed'), 'error');
+        resolve([]);
+      }
+    };
+    input.click();
+  });
+}
+
 /**
  * Prüfung über den Server abgeben (von Hand oder am Ende der Zeit). Der Server schliesst den Platz
  * und hält den Zeitpunkt fest. Danach beginnt hier eine neue, leere Arbeitsfläche ohne Verbindung
@@ -45,6 +65,32 @@ export async function submitServerExam(): Promise<boolean> {
   editor.replace(emptyTopology(), { undoable: false, tasks: null, snapshots: [] });
   editor.notify(t('exam.mode.submittedNotice'));
   return true;
+}
+
+/**
+ * Notfall: Verliert der Platz die Verbindung, lässt sich die Abgabe als versiegelte Datei
+ * herunterladen (mit dem öffentlichen Schlüssel der Prüfung) und später im Cockpit einlesen.
+ * Die Arbeit bleibt offen, es wird nichts beendet. false = die Prüfung hat keinen Schlüssel
+ * (vor dieser leyoNET-Version erstellt) oder das Versiegeln ist fehlgeschlagen.
+ */
+export async function downloadServerExamFallback(): Promise<boolean> {
+  const active = examMode.active;
+  const seal = editor.tasks?.exam?.seal;
+  if (!active?.server || !seal) {
+    editor.notify(t('exam.mode.downloadUnavailable'), 'error');
+    return false;
+  }
+  try {
+    const project = JSON.parse(serializeProject(editor.topology, editor.tasks, editor.snapshots));
+    const sealed = await sealSubmission({ examId: active.id, seat: active.server.seatCode, title: active.title, publicKey: seal, project });
+    const base = `${active.title} ${active.variant ?? active.server.seatCode} Abgabe`.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'Abgabe';
+    downloadText(`${base}.json`, JSON.stringify(sealed, null, 2) + '\n');
+    editor.notify(t('exam.mode.downloadDone'));
+    return true;
+  } catch {
+    editor.notify(t('exam.mode.downloadUnavailable'), 'error');
+    return false;
+  }
 }
 
 /**

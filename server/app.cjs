@@ -2626,6 +2626,28 @@ async function adminExams(req, res, parts, method, who) {
     saveExam(exam);
     return json(res, 200, examSummary(exam, true));
   }
+  // Notfall-Abgabe einlesen: Hat ein Platz die Verbindung verloren, liest die Lehrperson die im
+  // Cockpit entsiegelte Abgabe hier ein (der private Schlüssel bleibt im Browser). Sie landet als
+  // Abgabe dieses Platzes; Benotung, Freigabe und Archiv laufen danach ganz normal.
+  if (parts[1] === 'submission' && parts.length === 2 && method === 'POST') {
+    const seatCode = typeof body.seatCode === 'string' ? body.seatCode.trim().toUpperCase() : '';
+    const seat = exam.seats.find((s) => s.code === seatCode);
+    if (!seat) return fail(res, 404, 'unknownSeat');
+    if (!validProject(body.project) || projectSize(body.project) > MAX_BODY) return fail(res, 400, 'invalidProject');
+    const prev = entries('sessions').find((x) => x.exam && x.exam.id === exam.id && x.exam.seat === seat.id);
+    const before = prev ? projectSize(prev.project) : 0;
+    if (!fits(projectSize(body.project) - before, prev ? 0 : 1)) return fail(res, 507, 'storageFull');
+    let code = prev ? prev.code : newCode();
+    while (!prev && (indexes.sessions.has(code) || fs.existsSync(fileFor(dirs.sessions, code)))) code = newCode();
+    const base = prev || { code, created: now, classCode: null };
+    store('sessions', code, { ...base, code, exam: { id: exam.id, seat: seat.id }, project: body.project, updated: now, submitted: now, expires: exam.expires, offline: true });
+    if (!seat.submitted) {
+      seat.submitted = now;
+      seat.until = Math.min(seat.until || now, now);
+    }
+    saveExam(exam);
+    return json(res, 200, examSummary(exam, true));
+  }
   // Resultate freigeben: je Platz ein Bericht, den die Lernenden mit dem Platz-Code ansehen.
   // Nur abgeschlossene Plätze; eine zweite Freigabe (z.B. die nächste Klasse) ergänzt bzw. ersetzt.
   if (parts[1] === 'results' && parts.length === 2 && method === 'POST') {
