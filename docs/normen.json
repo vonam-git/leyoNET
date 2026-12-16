@@ -487,6 +487,10 @@
       "titel": "Use of BGP for Routing in Large-Scale Data Centers",
       "verwendung": "eBGP im Rechenzentrum (Leaf-Spine, je Switch ein privates AS): Demo Rechenzentrum, Wiki IGP und EGP"
     },
+    "8017": {
+      "titel": "PKCS #1: RSA Cryptography Specifications Version 2.2",
+      "verwendung": "RSA-OAEP (SHA-256) zum Versiegeln der Notfall-Abgabe einer Prüfung (umschliesst den AES-256-GCM-Schlüssel)"
+    },
     "8018": {
       "titel": "PKCS #5: Password-Based Cryptography Specification Version 2.1",
       "verwendung": "PBKDF2 für den Beenden-Code der Prüfung"

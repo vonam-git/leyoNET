@@ -2,14 +2,14 @@
   import Icon from './Icon.svelte';
   import { backupFilename, parseBundle, serializeBundle, type Corrections } from '../../core';
   import { locale, t } from '../../i18n';
-  import { pickFile } from '../actions';
+  import { pickFile, pickFiles } from '../actions';
   import { downloadText } from '../persist/files';
   import { dialogs } from '../state/dialogs.svelte';
   import { reviewInbox } from '../state/reviewInbox';
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examDossier } from '../examDossier';
-  import { parseExamKey, parseProject, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, MAX_EXAM_VARIANTS, type ParsedExamVariant, type Topology } from '../../core';
+  import { parseExamKey, parseProject, parseSealed, unsealSubmission, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, MAX_EXAM_VARIANTS, type ParsedExamVariant, type Topology } from '../../core';
   import { prepareExam, fileBase } from '../examFiles';
   import { buildAiPrompt } from '../examAi';
   import { examLink } from '../invite';
@@ -440,6 +440,46 @@
       notify('error', errorText(error));
       return null;
     }
+  }
+
+  /**
+   * Notfall-Abgabe(n) einlesen: Hat ein Platz die Verbindung verloren und seine Abgabe als
+   * versiegelte Datei heruntergeladen, liest die Lehrperson sie hier ein. Das Entsiegeln
+   * geschieht im Browser mit dem privaten Schlüssel der Prüfung; nur das entsiegelte Projekt
+   * geht zum Server und landet als Abgabe des Platzes.
+   */
+  let importing = $state(false);
+  async function importSealed() {
+    if (!open || importing) return;
+    const data = await submissions();
+    if (!data) return;
+    if (data.keyError || !data.key) return notify('error', t('admin.exams.keyUnreadable'));
+    const parsed = parseExamKey(JSON.stringify(data.key), readTasks);
+    if (!parsed.ok || !parsed.key.seal) return notify('error', t('admin.exams.import.noSeal'));
+    const files = await pickFiles('.json,application/json');
+    if (!files.length) return;
+    const priv = parsed.key.seal;
+    importing = true;
+    let done = 0;
+    const bad: string[] = [];
+    for (const f of files) {
+      const sealed = parseSealed(f.text);
+      if (!sealed || sealed.exam !== parsed.key.id) {
+        bad.push(f.name);
+        continue;
+      }
+      try {
+        const out = await unsealSubmission(sealed, priv);
+        await call('POST', `exams/${open.id}/submission`, { seatCode: out.seat, project: out.project });
+        done++;
+      } catch {
+        bad.push(f.name);
+      }
+    }
+    importing = false;
+    await load();
+    if (done) notify('ok', t('admin.exams.import.done', { n: done }));
+    if (bad.length) notify('error', t('admin.exams.import.failed', { names: bad.join(', ') }));
   }
 
   const groupName = (id: string) => {
@@ -1107,6 +1147,7 @@
     <button onclick={showUnlock} title={t('admin.exams.unlockHint')}><Icon name="key" size={16} />{t('admin.exams.unlock')}</button>
     <button onclick={() => evaluate()} disabled={!open.started}><Icon name="checks" size={16} />{grouped ? t('admin.groups.evaluateAll') : t('admin.exams.evaluate')}</button>
     <button onclick={download} disabled={!open.started} title={t('admin.exams.downloadHint')}><Icon name="download" size={16} />{t('admin.exams.download')}</button>
+    <button onclick={importSealed} disabled={!open.started || importing} title={t('admin.exams.import.hint')}><Icon name="upload" size={16} />{t('admin.exams.import.button')}</button>
     <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
     <button onclick={dossier} title={t('dossier.buttonHint')}><Icon name="download" size={16} />{t('dossier.button')}</button>
     <button onclick={exportJson} title={t('admin.exams.json.exportHint')}><Icon name="download" size={16} />{t('admin.exams.json.export')}</button>

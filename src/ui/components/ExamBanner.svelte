@@ -2,9 +2,10 @@
   import Icon from './Icon.svelte';
   import { t } from '../../i18n';
   import { dialogs } from '../state/dialogs.svelte';
+  import { editor } from '../state/editor.svelte';
   import { examMode } from '../state/exam.svelte';
   import { session } from '../state/session.svelte';
-  import { checkExamReopened, submitServerExam } from '../actions';
+  import { checkExamReopened, downloadServerExamFallback, submitServerExam } from '../actions';
   import { locale } from '../../i18n';
   import { inSeb, sebQuitHref } from '../seb';
 
@@ -26,6 +27,7 @@
   let confirming = $state(false);
   let busy = $state(false);
   let failed = $state(false);
+  let downloading = $state(false);
   async function submit() {
     busy = true;
     failed = false;
@@ -34,6 +36,13 @@
     confirming = !ok;
     failed = !ok;
   }
+  async function download() {
+    downloading = true;
+    await downloadServerExamFallback();
+    downloading = false;
+  }
+  // Notfall-Download anbieten, wenn die Abgabe nicht ankam oder das Speichern anhaltend scheitert (Verbindung weg).
+  const offerDownload = $derived(!!server && server.state === 'open' && (failed || session.status === 'error') && !!editor.tasks?.exam?.seal);
 </script>
 
 {#if exam}
@@ -66,6 +75,9 @@
           <button class="submit" onclick={() => (confirming = true)}><Icon name="send" size="1.1em" inline /> {t('exam.mode.submit')}</button>
         {/if}
         {#if failed}<span class="error" role="alert">{t('exam.mode.submitFailed')}</span>{/if}
+        {#if offerDownload}
+          <button class="download" onclick={download} disabled={downloading} title={t('exam.mode.downloadHint')}><Icon name="download" size="1.1em" inline /> {t('exam.mode.download')}</button>
+        {/if}
       {/if}
       <button class="end" onclick={() => dialogs.show('examEnd')}>{t('exam.mode.end')}</button>
     {/if}
@@ -116,6 +128,12 @@
     background: #166534;
   }
   .confirm {
+    font-weight: 600;
+  }
+  .download {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
     font-weight: 600;
   }
   .seb-quit {

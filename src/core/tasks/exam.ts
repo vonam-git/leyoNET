@@ -12,6 +12,7 @@
 
 import { emptyTopology } from '../model/topology';
 import type { Topology } from '../model/types';
+import { generateSealKeys } from './examSeal';
 import type { Goal, TaskSet } from './tasks';
 
 export const EXAM_KEY_FORMAT = 'netzwerk-simulator-pruefungsschluessel';
@@ -49,6 +50,8 @@ export interface ExamInfo {
   minutes?: number;
   /** Punkte je Teil, ohne die Prüfbausteine zu verraten. */
   raster?: RasterRow[];
+  /** Öffentlicher Schlüssel (SPKI, Hex) für die versiegelte Notfall-Abgabe; nur versiegeln, nicht lesen. */
+  seal?: string;
 }
 
 export interface ExamKeyVariant {
@@ -68,6 +71,8 @@ export interface ExamKey {
   code: string;
   minutes?: number;
   variants: ExamKeyVariant[];
+  /** Privater Schlüssel (PKCS8, Hex) zum Entsiegeln der Notfall-Abgaben; nur im Schlüssel der Lehrperson. */
+  seal?: string;
 }
 
 // --- Bauen ------------------------------------------------------------------------
@@ -112,12 +117,14 @@ export interface ExamBuildInput {
 export async function buildExam(input: ExamBuildInput): Promise<{ learner: { topology: Topology; tasks: TaskSet }; key: ExamKey }> {
   if (input.variants.length === 0 || input.variants.length > MAX_EXAM_VARIANTS) throw new Error('variants');
   const unlock = await hashCode(input.code);
+  const seal = await generateSealKeys();
   const minutes = input.minutes ? { minutes: input.minutes } : {};
   const key: ExamKey = {
     id: input.id,
     title: input.title,
     code: input.code,
     ...minutes,
+    seal: seal.private,
     variants: input.variants.map((v) => ({
       id: v.id,
       tasks: { ...v.tasks, noSelfCheck: true, exam: { id: input.id, variant: v.id } },
@@ -138,7 +145,7 @@ export async function buildExam(input: ExamBuildInput): Promise<{ learner: { top
           ...grading,
           noSelfCheck: true,
           goals: learnerGoals(v.tasks),
-          exam: { id: input.id, variant: v.id, unlock, ...minutes, raster: rasterOf(v.tasks, input.totalLabel) },
+          exam: { id: input.id, variant: v.id, unlock, ...minutes, raster: rasterOf(v.tasks, input.totalLabel), seal: seal.public },
         },
       },
     };
@@ -158,6 +165,7 @@ export async function buildExam(input: ExamBuildInput): Promise<{ learner: { top
           id: input.id,
           unlock,
           ...minutes,
+          seal: seal.public,
           variants: input.variants.map((v) => ({
             id: v.id,
             title: v.tasks.title,
@@ -292,11 +300,13 @@ export function parseExamKey(text: string, readTasks: (value: unknown, invalid: 
     const str = (v: unknown, path: string) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : invalid(path));
     const variants = Array.isArray(k.variants) && k.variants.length > 0 && k.variants.length <= MAX_EXAM_VARIANTS ? k.variants : invalid('key.variants');
     const minutes = k.minutes === undefined ? undefined : typeof k.minutes === 'number' && Number.isInteger(k.minutes) && k.minutes > 0 && k.minutes <= MAX_EXAM_MINUTES ? k.minutes : invalid('key.minutes');
+    const seal = k.seal === undefined ? undefined : typeof k.seal === 'string' && /^[0-9a-f]{64,8192}$/.test(k.seal) && k.seal.length % 2 === 0 ? k.seal : invalid('key.seal');
     const key: ExamKey = {
       id: str(k.id, 'key.id'),
       title: str(k.title, 'key.title'),
       code: str(k.code, 'key.code'),
       ...(minutes ? { minutes } : {}),
+      ...(seal ? { seal } : {}),
       variants: variants.map((raw, i) => {
         const v = obj(raw) ? raw : invalid(`key.variants[${i}]`);
         const notes = v.notes === undefined ? undefined : Array.isArray(v.notes) ? v.notes.map((n, j) => str(n, `key.variants[${i}].notes[${j}]`)) : invalid(`key.variants[${i}].notes`);
@@ -333,6 +343,7 @@ export function readExamInfo(
       : invalid(path);
   const minutes = e.minutes === undefined ? undefined : typeof e.minutes === 'number' && Number.isInteger(e.minutes) && e.minutes > 0 && e.minutes <= MAX_EXAM_MINUTES ? e.minutes : invalid('tasks.exam.minutes');
   const unlock = e.unlock === undefined ? undefined : typeof e.unlock === 'string' && /^([0-9a-f]{64}|pbkdf2-sha256\$\d{1,7}\$[0-9a-f]{16,64}\$[0-9a-f]{64})$/.test(e.unlock) ? e.unlock : invalid('tasks.exam.unlock');
+  const seal = e.seal === undefined ? undefined : typeof e.seal === 'string' && /^[0-9a-f]{64,8192}$/.test(e.seal) && e.seal.length % 2 === 0 ? e.seal : invalid('tasks.exam.seal');
   const variants =
     e.variants === undefined
       ? undefined
@@ -358,5 +369,6 @@ export function readExamInfo(
     ...(unlock ? { unlock } : {}),
     ...(minutes ? { minutes } : {}),
     ...(e.raster !== undefined ? { raster: raster(e.raster, 'tasks.exam.raster') } : {}),
+    ...(seal ? { seal } : {}),
   };
 }
