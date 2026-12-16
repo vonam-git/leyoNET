@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.100 --> 00:00:11.304
+Telephony today runs over the same network as all data. This course shows you how that works.
+
+00:00:11.304 --> 00:00:15.300
+In the past, every call needed its own line.
+
+00:00:15.300 --> 00:00:21.954
+Today a phone is a small computer with a number, connected to the data network.
+
+00:00:21.954 --> 00:00:27.928
+In seven units you build a company phone system, step by step.
+
+00:00:27.928 --> 00:00:33.848
+You start with the two protocols: SIP rings, RTP speaks.
+
+00:00:33.848 --> 00:00:39.358
+Then you set up the system, with ring groups, voicemail and a dial plan.
+
+00:00:39.358 --> 00:00:43.903
+You get to know codecs and voice quality measured as MOS …
+
+00:00:43.903 --> 00:00:50.660
+… call the outside world over a SIP trunk and troubleshoot classic faults like one-way audio.
+
+00:00:50.660 --> 00:00:56.563
+You separate voice into a voice VLAN and prioritise it with QoS.
+
+00:00:56.563 --> 00:01:02.963
+Finally you link two systems and secure them against toll fraud and eavesdropping.
+
+00:01:02.963 --> 00:01:09.458
+Everything happens in leyoNET, in the browser, with no real hardware and no personal data.
+
+00:01:09.458 --> 00:01:20.725
+You see every call down to the packet: here a call from phone 201 to 202.
+
+00:01:20.725 --> 00:01:26.769
+Curious? Then start with unit one. Enjoy!

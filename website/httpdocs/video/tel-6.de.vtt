@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:04.110 --> 00:00:12.119
+In Einheit 6 sorgen wir für gute Sprachqualität im eigenen Netz, mit einem Voice-VLAN und QoS.
+
+00:00:12.119 --> 00:00:21.238
+Ein eigenes VLAN für Sprache trennt Telefone von den PCs: eigene Adressen, eigene Regeln, weniger Störungen.
+
+00:00:21.238 --> 00:00:31.543
+Am Switch-Port hängt oft beides, PC und Telefon. Das Telefon fragt den Switch per LLDP-MED nach seinem Voice-VLAN.
+
+00:00:31.543 --> 00:00:40.190
+Mit QoS werden Sprachpakete bevorzugt behandelt. Bei Stau im Netz wartet lieber der Download als das Telefonat.
+
+00:00:40.190 --> 00:00:48.786
+Sprache verträgt kaum Verzögerung und keine ungleichmässige Ankunft, den Jitter. Beides drückt den MOS.
+
+00:00:48.786 --> 00:00:57.871
+Darum gilt: Gute Telefonie ist zu 20 Prozent Codec und zu 80 Prozent ein ruhiges, priorisiertes Netz.
+
+00:00:57.871 --> 00:01:04.427
+In der Übung legst du am Layer-3-Switch ein Voice-VLAN an und weist es dem Port zu.
+
+00:01:04.427 --> 00:01:12.906
+Die Telefone buchen sich per LLDP-MED selbst ins Voice-VLAN ein, der Büro-PC bleibt im Daten-VLAN.
+
+00:01:12.906 --> 00:01:19.990
+So bekommt die Sprache ihr eigenes, ruhiges Netz – die Grundlage für guten Klang.

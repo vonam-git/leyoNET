@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.148 --> 00:00:12.051
+In Einheit 3 geht es um Komfort und Qualität. Zuerst: ein Gespräch halten und weitergeben.
+
+00:00:12.051 --> 00:00:19.883
+Beim Halten schickt das Telefon ein re-INVITE mit sendonly. Die Sprache pausiert, die Verbindung bleibt.
+
+00:00:19.883 --> 00:00:26.864
+Beim Weiterverbinden bittet ein REFER die Anlage, das Gespräch an eine dritte Nummer zu übergeben.
+
+00:00:26.864 --> 00:00:33.170
+Alle diese Funktionen sind einfach SIP-Nachrichten. Du siehst sie in der Paketliste.
+
+00:00:33.170 --> 00:00:42.040
+Ein Codec wandelt Sprache in Datenpakete. G.711 klingt sehr gut, braucht aber viel Bandbreite.
+
+00:00:42.040 --> 00:00:51.472
+G.729 spart Bandbreite und kostet etwas Qualität. Sender und Empfänger handeln den Codec im INVITE aus.
+
+00:00:51.472 --> 00:00:58.305
+leyoNET schätzt die Qualität als MOS nach dem E-Modell, von eins bis gut über vier.
+
+00:00:58.305 --> 00:01:05.096
+Jeder Anruf landet in der Anrufliste, dem CDR: wer, wen, wie lange.
+
+00:01:05.096 --> 00:01:14.113
+Und merke: Verzögerung und Paketverlust drücken den MOS stärker als der Codec. Darum geht es in Einheit 6.
+
+00:01:14.113 --> 00:01:20.850
+In der Übung telefonierst du über eine schmale Leitung von nur 64 kbit/s.
+
+00:01:20.850 --> 00:01:31.464
+Mit dem sparsamen Codec passt die Sprache durch, und das Telefon zeigt dir den MOS direkt an.
+
+00:01:31.464 --> 00:01:37.355
+So siehst du schwarz auf weiss, welcher Codec auf welcher Leitung funktioniert.

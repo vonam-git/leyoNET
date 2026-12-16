@@ -17,8 +17,109 @@
   <meta property="og:description" content="Free online course on IP telephony in seven units: SIP and RTP, the phone system, SIP trunk, voice VLAN, federation and security, with exercises and a lab.">
   <meta property="og:locale" content="en">
   <meta property="og:site_name" content="leyoNET">
-  <link rel="stylesheet" href="../css/site.css?v=1.18.0">
-  <script src="../js/site.js?v=1.18.0" defer></script>
+  <link rel="stylesheet" href="../css/site.css?v=1.19.0">
+  <script src="../js/site.js?v=1.19.0" defer></script>
+  <script src="../js/kurs.js?v=1.19.0" defer></script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – The telephony course at a glance",
+    "description": "What you learn in seven units with leyoNET",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-teaser-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-teaser.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M33S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Understanding IP telephony: SIP and RTP",
+    "description": "Separating signalling and media, reading them in packets",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-1-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-1.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M55S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – The phone system: ring groups, voicemail, dial plan",
+    "description": "Setting up registrar, proxy and the comfort features",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-2-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-2.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M36S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Comfort features and codecs",
+    "description": "Hold, transfer and voice quality measured as MOS",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-3-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-3.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M43S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Calling the outside world: the SIP trunk",
+    "description": "Digest authentication, direct dial-in and the SIP ALG",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-4-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-4.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M30S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Troubleshooting and NAT: one-way audio",
+    "description": "Narrowing down a classic fault, step by step",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-5-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-5.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M29S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Voice quality in the LAN: voice VLAN and QoS",
+    "description": "Separating, auto-provisioning and prioritising voice",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-6-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-6.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT1M26S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Linking systems and security",
+    "description": "Coupling two systems, protecting against fraud and eavesdropping",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/tel-7-en.webp",
+    "contentUrl": "https://leyonet.ch/video/tel-7.mp4",
+    "uploadDate": "2026-12-15T12:00:00+01:00",
+    "duration": "PT2M3S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -118,6 +219,27 @@
       <div class="wrap">
         <h2>How the course works</h2>
         <p class="section-lead">Telephony runs over the data network today. Anyone who teaches or learns networking will sooner or later meet SIP, RTP, QoS and the phone system. This course leads you in step by step – all in the browser, without a real phone system and at no cost. Every unit follows the same flow:</p>
+        <!-- video teaser -->
+          <div class="kurs-video" id="video-teaser">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-teaser-en.webp" aria-label="Overview: The telephony course at a glance">
+                <source src="../video/tel-teaser.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-teaser.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-teaser.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>The telephony course at a glance <span class="lern-len">1:33</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> What it is about</button></li>
+                <li><button type="button" data-t="27"><span>0:27</span> The seven units</button></li>
+                <li><button type="button" data-t="62"><span>1:02</span> All in leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video teaser -->
         <ol class="aviva">
           <li><b>Goal</b>What it is about and what you can do afterwards: the unit's learning goals.</li>
           <li><b>Understand</b>The theory to read, with the relevant standards (RFC, ITU-T).</li>
@@ -197,6 +319,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> Two protocols, one task</h3>
+          <!-- video 1 -->
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-1-en.webp" aria-label="Video 1: Understanding IP telephony: SIP and RTP">
+                <source src="../video/tel-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-1.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-1.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Understanding IP telephony: SIP and RTP <span class="lern-len">1:55</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Two protocols</button></li>
+                <li><button type="button" data-t="44"><span>0:44</span> A call step by step</button></li>
+                <li><button type="button" data-t="73"><span>1:13</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
           <div class="kurs-theory">
             <p>A phone call over the data network has two parts. First the connection is <b>set up</b>: who calls whom, does anyone pick up? That is done by <b>SIP</b> (Session Initiation Protocol, RFC 3261) with text messages such as <code>INVITE</code>, <code>180 Ringing</code>, <code>200 OK</code> and <code>BYE</code>. Then people <b>talk</b>: the voice is split into small packets and carried as <b>RTP</b> (Real-time Transport Protocol, RFC 3550) – often straight between the phones.</p>
             <p>Which voice coding (codec) both sides use is negotiated in the <b>SDP</b> that travels inside the SIP packet (offer/answer, RFC 3264). The default is G.711 (RFC 3551): good quality, about 64 kbit/s per direction.</p>
@@ -246,6 +389,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> What a system does</h3>
+          <!-- video 2 -->
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-2-en.webp" aria-label="Video 2: The phone system: ring groups, voicemail, dial plan">
+                <source src="../video/tel-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-2.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-2.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>The phone system: ring groups, voicemail, dial plan <span class="lern-len">1:36</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Registrar and proxy</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Group, voicemail, dial plan</button></li>
+                <li><button type="button" data-t="65"><span>1:05</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
           <div class="kurs-theory">
             <p>The phone system is both a <b>registrar</b> (it remembers at which address a number can be reached) and a <b>proxy</b> (it relays calls). On top of that it offers comfort features: <b>hunt groups</b> let several phones ring together, <b>forwards</b> redirect calls, <b>voicemail</b> records messages (shown via NOTIFY, RFC 3842), and the <b>dial plan</b> decides with patterns which numbers may go out.</p>
             <p>A dial-plan pattern consists of digits, <code>X</code> (any one digit) and <code>.</code> at the end (any number of digits). The "Switzerland" template lets emergency calls out and blocks premium and international numbers.</p>
@@ -288,6 +452,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> Hold, transfer, codecs</h3>
+          <!-- video 3 -->
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-3-en.webp" aria-label="Video 3: Comfort features and codecs">
+                <source src="../video/tel-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-3.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-3.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Comfort features and codecs <span class="lern-len">1:43</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Hold and transfer</button></li>
+                <li><button type="button" data-t="33"><span>0:33</span> Codecs and MOS</button></li>
+                <li><button type="button" data-t="74"><span>1:14</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
           <div class="kurs-theory">
             <p><b>Hold</b> sends a <b>re-INVITE</b> (RFC 3264) that pauses the voice stream; <b>transfer</b> uses <b>REFER</b> (RFC 3515): the phone asks the other side to call a new number. Both can be read message by message in leyoNET.</p>
             <p>A <b>codec</b> turns the voice into data. <b>G.711</b> sounds good but needs about 64 kbit/s per direction. <b>G.729</b> gets by on about 8 kbit/s – ideal for a narrow link, at slightly lower quality. If the two sides share no codec, the call fails with <code>488</code>. leyoNET measures the quality as <b>MOS</b> using the E-model (ITU-T G.107).</p>
@@ -326,6 +511,28 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> Trunk, authentication and dial-in</h3>
+          <!-- video 4 -->
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-4-en.webp" aria-label="Video 4: Calling the outside world: the SIP trunk">
+                <source src="../video/tel-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-4.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-4.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Calling the outside world: the SIP trunk <span class="lern-len">1:30</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> What is a trunk?</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Digest authentication</button></li>
+                <li><button type="button" data-t="48"><span>0:48</span> The SIP ALG</button></li>
+                <li><button type="button" data-t="63"><span>1:03</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
           <div class="kurs-theory">
             <p>A <b>SIP trunk</b> is the system's line to the provider. The system registers there with <b>digest</b>: the provider sends <code>401</code> with a one-time <b>nonce</b>, the system answers with a checksum of user, password and nonce (SHA-256, RFC 8760/7616). The password itself appears in no message.</p>
             <p>Calls from outside arrive on the provider's number block. The <b>direct dial-in</b> (DDI) decides which trailing digits lead to which extension; unknown dial-in numbers land on the <b>main number</b>.</p>
@@ -361,6 +568,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> Why audio arrives in one direction only</h3>
+          <!-- video 5 -->
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-5-en.webp" aria-label="Video 5: Troubleshooting and NAT: one-way audio">
+                <source src="../video/tel-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-5.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-5.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Troubleshooting and NAT: one-way audio <span class="lern-len">1:29</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> The symptom</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Understanding NAT</button></li>
+                <li><button type="button" data-t="56"><span>0:56</span> Narrow down and fix</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
           <div class="kurs-theory">
             <p>In the SDP a phone writes its own address, the one the voice should flow to. Behind <b>NAT</b> that is a private address no one outside can reach. Many routers therefore have a <b>SIP ALG</b> (application layer gateway) that rewrites the address in the SDP – but often incorrectly: it rings, you pick up, yet the audio arrives in one direction only.</p>
             <p>In leyoNET the SIP ALG on the router can be switched on and off with a checkbox. That makes it visible when it helps and when it gets in the way.</p>
@@ -396,6 +624,27 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> Voice first</h3>
+          <!-- video 6 -->
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-6-en.webp" aria-label="Video 6: Voice quality in the LAN: voice VLAN and QoS">
+                <source src="../video/tel-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-6.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-6.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Voice quality in the LAN: voice VLAN and QoS <span class="lern-len">1:26</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Why a voice VLAN?</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> QoS, jitter and delay</button></li>
+                <li><button type="button" data-t="57"><span>0:57</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
           <div class="kurs-theory">
             <p>Voice tolerates no delay. That is why it is separated on the LAN into its own <b>voice VLAN</b> and given <b>priority</b>. The switch tells the phone the voice VLAN via <b>LLDP-MED</b> (IEEE 802.1AB, ANSI/TIA-1057); the phone then sends with an 802.1Q tag and priority 5 and gets its own address in the voice VLAN. Via <b>DSCP</b> (RFC 4594) the voice is also treated preferentially at layer 3.</p>
             <div class="norm-note"><p>This way a download on a PC at the same port does not make the phone stutter: the voice packets are let through first in the queue.</p></div>
@@ -430,6 +679,28 @@
         </ol>
         <div class="kurs-step">
           <h3><span>Understand</span> Coupling two systems</h3>
+          <!-- video 7 -->
+          <div class="kurs-video" id="video-7">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/tel-7-en.webp" aria-label="Video 7: Linking systems and security">
+                <source src="../video/tel-7.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="en" label="English" src="../video/tel-7.en.vtt" default>
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/tel-7.de.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Linking systems and security <span class="lern-len">2:03</span></h4>
+              <p>Spoken in German, with English and German subtitles.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> The linked systems</button></li>
+                <li><button type="button" data-t="26"><span>0:26</span> Toll fraud and hardening</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> Encrypting voice</button></li>
+                <li><button type="button" data-t="86"><span>1:26</span> In leyoNET</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 7 -->
           <div class="kurs-theory">
             <p>Two sites (say Bern and Zurich) can be coupled directly: each system is at once a <b>provider</b> for the other (a trunk account) and <b>registers</b> with it. A dial-plan prefix decides which numbers go to the other site. So the buildings call each other without a public provider – with the same digest authentication as the trunk.</p>
             <h4>Toll fraud</h4>

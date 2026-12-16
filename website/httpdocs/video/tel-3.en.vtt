@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.148 --> 00:00:12.051
+Unit three is about comfort and quality. First: holding and transferring a call.
+
+00:00:12.051 --> 00:00:19.883
+To hold, the phone sends a re-INVITE with sendonly. The media pauses, the call stays up.
+
+00:00:19.883 --> 00:00:26.864
+To transfer, a REFER asks the system to hand the call to a third number.
+
+00:00:26.864 --> 00:00:33.170
+All of these are just SIP messages. You can see them in the packet list.
+
+00:00:33.170 --> 00:00:42.040
+A codec turns voice into packets. G.711 sounds very good, but needs a lot of bandwidth.
+
+00:00:42.040 --> 00:00:51.472
+G.729 saves bandwidth at a little quality. Caller and callee negotiate the codec in the INVITE.
+
+00:00:51.472 --> 00:00:58.305
+leyoNET estimates quality as a MOS value using the E-model, from one to well over four.
+
+00:00:58.305 --> 00:01:05.096
+Every call lands in the call list, the CDR: who called whom, for how long.
+
+00:01:05.096 --> 00:01:14.113
+And remember: delay and packet loss hurt the MOS more than the codec does. That is unit six.
+
+00:01:14.113 --> 00:01:20.850
+In the exercise you call over a thin line of only 64 kilobits per second.
+
+00:01:20.850 --> 00:01:31.464
+With the frugal codec the voice fits through, and the phone shows you the MOS right away.
+
+00:01:31.464 --> 00:01:37.355
+So you can see in black and white which codec works on which line.

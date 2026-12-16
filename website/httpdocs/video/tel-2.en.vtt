@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:04.152 --> 00:00:11.041
+In unit two we set up the phone system. It is both registrar and proxy.
+
+00:00:11.041 --> 00:00:19.668
+As registrar it remembers which address each number is reachable at. Every phone reports this with REGISTER.
+
+00:00:19.668 --> 00:00:24.070
+As proxy it connects calls between the extensions.
+
+00:00:24.070 --> 00:00:31.710
+On top come comfort features: ring groups, voicemail, forwarding and the dial plan.
+
+00:00:31.710 --> 00:00:42.511
+A ring group bundles several phones under one number. Call 200 and both 201 and 202 ring.
+
+00:00:42.511 --> 00:00:48.956
+If nobody answers, the call goes to voicemail, where the caller leaves a message.
+
+00:00:48.956 --> 00:00:57.306
+The dial plan uses patterns to decide which numbers may go out. Emergency calls out, international blocked.
+
+00:00:57.306 --> 00:01:05.968
+Order matters: the system checks internal numbers first, then forwards, and the dial plan last.
+
+00:01:05.968 --> 00:01:12.005
+In the exercise we set up a reception ring group and test it in the simulation.
+
+00:01:12.005 --> 00:01:21.373
+We open a phone and dial the group number 200.
+
+00:01:21.373 --> 00:01:29.914
+Both phones in the group ring, exactly as intended. In the exercise you add voicemail and the dial plan.

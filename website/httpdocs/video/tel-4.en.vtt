@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:04.121 --> 00:00:11.406
+In unit four we call the outside world. For that the system needs a SIP trunk to the provider.
+
+00:00:11.406 --> 00:00:18.025
+A trunk is the bridge into the public phone network, a SIP connection instead of a physical line.
+
+00:00:18.025 --> 00:00:25.402
+With direct dial-in you map which internal number is reachable under which external number.
+
+00:00:25.402 --> 00:00:32.272
+The system registers with the provider. The password never travels in clear text.
+
+00:00:32.272 --> 00:00:39.372
+The provider first replies with 401 and a nonce, a one-time challenge.
+
+00:00:39.372 --> 00:00:48.446
+The system builds a hash from user, password and nonce and sends it back. That is digest authentication.
+
+00:00:48.446 --> 00:00:55.798
+A warning: many routers alter SIP packets in transit, the so-called SIP ALG.
+
+00:00:55.798 --> 00:01:03.115
+It rarely helps and often hurts. When to switch it off is the next unit.
+
+00:01:03.115 --> 00:01:09.024
+In the exercise you set up the trunk with provider, user and direct dial-in.
+
+00:01:09.024 --> 00:01:17.395
+In the simulation the packet list shows REGISTER, the 401 reply and then the successful registration.
+
+00:01:17.395 --> 00:01:23.826
+Then you call the customer on the internet, and back into the building from outside.

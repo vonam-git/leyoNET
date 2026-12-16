@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:04.121 --> 00:00:11.406
+In Einheit 4 telefonieren wir nach aussen. Dazu braucht die Anlage einen SIP-Trunk zum Anbieter.
+
+00:00:11.406 --> 00:00:18.025
+Ein Trunk ist die Brücke ins öffentliche Telefonnetz, als SIP-Verbindung statt physischer Leitung.
+
+00:00:18.025 --> 00:00:25.402
+Mit Durchwahlen bildest du ab, welche interne Nummer unter welcher externen Rufnummer erreichbar ist.
+
+00:00:25.402 --> 00:00:32.272
+Die Anlage meldet sich beim Anbieter an. Das Passwort geht dabei nie im Klartext über die Leitung.
+
+00:00:32.272 --> 00:00:39.372
+Der Anbieter antwortet zuerst mit 401 und einer nonce, einer einmaligen Aufgabe.
+
+00:00:39.372 --> 00:00:48.446
+Die Anlage bildet aus Benutzer, Passwort und nonce einen Hash und schickt ihn zurück. Das ist die Digest-Anmeldung.
+
+00:00:48.446 --> 00:00:55.798
+Noch eine Warnung: Viele Router verändern SIP-Pakete unterwegs, das sogenannte SIP-ALG.
+
+00:00:55.798 --> 00:01:03.115
+Das hilft selten und stört oft. Wann man es besser ausschaltet, sehen wir in der nächsten Einheit.
+
+00:01:03.115 --> 00:01:09.024
+In der Übung richtest du den Trunk mit Anbieter, Benutzer und Durchwahlen ein.
+
+00:01:09.024 --> 00:01:17.395
+In der Simulation siehst du in der Paketliste REGISTER, die Antwort 401 und danach die erfolgreiche Anmeldung.
+
+00:01:17.395 --> 00:01:23.826
+Dann telefonierst du zum Kunden im Internet – und von aussen zurück ins Haus.

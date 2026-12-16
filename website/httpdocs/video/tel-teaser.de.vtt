@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.100 --> 00:00:11.304
+Telefonie läuft heute über dasselbe Netz wie alle Daten. Dieser Kurs zeigt dir, wie das funktioniert.
+
+00:00:11.304 --> 00:00:15.300
+Früher brauchte jedes Gespräch eine eigene Leitung.
+
+00:00:15.300 --> 00:00:21.954
+Heute ist ein Telefon ein kleiner Computer mit einer Rufnummer, angeschlossen am Datennetz.
+
+00:00:21.954 --> 00:00:27.928
+In sieben Einheiten baust du eine Firmen-Telefonanlage, Schritt für Schritt.
+
+00:00:27.928 --> 00:00:33.848
+Du beginnst mit den zwei Protokollen: SIP klingelt, RTP spricht.
+
+00:00:33.848 --> 00:00:39.358
+Dann richtest du die Anlage ein, mit Rufgruppen, Combox und Wählplan.
+
+00:00:39.358 --> 00:00:43.903
+Du lernst Codecs und die Sprachqualität als MOS kennen …
+
+00:00:43.903 --> 00:00:50.660
+… telefonierst über einen SIP-Trunk nach aussen und suchst typische Fehler wie einseitigen Ton.
+
+00:00:50.660 --> 00:00:56.563
+Du trennst Sprache im Voice-VLAN und priorisierst sie mit QoS.
+
+00:00:56.563 --> 00:01:02.963
+Zum Schluss koppelst du zwei Anlagen und sicherst sie gegen Gebührenbetrug und Mithören.
+
+00:01:02.963 --> 00:01:09.458
+Alles passiert in leyoNET, im Browser, ohne echte Hardware und ohne Personendaten.
+
+00:01:09.458 --> 00:01:20.725
+Du siehst jeden Anruf bis aufs Paket: hier ein Anruf von Telefon 201 zu 202.
+
+00:01:20.725 --> 00:01:26.769
+Neugierig? Dann starte mit Einheit 1. Viel Spass beim Telefonieren!

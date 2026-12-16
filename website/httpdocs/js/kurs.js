@@ -9,7 +9,7 @@
   if (!nav || !units.length) return;
   const EN = document.documentElement.lang.startsWith('en');
   const L = (de, en) => (EN ? en : de);
-  const KEY = 'leyonet.kurs.ipv6';
+  const KEY = 'leyonet.kurs.' + (location.pathname.includes('telefonie') ? 'telefonie' : 'ipv6');
   const ID = /^e[1-9]-(u|r|c)\d{1,2}$|^e[1-9]-labor$/;
 
   // --- Speicher (fehlt er oder ist er gesperrt, gilt der Fortschritt nur bis zum Neuladen) ---------

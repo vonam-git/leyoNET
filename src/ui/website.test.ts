@@ -147,13 +147,15 @@ describe('Website leyonet.ch', () => {
   it('IPv6-Kurs: Fortschritt nur im eigenen Browser, ein fester Schlüssel, keine Verbindung, kein HTML aus Daten', () => {
     const js = read('js/kurs.js');
     expect(js).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|sessionStorage|indexedDB|innerHTML|insertAdjacentHTML|eval\(|https?:\/\//);
-    // Nur der Schlüssel «leyonet.kurs.ipv6», gelesene Werte werden geprüft (Muster, Höchstzahl).
+    // Je Kurs ein Schlüssel «leyonet.kurs.ipv6» bzw. «leyonet.kurs.telefonie», gelesene Werte werden geprüft (Muster, Höchstzahl).
     expect([...js.matchAll(/localStorage\.(\w+)\(([^,)]*)/g)].map((m) => `${m[1]}(${m[2]})`).sort()).toEqual(['getItem(KEY)', 'removeItem(KEY)', 'setItem(KEY)'].sort());
-    expect(js).toContain("const KEY = 'leyonet.kurs.ipv6';");
+    expect(js).toContain("const KEY = 'leyonet.kurs.' + (location.pathname.includes('telefonie') ? 'telefonie' : 'ipv6');");
     expect(js).toMatch(/\.filter\(\(x\) => typeof x === 'string' && ID\.test\(x\)\)\.slice\(0, 300\)/);
-    // Nur die Kursseiten laden kurs.js; die Datenschutzerklärung nennt den Eintrag.
-    for (const page of pages) expect(read(page).includes('js/kurs.js'), page).toBe(page === 'kurs-ipv6.html' || page === 'en/kurs-ipv6.html');
+    // Nur die Kursseiten laden kurs.js; die Datenschutzerklärung nennt die Einträge.
+    const kursPages = ['kurs-ipv6.html', 'en/kurs-ipv6.html', 'kurs-telefonie.html', 'en/kurs-telefonie.html'];
+    for (const page of pages) expect(read(page).includes('js/kurs.js'), page).toBe(kursPages.includes(page));
     expect(read('datenschutz.vorlage.html')).toContain('leyonet.kurs.ipv6');
+    expect(read('datenschutz.vorlage.html')).toContain('leyonet.kurs.telefonie');
   });
 
   it('IPv6-Kurs: sieben Einheiten mit Video, Quiz, Lösungen und Labor; de und en gleich aufgebaut', () => {
@@ -193,6 +195,37 @@ describe('Website leyonet.ch', () => {
     for (let n = 1; n <= 7; n++) for (const l of ['de', 'en']) expect(read(`video/ipv6-${n}.${l}.vtt`).startsWith('WEBVTT')).toBe(true);
     for (const page of ['index.html', 'en/index.html', 'schulung.html', 'en/schulung.html']) expect(read(page)).toContain('href="kurs-ipv6.html"');
     for (const loc of ['kurs-ipv6.html', 'en/kurs-ipv6.html']) expect(read('sitemap.xml')).toContain(`<loc>https://leyonet.ch/${loc}</loc>`);
+  });
+
+  it('Telefonie-Kurs: sieben Einheiten mit Video, dazu der Teaser; de und en gleich aufgebaut', () => {
+    const de = read('kurs-telefonie.html');
+    const en = read('en/kurs-telefonie.html');
+    const list = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1]);
+    for (const re of [/\sid="([\w-]+)"/g, /\?uebung=([\w-]+)"/g, /data-t="(\d+)"/g])
+      expect(list(en, re), String(re)).toEqual(list(de, re));
+    for (const [page, html] of [['kurs-telefonie.html', de], ['en/kurs-telefonie.html', en]] as const) {
+      expect(html).toContain('<body class="lern-page kurs-page">');
+      expect(html).toContain('js/kurs.js');
+      expect(html).toContain('id="video-teaser"');
+      for (let n = 1; n <= 7; n++) {
+        expect(html).toContain(`id="einheit-${n}"`);
+        expect(html).toContain(`id="video-${n}"`);
+      }
+      // Videos, Untertitel und Poster liegen auf dem Server; Kapitel beginnen bei 0 und steigen.
+      for (const [, ref] of html.matchAll(/(?:src|poster)="((?:\.\.\/)?(?:video|img)\/[^"]+)"/g)) expect(() => readFileSync(join(site, page, '..', ref!)), ref).not.toThrow();
+      expect(html.match(/<track kind="subtitles"/g)).toHaveLength(16);
+      for (const [, chapters] of html.matchAll(/<ol class="lern-chapters">([\s\S]*?)<\/ol>/g)) {
+        const times = [...chapters!.matchAll(/data-t="(\d+)"/g)].map((m) => Number(m[1]));
+        expect(times[0]).toBe(0);
+        expect(times).toEqual([...times].sort((a, b) => a - b));
+      }
+      expect(html).not.toContain('_mL');
+      expect(html).toContain('<script type="application/ld+json" id="kurs-videos">');
+    }
+    expect(JSON.parse(/<script type="application\/ld\+json" id="kurs-videos">([\s\S]*?)<\/script>/.exec(de)![1]!)).toHaveLength(8);
+    for (const tag of ['teaser', '1', '2', '3', '4', '5', '6', '7']) for (const l of ['de', 'en']) expect(read(`video/tel-${tag}.${l}.vtt`).startsWith('WEBVTT')).toBe(true);
+    for (const page of ['schulung.html', 'en/schulung.html']) expect(read(page)).toContain('href="kurs-telefonie.html"');
+    for (const loc of ['kurs-telefonie.html', 'en/kurs-telefonie.html']) expect(read('sitemap.xml')).toContain(`<loc>https://leyonet.ch/${loc}</loc>`);
   });
 
   it('Bildschirmfotos der Ansichten gibt es hell und dunkel', () => {

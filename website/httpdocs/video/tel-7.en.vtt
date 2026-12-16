@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.108 --> 00:00:08.828
+In the final unit we link two systems and secure them.
+
+00:00:08.828 --> 00:00:16.943
+Two sites, Bern and Zurich, each with its own system, linked directly over the WAN.
+
+00:00:16.943 --> 00:00:26.360
+Each system is both trunk account and trunk client of the other. Short prefixes let you call across sites.
+
+00:00:26.360 --> 00:00:34.917
+The biggest danger is toll fraud. An open trunk, and strangers make calls at your expense.
+
+00:00:34.917 --> 00:00:43.767
+Defences: strong passwords per extension, only allowed destinations in the dial plan, an international block.
+
+00:00:43.767 --> 00:00:51.080
+And the trunk only accepts known addresses. Suspicious calls stand out in the call list.
+
+00:00:51.080 --> 00:01:00.507
+Without protection, voice can be recorded. The SDP then says RTP/AVP and the packets are in clear text.
+
+00:01:00.507 --> 00:01:17.532
+With encryption it becomes RTP/SAVP with a=crypto. The voice flows as SRTP and the payload is unreadable.
+
+00:01:17.532 --> 00:01:26.528
+Remember: a system is a door to the outside and an eavesdropping risk inside. Security is part of the setup.
+
+00:01:26.528 --> 00:01:32.366
+In the exercise you link both systems and call from Bern to Zurich.
+
+00:01:32.366 --> 00:01:42.681
+A phone in Bern dials a phone in Zurich using the prefix 80.
+
+00:01:42.681 --> 00:01:50.736
+You can now build a system, connect it outward, secure quality, run it linked and protect it.
+
+00:01:50.736 --> 00:01:57.257
+Carry on in the lab and with the exercises. Good luck with your phone system!
