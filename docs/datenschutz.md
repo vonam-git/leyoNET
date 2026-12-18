@@ -27,6 +27,8 @@ Projektdateien enthalten Geräte, Kabel, Adressen und Konfiguration, auch Websei
 
 Es wird nichts übertragen. Die Admin-Konsole, Sessions und Rückmeldungen sind hier ausgegraut.
 
+**Eingebettet (`?einbetten`, z.B. `embedded.leyonet.ch`):** Läuft leyoNET in einem `<iframe>` einer fremden Seite (siehe [einbetten.md](einbetten.md)), speichert es **nichts** im Browser (kein Autosave, keine Session). Der Stand wird – nur wenn `speichern=1` – über `postMessage` an die einbettende Seite gemeldet, die ihn festhält. Übertragen wird ausschliesslich das gebaute Netz (Format `netzwerk-simulator`), nie Personendaten; die einbettende Seite darf im Projekt keine mitschicken. Keine Cookies, kein Tracking, keine externen Ressourcen.
+
 ## Webversion (Node.js-Server)
 
 ### Sessions

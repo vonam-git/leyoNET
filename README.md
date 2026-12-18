@@ -79,7 +79,7 @@ Geräte aus dem Shop ziehen, verkabeln, konfigurieren – und dann zusehen, wie 
 
 **Lernende:** [Anleitung](docs/anleitung.md) · [Befehlszeile](docs/cli.md) · [Wiki](https://leyonet.ch/wiki/)<br />
 **Lehrpersonen:** [Hinweise](docs/lehrpersonen.md) · [Funktionsprofile](docs/funktionsprofile.md) · [Aufgaben erstellen](docs/aufgaben.md) · [Prüfungen](docs/pruefungen.md) · [Klassen-Verbund](docs/verbund.md)<br />
-**Technik:** [Alle Funktionen](docs/funktionen.md) · [Protokolle und Vereinfachungen](docs/protokolle.md) · [Normen](docs/normen.md) · [Entwicklung](docs/entwicklung.md) · [Versionen](docs/versionen.md)<br />
+**Technik:** [Alle Funktionen](docs/funktionen.md) · [Protokolle und Vereinfachungen](docs/protokolle.md) · [Normen](docs/normen.md) · [Einbetten](docs/einbetten.md) · [Entwicklung](docs/entwicklung.md) · [Versionen](docs/versionen.md)<br />
 **Schulen:** [Datenschutz](docs/datenschutz.md) · [IT-Sicherheit](docs/sicherheit.md) · [ISDS-Konzept](docs/isds-konzept.md) · [DSFA-Abklärung](docs/dsfa-abklaerung.md) · [Desktop](docs/desktop.md)
 
 ## Mitentwickeln

@@ -183,6 +183,20 @@ index leyonet.html;
 add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" always;
 ```
 
+## Einbett-Variante (`embedded.leyonet.ch`)
+
+Damit andere Seiten leyoNET als `<iframe>` einbinden können (siehe [einbetten.md](einbetten.md)), eine **eigene Subdomain** anlegen, die die Datei **statisch** ausliefert – getrennt vom Node-Server, damit dessen Rahmenschutz unberührt bleibt:
+
+1. Subdomain `embedded.leyonet.ch` erstellen, Dokumentstamm auf `httpdocs/release` (bzw. den Ordner mit `leyonet.html`), kein Node.js.
+2. Let's Encrypt für die Subdomain.
+3. Header wie bei der statischen Variante setzen, aber **ohne** `frame-ancestors`/`X-Frame-Options` (sonst liesse sich nichts einbetten). Unter *Apache & nginx-Einstellungen → Zusätzliche nginx-Anweisungen*:
+   ```
+   index leyonet.html;
+   add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'" always;
+   ```
+
+Wichtig: Diese Subdomain darf **nicht** auf den Node-Server (Prüfungen/Admin) zeigen. Der Einbett-Modus selbst wird über `?einbetten` in der Adresse ausgelöst und speichert nichts auf dem Server.
+
 ## Sicherung und Löschung
 
 - Alle Daten liegen als JSON-Dateien in `DATA_DIR` (`sessions/`, `classes/`, `feedback/`, `settings.json`). Abgelaufene Einträge löscht der Server selbständig (beim Start und danach regelmässig).
