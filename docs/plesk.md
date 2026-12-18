@@ -185,17 +185,24 @@ add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inlin
 
 ## Einbett-Variante (`embedded.leyonet.ch`)
 
-Damit andere Seiten leyoNET als `<iframe>` einbinden können (siehe [einbetten.md](einbetten.md)), eine **eigene Subdomain** anlegen, die die Datei **statisch** ausliefert – getrennt vom Node-Server, damit dessen Rahmenschutz unberührt bleibt:
+Damit andere Seiten leyoNET als `<iframe>` einbinden können (siehe [einbetten.md](einbetten.md)), eine **eigene Subdomain** anlegen, die die Datei **statisch** ausliefert – getrennt vom Node-Server, damit dessen Rahmenschutz unberührt bleibt. Wichtig: Der normale Ordner `release/` darf dafür **nicht** als Dokumentstamm dienen, weil seine `.htaccess` `frame-ancestors 'none'` setzt und das Einbetten blockieren würde. Im Repository liegt dafür der Ordner **`embedded/`**: dieselbe App (Symlink auf `release/leyonet.html`, immer aktuell), aber eine `.htaccess` **ohne** `frame-ancestors`/`X-Frame-Options`.
 
-1. Subdomain `embedded.leyonet.ch` erstellen, Dokumentstamm auf `httpdocs/release` (bzw. den Ordner mit `leyonet.html`), kein Node.js.
-2. Let's Encrypt für die Subdomain.
-3. Header wie bei der statischen Variante setzen, aber **ohne** `frame-ancestors`/`X-Frame-Options` (sonst liesse sich nichts einbetten). Unter *Apache & nginx-Einstellungen → Zusätzliche nginx-Anweisungen*:
+1. In Plesk beim Abonnement von `leyonet.ch` → *Websites & Domains* → **Subdomain hinzufügen**: Name `embedded`, übergeordnete Domain `leyonet.ch`.
+2. **Dokumentstamm** der Subdomain auf den Ordner **`embedded`** des Repositorys setzen (z.B. `<repo>/embedded`). **Node.js nicht** aktivieren – rein statisch.
+3. Zeigt die DNS auf Plesk, legt Plesk den Eintrag selbst an; sonst beim Registrar `embedded.leyonet.ch` auf dieselbe Adresse zeigen lassen.
+4. **Let's Encrypt** für `embedded.leyonet.ch`.
+5. Symlinks erlauben: Der Ordner nutzt einen Symlink. Bei Apache sorgt die mitgelieferte `.htaccess` mit `Options +FollowSymLinks` dafür; bei **reinem Nginx** (ignoriert `.htaccess`) unter *Apache & nginx-Einstellungen → Zusätzliche Nginx-Anweisungen* stattdessen:
    ```
    index leyonet.html;
+   disable_symlinks off;
    add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'" always;
+   add_header X-Content-Type-Options "nosniff" always;
+   add_header Referrer-Policy "no-referrer" always;
    ```
+   (Bewusst **ohne** `frame-ancestors` und **ohne** `X-Frame-Options`, sonst liesse sich nichts einbetten.)
+6. Prüfen: `https://embedded.leyonet.ch/?einbetten` öffnet leyoNET. In den Antwort-Headern (Browser-Entwicklerwerkzeuge → Netzwerk) darf **kein** `X-Frame-Options` und **kein** `frame-ancestors` stehen. Danach testweise in eine fremde Seite einbetten (`<iframe src="https://embedded.leyonet.ch/?einbetten">`).
 
-Wichtig: Diese Subdomain darf **nicht** auf den Node-Server (Prüfungen/Admin) zeigen. Der Einbett-Modus selbst wird über `?einbetten` in der Adresse ausgelöst und speichert nichts auf dem Server.
+Diese Subdomain darf **nicht** auf den Node-Server (Prüfungen/Admin) zeigen. Der Einbett-Modus wird über `?einbetten` in der Adresse ausgelöst und speichert nichts auf dem Server; der Stand geht per `postMessage` an die einbettende Seite (siehe [einbetten.md](einbetten.md)).
 
 ## Sicherung und Löschung
 
