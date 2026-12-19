@@ -1,0 +1,23 @@
+# Dokumentstamm der Subdomain embedded.leyonet.ch (siehe docs/einbetten.md, docs/plesk.md).
+# Wie release/.htaccess, aber OHNE frame-ancestors/X-Frame-Options: nur so lässt sich
+# leyoNET in fremde Seiten einbetten. Diese Variante kennt kein Cockpit und keine Session.
+# Die App-Datei ist ein Symlink auf ../release/leyonet.html (immer die aktuelle Version).
+
+DirectoryIndex leyonet.html
+Options +FollowSymLinks -Indexes
+
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Neue Versionen sollen sofort ankommen.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Nur die App ausliefern, keine versteckten Dateien.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>

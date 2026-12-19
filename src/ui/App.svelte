@@ -7,6 +7,7 @@
   import { takeSebKey } from './seb';
   import { installPasteGuard } from './pasteGuard';
   import { showcase } from './state/showcase.svelte';
+  import { embed } from './state/embed.svelte';
   import { verbund } from './state/verbund.svelte';
   import { setupClassLive } from './classLive.svelte';
   import { takeExamLink, takeExerciseLink, takeInvite } from './invite';
@@ -166,6 +167,14 @@
   });
 
   async function restore() {
+    // Einbett-Modus («?einbetten»): leeres Netz, Profil/Ansicht aus der Adresse, Stand per
+    // postMessage an die Gastgeber-Seite. Kein Browser- oder Server-Speicher.
+    const embedding = embed.fromUrl();
+    if (embedding) {
+      embed.start(embedding);
+      restored = true;
+      return;
+    }
     // Schaufenster: Demo zeigen statt eigenen Stand laden; gespeichert wird nichts.
     const featured = showcase.fromUrl();
     if (featured) {
@@ -244,6 +253,11 @@
       clearTimeout(timer);
       pendingSave = null;
       if (showcase.active) return;
+      // Einbett-Modus: den Stand nur an die Gastgeber-Seite melden, nichts im Browser speichern.
+      if (embed.active) {
+        embed.sendProject();
+        return;
+      }
       const json = serializeProject(topology, tasks, snapshots);
       if (!ui.online) saveAutosave(json);
       else session.schedule(json, topology.devices.length > 0);

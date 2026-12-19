@@ -345,7 +345,7 @@ Neue Massnahmen in dieser Datei bekommen eine Prüfung in `angriff.mjs`. Nicht a
 | Neuer Weg, um fremde/zu grosse Prüfungen auf den Server zu legen | Nein, kein neuer Endpunkt: «Aus JSON» baut Prüfungsdatei und Schlüssel **im Browser** (`buildExam`) und schickt sie über den bestehenden `POST exams`, der sie wie beim Hochladen prüft (gültiges Projekt, Schlüsselformat, Mengen- und Speichergrenzen je Zugang). |
 | Lösung (Autokorrektur) gelangt an Lernende | «Als JSON exportieren» läuft nur in der angemeldeten Admin-Konsole über das Dossier (eigene Prüfung, `canSee`); die Datei enthält wie der Schlüssel die Lösung und ist nicht für Lernende. In der lokalen Datei und der Desktop-App gibt es den Export der Aufgabe nur über «Aufgaben mit KI», das dort ohnehin fehlt. Dokumentiert in `docs/pruefungen.md` und `docs/datenschutz.md`. |
 
-## Notfall-Abgabe bei Verbindungsverlust (ab 1.19.0)
+## Notfall-Abgabe bei Verbindungsverlust (ab 1.20.0)
 
 Verliert ein Prüfungsplatz die Verbindung, lädt die Person ihre Abgabe als **versiegelte Datei** herunter (`src/core/tasks/examSeal.ts`); die Lehrperson liest sie im Cockpit ein. Beim Erstellen der Prüfung entsteht ein RSA-OAEP-Schlüsselpaar (`buildExam`): der **öffentliche** Schlüssel kommt in die Lernenden-Datei (`tasks.exam.seal`), der **private** nur in den Prüfungsschlüssel (`key.seal`). Versiegelt wird hybrid (zufälliger AES-256-GCM-Schlüssel, mit RSA-OAEP umschlossen), gebunden an Prüfung und Platz über das GCM-AAD.
 
@@ -355,3 +355,14 @@ Verliert ein Prüfungsplatz die Verbindung, lädt die Person ihre Abgabe als **v
 | Verfälschte Datei oder Platz vertauscht | Das AES-GCM erkennt jede Veränderung des Inhalts (Prüfsumme); das AAD bindet an Prüfungs-ID und Platz, ein Umschreiben von `exam`/`seat` bricht das Entsiegeln. Tests in `src/core/tasks/examSeal.test.ts`. |
 | Gefälschte Abgabe für einen fremden Platz einschleusen | Der öffentliche Schlüssel ist für die ganze Prüfung gleich, der Platz-Code ist aber das Zugangsgeheimnis des Platzes (nur auf dem eigenen Prüfungsblatt). Ohne fremden Platz-Code lässt sich keine Datei für einen fremden Platz erzeugen – dasselbe Vertrauensniveau wie beim Beitreten. Die Lehrperson liest bewusst einzelne Dateien ein und sieht, welche Plätze eine Abgabe erhalten; die Abgabe ist als `offline` markiert. |
 | Neuer Weg, fremde/zu grosse Abgaben auf den Server zu legen | Der Import-Endpunkt `POST exams/:id/submission` ist nur angemeldet erreichbar (`canSee` auf die eigene Prüfung), nimmt nur einen Platz der Prüfung (Platz-Code), prüft das Projekt (`validProject`, `MAX_BODY`) und den Speicherdeckel (`fits`). Das Entsiegeln läuft im Browser der Lehrperson; der private Schlüssel verlässt den Server nur zur angemeldeten Admin-Konsole, wie schon der Schlüssel für die Benotung. |
+
+## Einbetten in fremde Seiten (ab 1.20.0)
+
+leyoNET lässt sich als `<iframe>` einbetten (`?einbetten`, eigene Subdomain `embedded.leyonet.ch`, siehe [einbetten.md](einbetten.md)). Das Einbetten ist bewusst nur bei der **statisch** ausgelieferten Variante erlaubt, nicht beim Prüfungs-/Admin-Server.
+
+| Angriff | Abwehr |
+|---|---|
+| Prüfungs- oder Admin-Cockpit in eine fremde Seite spannen und darüber täuschen (Clickjacking) | Der Node-Server (`app.leyonet.ch`) setzt weiterhin `Content-Security-Policy: frame-ancestors 'none'` und `X-Frame-Options: DENY` (Test `server/limits.test.cjs`, `server/app.test.cjs`). Nur die statische Einbett-Variante darf gerahmt werden; sie kennt kein Cockpit, keine Session und keine Admin-Funktion. Eigene Origin → der gelockerte Rahmenschutz färbt nicht auf den Prüfungsserver ab. |
+| Bösartige Gastgeber-Seite schickt Unsinn über `postMessage` | leyoNET nimmt nur Nachrichten mit dem Schlüssel `leyonet` an und kennt genau zwei Aktionen (`laden`, `anfordern`). Ein vorgegebenes Netz läuft über `parseProject` (dieselbe strenge Prüfung wie beim Öffnen einer Datei); Ungültiges wird verworfen. Es gibt keinen `eval`-, Datei- oder Netzwerkzugriff. |
+| Daten der nutzenden Person an eine fremde Seite abfliessen | Es geht nur das gebaute Netz (Format `netzwerk-simulator`) an die Gastgeber-Seite, und nur wenn `speichern=1`. Keine Cookies, kein Tracking, keine externen Ressourcen (CSP `connect-src 'none'`). Personendaten entstehen gar nicht erst; die einbettende Seite darf im Projekt keine mitschicken (dokumentiert). `targetOrigin '*'` ist vertretbar, weil der Inhalt nicht schützenswert ist. |
+| Eingebettete Instanz greift auf Browser-Speicher des Prüfungsbetriebs zu | Eigene Origin (`embedded.leyonet.ch`) → eigener, getrennter Speicher; zudem speichert der Einbett-Modus selbst nichts im Browser (kein Autosave, keine Session), sondern meldet den Stand nur der Gastgeber-Seite. |
