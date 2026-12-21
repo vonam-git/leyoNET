@@ -11,7 +11,8 @@
 import { cliIfaceName } from '../cli/names';
 import type { Device } from '../model/types';
 import { buildResponse, parseRequest, parseResponse } from '../net/http';
-import { formatOpenMetrics, METRICS_PATH, METRICS_PORT, OPENMETRICS_CONTENT_TYPE, parseOpenMetrics, SCRAPE_INTERVAL, type MetricFamily, type MetricSample, type ParsedSample } from '../net/metrics';
+import type { AlertSeverity } from '../model/types';
+import { compareAlert, formatOpenMetrics, labelKey, METRICS_PATH, METRICS_PORT, OPENMETRICS_CONTENT_TYPE, parseOpenMetrics, SCRAPE_INTERVAL, type MetricFamily, type MetricSample, type ParsedSample } from '../net/metrics';
 import type { NodeContext } from './simulation';
 import type { TcpStack } from './tcp';
 
@@ -85,9 +86,28 @@ export interface ScrapedTarget {
   samples: ParsedSample[];
 }
 
+/** Ein ausgelöster oder anstehender Alarm. */
+export interface ActiveAlert {
+  /** Name der Regel. */
+  rule: string;
+  severity: AlertSeverity;
+  /** Ziel, auf das der Alarm zutrifft. */
+  target: string;
+  /** Labels der betroffenen Probe (z.B. Anschluss). */
+  labels: Record<string, string>;
+  metric: string;
+  /** Zuletzt gemessener Wert. */
+  value: number;
+  /** pending: Bedingung gilt, Haltezeit noch nicht erreicht; firing: Alarm ausgelöst. */
+  state: 'pending' | 'firing';
+  /** Zeitpunkt, seit dem die Bedingung ununterbrochen gilt (ms). */
+  since: number;
+}
+
 /** Zustand des Metrik-Servers für die Anzeige. */
 export interface MetricsServerState {
   targets: ScrapedTarget[];
+  alerts: ActiveAlert[];
 }
 
 /** Was der Metrik-Server von der Simulation braucht. */
@@ -102,6 +122,7 @@ export interface MetricsScraperHost {
  */
 export class MetricsScraper {
   #results = new Map<string, ScrapedTarget>();
+  #alerts = new Map<string, ActiveAlert>();
   #booted = false;
 
   constructor(private readonly host: MetricsScraperHost) {}
@@ -117,7 +138,41 @@ export class MetricsScraper {
     this.host.ctx.schedule((config?.interval ?? SCRAPE_INTERVAL.default) * 1000, () => this.#tick());
     if (!config) return;
     for (const key of [...this.#results.keys()]) if (!config.targets.includes(key)) this.#results.delete(key);
+    this.#evaluate(); // Regeln auf dem Stand der letzten Runde auswerten
     for (const target of config.targets) this.#scrape(target);
+  }
+
+  /** Alarmregeln gegen die zuletzt eingelesenen Proben prüfen (je Ziel und Labelmenge). */
+  #evaluate(): void {
+    const config = this.host.ctx.device()?.metricsServer;
+    const rules = config?.rules ?? [];
+    const now = this.host.ctx.now;
+    const active = new Set<string>();
+    for (const rule of rules) {
+      for (const target of config!.targets) {
+        const result = this.#results.get(target);
+        if (!result || result.when === 0) continue; // noch nie abgefragt
+        // Synthetische Probe «up» (erreichbar) wie bei echten Metrik-Servern.
+        const samples: ParsedSample[] = [...result.samples, { name: 'up', labels: {}, value: result.up ? 1 : 0 }];
+        for (const sample of samples) {
+          if (sample.name !== rule.metric || !compareAlert(sample.value, rule.op, rule.threshold)) continue;
+          const key = `${rule.name}\u0000${target}\u0000${labelKey(sample.labels)}`;
+          active.add(key);
+          const since = this.#alerts.get(key)?.since ?? now;
+          this.#alerts.set(key, {
+            rule: rule.name,
+            severity: rule.severity ?? 'warning',
+            target,
+            labels: sample.labels,
+            metric: rule.metric,
+            value: sample.value,
+            state: now - since >= (rule.for ?? 0) * 1000 ? 'firing' : 'pending',
+            since,
+          });
+        }
+      }
+    }
+    for (const key of [...this.#alerts.keys()]) if (!active.has(key)) this.#alerts.delete(key); // aufgelöst
   }
 
   #scrape(target: string): void {
@@ -145,6 +200,11 @@ export class MetricsScraper {
 
   state(): MetricsServerState {
     const targets = this.host.ctx.device()?.metricsServer?.targets ?? [];
-    return { targets: targets.map((address) => this.#results.get(address) ?? { address, up: false, when: 0, samples: [] }) };
+    const severity = { critical: 0, warning: 1, info: 2 };
+    const alerts = [...this.#alerts.values()].sort((a, b) => (a.state === b.state ? severity[a.severity] - severity[b.severity] : a.state === 'firing' ? -1 : 1));
+    return {
+      targets: targets.map((address) => this.#results.get(address) ?? { address, up: false, when: 0, samples: [] }),
+      alerts,
+    };
   }
 }

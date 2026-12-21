@@ -601,12 +601,38 @@ export interface SnmpAgentConfig {
 /** Protokoll des Flussdaten-Exports: IPFIX (RFC 7011) oder NetFlow v9 (RFC 3954). */
 export type FlowProtocol = 'ipfix' | 'netflow9';
 
+/** Vergleich einer Alarmregel. */
+export type AlertOp = '>' | '>=' | '<' | '<=';
+
+/** Schweregrad eines Alarms. */
+export type AlertSeverity = 'info' | 'warning' | 'critical';
+
+/**
+ * Alarmregel auf einer Kennzahl: Trifft der Vergleich (Wert op Schwelle) für die Haltezeit `for`
+ * zu, geht der Alarm von «pending» auf «firing». Idee wie bei der normierten Schwellenüberwachung
+ * in SNMP RMON (RFC 2819) / Alarm-MIB (RFC 3877), hier auf den eingelesenen Metriken.
+ */
+export interface AlertRule {
+  /** Name der Regel (erscheint im Alarm). */
+  name: string;
+  /** Kennzahl, die beobachtet wird (z.B. `up`, `node_interface_up`). */
+  metric: string;
+  op: AlertOp;
+  threshold: number;
+  /** Haltezeit in Sekunden, die der Vergleich zutreffen muss, bevor der Alarm feuert (fehlt = 0). */
+  for?: number;
+  /** Schweregrad (fehlt = warning). */
+  severity?: AlertSeverity;
+}
+
 /** Metrik-Server: holt periodisch /metrics von den Zielen (Pull-Modell, OpenMetrics). */
 export interface MetricsServerConfig {
   /** Adressen der Ziele (System-Exporter), die abgefragt werden. */
   targets: string[];
   /** Abfrage-Intervall in Sekunden (fehlt = 15). */
   interval?: number;
+  /** Alarmregeln auf den eingelesenen Kennzahlen. */
+  rules?: AlertRule[];
 }
 
 /**

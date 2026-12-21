@@ -6,6 +6,7 @@ schicht: 7 (Application)
 hilfe: [metrics]
 demos: [metrics]
 uebungen: [metrics-exporter]
+normen: [RFC 2819, RFC 3877]
 verwandt: [snmp, flow]
 stichworte: [metrics, OpenMetrics, exporter, metrics server, pull, scrape, /metrics, 9100, node_up, counter, gauge]
 ---
@@ -18,7 +19,7 @@ Is a service still running? How much traffic does an interface carry? Instead of
 - The **system exporter** is a computer that offers its metrics as text at the path **/metrics**, reachable for example at `http://192.168.1.10:9100/metrics`.
 - The **metrics server** is a computer that **scrapes** the configured exporters **regularly** (pull model) and shows for each target whether it is reachable and which values it reports.
 
-Unlike [[flow]], where the device **pushes** the data on its own, the metrics server **pulls** it – like a browser fetching a page. For standardised thresholds and alarms see [[snmp]].
+Unlike [[flow]], where the device **pushes** the data on its own, the metrics server **pulls** it – like a browser fetching a page.
 
 ## The OpenMetrics text format
 
@@ -37,6 +38,14 @@ Example:
 node_network_receive_bytes_total{device="PC1",interface="eth0"} 1200
 # EOF
 ```
+
+## Alert rules
+
+On the scraped metrics the metrics server defines **alert rules**: a metric, a comparison (`>`, `>=`, `<`, `<=`), a threshold, a **hold time** and a **severity** (info, warning, critical). When the condition holds, the alert is first **pending**; if it holds continuously for the hold time, it becomes **firing**. When the condition clears, the alert disappears again (resolved).
+
+A special sample `up` is `1` if the target was reachable, otherwise `0`. So the rule `up < 1` reports a failed target, and `node_interface_up < 1` a disconnected interface.
+
+This is the same idea as the standardised **threshold monitoring** in [[snmp]] (RMON, RFC 2819 / Alarm-MIB, RFC 3877): a value is checked against a rising/falling threshold and raises an event – here on the metrics scraped via pull.
 
 ## In leyoNET
 

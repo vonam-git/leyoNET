@@ -70,3 +70,46 @@ describe('Metrik-Server (Pull)', () => {
     expect(target?.up).toBe(false);
   });
 });
+
+describe('Metrik-Server (Alarme)', () => {
+  it('ein unerreichbares Ziel löst eine Alarmregel auf «up» aus', () => {
+    const nb = new NetBuilder();
+    const other = nb.host('Ohne', '192.168.1.20', '24');
+    const server = nb.host('Server', '192.168.1.30', '24');
+    const sw = nb.add('switch', 'SW');
+    nb.link(other, sw);
+    nb.link(server, sw);
+    nb.topology = unwrap(setMetricsServer(nb.topology, server, {
+      targets: ['192.168.1.20'],
+      interval: 5,
+      rules: [{ name: 'down', metric: 'up', op: '<', threshold: 1, severity: 'critical' }],
+    }));
+    const sim = new Simulation(nb.topology);
+    sim.runUntil(15000);
+    const alerts = sim.getDeviceState(server).metricsServer?.alerts ?? [];
+    const alert = alerts.find((a) => a.rule === 'down');
+    expect(alert?.state).toBe('firing');
+    expect(alert?.severity).toBe('critical');
+    expect(alert?.target).toBe('192.168.1.20');
+  });
+
+  it('eine Haltezeit lässt den Alarm erst pending, dann firing werden', () => {
+    const nb = new NetBuilder();
+    const exporter = nb.host('Exporter', '192.168.1.20', '24');
+    const server = nb.host('Server', '192.168.1.30', '24');
+    const sw = nb.add('switch', 'SW');
+    nb.link(exporter, sw);
+    nb.link(server, sw);
+    nb.topology = unwrap(setHostService(nb.topology, exporter, 'metricsExporter', true));
+    nb.topology = unwrap(setMetricsServer(nb.topology, server, {
+      targets: ['192.168.1.20'],
+      interval: 5,
+      rules: [{ name: 'erreichbar', metric: 'up', op: '>=', threshold: 1, for: 10 }],
+    }));
+    const sim = new Simulation(nb.topology);
+    sim.runUntil(8000);
+    expect(sim.getDeviceState(server).metricsServer?.alerts.find((a) => a.rule === 'erreichbar')?.state).toBe('pending');
+    sim.runUntil(25000);
+    expect(sim.getDeviceState(server).metricsServer?.alerts.find((a) => a.rule === 'erreichbar')?.state).toBe('firing');
+  });
+});

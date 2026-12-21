@@ -76,9 +76,10 @@ import type {
   Dot1xSupplicant,
   FlowExportConfig,
   MetricsServerConfig,
+  AlertRule,
 } from './types';
 import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
-import { MAX_METRICS_TARGETS, SCRAPE_INTERVAL } from '../net/metrics';
+import { ALERT_FOR, ALERT_OPS, ALERT_SEVERITIES, MAX_ALERT_RULES, MAX_METRICS_TARGETS, METRIC_NAME_PATTERN, SCRAPE_INTERVAL } from '../net/metrics';
 import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
@@ -250,6 +251,7 @@ export type ErrorCode =
   | 'notManageable'
   | 'invalidCommunity'
   | 'invalidInterval'
+  | 'invalidAlertRule'
   | 'invalidFileName'
   | 'storageFull'
   | 'notAWlc'
@@ -3629,7 +3631,28 @@ export function checkMetricsServer(config: MetricsServerConfig): Result<MetricsS
   }
   const interval = config.interval;
   if (interval !== undefined && !(Number.isInteger(interval) && interval >= SCRAPE_INTERVAL.min && interval <= SCRAPE_INTERVAL.max)) return { ok: false, error: { code: 'invalidInterval', params: { min: SCRAPE_INTERVAL.min, max: SCRAPE_INTERVAL.max }, field: 'interval' } };
-  return ok({ targets, ...(interval !== undefined && interval !== SCRAPE_INTERVAL.default ? { interval } : {}) });
+  const rawRules = config.rules ?? [];
+  if (rawRules.length > MAX_ALERT_RULES) return fail('tooMany', { max: MAX_ALERT_RULES });
+  const rules: AlertRule[] = [];
+  for (const rule of rawRules) {
+    const name = rule.name.trim();
+    const metric = rule.metric.trim();
+    const badRule = (): Result<MetricsServerConfig> => ({ ok: false, error: { code: 'invalidAlertRule', params: { name: name || metric || '?' }, field: 'rules' } });
+    if (!name || name.length > 40 || !METRIC_NAME_PATTERN.test(metric)) return badRule();
+    if (!(ALERT_OPS as readonly string[]).includes(rule.op)) return badRule();
+    if (!Number.isFinite(rule.threshold)) return badRule();
+    if (rule.severity !== undefined && !(ALERT_SEVERITIES as readonly string[]).includes(rule.severity)) return badRule();
+    if (rule.for !== undefined && !(Number.isInteger(rule.for) && rule.for >= ALERT_FOR.min && rule.for <= ALERT_FOR.max)) return badRule();
+    rules.push({
+      name,
+      metric,
+      op: rule.op,
+      threshold: rule.threshold,
+      ...(rule.for !== undefined && rule.for !== ALERT_FOR.default ? { for: rule.for } : {}),
+      ...(rule.severity !== undefined && rule.severity !== 'warning' ? { severity: rule.severity } : {}),
+    });
+  }
+  return ok({ targets, ...(interval !== undefined && interval !== SCRAPE_INTERVAL.default ? { interval } : {}), ...(rules.length ? { rules } : {}) });
 }
 
 export function checkFlowExport(config: FlowExportConfig): Result<FlowExportConfig> {

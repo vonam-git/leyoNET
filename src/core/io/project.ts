@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity } from '../model/types';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -1410,6 +1410,21 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
     const checked = checkMetricsServer({
       targets: arr(m.targets, `${path}.metricsServer.targets`).map((v, i) => str(v, `${path}.metricsServer.targets[${i}]`)),
       ...(m.interval !== undefined ? { interval: int(m.interval, `${path}.metricsServer.interval`) } : {}),
+      ...(m.rules !== undefined
+        ? {
+            rules: arr(m.rules, `${path}.metricsServer.rules`).map((raw, i): AlertRule => {
+              const r = obj(raw, `${path}.metricsServer.rules[${i}]`);
+              return {
+                name: str(r.name, `${path}.metricsServer.rules[${i}].name`),
+                metric: str(r.metric, `${path}.metricsServer.rules[${i}].metric`),
+                op: str(r.op, `${path}.metricsServer.rules[${i}].op`) as AlertOp,
+                threshold: num(r.threshold, `${path}.metricsServer.rules[${i}].threshold`),
+                ...(r.for !== undefined ? { for: int(r.for, `${path}.metricsServer.rules[${i}].for`) } : {}),
+                ...(r.severity !== undefined ? { severity: str(r.severity, `${path}.metricsServer.rules[${i}].severity`) as AlertSeverity } : {}),
+              };
+            }),
+          }
+        : {}),
     });
     if (!checked.ok) throw new Invalid(`${path}.metricsServer`);
     if (computer) device.metricsServer = checked.value;

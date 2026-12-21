@@ -47,6 +47,38 @@ export const SCRAPE_INTERVAL = { min: 5, max: 3600, default: 15 } as const;
 /** Höchstzahl der Ziele je Metrik-Server. */
 export const MAX_METRICS_TARGETS = 16;
 
+/** Höchstzahl der Alarmregeln je Metrik-Server. */
+export const MAX_ALERT_RULES = 24;
+
+/** Haltezeit einer Alarmregel in Sekunden. */
+export const ALERT_FOR = { min: 0, max: 3600, default: 0 } as const;
+
+/** Erlaubte Vergleiche und Schweregrade (für Prüfung und Oberfläche). */
+export const ALERT_OPS = ['>', '>=', '<', '<='] as const;
+export const ALERT_SEVERITIES = ['info', 'warning', 'critical'] as const;
+
+/** Vergleich einer Alarmregel auswerten. */
+export function compareAlert(value: number, op: '>' | '>=' | '<' | '<=', threshold: number): boolean {
+  switch (op) {
+    case '>':
+      return value > threshold;
+    case '>=':
+      return value >= threshold;
+    case '<':
+      return value < threshold;
+    case '<=':
+      return value <= threshold;
+  }
+}
+
+/** Eindeutiger Text für eine Labelmenge (stabil sortiert), zum Zusammenfassen von Proben. */
+export function labelKey(labels: Record<string, string>): string {
+  return Object.keys(labels)
+    .sort()
+    .map((k) => `${k}=${labels[k]}`)
+    .join(',');
+}
+
 /** Metrik- und Labelnamen nach OpenMetrics: Buchstabe/Unterstrich, dann Buchstaben/Ziffern/Unterstrich. */
 export const METRIC_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
