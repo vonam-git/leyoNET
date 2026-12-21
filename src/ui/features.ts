@@ -12,16 +12,23 @@ import { duplicateMacs, type DeviceType, type Medium, type Topology } from '../c
 export type ProfileLevel = 1 | 2 | 3 | 4 | 5;
 export const PROFILE_LEVELS: readonly ProfileLevel[] = [1, 2, 3, 4, 5];
 
-export type FeatureGroup = 'devices' | 'media' | 'services' | 'network' | 'routing' | 'tools';
+export type FeatureGroup = 'devices' | 'media' | 'services' | 'network' | 'routing' | 'tools' | 'electronics';
 
 export interface FeatureSpec {
   id: string;
   group: FeatureGroup;
-  /** Ab diesem Profil eingeschaltet. */
+  /** Ab diesem Profil eingeschaltet (bei Elektroniker-Funktionen ohne Bedeutung). */
   level: ProfileLevel;
+  /**
+   * Elektroniker-Funktion (Bitübertragung/Signale): nicht Teil der Netzwerk-Profile 1–5,
+   * sondern über die quer liegende Ebene «Elektroniker» schaltbar.
+   */
+  electronics?: boolean;
 }
 
 const f = (id: string, group: FeatureGroup, level: ProfileLevel): FeatureSpec => ({ id, group, level });
+/** Elektroniker-Funktion (quer liegende Ebene, unabhängig von den Profilen 1–5). */
+const fe = (id: string): FeatureSpec => ({ id, group: 'electronics', level: 5, electronics: true });
 
 export const FEATURES: readonly FeatureSpec[] = [
   // Geräte
@@ -116,12 +123,22 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('tool.prices', 'tools', 3),
   f('tool.racks', 'tools', 3),
   f('tool.taskEditor', 'tools', 1),
+  // Elektroniker (Bitübertragung/Signale) – quer liegende Ebene, nicht Profil 1–5
+  fe('tool.signal'),
 ];
 
 export type FeatureId = (typeof FEATURES)[number]['id'];
-export const FEATURE_GROUPS: readonly FeatureGroup[] = ['devices', 'media', 'services', 'network', 'routing', 'tools'];
+export const FEATURE_GROUPS: readonly FeatureGroup[] = ['devices', 'media', 'services', 'network', 'routing', 'tools', 'electronics'];
 
 const byId = new Map(FEATURES.map((spec) => [spec.id, spec]));
+
+/** Ist die Funktion eine Elektroniker-Funktion (Ebene «Elektroniker»)? */
+export function isElectronics(id: string): boolean {
+  return !!byId.get(id)?.electronics;
+}
+
+/** Alle Elektroniker-Funktionen. */
+export const ELECTRONICS_FEATURES: readonly string[] = FEATURES.filter((s) => s.electronics).map((s) => s.id);
 
 export function isFeature(id: string): boolean {
   return byId.has(id);
@@ -130,7 +147,7 @@ export function isFeature(id: string): boolean {
 /** Ist die Funktion im Profil enthalten (ohne Admin-Sperren und eigene Auswahl)? */
 export function inLevel(id: string, level: ProfileLevel): boolean {
   const spec = byId.get(id);
-  return !!spec && spec.level <= level;
+  return !!spec && !spec.electronics && spec.level <= level;
 }
 
 /** Welche Funktion braucht ein Gerätetyp? */
@@ -248,6 +265,8 @@ export interface FeatureFile {
   features?: Record<string, boolean>;
   /** Auswahl sperren: Lernende können sie in der Oberfläche nicht ändern. */
   lock?: boolean;
+  /** Elektroniker-Ebene (Bitübertragung/Signale) zusätzlich einschalten. */
+  elektroniker?: boolean;
   /** Freitext für die Lehrperson, z.B. «Modul 117, 1. Lehrjahr». */
   title?: string;
 }
@@ -280,6 +299,7 @@ export function parseFeatureFile(text: string): FeatureFile | null {
     ...(level(o.base) ? { base: o.base } : {}),
     ...(Object.keys(features).length ? { features } : {}),
     ...(o.lock === true ? { lock: true } : {}),
+    ...(o.elektroniker === true ? { elektroniker: true } : {}),
     ...(typeof o.title === 'string' ? { title: o.title.slice(0, 80) } : {}),
   };
 }

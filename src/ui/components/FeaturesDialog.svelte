@@ -42,7 +42,7 @@
   {/if}
 
   <div class="groups">
-    {#each FEATURE_GROUPS as group (group)}
+    {#each FEATURE_GROUPS.filter((g) => g !== 'electronics') as group (group)}
       <fieldset>
         <legend>{t(`features.group.${group}`)}</legend>
         {#each FEATURES.filter((f) => f.group === group) as spec (spec.id)}
@@ -55,6 +55,20 @@
       </fieldset>
     {/each}
   </div>
+
+  <fieldset class="electronics">
+    <legend>{t('features.group.electronics')}</legend>
+    <label class="check">
+      <input type="checkbox" checked={ui.elektroniker} disabled={ui.locked} onchange={(e) => ui.setElektroniker(e.currentTarget.checked)} />
+      <span>{t('features.elektroniker')}</span>
+    </label>
+    <p class="muted">{t('features.elektronikerHint')}</p>
+    <ul class="list">
+      {#each FEATURES.filter((f) => f.group === 'electronics') as spec (spec.id)}
+        <li class:off={!ui.elektroniker}>{featureName(spec.id)}</li>
+      {/each}
+    </ul>
+  </fieldset>
 
   <h3>{t('features.fileTitle')}</h3>
   <p class="muted">{t('features.fileHint')}</p>
@@ -131,6 +145,18 @@
   }
   .blocked {
     opacity: 0.5;
+  }
+  .electronics {
+    margin-top: 10px;
+  }
+  .electronics .list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .electronics .list li.off {
+    opacity: 0.6;
   }
   .locked {
     padding: 8px 10px;

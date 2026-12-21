@@ -1,5 +1,5 @@
 import type { Currency } from '../../core';
-import { FEATURES, inLevel, isFeature, parseFeatureFile, PROFILE_LEVELS, serializeFeatureFile, type FeatureFile, type ProfileLevel } from '../features';
+import { FEATURES, inLevel, isElectronics, isFeature, parseFeatureFile, PROFILE_LEVELS, serializeFeatureFile, type FeatureFile, type ProfileLevel } from '../features';
 
 /**
  * Einstellungen der Oberfläche, die nicht zum Projekt gehören:
@@ -78,6 +78,8 @@ interface StoredProfile {
   base: ProfileLevel;
   features: Record<string, boolean>;
   lock: boolean;
+  /** Quer liegende Ebene «Elektroniker» (Bitübertragung/Signale) zusätzlich ein. */
+  elektroniker: boolean;
   title?: string;
 }
 
@@ -85,12 +87,12 @@ function loadProfile(): StoredProfile | null {
   const stored = read(KEYS.custom);
   if (stored) {
     const file = parseFeatureFile(stored);
-    if (file) return { profile: file.profile, base: file.base ?? 2, features: file.features ?? {}, lock: !!file.lock, ...(file.title ? { title: file.title } : {}) };
+    if (file) return { profile: file.profile, base: file.base ?? 2, features: file.features ?? {}, lock: !!file.lock, elektroniker: !!file.elektroniker, ...(file.title ? { title: file.title } : {}) };
   }
   // Frühere Versionen kannten nur «Basis» und «Pro».
   const old = read(KEYS.oldLevel);
-  if (old === 'pro') return { profile: 4, base: 4, features: {}, lock: false };
-  if (old === 'basic') return { profile: 2, base: 2, features: {}, lock: false };
+  if (old === 'pro') return { profile: 4, base: 4, features: {}, lock: false, elektroniker: false };
+  if (old === 'basic') return { profile: 2, base: 2, features: {}, lock: false, elektroniker: false };
   return null;
 }
 
@@ -129,7 +131,7 @@ class Ui {
   /** Webversion mit Server (Sessions, Rückmeldungen, Admin). */
   readonly online = detectServer();
   policy = $state.raw<Policy>(OPEN_POLICY);
-  #profile = $state<StoredProfile>(loadProfile() ?? { profile: OPEN_POLICY.defaultLevel, base: OPEN_POLICY.defaultLevel, features: {}, lock: false });
+  #profile = $state<StoredProfile>(loadProfile() ?? { profile: OPEN_POLICY.defaultLevel, base: OPEN_POLICY.defaultLevel, features: {}, lock: false, elektroniker: false });
   /**
    * Profil der laufenden Prüfung (von der Lehrperson beim Erstellen gewählt): gilt nur während
    * der Prüfung und wird nicht gespeichert; das eigene Profil bleibt erhalten.
@@ -183,27 +185,40 @@ class Ui {
 
   /** Darf die Funktion vom Admin aus genutzt werden? */
   permitted(id: string): boolean {
-    return !this.policy.disabled.includes(id) && inLevel(id, this.policy.maxLevel);
+    if (this.policy.disabled.includes(id)) return false;
+    // Elektroniker-Funktionen liegen quer zu den Profilen 1–5 (eigene Ebene).
+    return isElectronics(id) || inLevel(id, this.policy.maxLevel);
   }
 
   /** Ist die Funktion eingeschaltet? */
   has(id: string): boolean {
     if (!this.permitted(id)) return false;
+    if (isElectronics(id)) return this.#profile.elektroniker;
     const p = this.#profile;
     if (!this.examLevel && p.profile === 'custom' && id in p.features) return p.features[id]!;
     return inLevel(id, this.baseLevel);
   }
 
+  /** Ist die Elektroniker-Ebene (Bitübertragung/Signale) eingeschaltet? */
+  get elektroniker(): boolean {
+    return this.#profile.elektroniker;
+  }
+
+  setElektroniker(on: boolean) {
+    if (this.locked) return;
+    this.#store({ ...this.#profile, elektroniker: on });
+  }
+
   #store(next: StoredProfile) {
     this.#profile = next;
     this.#chosen = true;
-    write(KEYS.custom, serializeFeatureFile({ profile: next.profile, base: next.base, features: next.features, ...(next.lock ? { lock: true } : {}), ...(next.title ? { title: next.title } : {}) }));
+    write(KEYS.custom, serializeFeatureFile({ profile: next.profile, base: next.base, features: next.features, ...(next.lock ? { lock: true } : {}), ...(next.elektroniker ? { elektroniker: true } : {}), ...(next.title ? { title: next.title } : {}) }));
     write(KEYS.oldLevel, null);
   }
 
   setProfile(level: ProfileLevel) {
     if (this.locked) return;
-    this.#store({ profile: Math.min(level, this.policy.maxLevel) as ProfileLevel, base: level, features: {}, lock: false });
+    this.#store({ profile: Math.min(level, this.policy.maxLevel) as ProfileLevel, base: level, features: {}, lock: false, elektroniker: this.#profile.elektroniker });
   }
 
   setFeature(id: string, on: boolean) {
@@ -212,7 +227,7 @@ class Ui {
     const features = { ...(this.#profile.profile === 'custom' ? this.#profile.features : {}), [id]: on };
     // Was dem Profil entspricht, braucht keinen Eintrag.
     if (inLevel(id, base) === on) delete features[id];
-    this.#store({ profile: Object.keys(features).length ? 'custom' : base, base, features, lock: false });
+    this.#store({ profile: Object.keys(features).length ? 'custom' : base, base, features, lock: false, elektroniker: this.#profile.elektroniker });
   }
 
   /**
@@ -227,7 +242,7 @@ class Ui {
       const base = this.baseLevel;
       const features = { ...(this.#profile.profile === 'custom' ? this.#profile.features : {}) };
       for (const id of enabled) features[id] = true;
-      this.#store({ profile: 'custom', base, features, lock: false });
+      this.#store({ profile: 'custom', base, features, lock: false, elektroniker: this.#profile.elektroniker });
     }
     return { enabled, blocked };
   }
@@ -235,7 +250,7 @@ class Ui {
   applyFile(text: string): FeatureFile | null {
     const file = parseFeatureFile(text);
     if (!file) return null;
-    this.#store({ profile: file.profile, base: file.base ?? (file.profile === 'custom' ? 2 : file.profile), features: file.features ?? {}, lock: !!file.lock, ...(file.title ? { title: file.title } : {}) });
+    this.#store({ profile: file.profile, base: file.base ?? (file.profile === 'custom' ? 2 : file.profile), features: file.features ?? {}, lock: !!file.lock, elektroniker: !!file.elektroniker, ...(file.title ? { title: file.title } : {}) });
     return file;
   }
 
@@ -258,12 +273,13 @@ class Ui {
   exportFile(options: { lock?: boolean; title?: string } = {}): string {
     const p = this.#profile;
     const features: Record<string, boolean> = {};
-    for (const spec of FEATURES) if (this.has(spec.id) !== inLevel(spec.id, this.baseLevel)) features[spec.id] = this.has(spec.id);
+    for (const spec of FEATURES) if (!isElectronics(spec.id) && this.has(spec.id) !== inLevel(spec.id, this.baseLevel)) features[spec.id] = this.has(spec.id);
     return serializeFeatureFile({
       profile: Object.keys(features).length ? 'custom' : this.baseLevel,
       base: this.baseLevel,
       ...(Object.keys(features).length ? { features } : {}),
       ...(options.lock ? { lock: true } : {}),
+      ...(p.elektroniker ? { elektroniker: true } : {}),
       ...(options.title ? { title: options.title } : p.title ? { title: p.title } : {}),
     });
   }
