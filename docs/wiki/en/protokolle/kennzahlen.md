@@ -1,0 +1,45 @@
+---
+titel: Metrics (OpenMetrics)
+kurz: A system exporter publishes metrics at /metrics, a metrics server scrapes them regularly (pull model, OpenMetrics text format over HTTP).
+reihenfolge: 78.6
+schicht: 7 (Application)
+hilfe: [metrics]
+verwandt: [snmp, flow]
+stichworte: [metrics, OpenMetrics, exporter, metrics server, pull, scrape, /metrics, 9100, node_up, counter, gauge]
+---
+## Why
+
+Is a service still running? How much traffic does an interface carry? Instead of inspecting every device one by one, each computer publishes its own **metrics** and a central place collects them. This shows many devices at a glance.
+
+## Exporter and metrics server
+
+- The **system exporter** is a computer that offers its metrics as text at the path **/metrics**, reachable for example at `http://192.168.1.10:9100/metrics`.
+- The **metrics server** is a computer that **scrapes** the configured exporters **regularly** (pull model) and shows for each target whether it is reachable and which values it reports.
+
+Unlike [[flow]], where the device **pushes** the data on its own, the metrics server **pulls** it – like a browser fetching a page. For standardised thresholds and alarms see [[snmp]].
+
+## The OpenMetrics text format
+
+**OpenMetrics** is an open specification. Each line is a **sample**: a name, optional **labels** in curly braces, then the value.
+
+| Term | Meaning |
+|---|---|
+| Gauge | A value that can rise and fall (e.g. uptime, link up yes/no). |
+| Counter | A value that only rises; its name carries the suffix `_total`. |
+| Label | An addition like `device` or `interface` that identifies a sample more precisely. |
+
+Example:
+
+```
+# TYPE node_network_receive_bytes counter
+node_network_receive_bytes_total{device="PC1",interface="eth0"} 1200
+# EOF
+```
+
+## In leyoNET
+
+- **Exporter:** computer → Advanced … → Services → **Metrics**. leyoNET reports only genuine values from the simulation: `node_up`, `node_time_seconds`, received/transmitted bytes per interface, link up yes/no.
+- **Metrics server:** computer → Advanced … → Services → **Metrics server**. Enter targets and interval; the table shows each target’s state, uptime and traffic.
+- The scrape runs over HTTP; the exporter listens on port **9100**.
+
+Simplified: fixed metrics (none freely defined), no query language, no history database.
