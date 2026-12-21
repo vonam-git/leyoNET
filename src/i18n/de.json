@@ -71,6 +71,11 @@
 
   "inspector.title": "Eigenschaften",
   "inspector.name": "Name",
+  "inspector.color": "Farbmarkierung",
+  "inspector.colorNone": "keine Farbe",
+  "inspector.locked": "Gesperrt",
+  "inspector.lockedHint": "Gesperrte Geräte lassen sich nicht verschieben, löschen oder ändern.",
+  "inspector.lockedInfo": "Gesperrt: zum Ändern zuerst die Sperre aufheben.",
   "inspector.type": "Typ",
   "inspector.role": "Rolle",
   "inspector.interfaces": "Anschlüsse",
@@ -262,6 +267,7 @@
   "status.cleared": "Neues, leeres Projekt. «Rückgängig» holt das alte zurück.",
 
   "error.unknownDevice": "Dieses Gerät gibt es nicht mehr.",
+  "error.deviceLocked": "Dieses Gerät ist gesperrt und lässt sich nicht ändern.",
   "error.notEditable": "Nicht gespeichert: Die Simulation läuft. Zuerst in den Entwurfsmodus wechseln (M oder F5).",
   "error.invalidPoolName": "Ungültiger Pool-Name «{value}» (Buchstaben, Ziffern, _ . -, höchstens 32 Zeichen).",
   "error.unknownPool": "Pool {name} gibt es nicht.",

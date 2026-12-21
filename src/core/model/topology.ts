@@ -257,7 +257,8 @@ export type ErrorCode =
   | 'unknownWlan'
   | 'unknownApGroup'
   | 'invalidGroupName'
-  | 'duplicateGroup';
+  | 'duplicateGroup'
+  | 'deviceLocked';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
 export interface TopologyError {
@@ -349,8 +350,21 @@ function makeInterfaces(seq: number, from: number, to: number): NetInterface[] {
   return list;
 }
 
-function updateDevice(t: Topology, id: string, change: (d: Device) => Device): Topology {
-  return { ...t, devices: t.devices.map((d) => (d.id === id ? change(d) : d)) };
+/**
+ * Ändert ein Gerät. Gesperrte Geräte (`locked`) werden **nicht** verändert – das schützt ein
+ * vorgegebenes Startnetz (z.B. in einer Prüfung) zentral vor Umbau. Nur `force` (für das Setzen
+ * von Farbe und Sperre selbst) hebt das auf. Weil fast alle Geräteänderungen hierüber laufen,
+ * gilt der Schutz überall, auch serverseitig.
+ */
+function updateDevice(t: Topology, id: string, change: (d: Device) => Device, opts?: { force?: boolean }): Topology {
+  return {
+    ...t,
+    devices: t.devices.map((d) => {
+      if (d.id !== id) return d;
+      if (d.locked && !opts?.force) return d;
+      return change(d);
+    }),
+  };
 }
 
 /** Ausstattung eines neuen Geräts, wie sie im Shop gewählt wird. */
@@ -459,6 +473,42 @@ export function moveDevice(t: Topology, id: string, position: Point): Result<Top
   return ok(updateDevice(t, id, (d) => ({ ...d, position: { ...position } })));
 }
 
+/** Farbmarkierung (Tag) eines Geräts setzen oder entfernen. Wirkt auch bei gesperrten Geräten. */
+export function setDeviceColor(t: Topology, id: string, color: TagColor | null): Result<Topology> {
+  if (!getDevice(t, id)) return fail('unknownDevice');
+  return ok(
+    updateDevice(
+      t,
+      id,
+      (d) => {
+        const next = { ...d };
+        if (color) next.color = color;
+        else delete next.color;
+        return next;
+      },
+      { force: true },
+    ),
+  );
+}
+
+/** Gerät sperren (kein Verschieben/Löschen/Ändern) oder entsperren. */
+export function setDeviceLocked(t: Topology, id: string, locked: boolean): Result<Topology> {
+  if (!getDevice(t, id)) return fail('unknownDevice');
+  return ok(
+    updateDevice(
+      t,
+      id,
+      (d) => {
+        const next = { ...d };
+        if (locked) next.locked = true;
+        else delete next.locked;
+        return next;
+      },
+      { force: true },
+    ),
+  );
+}
+
 export function renameDevice(t: Topology, id: string, name: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
@@ -478,7 +528,9 @@ export function renameDevice(t: Topology, id: string, name: string): Result<Topo
 }
 
 export function removeDevice(t: Topology, id: string): Result<Topology> {
-  if (!getDevice(t, id)) return fail('unknownDevice');
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.locked) return fail('deviceLocked');
   return ok({
     ...t,
     devices: t.devices.filter((d) => d.id !== id),

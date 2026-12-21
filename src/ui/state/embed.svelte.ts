@@ -1,4 +1,4 @@
-import { parseProject, serializeProject } from '../../core';
+import { parseProject, serializeProject, setDeviceLocked, TAG_COLORS, type TagColor, type Topology } from '../../core';
 import { LOCALES, setLocale, t, type Locale } from '../../i18n';
 import { PROFILE_LEVELS, type ProfileLevel } from '../features';
 import { editor } from './editor.svelte';
@@ -120,29 +120,46 @@ class Embed {
   }
 
   #onMessage = (event: MessageEvent) => {
-    const data = event.data as { leyonet?: unknown; projekt?: unknown; ansicht?: unknown; ids?: unknown; wert?: unknown } | null;
+    const data = event.data as { leyonet?: unknown; projekt?: unknown; ansicht?: unknown; ids?: unknown; wert?: unknown; farbe?: unknown; gesperrt?: unknown; locked?: unknown } | null;
     if (!data || typeof data !== 'object' || typeof data.leyonet !== 'string') return;
-    if (data.leyonet === 'laden') this.#load(data.projekt, data.ansicht);
+    if (data.leyonet === 'laden') this.#load(data.projekt, data.ansicht, data.gesperrt ?? data.locked);
     else if (data.leyonet === 'anfordern') this.sendProject();
-    else if (data.leyonet === 'markieren') this.#mark(data.ids);
+    else if (data.leyonet === 'markieren') this.#mark(data.ids, data.farbe);
     else if (data.leyonet === 'nurLesen') editor.viewOnly = this.#truthy(data.wert);
   };
 
   /** Von der Gastgeber-Seite vorgegebenes Netz übernehmen (streng geprüft). */
-  #load(project: unknown, view?: unknown) {
+  #load(project: unknown, view?: unknown, locked?: unknown) {
     const text = typeof project === 'string' ? project : project && typeof project === 'object' ? JSON.stringify(project) : '';
     if (!text) return;
     const parsed = parseProject(text);
     if (!parsed.ok) return;
-    editor.replace(parsed.topology, { undoable: false, tasks: parsed.tasks ?? null, snapshots: parsed.snapshots ?? [] });
+    const topology = this.#lock(parsed.topology, locked);
+    editor.replace(topology, { undoable: false, tasks: parsed.tasks ?? null, snapshots: parsed.snapshots ?? [] });
     if (view === 'alles') editor.fit();
   }
 
-  /** Von der Gastgeber-Seite genannte Geräte auswählen und ins Bild rücken (keine Änderung am Netz). */
-  #mark(ids: unknown) {
+  /** Startnetz-Geräte sperren: «locked: true» = alle, oder «gesperrt: [ids]» = genannte. */
+  #lock(topology: Topology, locked: unknown): Topology {
+    let ids: string[] = [];
+    if (locked === true) ids = topology.devices.map((d) => d.id);
+    else if (Array.isArray(locked)) ids = locked.filter((id): id is string => typeof id === 'string');
+    let next = topology;
+    for (const id of ids) {
+      const r = setDeviceLocked(next, id, true);
+      if (r.ok) next = r.value;
+    }
+    return next;
+  }
+
+  /** Von der Gastgeber-Seite genannte Geräte auswählen, ins Bild rücken und optional färben. */
+  #mark(ids: unknown, color: unknown) {
     const wanted = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
     const known = new Set(editor.topology.devices.map((d) => d.id));
     const devices = wanted.filter((id) => known.has(id));
+    if (typeof color === 'string' && (TAG_COLORS as readonly string[]).includes(color)) {
+      for (const id of devices) editor.setDeviceColor(id, color as TagColor);
+    }
     editor.selection = devices.length ? { kind: 'group', devices, areas: [] } : null;
     if (devices.length) editor.centerSelection();
   }

@@ -2,6 +2,7 @@
   import { DEVICE_SPECS, isPowered, needsPoe, addressScope, floorsOf, parseIp, parseMask, type AddressScope, type Device } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel, typeLabel } from '../labels';
+  import { TAG_HEX } from '../tags';
   import { rackLabelsFit, rackSlots } from '../cableGeometry';
   import { duplicates } from '../state/duplicates.svelte';
     import { ui } from '../state/ui.svelte';
@@ -174,6 +175,19 @@
       <title>{t('canvas.noPower')}</title>
     </g>
   {/if}
+  {#if device.color && !racked}
+    <circle class="tag-dot" cx="26" cy="26" r="6" fill={TAG_HEX[device.color]} role="img" aria-label={t('inspector.color')}>
+      <title>{t(`color.${device.color}`)}</title>
+    </circle>
+  {/if}
+  {#if device.locked}
+    <g class="lock-badge" transform="translate(-28 26)" role="img" aria-label={t('inspector.locked')}>
+      <circle r="8" />
+      <rect x="-3.5" y="-0.5" width="7" height="5.5" rx="1" />
+      <path d="M-2 -0.5 V-2.5 a2 2 0 0 1 4 0 V-0.5" />
+      <title>{t('inspector.locked')}</title>
+    </g>
+  {/if}
   {#if floorLabel}
     <g class="floor" transform="translate(30 -26)">
       <rect x="-2" y="-9" width={floorLabel.length * 6.5 + 8} height="15" rx="4" />
@@ -309,6 +323,23 @@
   }
   .ip.scope-cgnat {
     fill: #d97706;
+  }
+  .tag-dot {
+    stroke: var(--bg);
+    stroke-width: 2;
+  }
+  .lock-badge circle {
+    fill: var(--muted);
+    stroke: var(--bg);
+    stroke-width: 2;
+  }
+  .lock-badge rect {
+    fill: #fff;
+  }
+  .lock-badge path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.3;
   }
   .label {
     font-size: 13px;

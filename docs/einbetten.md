@@ -87,9 +87,9 @@ Personendaten, keine Cookies.
 
 | Nachricht | Wirkung |
 |---|---|
-| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>', ansicht? }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. Mit `ansicht: 'alles'` wird danach das ganze Netz in die Ansicht eingepasst. |
+| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>', ansicht?, gesperrt?/locked? }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. Mit `ansicht: 'alles'` wird danach das ganze Netz in die Ansicht eingepasst. `locked: true` **sperrt alle** Startnetz-Geräte, `gesperrt: ['d1','d2']` nur die genannten (kein Verschieben, Löschen oder Ändern). |
 | `{ leyonet: 'anfordern' }` | leyoNET schickt sofort den aktuellen Stand als `projekt`. |
-| `{ leyonet: 'markieren', ids: [...], farbe? }` | Die genannten Geräte (nach `id`) auswählen und ins Bild rücken. Unbekannte `ids` werden übergangen; leere Liste hebt die Auswahl auf. (`farbe` ist für eine spätere Farbmarkierung vorgesehen und wirkt noch nicht.) |
+| `{ leyonet: 'markieren', ids: [...], farbe? }` | Die genannten Geräte (nach `id`) auswählen und ins Bild rücken. `farbe` setzt zusätzlich die Farbmarkierung (einer von `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `gray`). Unbekannte `ids` werden übergangen; leere Liste hebt die Auswahl auf. |
 | `{ leyonet: 'nurLesen', wert }` | Zur Laufzeit zwischen Bearbeiten und Nur-Ansehen umschalten (`wert`: `1`/`0`, `true`/`false`, `ja`/`nein`). |
 
 `projekt` ist eine leyoNET-Projektdatei (Format `netzwerk-simulator`), also genau das, was

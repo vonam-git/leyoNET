@@ -123,7 +123,7 @@ export function moveGroup(t: Topology, deviceIds: readonly string[], areaIds: re
   const areaSet = new Set(areaIds);
   return {
     ...t,
-    devices: t.devices.map((d) => (ids.has(d.id) ? { ...d, position: { x: d.position.x + delta.x, y: d.position.y + delta.y } } : d)),
+    devices: t.devices.map((d) => (ids.has(d.id) && !d.locked ? { ...d, position: { x: d.position.x + delta.x, y: d.position.y + delta.y } } : d)),
     ...(t.areas ? { areas: t.areas.map((a) => (areaSet.has(a.id) ? { ...a, x: a.x + delta.x, y: a.y + delta.y } : a)) } : {}),
   };
 }

@@ -42,6 +42,8 @@ import {
   replaceStaticRoute,
   renameDevice,
   replugCable,
+  setDeviceColor,
+  setDeviceLocked,
   setCableLoss,
   setDhcpServer,
   setInterfaceAddress,
@@ -510,6 +512,32 @@ class Editor {
     if (!next) return false;
     this.#commit(next);
     return true;
+  }
+
+  /** Ist das Gerät gesperrt (vorgegebenes Startnetz)? */
+  isLocked(id: string): boolean {
+    return !!getDevice(this.topology, id)?.locked;
+  }
+
+  /** Bearbeitbar und nicht gesperrt – für Formulare eines bestimmten Geräts. */
+  editableDevice(id: string): boolean {
+    return this.editable && !this.isLocked(id);
+  }
+
+  /**
+   * Farbmarkierung eines Geräts setzen/entfernen (auch bei gesperrten Geräten und im
+   * Nur-Lesen-/Einbett-Modus, wo die Gastgeber-Seite markiert). Die Bedienelemente der
+   * Oberfläche erscheinen nur beim Bearbeiten.
+   */
+  setDeviceColor(id: string, color: TagColor | null) {
+    const next = this.#check(setDeviceColor(this.topology, id, color));
+    if (next) this.#commit(next);
+  }
+
+  /** Gerät sperren oder entsperren (auch von der Gastgeber-Seite). */
+  setLocked(id: string, locked: boolean) {
+    const next = this.#check(setDeviceLocked(this.topology, id, locked));
+    if (next) this.#commit(next);
   }
 
   /** Für Formulare: Fehler zurückgeben statt melden, damit sie beim betroffenen Feld erscheinen. */
