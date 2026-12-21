@@ -37,6 +37,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
   { id: 'operations', topics: ['ntp', 'snmp', 'flow', 'metrics', 'tftp', 'backup'] },
   { id: 'services', topics: ['web', 'loadbalancer', 'mail', 'voip', 'pbx', 'cli', 'ssh'] },
   { id: 'analysis', topics: ['sniffer', 'osi', 'osiStep', 'filter', 'pcap', 'scanner'] },
+  { id: 'electronics', topics: ['signal'] },
   { id: 'documentation', topics: ['areas', 'racks', 'floors', 'snapshots', 'netdoc'] },
 ];
 
