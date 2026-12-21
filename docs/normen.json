@@ -231,6 +231,14 @@
       "titel": "Management Information Base (MIB) for the Simple Network Management Protocol (SNMP)",
       "verwendung": "MIB-II system-Gruppe, Standard-Traps"
     },
+    "2819": {
+      "titel": "Remote Network Monitoring Management Information Base",
+      "verwendung": "Schwellen und Ereignisse (RMON alarm-/event-Gruppe), normierte Grundlage der Kennzahl-Alarme"
+    },
+    "3877": {
+      "titel": "Alarm Management Information Base (MIB)",
+      "verwendung": "Alarm-Zustände (Alarm-MIB), normierte Grundlage der Kennzahl-Alarme"
+    },
     "3515": {
       "titel": "The Session Initiation Protocol (SIP) Refer Method",
       "verwendung": "Weiterverbinden ohne Rückfrage (REFER, Refer-To, 202 Accepted, NOTIFY mit sipfrag)"
