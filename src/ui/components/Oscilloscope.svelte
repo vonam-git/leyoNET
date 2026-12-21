@@ -79,6 +79,9 @@
   const bitLines = $derived(Array.from({ length: visibleBits + 1 }, (_, b) => PAD + b * unitsPerBit * dx));
 
   const maxStart = $derived(Math.max(0, wave.bits - visibleBits));
+
+  /** Anzahl Flanken (Pegelwechsel) in der ganzen Kurve. */
+  const edges = $derived(wave.levels.reduce((n, lvl, i) => (i > 0 && lvl !== wave.levels[i - 1] ? n + 1 : n), 0));
 </script>
 
 <div class="scope">
@@ -131,6 +134,7 @@
     <label class="check"><input type="checkbox" bind:checked={trigger} /> {t('scope.trigger')}</label>
   </div>
 
+  <p class="meas">{t('scope.meas', { bits: wave.bits, edges, low: wave.low, high: wave.high })}</p>
   <p class="muted">{t('scope.note', { bits: wave.bits })}</p>
 </div>
 
@@ -201,5 +205,10 @@
     margin: 0;
     font-size: 0.75rem;
     color: var(--muted);
+  }
+  .meas {
+    margin: 0;
+    font-size: 0.78rem;
+    font-family: var(--mono, monospace);
   }
 </style>

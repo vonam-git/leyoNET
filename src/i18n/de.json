@@ -5126,6 +5126,7 @@
   "scope.trigger": "Trigger (erste Flanke)",
   "scope.aria": "Signalkurve ({code}), {bits} Bit",
   "scope.note": "Ideale Leitungskodierung aus {bits} Bit, aus der Norm abgeleitet – ohne Rauschen, Dämpfung oder Jitter.",
+  "scope.meas": "Bits: {bits} · Flanken: {edges} · Pegel: {low} … {high}",
   "features.elektroniker": "Elektroniker-Modus (Bitübertragung / Signale)",
   "features.elektronikerHint": "Eigene Ebene quer zu den Profilen 1–5: schaltet die Signal-/Physik-Funktionen frei (Leitungskodierung, Oszilloskop). Für Elektroniker:innen.",
   "feature.tool.signal": "Oszilloskop (Signal auf dem Kabel)",
