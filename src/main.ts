@@ -1,3 +1,8 @@
+// Muss ganz zuerst stehen: richtet beim Import den Speicher-Rückfall ein, bevor andere
+// Module den Speicher lesen. Ein iframe ohne «allow-same-origin» würde sonst schon beim
+// ersten Zugriff werfen (SecurityError). Siehe safeStorage.ts.
+import './ui/persist/safeStorage';
+
 import { mount } from 'svelte';
 import App from './ui/App.svelte';
 import './ui/farben.css';

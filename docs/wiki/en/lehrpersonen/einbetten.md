@@ -25,9 +25,16 @@ The embeddable variant runs under its **own subdomain** (`embedded.leyonet.ch`) 
 - `profil` – feature profile `1`–`5` (default `2`): how much of the simulator is visible
 - `bearbeiten` – `1` editing allowed (default), `0` view only
 - `speichern` – `1` the work is reported to the page (default), `0` not
+- `schlank` – `1` lean exam interface (default `0`)
 - `sprache` – `de` or `en` (without it: browser language)
 
 There are **no preset example networks**: leyoNET starts empty. A starting network is provided by the embedding page.
+
+## Lean interface for exams (schlank=1)
+
+`schlank=1` hides everything not needed in an exam and locks the matching commands and shortcuts: the menu bar, command search (Ctrl+K), project name, rack, snapshots, IP calculator, CLI button, demos, costs, profile choice, session/admin, the floor bar and the task/catalog area – as well as Open, New, Save, Export and Print (Ctrl+O/N/S/P). What stays available: undo/redo, the select/cable/area tools, zoom and fit, help (F1), the Design ↔ Simulation switch, the device shop, the properties with “Advanced …” (E), the devices' command prompt in simulation (e.g. for `ping`) and the packet list. “About leyoNET” with the source-code link stays reachable at all times. Networks are then loaded only by the host page (`laden`).
+
+If an exam system embeds leyoNET in a sandboxed `<iframe sandbox>` without `allow-same-origin`, the browser denies access to browser storage. leyoNET detects this and keeps working with an in-memory store, with no change needed on the embedding page.
 
 ## Working with the page (postMessage)
 

@@ -31,10 +31,49 @@ DENY`), damit niemand das Cockpit in eine fremde Seite spannen und darüber täu
 | `profil` | `1`–`5` | `2` | [Funktionsprofil](funktionsprofile.md): wie viel vom Simulator sichtbar ist. |
 | `bearbeiten` | `1`/`0` (auch `ja`/`nein`) | `1` | `0` = nur ansehen, keine Änderung möglich. |
 | `speichern` | `1`/`0` | `1` | `0` = der Stand wird nicht an die Seite gemeldet. |
+| `schlank` | `1`/`0` | `0` | `1` = schlanke Oberfläche für Prüfungen (siehe unten). |
 | `sprache` | `de`/`en` | Browsersprache | Sprache der Oberfläche. |
 
 Es gibt **keine vorgegebenen Beispielnetze**: leyoNET startet leer. Ein Startnetz gibt die
 Gastgeber-Seite über die Schnittstelle unten vor (`laden`).
+
+## Schlanker Modus für Prüfungen (`schlank=1`)
+
+Für eine Prüfung soll die Oberfläche nur das Nötige zeigen und nichts erlauben, womit man
+die Aufgabe verlassen, ein fremdes Netz laden oder etwas herunterladen könnte. `schlank=1`
+schaltet darum eine **schlanke Oberfläche** ein (nur im Einbett-Modus wirksam):
+
+**Ausgeblendet und gesperrt:** Menüleiste und Befehlssuche (Strg+K), Projektname, Rack- und
+Snapshot-Ansicht, IP-Rechner, der CLI-Knopf oben, Demos, Kostenanzeige, Profilwahl,
+Session- und Admin-Knöpfe, die Stockwerk-Leiste und der Aufgaben-/Katalog-Bereich. Die
+zugehörigen Befehle **und ihre Tastenkürzel** sind gesperrt – auch Öffnen, Neu, Speichern,
+Exportieren und Drucken (Strg+O/N/S/P). Netze lädt in diesem Modus nur die Gastgeber-Seite
+über die Nachricht `laden`.
+
+**Sichtbar und benutzbar bleiben:** Rückgängig/Wiederholen, Auswahl-, Kabel- und
+Bereichswerkzeug, Zoom und Einpassen, die Hilfe (F1), der Wechsel Entwurf ↔ Simulation, der
+Geräte-Shop links, die Eigenschaften rechts samt «Erweitert …» (Taste E), die
+Eingabeaufforderung bzw. der Desktop der Geräte in der Simulation (z.B. für `ping`) und die
+Paketliste mit ihren Filtern. Der Hinweis **«Über leyoNET»** mit dem Quellcode-Link (AGPL)
+bleibt immer erreichbar.
+
+Auch die **F1-Hilfe** ist auf den schlanken Modus abgestimmt: Sie startet mit einem passenden
+Einstieg und blendet die Themen zu ausgeblendeten Menüs und Funktionen (Befehlssuche, Demos,
+Profile, Prüfungen, Admin, IP-Rechner, Rack/Stockwerk/Snapshots) aus, damit kein Hilfetext auf
+etwas verweist, das hier nicht vorhanden ist.
+
+```html
+<iframe src="https://embedded.leyonet.ch/?einbetten&profil=3&bearbeiten=1&speichern=1&schlank=1&sprache=de"></iframe>
+```
+
+## Betrieb in einem abgeschotteten iframe (Sandbox)
+
+Prüfungssysteme betten leyoNET oft in ein `<iframe sandbox>` **ohne** `allow-same-origin` ein.
+Der iframe hat dann keinen eigenen Ursprung, und der Browser verweigert schon den **Zugriff**
+auf `localStorage`/`sessionStorage` (ein Fehler, nicht nur ein leerer Speicher). leyoNET
+erkennt das beim Start und legt einen **Speicher im Arbeitsspeicher** an (nur für die laufende
+Sitzung). So läuft der Simulator auch dort, ohne dass die einbettende Seite etwas in die Datei
+einbauen muss. Dauerhaft gehört der Stand ohnehin der Gastgeber-Seite (siehe unten).
 
 ## Schnittstelle zur Gastgeber-Seite (`postMessage`)
 
@@ -46,15 +85,17 @@ Personendaten, keine Cookies.
 
 | Nachricht | Wann |
 |---|---|
-| `{ leyonet: 'bereit', version: '1.19.0' }` | Sobald leyoNET im iframe geladen ist. |
-| `{ leyonet: 'projekt', projekt: '<JSON>' }` | Bei jeder Änderung (kurz gebündelt) und auf `anfordern`. Nur wenn `speichern=1`. |
+| `{ leyonet: 'bereit', version, faehigkeiten: [...] }` | Sobald leyoNET im iframe geladen ist. `faehigkeiten` listet die unterstützten Aktionen/Optionen dieser Version (z.B. `markieren`, `nurLesen`, `ansicht`). |
+| `{ leyonet: 'projekt', projekt: '<JSON>', version }` | Bei jeder Änderung (kurz gebündelt) und auf `anfordern`. Nur wenn `speichern=1`. |
 
 **Gastgeber-Seite → leyoNET**
 
 | Nachricht | Wirkung |
 |---|---|
-| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>' }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. |
+| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>', ansicht?, gesperrt?/locked? }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. Mit `ansicht: 'alles'` wird danach das ganze Netz in die Ansicht eingepasst. `locked: true` **sperrt alle** Startnetz-Geräte, `gesperrt: ['d1','d2']` nur die genannten (kein Verschieben, Löschen oder Ändern). |
 | `{ leyonet: 'anfordern' }` | leyoNET schickt sofort den aktuellen Stand als `projekt`. |
+| `{ leyonet: 'markieren', ids: [...], farbe? }` | Die genannten Geräte (nach `id`) auswählen und ins Bild rücken. `farbe` setzt zusätzlich die Farbmarkierung (einer von `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `gray`). Unbekannte `ids` werden übergangen; leere Liste hebt die Auswahl auf. |
+| `{ leyonet: 'nurLesen', wert }` | Zur Laufzeit zwischen Bearbeiten und Nur-Ansehen umschalten (`wert`: `1`/`0`, `true`/`false`, `ja`/`nein`). |
 
 `projekt` ist eine leyoNET-Projektdatei (Format `netzwerk-simulator`), also genau das, was
 «Speichern» als `.json` erzeugt.

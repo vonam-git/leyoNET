@@ -13,6 +13,7 @@ import { simStore, type Speed } from './state/sim.svelte';
 import { tour } from './state/tour.svelte';
 import { ui, type Theme } from './state/ui.svelte';
 import { EXAM_BLOCKED_COMMANDS, examMode } from './state/exam.svelte';
+import { embed } from './state/embed.svelte';
 import { verbund } from './state/verbund.svelte';
 import { adminToken, adminVerified } from './state/admin.svelte';
 import { drill } from './state/drill.svelte';
@@ -220,6 +221,24 @@ for (const c of COMMANDS) {
   if (!EXAM_BLOCKED_COMMANDS.has(c.id)) continue;
   const visible = c.visible;
   c.visible = () => !examMode.active && (visible?.() ?? true);
+}
+
+/**
+ * Im schlanken Einbett-Modus gesperrt und ausgeblendet: alles, was eine Datei öffnet/speichert,
+ * ein anderes Netz lädt, Demos/Katalog/Editor/Generator startet, oder zu Session/Admin führt.
+ * Weil `handleShortcut` vor dem Ausführen `visible()` prüft, sperrt das zugleich die Tastenkürzel
+ * (Strg+O/N/S, Strg+K usw.). Nur die Gastgeber-Seite lädt Netze (Nachricht «laden»).
+ */
+export const LEAN_BLOCKED_COMMANDS = new Set([
+  'file.new', 'file.open', 'file.save', 'file.netdoc', 'file.configText', 'file.pcap', 'file.snapshots', 'file.examJoin', 'file.session', 'file.demos',
+  'help.avatar', 'help.palette', 'help.feedback', 'help.support',
+  'tool.ipcalc', 'tool.catalog', 'tool.vlans', 'tool.taskEditor', 'tool.exam', 'tool.examAi', 'tool.examExport', 'tool.drill', 'tool.incidentDrill', 'tool.review', 'tool.features', 'tool.loadFeatures', 'tool.admin',
+  'view.rack', 'view.costs', 'view.prices', 'view.tour',
+]);
+for (const c of COMMANDS) {
+  if (!LEAN_BLOCKED_COMMANDS.has(c.id)) continue;
+  const visible = c.visible;
+  c.visible = () => !embed.lean && (visible?.() ?? true);
 }
 
 const byId = new Map(COMMANDS.map((c) => [c.id, c]));

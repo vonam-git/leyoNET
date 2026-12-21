@@ -49,6 +49,12 @@ if (problems.length) {
 
 mkdirSync(dirname(target), { recursive: true });
 copyFileSync(source, target);
+// Einbett-Variante (embedded.leyonet.ch): dieselbe Datei als echte Kopie, nicht als
+// Symlink – so braucht die .htaccess kein «Options +FollowSymLinks» (das auf manchen
+// Plesk-/Apache-Konfigurationen einen 500 auslöst). Siehe docs/einbetten.md, docs/plesk.md.
+const embedded = join(root, 'embedded', 'leyonet.html');
+mkdirSync(dirname(embedded), { recursive: true });
+copyFileSync(source, embedded);
 writeFileSync(join(root, 'release', 'THIRD_PARTY_NOTICES.md'), notices(packages));
 writeReport(report);
 const counts = report.checks.reduce((acc, c) => ({ ...acc, [c.status]: (acc[c.status] ?? 0) + 1 }), {});

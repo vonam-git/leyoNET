@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { isAttacker, DEVICE_SPECS, MAX_NAME_LENGTH, MAX_SFP_SLOTS, canHaveSfp, convert, copperPorts, devicePrice, floorsOf, hasCli, isRackable, setUnmanaged, type Device } from '../../core';
+  import { isAttacker, DEVICE_SPECS, MAX_NAME_LENGTH, MAX_SFP_SLOTS, TAG_COLORS, canHaveSfp, convert, copperPorts, devicePrice, floorsOf, hasCli, isRackable, setUnmanaged, type Device } from '../../core';
   import { t } from '../../i18n';
   import { roleLabel, typeLabel } from '../labels';
+  import { TAG_HEX } from '../tags';
   import { openCli } from '../state/cli.svelte';
   import { editor } from '../state/editor.svelte';
   import { ui } from '../state/ui.svelte';
@@ -14,6 +15,7 @@
   let { device, full = false }: { device: Device; full?: boolean } = $props();
 
   const spec = $derived(DEVICE_SPECS[device.type]);
+  const editableHere = $derived(editor.editableDevice(device.id));
   const floors = $derived(floorsOf(editor.topology));
   const copper = $derived(copperPorts(device).length);
   const sfpSlots = $derived(device.interfaces.filter((i) => i.sfpSlot).length);
@@ -42,8 +44,42 @@
 
 <label class="field">
   <span>{t('inspector.name')}</span>
-  <input id={full ? id : 'inspector-name'} type="text" maxlength={MAX_NAME_LENGTH} bind:value={nameDraft} disabled={!editor.editable} onchange={commitName} onkeydown={onNameKeydown} />
+  <input id={full ? id : 'inspector-name'} type="text" maxlength={MAX_NAME_LENGTH} bind:value={nameDraft} disabled={!editableHere} onchange={commitName} onkeydown={onNameKeydown} />
 </label>
+
+{#if editor.editable}
+  <div class="field">
+    <span id="{id}-color">{t('inspector.color')}</span>
+    <div class="swatches" role="group" aria-labelledby="{id}-color">
+      <button
+        type="button"
+        class="swatch none"
+        class:active={!device.color}
+        title={t('inspector.colorNone')}
+        aria-label={t('inspector.colorNone')}
+        aria-pressed={!device.color}
+        onclick={() => editor.setDeviceColor(device.id, null)}
+      >✕</button>
+      {#each TAG_COLORS as c (c)}
+        <button
+          type="button"
+          class="swatch"
+          class:active={device.color === c}
+          style:background={TAG_HEX[c]}
+          title={t(`color.${c}`)}
+          aria-label={t(`color.${c}`)}
+          aria-pressed={device.color === c}
+          onclick={() => editor.setDeviceColor(device.id, c)}
+        ></button>
+      {/each}
+    </div>
+  </div>
+  <label class="toggle" title={t('inspector.lockedHint')}>
+    <input type="checkbox" checked={!!device.locked} onchange={(e) => editor.setLocked(device.id, e.currentTarget.checked)} />
+    {t('inspector.locked')}
+  </label>
+  {#if device.locked}<p class="muted small">{t('inspector.lockedInfo')}</p>{/if}
+{/if}
 <dl class="facts">
   <dt>{t('inspector.type')}</dt>
   <dd>{isAttacker(device) ? t('shop.attacker') : typeLabel(device.type)}{device.variant === 'rack' ? ` (${t('shop.serverRack')})` : device.variant === 'loadbalancer' ? ` (${t('shop.serverLb')})` : ''}{device.unmanaged ? ` (${t('switch.unmanaged')})` : ''}</dd>
@@ -55,7 +91,7 @@
   {/if}
 </dl>
 
-{#if device.type === 'switch' && full && editor.editable}
+{#if device.type === 'switch' && full && editableHere}
   <!-- Managed oder unmanaged: Umstellen auf unmanaged entfernt VLANs, STP, Adresse, Schutz und Konsole. -->
   <label class="toggle" title={t('switch.managedHint')}>
     <input type="checkbox" checked={!device.unmanaged} onchange={(e) => editor.apply(setUnmanaged(editor.topology, device.id, !e.currentTarget.checked))} />
@@ -67,7 +103,7 @@
 {#if floors.length > 1 && ui.has('tool.floors')}
   <label class="field">
     <span>{t('floor.label')}</span>
-    <select value={device.floor ?? 0} disabled={!editor.editable} onchange={(e) => editor.setDeviceFloor(device.id, Number(e.currentTarget.value))}>
+    <select value={device.floor ?? 0} disabled={!editableHere} onchange={(e) => editor.setDeviceFloor(device.id, Number(e.currentTarget.value))}>
       {#each floors as f, i (i)}<option value={i}>{f.name}</option>{/each}
     </select>
   </label>
@@ -76,14 +112,14 @@
 {#if isRackable(device.type) && racks.length > 0 && ui.has('tool.racks')}
   <label class="field">
     <span>{t('rack.mount')}</span>
-    <select value={device.rack ?? ''} disabled={!editor.editable} onchange={(e) => editor.setDeviceRack(device.id, e.currentTarget.value || null)}>
+    <select value={device.rack ?? ''} disabled={!editableHere} onchange={(e) => editor.setDeviceRack(device.id, e.currentTarget.value || null)}>
       <option value="">{t('rack.notMounted')}</option>
       {#each racks as r (r.id)}<option value={r.id}>{r.title}</option>{/each}
     </select>
   </label>
 {/if}
 
-{#if full && spec.minInterfaces !== spec.maxInterfaces && editor.editable}
+{#if full && spec.minInterfaces !== spec.maxInterfaces && editableHere}
   <div class="field">
     <span id="{id}-ports">{t('inspector.portCount')}</span>
     <div class="stepper" role="group" aria-labelledby="{id}-ports">
@@ -94,7 +130,7 @@
   </div>
 {/if}
 
-{#if full && canHaveSfp(device.type) && editor.editable && ui.has('medium.fiber')}
+{#if full && canHaveSfp(device.type) && editableHere && ui.has('medium.fiber')}
   <div class="field">
     <span id="{id}-sfp">{t('inspector.sfpCount')}</span>
     <div class="stepper" role="group" aria-labelledby="{id}-sfp">
@@ -155,6 +191,29 @@
     min-width: 2ch;
     text-align: center;
     font-weight: 600;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .swatch {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .swatch.none {
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+  .swatch.active {
+    border-color: var(--text);
+    box-shadow: 0 0 0 2px var(--surface) inset;
   }
   .cli {
     width: 100%;

@@ -13,6 +13,9 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
       'device.server',
       'device.ipphone',
       'device.camera',
+      'device.printer',
+      'device.smartphone',
+      'device.display',
       'device.clientgroup',
       'device.switch',
       'device.l3switch',
@@ -38,6 +41,38 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
 ];
 
 export const HELP_TOPICS = HELP_GROUPS.flatMap((g) => g.topics);
+
+/**
+ * Hilfethemen, die im schlanken Einbett-Modus nicht gelten, weil sie ausgeblendete
+ * Menüs oder gesperrte Funktionen beschreiben (Menüleiste, Befehlssuche, Demos,
+ * Profile, Prüfungen, Admin, IP-Rechner, Rack/Stockwerk/Snapshots). Im schlanken
+ * Modus zeigt die Hilfe stattdessen den Einstieg «leanStart».
+ */
+export const LEAN_HELP_HIDDEN = new Set<string>([
+  'overview',
+  'demos',
+  'shortcuts',
+  'features',
+  'tasks',
+  'examAi',
+  'webExam',
+  'adminConsole',
+  'classLive',
+  'verbund',
+  'embed',
+  'hostConsole',
+  'costs',
+  'ipcalc',
+  'racks',
+  'floors',
+  'snapshots',
+  'netdoc',
+]);
+
+/** Hilfegruppen ohne die im schlanken Modus ausgeblendeten Themen (leere Gruppen fallen weg). */
+export function leanHelpGroups(): { id: string; topics: string[] }[] {
+  return HELP_GROUPS.map((g) => ({ id: g.id, topics: g.topics.filter((id) => !LEAN_HELP_HIDDEN.has(id)) })).filter((g) => g.topics.length > 0);
+}
 
 export type HelpBlock = { kind: 'p'; parts: HelpPart[] } | { kind: 'ul'; items: HelpPart[][] };
 export type HelpPart = { kind: 'text'; text: string } | { kind: 'bold'; text: string } | { kind: 'link'; topic: string } | { kind: 'code'; text: string };

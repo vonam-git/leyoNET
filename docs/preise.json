@@ -124,6 +124,21 @@
       "max": 700,
       "beschreibung": "IP-Kamera (Dome oder Bullet), PoE"
     },
+    "printer": {
+      "min": 100,
+      "max": 900,
+      "beschreibung": "Netzwerkdrucker als Endgerät"
+    },
+    "smartphone": {
+      "min": 150,
+      "max": 1500,
+      "beschreibung": "Smartphone oder Tablet"
+    },
+    "display": {
+      "min": 200,
+      "max": 3000,
+      "beschreibung": "Fernseher oder Bildschirm am Netz"
+    },
     "poePort.af": {
       "min": 4,
       "max": 20,

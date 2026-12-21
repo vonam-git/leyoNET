@@ -474,6 +474,11 @@ function readDevice(v: unknown, path: string): Device {
   });
 
   const device: Device = { id, type, name, position, interfaces };
+  if (o.color !== undefined) device.color = color(o.color, `${path}.color`);
+  if (o.locked !== undefined) {
+    if (o.locked !== true) throw new Invalid(`${path}.locked`);
+    device.locked = true;
+  }
   if (o.gateway !== undefined) device.gateway = ip(o.gateway, `${path}.gateway`);
   if (o.dns !== undefined) device.dns = ip(o.dns, `${path}.dns`);
   if (o.dhcp !== undefined) {

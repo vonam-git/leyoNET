@@ -16,6 +16,9 @@ export type DeviceType =
   | 'server'
   | 'ipphone'
   | 'camera'
+  | 'printer'
+  | 'smartphone'
+  | 'display'
   | 'clientgroup'
   | 'switch'
   | 'l3switch'
@@ -379,6 +382,10 @@ export interface Device {
   type: DeviceType;
   name: string;
   position: Point;
+  /** Farbmarkierung (Tag) zur Dokumentation; auch von der Gastgeber-Seite per «markieren» setzbar. */
+  color?: TagColor;
+  /** Gesperrt: lässt sich nicht verschieben, löschen oder ändern (z.B. vorgegebenes Startnetz einer Prüfung). */
+  locked?: true;
   interfaces: NetInterface[];
   /** Nur Endgeräte: Standardgateway und DNS-Server. */
   gateway?: string;

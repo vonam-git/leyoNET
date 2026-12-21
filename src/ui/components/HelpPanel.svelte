@@ -1,19 +1,28 @@
 <script lang="ts">
   import { t } from '../../i18n';
-  import { HELP_GROUPS, HELP_TOPICS, parseHelp } from '../help';
+  import { HELP_GROUPS, HELP_TOPICS, LEAN_HELP_HIDDEN, leanHelpGroups, parseHelp } from '../help';
   import { dialogs } from '../state/dialogs.svelte';
+  import { embed } from '../state/embed.svelte';
   import Icon from './Icon.svelte';
 
   /** Hilfe als Seitenleiste: Thema lesen, verwandte Themen anklicken, suchen. */
   let query = $state('');
   let panel: HTMLElement;
 
-  const topic = $derived(dialogs.help && HELP_TOPICS.includes(dialogs.help) ? dialogs.help : 'overview');
+  // Im schlanken Modus nur die Themen zeigen, die auch bedienbar sind; Einstieg «leanStart».
+  const lean = $derived(embed.lean);
+  const groups = $derived(lean ? leanHelpGroups() : HELP_GROUPS);
+  const visibleTopics = $derived(groups.flatMap((g) => g.topics));
+  const topic = $derived.by(() => {
+    const requested = dialogs.help && HELP_TOPICS.includes(dialogs.help) ? dialogs.help : lean ? 'leanStart' : 'overview';
+    if (lean && requested !== 'leanStart' && LEAN_HELP_HIDDEN.has(requested)) return 'leanStart';
+    return requested;
+  });
   const blocks = $derived(parseHelp(t(`help.${topic}.body`)));
   const results = $derived.by(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return HELP_TOPICS.filter((id) => `${t(`help.${id}.title`)} ${t(`help.${id}.body`)}`.toLowerCase().includes(q)).slice(0, 12);
+    return visibleTopics.filter((id) => `${t(`help.${id}.title`)} ${t(`help.${id}.body`)}`.toLowerCase().includes(q)).slice(0, 12);
   });
 
   function open(id: string) {
@@ -59,7 +68,7 @@
     {/each}
     <details class="topics">
       <summary>{t('help.allTopics')}</summary>
-      {#each HELP_GROUPS as group (group.id)}
+      {#each groups as group (group.id)}
         <h4>{t(`help.group.${group.id}`)}</h4>
         <ul class="list">
           {#each group.topics as id (id)}

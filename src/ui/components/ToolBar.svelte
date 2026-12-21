@@ -8,6 +8,7 @@
   import { editor } from '../state/editor.svelte';
   import { session } from '../state/session.svelte';
   import { examMode } from '../state/exam.svelte';
+  import { embed } from '../state/embed.svelte';
   import { ui } from '../state/ui.svelte';
   import Icon from './Icon.svelte';
 
@@ -39,24 +40,26 @@
     <button class="icon" onclick={() => run('edit.undo')} disabled={!enabled('edit.undo')} title={tip('edit.undo')} aria-label={t('menu.edit.undo')}><Icon name="undo" /></button>
     <button class="icon" onclick={() => run('edit.redo')} disabled={!enabled('edit.redo')} title={tip('edit.redo')} aria-label={t('menu.edit.redo')}><Icon name="redo" /></button>
   </div>
-  <div class="group">
-    <input
-      class="title"
-      value={editor.topology.title ?? ''}
-      maxlength="80"
-      placeholder={t('save.placeholder')}
-      aria-label={t('save.name')}
-      title={t('save.nameHint')}
-      onchange={(e) => editor.setTitle(e.currentTarget.value)}
-      onkeydown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur();
-        if (e.key === 'Escape') {
-          e.currentTarget.value = editor.topology.title ?? '';
-          e.currentTarget.blur();
-        }
-      }}
-    />
-  </div>
+  {#if !embed.lean}
+    <div class="group">
+      <input
+        class="title"
+        value={editor.topology.title ?? ''}
+        maxlength="80"
+        placeholder={t('save.placeholder')}
+        aria-label={t('save.name')}
+        title={t('save.nameHint')}
+        onchange={(e) => editor.setTitle(e.currentTarget.value)}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') {
+            e.currentTarget.value = editor.topology.title ?? '';
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </div>
+  {/if}
   <div class="group" role="radiogroup" aria-label={t('toolbar.tools')}>
     <button class="icon" role="radio" aria-checked={editor.tool === 'select'} onclick={() => editor.setTool('select')} title={tip('edit.select')} aria-label={t('menu.edit.select')}><Icon name="pointer" /></button>
     <button class="icon" role="radio" aria-checked={editor.tool === 'cable'} disabled={!editor.editable} onclick={() => run('edit.cable')} title={tip('edit.cable')} aria-label={t('menu.edit.cable')}>
@@ -85,16 +88,21 @@
     {#if shown('tool.ipcalc')}
       <button class="icon" onclick={() => run('tool.ipcalc')} title={tip('tool.ipcalc')} aria-label={t('menu.tool.ipcalc')}><Icon name="calc" /></button>
     {/if}
-    {#if shown('sim.cli')}
+    {#if shown('sim.cli') && !embed.lean}
       <button class="icon" onclick={() => run('sim.cli')} disabled={!enabled('sim.cli')} title={tip('sim.cli')} aria-label={t('cli.open')}><Icon name="terminal" /></button>
     {/if}
-    <button class="icon" onclick={() => run('file.demos')} title={tip('file.demos')} aria-label={t('menu.file.demos')}><Icon name="play" /></button>
+    {#if shown('file.demos')}
+      <button class="icon" onclick={() => run('file.demos')} title={tip('file.demos')} aria-label={t('menu.file.demos')}><Icon name="play" /></button>
+    {/if}
     <button class="icon" onclick={() => run('help.help')} title={tip('help.help')} aria-label={t('menu.help.help')}><Icon name="help" /></button>
+    {#if embed.lean}
+      <button class="icon" onclick={() => run('help.about')} title={t('toolbar.about')} aria-label={t('toolbar.about')}><Icon name="book" /></button>
+    {/if}
   </div>
 
   <span class="spacer"></span>
 
-  {#if ui.has('tool.costs')}
+  {#if ui.has('tool.costs') && !embed.lean}
     <button class="chip cost" onclick={() => dialogs.show('costs')} title={t('costs.hint')}>
       <Icon name="coins" size={16} />
       {ui.currency} {money(cost)}
@@ -107,11 +115,13 @@
       {/each}
     </div>
   {/if}
-  <button class="chip" onclick={() => dialogs.show('features')} title={t('features.chipHint')}>
-    <Icon name={ui.locked ? 'lock' : 'layers'} size={16} />
-    {ui.profile === 'custom' ? t('profile.custom') : t(`profile.short.${ui.profile}`)}
-  </button>
-  {#if ui.online}
+  {#if !embed.lean}
+    <button class="chip" onclick={() => dialogs.show('features')} title={t('features.chipHint')}>
+      <Icon name={ui.locked ? 'lock' : 'layers'} size={16} />
+      {ui.profile === 'custom' ? t('profile.custom') : t(`profile.short.${ui.profile}`)}
+    </button>
+  {/if}
+  {#if ui.online && !embed.lean}
     <button class="chip session" class:problem={!!session.problem} onclick={() => dialogs.show('session')} title={session.problem ? t(`session.problem.${session.problem}`) : t('session.buttonHint')}>
       {#if session.problem}<Icon name="warning" size="1.1em" inline />{/if}
       {session.code ? t('session.button', { code: session.code }) : t('session.buttonNone')}{#if session.classCode && !session.watching}&nbsp;· <Icon name="school" size="1.1em" inline /> {session.classLabel ?? t('session.inClass')}{/if}{#if session.site && !session.watching}&nbsp;· {t('verbund.seatN', { seat: session.site.seat })}{/if}
