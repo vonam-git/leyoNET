@@ -9,12 +9,19 @@ describe('Einbett-Modus: Optionen aus der Adresse', () => {
     expect(at('')).toBeNull();
   });
 
-  it('Vorgaben: Profil 2, bearbeiten und speichern an, Sprache offen', () => {
-    expect(at('?einbetten')).toEqual({ profile: 2, edit: true, save: true });
+  it('Vorgaben: Profil 2, bearbeiten und speichern an, schlank aus, Sprache offen', () => {
+    expect(at('?einbetten')).toEqual({ profile: 2, edit: true, save: true, lean: false });
   });
 
-  it('liest Profil, bearbeiten, speichern und Sprache', () => {
-    expect(at('?einbetten&profil=4&bearbeiten=0&speichern=0&sprache=en')).toEqual({ profile: 4, edit: false, save: false, locale: 'en' });
+  it('liest Profil, bearbeiten, speichern, schlank und Sprache', () => {
+    expect(at('?einbetten&profil=4&bearbeiten=0&speichern=0&schlank=1&sprache=en')).toEqual({ profile: 4, edit: false, save: false, lean: true, locale: 'en' });
+  });
+
+  it('schlank nur bei «schlank=1» (Vorgabe aus)', () => {
+    expect(at('?einbetten')?.lean).toBe(false);
+    expect(at('?einbetten&schlank=1')?.lean).toBe(true);
+    expect(at('?einbetten&schlank')?.lean).toBe(true);
+    expect(at('?einbetten&schlank=0')?.lean).toBe(false);
   });
 
   it('nimmt ja/nein, aus/ein und einen Schalter ohne Wert', () => {
@@ -24,7 +31,7 @@ describe('Einbett-Modus: Optionen aus der Adresse', () => {
   });
 
   it('weist ungültiges Profil und ungültige Sprache zurück (Vorgaben)', () => {
-    expect(at('?einbetten&profil=9')).toEqual({ profile: 2, edit: true, save: true });
-    expect(at('?einbetten&profil=abc&sprache=fr')).toEqual({ profile: 2, edit: true, save: true });
+    expect(at('?einbetten&profil=9')).toEqual({ profile: 2, edit: true, save: true, lean: false });
+    expect(at('?einbetten&profil=abc&sprache=fr')).toEqual({ profile: 2, edit: true, save: true, lean: false });
   });
 });

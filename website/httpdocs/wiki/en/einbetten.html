@@ -9,13 +9,13 @@
   <link rel="alternate" hreflang="en" href="https://leyonet.ch/wiki/en/einbetten.html">
   <link rel="alternate" hreflang="de" href="https://leyonet.ch/wiki/einbetten.html">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../css/site.css?v=1.20.0">
-  <link rel="stylesheet" href="../farben.css?v=1.20.0">
-  <link rel="stylesheet" href="../aufbau.css?v=1.20.0">
-  <link rel="stylesheet" href="../wiki.css?v=1.20.0">
-  <script src="../../js/site.js?v=1.20.0" defer></script>
-  <script src="suche.js?v=1.20.0" defer></script>
-  <script src="../wiki.js?v=1.20.0" defer></script>
+  <link rel="stylesheet" href="../../css/site.css?v=1.21.0">
+  <link rel="stylesheet" href="../farben.css?v=1.21.0">
+  <link rel="stylesheet" href="../aufbau.css?v=1.21.0">
+  <link rel="stylesheet" href="../wiki.css?v=1.21.0">
+  <script src="../../js/site.js?v=1.21.0" defer></script>
+  <script src="suche.js?v=1.21.0" defer></script>
+  <script src="../wiki.js?v=1.21.0" defer></script>
 </head>
 <body class="wiki">
   <a class="skip" href="#inhalt">Skip to content</a>
@@ -87,7 +87,7 @@
       <div class="page-head"><div><h1>Embed in a page</h1>
       <p class="lead">leyoNET as an iframe in a learning platform, school website or exam system; own subdomain embedded.leyonet.ch, everything set via the address, work reported to the host page via postMessage.</p></div></div>
       
-      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ol><li><a href="#why-embed">Why embed</a></li><li><a href="#own-address-embedded-leyonet-ch">Own address: embedded.leyonet.ch</a></li><li><a href="#everything-set-via-the-address">Everything set via the address</a></li><li><a href="#working-with-the-page-postmessage">Working with the page (postMessage)</a></li><li><a href="#privacy-and-provenance">Privacy and provenance</a></li><li><a href="#in-leyonet">How to do it in leyoNET</a></li><li><a href="#weiter">Read on</a></li></ol></nav>
+      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ol><li><a href="#why-embed">Why embed</a></li><li><a href="#own-address-embedded-leyonet-ch">Own address: embedded.leyonet.ch</a></li><li><a href="#everything-set-via-the-address">Everything set via the address</a></li><li><a href="#lean-interface-for-exams-schlank-1">Lean interface for exams (schlank=1)</a></li><li><a href="#working-with-the-page-postmessage">Working with the page (postMessage)</a></li><li><a href="#privacy-and-provenance">Privacy and provenance</a></li><li><a href="#in-leyonet">How to do it in leyoNET</a></li><li><a href="#weiter">Read on</a></li></ol></nav>
       <article class="prose">
 <h2 id="why-embed">Why embed</h2>
 <p>leyoNET can be embedded as a frame (<code>&lt;iframe&gt;</code>) in another page – a learning platform (Moodle, Teams, Ilias), a school website or an exam system. Learners then work right inside the task, without opening leyoNET separately, and an exam system gets their work back.</p>
@@ -100,8 +100,11 @@
   allow=&quot;fullscreen&quot;
 &gt;&lt;/iframe&gt;</code></pre>
 <h2 id="everything-set-via-the-address">Everything set via the address</h2>
-<ul><li><code>einbetten</code> – turns the mode on (nothing happens without it)</li><li><code>profil</code> – feature profile <code>1</code>–<code>5</code> (default <code>2</code>): how much of the simulator is visible</li><li><code>bearbeiten</code> – <code>1</code> editing allowed (default), <code>0</code> view only</li><li><code>speichern</code> – <code>1</code> the work is reported to the page (default), <code>0</code> not</li><li><code>sprache</code> – <code>de</code> or <code>en</code> (without it: browser language)</li></ul>
+<ul><li><code>einbetten</code> – turns the mode on (nothing happens without it)</li><li><code>profil</code> – feature profile <code>1</code>–<code>5</code> (default <code>2</code>): how much of the simulator is visible</li><li><code>bearbeiten</code> – <code>1</code> editing allowed (default), <code>0</code> view only</li><li><code>speichern</code> – <code>1</code> the work is reported to the page (default), <code>0</code> not</li><li><code>schlank</code> – <code>1</code> lean exam interface (default <code>0</code>)</li><li><code>sprache</code> – <code>de</code> or <code>en</code> (without it: browser language)</li></ul>
 <p>There are <strong>no preset example networks</strong>: leyoNET starts empty. A starting network is provided by the embedding page.</p>
+<h2 id="lean-interface-for-exams-schlank-1">Lean interface for exams (schlank=1)</h2>
+<p><code>schlank=1</code> hides everything not needed in an exam and locks the matching commands and shortcuts: the menu bar, command search (Ctrl+K), project name, rack, snapshots, IP calculator, CLI button, demos, costs, profile choice, session/admin, the floor bar and the task/catalog area – as well as Open, New, Save, Export and Print (Ctrl+O/N/S/P). What stays available: undo/redo, the select/cable/area tools, zoom and fit, help (F1), the Design ↔ Simulation switch, the device shop, the properties with “Advanced …” (E), the devices' command prompt in simulation (e.g. for <code>ping</code>) and the packet list. “About leyoNET” with the source-code link stays reachable at all times. Networks are then loaded only by the host page (<code>laden</code>).</p>
+<p>If an exam system embeds leyoNET in a sandboxed <code>&lt;iframe sandbox&gt;</code> without <code>allow-same-origin</code>, the browser denies access to browser storage. leyoNET detects this and keeps working with an in-memory store, with no change needed on the embedding page.</p>
 <h2 id="working-with-the-page-postmessage">Working with the page (postMessage)</h2>
 <p>leyoNET and the host page talk via <code>window.postMessage</code>. Every message carries the key <code>leyonet</code>.</p>
 <ul><li>leyoNET reports <code>{ leyonet: 'bereit', version }</code> on start and <code>{ leyonet: 'projekt', projekt: '&lt;JSON&gt;' }</code> on every change (only if <code>speichern=1</code>).</li><li>The page can send <code>{ leyonet: 'laden', projekt: '&lt;JSON&gt;' }</code> (provide a network) and <code>{ leyonet: 'anfordern' }</code> (fetch the state at once).</li></ul>
@@ -129,7 +132,7 @@
   </div>
   <footer class="foot">
     <div class="wrap foot-row">
-      <p>leyoNET wiki · as of version 1.20.0 · texts under the same licence as leyoNET (AGPL-3.0).</p>
+      <p>leyoNET wiki · as of version 1.21.0 · texts under the same licence as leyoNET (AGPL-3.0).</p>
       <ul>
         <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
         <li><a href="https://patreon.com/leyonet">Patreon</a></li>

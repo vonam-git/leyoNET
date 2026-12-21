@@ -342,14 +342,14 @@
       <button onclick={() => adminView.show()}>← {t('admin.page.back')}</button>
     </div>
   {/if}
-  <MenuBar />
+  {#if !embed.lean}<MenuBar />{/if}
   <ToolBar />
   <div class="body" style:--left-w={ui.sizes.left ? `${ui.sizes.left}px` : null} style:--right-w={ui.sizes.right ? `${ui.sizes.right}px` : null}>
     <div class="left" hidden={!ui.panels.left} bind:this={leftPanel}>
       <Splitter name="left" edge="right" current={() => leftPanel?.offsetWidth ?? 210} label={t('splitter.left')} />
       <div class="left-scroll">
         <Palette />
-        <TaskPanel />
+        {#if !embed.lean}<TaskPanel />{/if}
       </div>
       <ShopFlyout />
     </div>
@@ -362,7 +362,7 @@
         <SimControls />
         <StormBanner />
       {/if}
-      <FloorBar />
+      {#if !embed.lean}<FloorBar />{/if}
       <Canvas />
       <ResponseCard />
       <CliWindow />

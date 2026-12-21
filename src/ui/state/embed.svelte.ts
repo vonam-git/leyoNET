@@ -33,6 +33,8 @@ export interface EmbedOptions {
   profile: ProfileLevel;
   edit: boolean;
   save: boolean;
+  /** Schlanke Oberfläche für Prüfungen (`?schlank=1`): Menüs, Datei-Befehle usw. ausgeblendet/gesperrt. */
+  lean: boolean;
   locale?: Locale;
 }
 
@@ -64,12 +66,15 @@ export function parseEmbedOptions(href = typeof location === 'undefined' ? '' : 
     profile,
     edit: flag(url.searchParams.get('bearbeiten'), true),
     save: flag(url.searchParams.get('speichern'), true),
+    lean: flag(url.searchParams.get('schlank'), false),
     ...((LOCALES as readonly string[]).includes(lang) ? { locale: lang as Locale } : {}),
   };
 }
 
 class Embed {
   active = $state(false);
+  /** Schlanke Prüfungsoberfläche (reaktiv, von der UI gelesen). */
+  lean = $state(false);
   options: EmbedOptions | null = null;
   #listening = false;
 
@@ -82,6 +87,7 @@ class Embed {
   start(options: EmbedOptions) {
     this.active = true;
     this.options = options;
+    this.lean = options.lean;
     if (options.locale) setLocale(options.locale);
     ui.setProfile(options.profile);
     editor.viewOnly = !options.edit;

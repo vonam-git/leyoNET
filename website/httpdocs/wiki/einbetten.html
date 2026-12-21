@@ -9,13 +9,13 @@
   <link rel="alternate" hreflang="de" href="https://leyonet.ch/wiki/einbetten.html">
   <link rel="alternate" hreflang="en" href="https://leyonet.ch/wiki/en/einbetten.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/site.css?v=1.20.0">
-  <link rel="stylesheet" href="farben.css?v=1.20.0">
-  <link rel="stylesheet" href="aufbau.css?v=1.20.0">
-  <link rel="stylesheet" href="wiki.css?v=1.20.0">
-  <script src="../js/site.js?v=1.20.0" defer></script>
-  <script src="suche.js?v=1.20.0" defer></script>
-  <script src="wiki.js?v=1.20.0" defer></script>
+  <link rel="stylesheet" href="../css/site.css?v=1.21.0">
+  <link rel="stylesheet" href="farben.css?v=1.21.0">
+  <link rel="stylesheet" href="aufbau.css?v=1.21.0">
+  <link rel="stylesheet" href="wiki.css?v=1.21.0">
+  <script src="../js/site.js?v=1.21.0" defer></script>
+  <script src="suche.js?v=1.21.0" defer></script>
+  <script src="wiki.js?v=1.21.0" defer></script>
 </head>
 <body class="wiki">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -87,7 +87,7 @@
       <div class="page-head"><div><h1>In eine Seite einbetten</h1>
       <p class="lead">leyoNET als iframe in Lernplattform, Schul-Website oder Prüfungssystem; eigene Subdomain embedded.leyonet.ch, alles über die Adresse einstellbar, Stand per postMessage an die Gastgeber-Seite.</p></div></div>
       
-      <nav class="toc" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ol><li><a href="#wozu-einbetten">Wozu einbetten</a></li><li><a href="#eigene-adresse-embedded-leyonet-ch">Eigene Adresse: embedded.leyonet.ch</a></li><li><a href="#alles-ueber-die-adresse-einstellbar">Alles über die Adresse einstellbar</a></li><li><a href="#zusammenspiel-mit-der-seite-postmessage">Zusammenspiel mit der Seite (postMessage)</a></li><li><a href="#datenschutz-und-herkunft">Datenschutz und Herkunft</a></li><li><a href="#in-leyonet">So geht es in leyoNET</a></li><li><a href="#weiter">Weiterlesen</a></li></ol></nav>
+      <nav class="toc" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ol><li><a href="#wozu-einbetten">Wozu einbetten</a></li><li><a href="#eigene-adresse-embedded-leyonet-ch">Eigene Adresse: embedded.leyonet.ch</a></li><li><a href="#alles-ueber-die-adresse-einstellbar">Alles über die Adresse einstellbar</a></li><li><a href="#schlanke-oberflaeche-fuer-pruefungen-schlank-1">Schlanke Oberfläche für Prüfungen (schlank=1)</a></li><li><a href="#zusammenspiel-mit-der-seite-postmessage">Zusammenspiel mit der Seite (postMessage)</a></li><li><a href="#datenschutz-und-herkunft">Datenschutz und Herkunft</a></li><li><a href="#in-leyonet">So geht es in leyoNET</a></li><li><a href="#weiter">Weiterlesen</a></li></ol></nav>
       <article class="prose">
 <h2 id="wozu-einbetten">Wozu einbetten</h2>
 <p>leyoNET lässt sich als Fenster (<code>&lt;iframe&gt;</code>) in eine andere Seite einbinden – eine Lernplattform (Moodle, Teams, Ilias), eine Schul-Website oder ein Prüfungssystem. So arbeiten die Lernenden mitten in der Aufgabe, ohne leyoNET getrennt zu öffnen, und ein Prüfungssystem bekommt ihren Stand zurück.</p>
@@ -100,8 +100,11 @@
   allow=&quot;fullscreen&quot;
 &gt;&lt;/iframe&gt;</code></pre>
 <h2 id="alles-ueber-die-adresse-einstellbar">Alles über die Adresse einstellbar</h2>
-<ul><li><code>einbetten</code> – schaltet den Modus ein (ohne ihn passiert nichts)</li><li><code>profil</code> – Funktionsprofil <code>1</code>–<code>5</code> (Vorgabe <code>2</code>): wie viel vom Simulator sichtbar ist</li><li><code>bearbeiten</code> – <code>1</code> ändern erlaubt (Vorgabe), <code>0</code> nur ansehen</li><li><code>speichern</code> – <code>1</code> der Stand wird an die Seite gemeldet (Vorgabe), <code>0</code> nicht</li><li><code>sprache</code> – <code>de</code> oder <code>en</code> (ohne Angabe: Browsersprache)</li></ul>
+<ul><li><code>einbetten</code> – schaltet den Modus ein (ohne ihn passiert nichts)</li><li><code>profil</code> – Funktionsprofil <code>1</code>–<code>5</code> (Vorgabe <code>2</code>): wie viel vom Simulator sichtbar ist</li><li><code>bearbeiten</code> – <code>1</code> ändern erlaubt (Vorgabe), <code>0</code> nur ansehen</li><li><code>speichern</code> – <code>1</code> der Stand wird an die Seite gemeldet (Vorgabe), <code>0</code> nicht</li><li><code>schlank</code> – <code>1</code> schlanke Prüfungs-Oberfläche (Vorgabe <code>0</code>)</li><li><code>sprache</code> – <code>de</code> oder <code>en</code> (ohne Angabe: Browsersprache)</li></ul>
 <p>Es gibt <strong>keine vorgegebenen Beispielnetze</strong>: leyoNET startet leer. Ein Startnetz gibt die einbettende Seite vor.</p>
+<h2 id="schlanke-oberflaeche-fuer-pruefungen-schlank-1">Schlanke Oberfläche für Prüfungen (schlank=1)</h2>
+<p><code>schlank=1</code> blendet alles aus, was man in einer Prüfung nicht braucht, und sperrt die zugehörigen Befehle und Tastenkürzel: Menüleiste, Befehlssuche (Strg+K), Projektname, Rack, Snapshots, IP-Rechner, CLI-Knopf, Demos, Kosten, Profilwahl, Session/Admin, Stockwerk-Leiste und den Aufgaben-/Katalog-Bereich – ebenso Öffnen, Neu, Speichern, Export und Drucken (Strg+O/N/S/P). Sichtbar bleiben Rückgängig/Wiederholen, Auswahl/Kabel/Bereich, Zoom und Einpassen, die Hilfe (F1), der Wechsel Entwurf ↔ Simulation, der Geräte-Shop, die Eigenschaften mit «Erweitert …» (E), die Eingabeaufforderung der Geräte in der Simulation (z.B. für <code>ping</code>) und die Paketliste. «Über leyoNET» mit dem Quellcode-Link bleibt immer erreichbar. Netze lädt dann nur die Gastgeber-Seite (<code>laden</code>).</p>
+<p>Bettet ein Prüfungssystem leyoNET in ein abgeschottetes <code>&lt;iframe sandbox&gt;</code> ohne <code>allow-same-origin</code> ein, verweigert der Browser den Zugriff auf den Browser-Speicher. leyoNET erkennt das und arbeitet mit einem Speicher im Arbeitsspeicher weiter, ganz ohne Eingriff der einbettenden Seite.</p>
 <h2 id="zusammenspiel-mit-der-seite-postmessage">Zusammenspiel mit der Seite (postMessage)</h2>
 <p>leyoNET und die Gastgeber-Seite reden über <code>window.postMessage</code>. Jede Nachricht trägt den Schlüssel <code>leyonet</code>.</p>
 <ul><li>leyoNET meldet <code>{ leyonet: 'bereit', version }</code> beim Start und <code>{ leyonet: 'projekt', projekt: '&lt;JSON&gt;' }</code> bei jeder Änderung (nur wenn <code>speichern=1</code>).</li><li>Die Seite kann <code>{ leyonet: 'laden', projekt: '&lt;JSON&gt;' }</code> schicken (Netz vorgeben) und <code>{ leyonet: 'anfordern' }</code> (Stand sofort holen).</li></ul>
@@ -129,7 +132,7 @@
   </div>
   <footer class="foot">
     <div class="wrap foot-row">
-      <p>leyoNET Wiki · Stand Version 1.20.0 · Texte unter derselben Lizenz wie leyoNET (AGPL-3.0).</p>
+      <p>leyoNET Wiki · Stand Version 1.21.0 · Texte unter derselben Lizenz wie leyoNET (AGPL-3.0).</p>
       <ul>
         <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
         <li><a href="https://patreon.com/leyonet">Patreon</a></li>
