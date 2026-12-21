@@ -9,6 +9,14 @@
 DirectoryIndex index.html
 Options -Indexes
 
+# Wurzel «/» direkt auf die Datei umschreiben, bevor Apaches DirectoryIndex greift.
+# In manchen Plesk-Konfigurationen reicht nginx «/» unaufgelöst an Apache weiter und
+# dessen Verzeichnis-Index löst einen 500 aus, obwohl die Datei selbst (200) lädt.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^$ index.html [L]
+</IfModule>
+
 <IfModule mod_headers.c>
   Header always set Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
   Header always set X-Content-Type-Options "nosniff"
