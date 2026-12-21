@@ -455,6 +455,8 @@ export interface Device {
   flowCollector?: boolean;
   /** Nur Rechner: System-Exporter, stellt Kennzahlen im OpenMetrics-Textformat unter /metrics bereit (Pull-Modell). */
   metricsExporter?: boolean;
+  /** Nur Rechner: Metrik-Server, holt periodisch /metrics von den eingetragenen Zielen (Pull). */
+  metricsServer?: MetricsServerConfig;
   /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */
@@ -598,6 +600,14 @@ export interface SnmpAgentConfig {
 
 /** Protokoll des Flussdaten-Exports: IPFIX (RFC 7011) oder NetFlow v9 (RFC 3954). */
 export type FlowProtocol = 'ipfix' | 'netflow9';
+
+/** Metrik-Server: holt periodisch /metrics von den Zielen (Pull-Modell, OpenMetrics). */
+export interface MetricsServerConfig {
+  /** Adressen der Ziele (System-Exporter), die abgefragt werden. */
+  targets: string[];
+  /** Abfrage-Intervall in Sekunden (fehlt = 15). */
+  interval?: number;
+}
 
 /**
  * Flussdaten-Export eines Geräts (Router/L3-Switch/Firewall): Es fasst gesehene Pakete zu

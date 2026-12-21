@@ -75,8 +75,10 @@ import type {
   RadiusServerConfig,
   Dot1xSupplicant,
   FlowExportConfig,
+  MetricsServerConfig,
 } from './types';
 import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
+import { MAX_METRICS_TARGETS, SCRAPE_INTERVAL } from '../net/metrics';
 import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
@@ -3606,6 +3608,30 @@ export function checkSnmpManager(config: SnmpManagerConfig): Result<SnmpManagerC
 export const canFlowExport = (type: DeviceType): boolean => isRouterLike(type) || type === 'l3switch';
 
 /** Flussdaten-Export prüfen (Collector-Adresse, Protokoll, Timeouts). */
+/** Metrik-Server einrichten (null schaltet ihn aus). */
+export function setMetricsServer(t: Topology, id: string, config: MetricsServerConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'metricsServer')));
+  const checked = checkMetricsServer(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, metricsServer: checked.value })));
+}
+
+export function checkMetricsServer(config: MetricsServerConfig): Result<MetricsServerConfig> {
+  if (config.targets.length > MAX_METRICS_TARGETS) return fail('tooMany', { max: MAX_METRICS_TARGETS });
+  const targets: string[] = [];
+  for (const raw of config.targets) {
+    const ip = parseIp(raw.trim());
+    if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw.trim() }, field: 'targets' } };
+    if (!targets.includes(formatIp(ip))) targets.push(formatIp(ip));
+  }
+  const interval = config.interval;
+  if (interval !== undefined && !(Number.isInteger(interval) && interval >= SCRAPE_INTERVAL.min && interval <= SCRAPE_INTERVAL.max)) return { ok: false, error: { code: 'invalidInterval', params: { min: SCRAPE_INTERVAL.min, max: SCRAPE_INTERVAL.max }, field: 'interval' } };
+  return ok({ targets, ...(interval !== undefined && interval !== SCRAPE_INTERVAL.default ? { interval } : {}) });
+}
+
 export function checkFlowExport(config: FlowExportConfig): Result<FlowExportConfig> {
   const raw = (config.collector ?? '').trim();
   const ip = parseIp(raw);

@@ -10,8 +10,8 @@
 
 import { cliIfaceName } from '../cli/names';
 import type { Device } from '../model/types';
-import { buildResponse, parseRequest } from '../net/http';
-import { formatOpenMetrics, METRICS_PATH, METRICS_PORT, OPENMETRICS_CONTENT_TYPE, type MetricFamily, type MetricSample } from '../net/metrics';
+import { buildResponse, parseRequest, parseResponse } from '../net/http';
+import { formatOpenMetrics, METRICS_PATH, METRICS_PORT, OPENMETRICS_CONTENT_TYPE, parseOpenMetrics, SCRAPE_INTERVAL, type MetricFamily, type MetricSample, type ParsedSample } from '../net/metrics';
 import type { NodeContext } from './simulation';
 import type { TcpStack } from './tcp';
 
@@ -71,5 +71,80 @@ export class MetricsServer {
         onEnd: (conn) => conn.close(),
       };
     });
+  }
+}
+
+/** Ergebnis einer Abfrage eines Ziels durch den Metrik-Server. */
+export interface ScrapedTarget {
+  address: string;
+  /** Antwortete das Ziel mit HTTP 200? */
+  up: boolean;
+  /** Zeitpunkt der letzten Abfrage (Simulationszeit, ms); 0 = noch nie. */
+  when: number;
+  /** Zuletzt gelesene Proben. */
+  samples: ParsedSample[];
+}
+
+/** Zustand des Metrik-Servers für die Anzeige. */
+export interface MetricsServerState {
+  targets: ScrapedTarget[];
+}
+
+/** Was der Metrik-Server von der Simulation braucht. */
+export interface MetricsScraperHost {
+  readonly ctx: NodeContext;
+  readonly tcp: TcpStack;
+}
+
+/**
+ * Metrik-Server (Pull): holt periodisch /metrics von den eingetragenen Zielen per HTTP, liest die
+ * OpenMetrics-Ausgabe ein und merkt sich je Ziel den letzten Stand (erreichbar, Proben).
+ */
+export class MetricsScraper {
+  #results = new Map<string, ScrapedTarget>();
+  #booted = false;
+
+  constructor(private readonly host: MetricsScraperHost) {}
+
+  boot(): void {
+    if (this.#booted) return;
+    this.#booted = true;
+    this.host.ctx.schedule(2000, () => this.#tick());
+  }
+
+  #tick(): void {
+    const config = this.host.ctx.device()?.metricsServer;
+    this.host.ctx.schedule((config?.interval ?? SCRAPE_INTERVAL.default) * 1000, () => this.#tick());
+    if (!config) return;
+    for (const key of [...this.#results.keys()]) if (!config.targets.includes(key)) this.#results.delete(key);
+    for (const target of config.targets) this.#scrape(target);
+  }
+
+  #scrape(target: string): void {
+    let buffer = '';
+    let done = false;
+    const finish = (up: boolean, samples: ParsedSample[]) => {
+      if (done) return;
+      done = true;
+      this.#results.set(target, { address: target, up, when: this.host.ctx.now, samples });
+    };
+    const conn = this.host.tcp.connect(target, METRICS_PORT, {
+      onOpen: (c) => c.write(`GET ${METRICS_PATH} HTTP/1.1\r\nHost: ${target}\r\nConnection: close\r\n\r\n`),
+      onData: (_c, data) => {
+        buffer += data;
+      },
+      onEnd: (c) => {
+        const response = parseResponse(buffer, true);
+        finish(!!response && response.status === 200, response && response.status === 200 ? parseOpenMetrics(response.body) : []);
+        c.close();
+      },
+      onError: () => finish(false, []),
+    });
+    if (!conn) finish(false, []);
+  }
+
+  state(): MetricsServerState {
+    const targets = this.host.ctx.device()?.metricsServer?.targets ?? [];
+    return { targets: targets.map((address) => this.#results.get(address) ?? { address, up: false, when: 0, samples: [] }) };
   }
 }

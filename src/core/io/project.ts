@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkFlowExport, canFlowExport, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
@@ -1404,6 +1404,15 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
   if (o.metricsExporter !== undefined) {
     if (typeof o.metricsExporter !== 'boolean') throw new Invalid(`${path}.metricsExporter`);
     if (o.metricsExporter && computer) device.metricsExporter = true;
+  }
+  if (o.metricsServer !== undefined) {
+    const m = obj(o.metricsServer, `${path}.metricsServer`);
+    const checked = checkMetricsServer({
+      targets: arr(m.targets, `${path}.metricsServer.targets`).map((v, i) => str(v, `${path}.metricsServer.targets[${i}]`)),
+      ...(m.interval !== undefined ? { interval: int(m.interval, `${path}.metricsServer.interval`) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.metricsServer`);
+    if (computer) device.metricsServer = checked.value;
   }
   if (o.backupJob !== undefined) {
     const b = obj(o.backupJob, `${path}.backupJob`);

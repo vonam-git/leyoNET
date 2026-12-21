@@ -17,7 +17,7 @@ import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
 import { ALERT_MSGID, MAX_SYSLOG, SYSLOG_PORT, SYSLOG_SEVERITY, type SyslogEntry, type SyslogMessage } from './syslog';
 import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
-import { MetricsServer } from './metrics';
+import { MetricsScraper, MetricsServer, type MetricsServerState } from './metrics';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
 import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
 import { MailClient, MailServer, type MailClientState } from './mail';
@@ -145,6 +145,8 @@ export class HostNode extends IpNode {
   readonly snmpManager: SnmpManager;
   /** Flussdaten-Collector (nur mit dem Dienst «Flussanalyse»). */
   readonly flowCollector = new FlowCollector();
+  /** Metrik-Server (nur mit dem Dienst «Metrik-Server»). */
+  readonly metricsScraper: MetricsScraper;
   /** Datensicherung: Sicherungsjob und Sicherungsserver. */
   readonly backup: Backup;
   readonly scanner = new NetScan(this);
@@ -189,6 +191,7 @@ export class HostNode extends IpNode {
     this.browser = new HttpClient(this);
     new HttpServer(this);
     new MetricsServer(this);
+    this.metricsScraper = new MetricsScraper(this);
     this.loadBalancer = new LoadBalancer(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
     this.mailServer = new MailServer(this);
@@ -543,6 +546,7 @@ export class HostNode extends IpNode {
   #start() {
     this.bootManagement();
     this.snmpManager.boot();
+    this.metricsScraper.boot();
     this.backup.boot();
     this.attacker.boot();
     this.ensureDhcp();
@@ -801,6 +805,7 @@ export class HostNode extends IpNode {
       ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
       ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),
       ...(device?.flowCollector ? { flowCollector: this.flowCollector.state() } : {}),
+      ...(device?.metricsServer ? { metricsServer: this.metricsScraper.state() } : {}),
       ...(device?.backupJob ? { backup: this.backup.state() } : {}),
     };
   }

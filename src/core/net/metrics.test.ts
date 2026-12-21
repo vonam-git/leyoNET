@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatOpenMetrics, type MetricFamily } from './metrics';
+import { formatOpenMetrics, parseOpenMetrics, type MetricFamily } from './metrics';
 
 describe('formatOpenMetrics', () => {
   it('schreibt Gauge und Counter mit Metadaten im OpenMetrics-Format', () => {
@@ -31,5 +31,30 @@ describe('formatOpenMetrics', () => {
     expect(text).toContain('m NaN');
     // Ohne Hilfetext keine HELP-Zeile.
     expect(text).not.toContain('# HELP m');
+  });
+});
+
+describe('parseOpenMetrics', () => {
+  it('liest Proben mit und ohne Labels, ignoriert Metadaten', () => {
+    const samples = parseOpenMetrics('# TYPE node_up gauge\n# HELP node_up x\nnode_up 1\nnode_network_receive_bytes_total{device="PC",interface="eth0"} 1200\n# EOF\n');
+    expect(samples).toHaveLength(2);
+    expect(samples[0]).toEqual({ name: 'node_up', labels: {}, value: 1 });
+    expect(samples[1]).toEqual({ name: 'node_network_receive_bytes_total', labels: { device: 'PC', interface: 'eth0' }, value: 1200 });
+  });
+
+  it('ist die Umkehrung des Formatierers (Rundlauf der Werte)', () => {
+    const text = formatOpenMetrics([
+      { name: 'm_gauge', type: 'gauge', help: 'h', samples: [{ value: 0.5 }] },
+      { name: 'm_count', type: 'counter', help: 'h', samples: [{ labels: { a: 'b' }, value: 7 }] },
+    ]);
+    const s = parseOpenMetrics(text);
+    expect(s.find((x) => x.name === 'm_gauge')!.value).toBe(0.5);
+    expect(s.find((x) => x.name === 'm_count_total')!.value).toBe(7);
+    expect(s.find((x) => x.name === 'm_count_total')!.labels).toEqual({ a: 'b' });
+  });
+
+  it('liest maskierte Labelwerte zurück', () => {
+    const s = parseOpenMetrics('probe_info{note="a\\"b\\\\c\\nd"} 1\n');
+    expect(s[0]!.labels.note).toBe('a"b\\c\nd');
   });
 });

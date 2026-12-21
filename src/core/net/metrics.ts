@@ -41,6 +41,12 @@ export const METRICS_PORT = 9100;
 /** Pfad der OpenMetrics-Ausgabe. */
 export const METRICS_PATH = '/metrics';
 
+/** Abfrage-Intervall des Metrik-Servers in Sekunden. */
+export const SCRAPE_INTERVAL = { min: 5, max: 3600, default: 15 } as const;
+
+/** Höchstzahl der Ziele je Metrik-Server. */
+export const MAX_METRICS_TARGETS = 16;
+
 /** Metrik- und Labelnamen nach OpenMetrics: Buchstabe/Unterstrich, dann Buchstaben/Ziffern/Unterstrich. */
 export const METRIC_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
@@ -70,6 +76,37 @@ function valueText(value: number): string {
  * Setzt eine Liste von Kennzahl-Familien in das OpenMetrics-Textformat um (endet mit `# EOF`).
  * Counter-Proben bekommen automatisch das Suffix `_total`.
  */
+/** Eine eingelesene Probe (für den Metrik-Server): voller Name, Labels, Wert. */
+export interface ParsedSample {
+  name: string;
+  labels: Record<string, string>;
+  value: number;
+}
+
+function unescapeLabelValue(value: string): string {
+  return value.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+}
+
+/**
+ * Liest OpenMetrics-Text in einzelne Proben ein (Metadaten- und Leerzeilen werden übersprungen).
+ * Robust gegenüber unbekannten Zeilen: was nicht passt, wird ignoriert.
+ */
+export function parseOpenMetrics(text: string): ParsedSample[] {
+  const out: ParsedSample[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = /^([a-zA-Z_][a-zA-Z0-9_]*)(\{[^}]*\})?\s+(\S+)/.exec(line);
+    if (!m) continue;
+    const labels: Record<string, string> = {};
+    if (m[2]) for (const lm of m[2].slice(1, -1).matchAll(/([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"/g)) labels[lm[1]!] = unescapeLabelValue(lm[2]!);
+    const v = m[3]!;
+    const value = v === '+Inf' ? Infinity : v === '-Inf' ? -Infinity : v === 'NaN' ? NaN : Number(v);
+    if (!Number.isNaN(value) || v === 'NaN') out.push({ name: m[1]!, labels, value });
+  }
+  return out;
+}
+
 export function formatOpenMetrics(families: MetricFamily[]): string {
   const lines: string[] = [];
   for (const family of families) {

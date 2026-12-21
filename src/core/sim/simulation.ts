@@ -30,6 +30,7 @@ import type { VpnState } from './vpn';
 import type { ClockState } from './clock';
 import type { SnmpAgentState, SnmpManagerState } from './snmp';
 import type { FlowCollectorState, FlowExporterState } from './flow';
+import type { MetricsServerState } from './metrics';
 import type { BackupState } from './backup';
 import type { TftpResult } from './tftp';
 import type { VrrpGroupState } from './vrrp';
@@ -156,6 +157,8 @@ export interface DeviceState {
   flowExporter?: FlowExporterState;
   /** Flussdaten-Collector: gesammelte Flüsse (Top-Talker) und Exporter. */
   flowCollector?: FlowCollectorState;
+  /** Metrik-Server: Zustand der abgefragten Ziele. */
+  metricsServer?: MetricsServerState;
   /** Sicherungsjob: letzte Sicherung. */
   backup?: BackupState;
 }
@@ -264,7 +267,7 @@ export class Simulation {
   #bootDhcpClients() {
     const order = (d: Device) => (DEVICE_SPECS[d.type].role === 'endpoint' ? 1 : 0);
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
-      const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob);
+      const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob || device.metricsServer);
       if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !operations) continue;
       this.#node(device.id)?.boot?.();
     }

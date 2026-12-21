@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setHostService } from '../model/topology';
+import { setHostService, setMetricsServer } from '../model/topology';
 import { Simulation } from './simulation';
 import { NetBuilder, unwrap } from './testing';
 
@@ -35,5 +35,38 @@ describe('System-Exporter (/metrics)', () => {
     sim.browse(a, 'http://192.168.1.20:9100/metrics');
     sim.runUntil(sim.now + 8000);
     expect(sim.getDeviceState(a).browser?.status).not.toBe('done');
+  });
+});
+
+describe('Metrik-Server (Pull)', () => {
+  it('fragt einen Exporter ab und liest Kennzahlen', () => {
+    const nb = new NetBuilder();
+    const exporter = nb.host('Exporter', '192.168.1.20', '24');
+    const server = nb.host('Server', '192.168.1.30', '24');
+    const sw = nb.add('switch', 'SW');
+    nb.link(exporter, sw);
+    nb.link(server, sw);
+    nb.topology = unwrap(setHostService(nb.topology, exporter, 'metricsExporter', true));
+    nb.topology = unwrap(setMetricsServer(nb.topology, server, { targets: ['192.168.1.20'], interval: 5 }));
+    const sim = new Simulation(nb.topology);
+    sim.runUntil(12000);
+    const target = sim.getDeviceState(server).metricsServer?.targets.find((x) => x.address === '192.168.1.20');
+    expect(target?.up).toBe(true);
+    expect(target?.samples.some((s) => s.name === 'node_up' && s.value === 1)).toBe(true);
+  });
+
+  it('zeigt ein Ziel ohne Exporter als nicht erreichbar', () => {
+    const nb = new NetBuilder();
+    const other = nb.host('Ohne', '192.168.1.20', '24');
+    const server = nb.host('Server', '192.168.1.30', '24');
+    const sw = nb.add('switch', 'SW');
+    nb.link(other, sw);
+    nb.link(server, sw);
+    nb.topology = unwrap(setMetricsServer(nb.topology, server, { targets: ['192.168.1.20'], interval: 5 }));
+    const sim = new Simulation(nb.topology);
+    sim.runUntil(12000);
+    const target = sim.getDeviceState(server).metricsServer?.targets.find((x) => x.address === '192.168.1.20');
+    expect(target?.when).toBeGreaterThan(0);
+    expect(target?.up).toBe(false);
   });
 });
