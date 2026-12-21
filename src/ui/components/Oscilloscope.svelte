@@ -7,7 +7,7 @@
    * deterministisch, keine Analog-Effekte). Der Lernende wählt den Leitungscode und untersucht
    * die Kurve mit Reglern (Zeitbasis = sichtbare Bits, Verstärkung, Trigger auf die erste Flanke).
    */
-  let { medium }: { medium: Medium } = $props();
+  let { medium, frameBytes = [] }: { medium: Medium; frameBytes?: number[] } = $props();
 
   // Muster als Hex-Bytes; Standard: Präambel (0x55) + SFD (0xD5) – zeigt die Synchronisation.
   const PRESETS: { key: string; hex: string }[] = [
@@ -23,8 +23,10 @@
   let gain = $state(1);
   let trigger = $state(true);
   let start = $state(0);
+  let source = $state<'pattern' | 'frame'>('pattern');
 
-  const bytes = $derived(
+  const hasFrame = $derived(frameBytes.length > 0);
+  const patternBytes = $derived(
     hex
       .trim()
       .split(/[\s,]+/)
@@ -33,6 +35,7 @@
       .filter((n) => Number.isFinite(n) && n >= 0 && n <= 255)
       .slice(0, 64),
   );
+  const bytes = $derived(source === 'frame' && hasFrame ? frameBytes.slice(0, 48) : patternBytes);
 
   const wave = $derived(signalOfBytes(bytes, code));
 
@@ -85,12 +88,22 @@
         {#each LINE_CODES as c}<option value={c}>{t(`scope.code.${c}`)}</option>{/each}
       </select>
     </label>
-    <label>{t('scope.pattern')}
-      <input class="hex" bind:value={hex} spellcheck="false" autocomplete="off" aria-label={t('scope.pattern')} />
-    </label>
-    <div class="presets">
-      {#each PRESETS as p}<button type="button" onclick={() => (hex = p.hex)}>{t(`scope.preset.${p.key}`)}</button>{/each}
-    </div>
+    {#if hasFrame}
+      <label>{t('scope.source')}
+        <select bind:value={source}>
+          <option value="pattern">{t('scope.source.pattern')}</option>
+          <option value="frame">{t('scope.source.frame')}</option>
+        </select>
+      </label>
+    {/if}
+    {#if source === 'pattern' || !hasFrame}
+      <label>{t('scope.pattern')}
+        <input class="hex" bind:value={hex} spellcheck="false" autocomplete="off" aria-label={t('scope.pattern')} />
+      </label>
+      <div class="presets">
+        {#each PRESETS as p}<button type="button" onclick={() => (hex = p.hex)}>{t(`scope.preset.${p.key}`)}</button>{/each}
+      </div>
+    {/if}
   </div>
 
   <svg viewBox="0 0 {W} {H}" class="screen" role="img" aria-label={t('scope.aria', { code: t(`scope.code.${code}`), bits: wave.bits })}>

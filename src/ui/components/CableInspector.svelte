@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { MEDIA as ALL_MEDIA, cableAt, getDevice, linkStatus, mediumOf, type Cable, type Medium } from '../../core';
+  import { MEDIA as ALL_MEDIA, cableAt, dissect, getDevice, linkStatus, mediumOf, type Cable, type Medium } from '../../core';
   import { mediumFeature } from '../features';
   import { ui } from '../state/ui.svelte';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
+  import { simStore } from '../state/sim.svelte';
   import Oscilloscope from './Oscilloscope.svelte';
 
   /** Eigenschaften eines Kabels: an welchem Anschluss es steckt, umstecken, löschen. */
@@ -15,6 +16,16 @@
 
   const status = $derived(linkStatus(editor.topology, cable));
   const medium = $derived(mediumOf(cable));
+
+  /** Bytes des letzten Rahmens auf diesem Kabel (mit Präambel + SFD), für das Oszilloskop. */
+  const frameBytes = $derived.by(() => {
+    if (!ui.has('tool.signal')) return [];
+    void simStore.tick;
+    const log = simStore.sim?.getPacketLog();
+    const last = log?.filter((e) => e.cable === cable.id).at(-1);
+    if (!last) return [];
+    return [0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0xd5, ...dissect(last.frame, medium).bytes];
+  });
   /** Nur Verbindungsarten, die im Funktionsumfang eingeschaltet sind (die aktuelle immer). */
   const MEDIA = $derived(ALL_MEDIA.filter((m) => m === medium || !mediumFeature(m) || ui.has(mediumFeature(m)!)));
 
@@ -93,7 +104,7 @@
 
 {#if ui.has('tool.signal')}
   <h3>{t('scope.title')}</h3>
-  <Oscilloscope {medium} />
+  <Oscilloscope {medium} {frameBytes} />
 {/if}
 
 {#if editor.editable}
