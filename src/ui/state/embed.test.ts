@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEmbedOptions } from './embed.svelte';
+import { EMBED_CAPABILITIES, parseEmbedOptions } from './embed.svelte';
 
 describe('Einbett-Modus: Optionen aus der Adresse', () => {
   const at = (query: string) => parseEmbedOptions(`https://embedded.leyonet.example/${query}`);
@@ -33,5 +33,13 @@ describe('Einbett-Modus: Optionen aus der Adresse', () => {
   it('weist ungültiges Profil und ungültige Sprache zurück (Vorgaben)', () => {
     expect(at('?einbetten&profil=9')).toEqual({ profile: 2, edit: true, save: true, lean: false });
     expect(at('?einbetten&profil=abc&sprache=fr')).toEqual({ profile: 2, edit: true, save: true, lean: false });
+  });
+});
+
+describe('Einbett-Modus: gemeldete Fähigkeiten', () => {
+  it('enthält die unterstützten Aktionen und Optionen', () => {
+    for (const cap of ['laden', 'anfordern', 'projekt', 'markieren', 'nurLesen', 'ansicht', 'schlank', 'version']) {
+      expect(EMBED_CAPABILITIES).toContain(cap);
+    }
   });
 });

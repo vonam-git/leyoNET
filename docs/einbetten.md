@@ -80,15 +80,17 @@ Personendaten, keine Cookies.
 
 | Nachricht | Wann |
 |---|---|
-| `{ leyonet: 'bereit', version: '1.19.0' }` | Sobald leyoNET im iframe geladen ist. |
-| `{ leyonet: 'projekt', projekt: '<JSON>' }` | Bei jeder Änderung (kurz gebündelt) und auf `anfordern`. Nur wenn `speichern=1`. |
+| `{ leyonet: 'bereit', version, faehigkeiten: [...] }` | Sobald leyoNET im iframe geladen ist. `faehigkeiten` listet die unterstützten Aktionen/Optionen dieser Version (z.B. `markieren`, `nurLesen`, `ansicht`). |
+| `{ leyonet: 'projekt', projekt: '<JSON>', version }` | Bei jeder Änderung (kurz gebündelt) und auf `anfordern`. Nur wenn `speichern=1`. |
 
 **Gastgeber-Seite → leyoNET**
 
 | Nachricht | Wirkung |
 |---|---|
-| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>' }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. |
+| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>', ansicht? }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. Mit `ansicht: 'alles'` wird danach das ganze Netz in die Ansicht eingepasst. |
 | `{ leyonet: 'anfordern' }` | leyoNET schickt sofort den aktuellen Stand als `projekt`. |
+| `{ leyonet: 'markieren', ids: [...], farbe? }` | Die genannten Geräte (nach `id`) auswählen und ins Bild rücken. Unbekannte `ids` werden übergangen; leere Liste hebt die Auswahl auf. (`farbe` ist für eine spätere Farbmarkierung vorgesehen und wirkt noch nicht.) |
+| `{ leyonet: 'nurLesen', wert }` | Zur Laufzeit zwischen Bearbeiten und Nur-Ansehen umschalten (`wert`: `1`/`0`, `true`/`false`, `ja`/`nein`). |
 
 `projekt` ist eine leyoNET-Projektdatei (Format `netzwerk-simulator`), also genau das, was
 «Speichern» als `.json` erzeugt.

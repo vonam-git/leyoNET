@@ -20,15 +20,24 @@ import { ui } from './ui.svelte';
  *
  * Schnittstelle zur Gastgeber-Seite (window.postMessage). Jede Nachricht trägt den
  * Schlüssel «leyonet» mit der Aktion:
- *   leyoNET → Gastgeber:  { leyonet: 'bereit', version }        beim Start
- *                         { leyonet: 'projekt', projekt }       bei jeder Änderung (projekt = JSON-Text)
- *   Gastgeber → leyoNET:  { leyonet: 'laden',  projekt }        Netz vorgeben (projekt = JSON-Text oder Objekt)
- *                         { leyonet: 'anfordern' }              aktuellen Stand sofort schicken
+ *   leyoNET → Gastgeber:  { leyonet: 'bereit', version, faehigkeiten }   beim Start
+ *                         { leyonet: 'projekt', projekt, version }       bei jeder Änderung (projekt = JSON-Text)
+ *   Gastgeber → leyoNET:  { leyonet: 'laden',  projekt, ansicht? }       Netz vorgeben (projekt = JSON-Text oder Objekt)
+ *                         { leyonet: 'anfordern' }                       aktuellen Stand sofort schicken
+ *                         { leyonet: 'markieren', ids, farbe? }          Geräte auswählen und zentrieren
+ *                         { leyonet: 'nurLesen', wert }                  Nur-Lesen ein-/ausschalten
+ *
+ * «faehigkeiten» ist die Liste der unterstützten Aktionen/Optionen (EMBED_CAPABILITIES),
+ * damit die Gastgeber-Seite weiss, was diese Version kann. «ansicht: 'alles'» passt nach dem
+ * Laden das ganze Netz in die Ansicht ein.
  *
  * Datenschutz/Herkunft: Es geht nur das vom Nutzer gebaute Netz (keine Personendaten,
  * keine Cookies). Das Einbetten ist an keine Origin gebunden – der Rahmenschutz des
  * Prüfungsservers bleibt getrennt, weil die Einbett-Variante statisch ausgeliefert wird.
  */
+
+/** Was diese Version über postMessage versteht – zur Erkennung durch die Gastgeber-Seite. */
+export const EMBED_CAPABILITIES = ['laden', 'anfordern', 'projekt', 'markieren', 'nurLesen', 'ansicht', 'schlank', 'version'] as const;
 export interface EmbedOptions {
   profile: ProfileLevel;
   edit: boolean;
@@ -95,7 +104,7 @@ class Embed {
       window.addEventListener('message', this.#onMessage);
       this.#listening = true;
     }
-    this.post({ leyonet: 'bereit', version: __APP_VERSION__ });
+    this.post({ leyonet: 'bereit', version: __APP_VERSION__, faehigkeiten: [...EMBED_CAPABILITIES] });
     if (options.edit) editor.notify(t('embed.ready'));
   }
 
@@ -107,23 +116,43 @@ class Embed {
   /** Aktuellen Stand als JSON an die Gastgeber-Seite schicken (nur wenn «speichern» an ist). */
   sendProject() {
     if (!this.canSave) return;
-    this.post({ leyonet: 'projekt', projekt: serializeProject(editor.topology, editor.tasks, editor.snapshots) });
+    this.post({ leyonet: 'projekt', projekt: serializeProject(editor.topology, editor.tasks, editor.snapshots), version: __APP_VERSION__ });
   }
 
   #onMessage = (event: MessageEvent) => {
-    const data = event.data as { leyonet?: unknown; projekt?: unknown } | null;
+    const data = event.data as { leyonet?: unknown; projekt?: unknown; ansicht?: unknown; ids?: unknown; wert?: unknown } | null;
     if (!data || typeof data !== 'object' || typeof data.leyonet !== 'string') return;
-    if (data.leyonet === 'laden') this.#load(data.projekt);
+    if (data.leyonet === 'laden') this.#load(data.projekt, data.ansicht);
     else if (data.leyonet === 'anfordern') this.sendProject();
+    else if (data.leyonet === 'markieren') this.#mark(data.ids);
+    else if (data.leyonet === 'nurLesen') editor.viewOnly = this.#truthy(data.wert);
   };
 
   /** Von der Gastgeber-Seite vorgegebenes Netz übernehmen (streng geprüft). */
-  #load(project: unknown) {
+  #load(project: unknown, view?: unknown) {
     const text = typeof project === 'string' ? project : project && typeof project === 'object' ? JSON.stringify(project) : '';
     if (!text) return;
     const parsed = parseProject(text);
     if (!parsed.ok) return;
     editor.replace(parsed.topology, { undoable: false, tasks: parsed.tasks ?? null, snapshots: parsed.snapshots ?? [] });
+    if (view === 'alles') editor.fit();
+  }
+
+  /** Von der Gastgeber-Seite genannte Geräte auswählen und ins Bild rücken (keine Änderung am Netz). */
+  #mark(ids: unknown) {
+    const wanted = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+    const known = new Set(editor.topology.devices.map((d) => d.id));
+    const devices = wanted.filter((id) => known.has(id));
+    editor.selection = devices.length ? { kind: 'group', devices, areas: [] } : null;
+    if (devices.length) editor.centerSelection();
+  }
+
+  /** «0/1/true/false/ja/nein» tolerant zu einem Wahrheitswert. */
+  #truthy(value: unknown): boolean {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    if (typeof value === 'string') return !['0', 'false', 'nein', 'no', 'aus', 'off', ''].includes(value.trim().toLowerCase());
+    return false;
   }
 
   post(message: Record<string, unknown>) {

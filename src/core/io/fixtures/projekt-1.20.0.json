@@ -1,0 +1,64 @@
+{
+  "meta": { "format": "netzwerk-simulator", "version": 1 },
+  "topology": {
+    "devices": [
+      {
+        "id": "d0",
+        "type": "switch",
+        "name": "Switch",
+        "position": { "x": 400, "y": 200 },
+        "interfaces": [
+          { "index": 0, "mac": "02:00:00:00:01:00" },
+          { "index": 1, "mac": "02:00:00:00:01:01" },
+          { "index": 2, "mac": "02:00:00:00:01:02" },
+          { "index": 3, "mac": "02:00:00:00:01:03" }
+        ]
+      },
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "PC 1",
+        "position": { "x": 220, "y": 360 },
+        "gateway": "192.168.1.1",
+        "interfaces": [
+          { "index": 0, "mac": "02:00:00:00:02:00", "ip": "192.168.1.10", "mask": "255.255.255.0" }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "ipphone",
+        "name": "Tel",
+        "position": { "x": 400, "y": 360 },
+        "interfaces": [
+          { "index": 0, "mac": "02:00:00:00:03:00", "ip": "192.168.1.20", "mask": "255.255.255.0" }
+        ]
+      },
+      {
+        "id": "d3",
+        "type": "camera",
+        "name": "Cam",
+        "position": { "x": 580, "y": 360 },
+        "interfaces": [
+          { "index": 0, "mac": "02:00:00:00:04:00", "ip": "192.168.1.30", "mask": "255.255.255.0" }
+        ]
+      },
+      {
+        "id": "d4",
+        "type": "pc",
+        "name": "PC 2",
+        "position": { "x": 760, "y": 360 },
+        "gateway": "192.168.1.1",
+        "interfaces": [
+          { "index": 0, "mac": "02:00:00:00:05:00", "ip": "192.168.1.40", "mask": "255.255.255.0" }
+        ]
+      }
+    ],
+    "cables": [
+      { "id": "c1", "a": { "device": "d0", "iface": 0 }, "b": { "device": "d1", "iface": 0 } },
+      { "id": "c2", "a": { "device": "d0", "iface": 1 }, "b": { "device": "d2", "iface": 0 } },
+      { "id": "c3", "a": { "device": "d0", "iface": 2 }, "b": { "device": "d3", "iface": 0 } },
+      { "id": "c4", "a": { "device": "d0", "iface": 3 }, "b": { "device": "d4", "iface": 0 } }
+    ],
+    "nextId": 5
+  }
+}
