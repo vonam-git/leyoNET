@@ -92,6 +92,7 @@
       <label>{t('ops.flow.active')} <input type="number" min={FLOW_ACTIVE_TIMEOUT.min} max={FLOW_ACTIVE_TIMEOUT.max} value={device.flowExport.activeTimeout ?? FLOW_ACTIVE_TIMEOUT.default} disabled={locked} onchange={(e) => flow({ activeTimeout: Number(e.currentTarget.value) })} /></label>
       <label>{t('ops.flow.idle')} <input type="number" min={FLOW_IDLE_TIMEOUT.min} max={FLOW_IDLE_TIMEOUT.max} value={device.flowExport.idleTimeout ?? FLOW_IDLE_TIMEOUT.default} disabled={locked} onchange={(e) => flow({ idleTimeout: Number(e.currentTarget.value) })} /></label>
     </div>
+    {#if live?.flowExporter}<small>{t('ops.flow.live', { active: String(live.flowExporter.activeFlows), exported: String(live.flowExporter.exportedFlows) })}</small>{/if}
   {/if}
 {/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
