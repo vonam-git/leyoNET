@@ -187,6 +187,25 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'metrics-exporter',
+    stars: 2,
+    features: ['net.metrics'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -200, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('server', 'Server', 200, 0)
+        .link('PC 1', 'Switch')
+        .link('Server', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('Server', '192.168.10.20', '24');
+      return {
+        topology: s.topology,
+        tasks: task('metricsExporter', 2, [goal('metricsExporter', 1, { type: 'http', from: 'PC 1', url: 'http://192.168.10.20:9100/metrics' })]),
+      };
+    },
+  },
+  {
     id: 'voip-qos',
     stars: 4,
     features: ['service.voip', 'net.qos', 'device.ipphone', 'net.poe'],

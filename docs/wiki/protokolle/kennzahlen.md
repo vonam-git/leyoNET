@@ -5,6 +5,7 @@ reihenfolge: 78.6
 schicht: 7 (Anwendung)
 hilfe: [metrics]
 demos: [metrics]
+uebungen: [metrics-exporter]
 verwandt: [snmp, flow]
 stichworte: [Kennzahlen, Metriken, OpenMetrics, Exporter, Metrik-Server, Pull, Scrape, /metrics, 9100, node_up, Counter, Gauge]
 ---

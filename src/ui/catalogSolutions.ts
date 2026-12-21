@@ -46,6 +46,7 @@ import {
   setDhcpPool,
   setDhcpServer,
   setFlowExport,
+  setHostService,
   setInterfaceAddress,
   setInterfaceNat,
   setInterfaceRelay,
@@ -382,6 +383,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     return unwrap(configureHost(t, byName(t, 'PC 2'), { ip: '192.168.2.10', mask: '24', gateway: '192.168.2.1' }));
   },
   'flow-export': (t) => unwrap(setFlowExport(t, byName(t, 'Router'), { collector: '192.168.10.30', protocol: 'ipfix', idleTimeout: 5 })),
+  'metrics-exporter': (t) => unwrap(setHostService(t, byName(t, 'Server'), 'metricsExporter', true)),
   dhcp: (t) => {
     t = unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.50.100', end: '192.168.50.120', leaseTime: 3600 }));
     for (const n of ['Notebook 1', 'Notebook 2', 'Notebook 3']) t = unwrap(configureHost(t, byName(t, n), { ip: '', mask: '', dhcp: true }));
