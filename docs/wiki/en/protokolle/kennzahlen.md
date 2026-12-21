@@ -4,6 +4,7 @@ kurz: A system exporter publishes metrics at /metrics, a metrics server scrapes 
 reihenfolge: 78.6
 schicht: 7 (Application)
 hilfe: [metrics]
+demos: [metrics]
 verwandt: [snmp, flow]
 stichworte: [metrics, OpenMetrics, exporter, metrics server, pull, scrape, /metrics, 9100, node_up, counter, gauge]
 ---
