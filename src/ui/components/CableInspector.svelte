@@ -5,6 +5,7 @@
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
+  import Oscilloscope from './Oscilloscope.svelte';
 
   /** Eigenschaften eines Kabels: an welchem Anschluss es steckt, umstecken, löschen. */
   let { cable }: { cable: Cable } = $props();
@@ -88,6 +89,11 @@
   </select>
 </label>
 <p class="muted">{t('cable.lossHint')}</p>
+{/if}
+
+{#if ui.has('tool.signal')}
+  <h3>{t('scope.title')}</h3>
+  <Oscilloscope {medium} />
 {/if}
 
 {#if editor.editable}

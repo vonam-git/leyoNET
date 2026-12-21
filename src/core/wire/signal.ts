@@ -91,3 +91,13 @@ export function encodeSignal(bits: readonly boolean[], code: LineCode): Waveform
 export function signalOfBytes(bytes: readonly number[], code: LineCode): Waveform {
   return encodeSignal(bitsOfBytes(bytes), code);
 }
+
+/**
+ * Didaktische Vorauswahl des Leitungscodes je Medium (nur Vorschlag; im Oszilloskop frei wählbar).
+ * tp → Manchester (klassisch 10BASE-T), fiber → NRZI (8b/10b-Kette), serial → NRZ, sonst NRZ.
+ */
+export function defaultLineCode(medium: string): LineCode {
+  if (medium === 'tp') return 'manchester';
+  if (medium === 'fiber') return 'nrzi';
+  return 'nrz';
+}
