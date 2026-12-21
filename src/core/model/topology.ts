@@ -3546,7 +3546,7 @@ export function setNtp(t: Topology, id: string, target: string): Result<Topology
 }
 
 /** Rechner-Dienst ein- oder ausschalten: Zeitserver, TFTP-Server oder Sicherungsserver. */
-export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer' | 'flowCollector', on: boolean): Result<Topology> {
+export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer' | 'flowCollector' | 'metricsExporter', on: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');

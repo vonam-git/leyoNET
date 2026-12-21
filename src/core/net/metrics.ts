@@ -32,6 +32,15 @@ export interface MetricFamily {
 /** Inhaltstyp der OpenMetrics-Antwort (Version 1.0.0). */
 export const OPENMETRICS_CONTENT_TYPE = 'application/openmetrics-text; version=1.0.0; charset=utf-8';
 
+/**
+ * Port des System-Exporters. 9100 ist der verbreitete De-facto-Port für Rechner-Kennzahlen
+ * (kein offizieller IANA-Dienst); abrufbar z.B. mit http://ADRESSE:9100/metrics.
+ */
+export const METRICS_PORT = 9100;
+
+/** Pfad der OpenMetrics-Ausgabe. */
+export const METRICS_PATH = '/metrics';
+
 /** Metrik- und Labelnamen nach OpenMetrics: Buchstabe/Unterstrich, dann Buchstaben/Ziffern/Unterstrich. */
 export const METRIC_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 

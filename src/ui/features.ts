@@ -80,6 +80,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.ntp', 'network', 3),
   f('net.snmp', 'network', 4),
   f('net.flow', 'network', 4),
+  f('net.metrics', 'network', 4),
   f('net.loopback', 'network', 3),
   f('net.lag', 'network', 4),
   f('net.vrf', 'network', 5),

@@ -453,6 +453,8 @@ export interface Device {
   flowExport?: FlowExportConfig;
   /** Nur Rechner: Flussanalyse-Dienst (Collector), nimmt Flussdaten entgegen (IPFIX UDP 4739, NetFlow v9 UDP 2055). */
   flowCollector?: boolean;
+  /** Nur Rechner: System-Exporter, stellt Kennzahlen im OpenMetrics-Textformat unter /metrics bereit (Pull-Modell). */
+  metricsExporter?: boolean;
   /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */

@@ -1401,6 +1401,10 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
     if (typeof o.flowCollector !== 'boolean') throw new Invalid(`${path}.flowCollector`);
     if (o.flowCollector && computer) device.flowCollector = true;
   }
+  if (o.metricsExporter !== undefined) {
+    if (typeof o.metricsExporter !== 'boolean') throw new Invalid(`${path}.metricsExporter`);
+    if (o.metricsExporter && computer) device.metricsExporter = true;
+  }
   if (o.backupJob !== undefined) {
     const b = obj(o.backupJob, `${path}.backupJob`);
     const checked = checkBackupJob({

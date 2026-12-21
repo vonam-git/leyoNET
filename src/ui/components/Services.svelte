@@ -11,6 +11,7 @@
   import NtpServerConfig from './NtpServerConfig.svelte';
   import SnmpManagerConfig from './SnmpManagerConfig.svelte';
   import FlowCollectorConfig from './FlowCollectorConfig.svelte';
+  import MetricsExporterConfig from './MetricsExporterConfig.svelte';
   import TftpServerConfig from './TftpServerConfig.svelte';
   import BackupConfig from './BackupConfig.svelte';
   import RadiusServerForm from './RadiusServerForm.svelte';
@@ -24,7 +25,7 @@
   const STORE = 'netzwerk-simulator.serviceTab';
   const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
   /** Funktionsschalter je Dienst. */
-  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', radius: 'net.dot1x' };
+  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', radius: 'net.dot1x' };
 
   const services = $derived(
     [
@@ -37,6 +38,7 @@
       { key: 'ntp', active: !!device.ntpServer },
       { key: 'snmp', active: !!device.snmpManager },
       { key: 'flow', active: !!device.flowCollector },
+      { key: 'metrics', active: !!device.metricsExporter },
       { key: 'tftp', active: !!device.tftpServer },
       { key: 'backup', active: !!device.backupServer || !!device.backupJob },
       { key: 'radius', active: !!device.radiusServer },
@@ -114,6 +116,8 @@
         <SnmpManagerConfig {device} />
       {:else if current.key === 'flow'}
         <FlowCollectorConfig {device} />
+      {:else if current.key === 'metrics'}
+        <MetricsExporterConfig {device} />
       {:else if current.key === 'tftp'}
         <TftpServerConfig {device} />
       {:else if current.key === 'backup'}

@@ -17,6 +17,7 @@ import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
 import { ALERT_MSGID, MAX_SYSLOG, SYSLOG_PORT, SYSLOG_SEVERITY, type SyslogEntry, type SyslogMessage } from './syslog';
 import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
+import { MetricsServer } from './metrics';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
 import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
 import { MailClient, MailServer, type MailClientState } from './mail';
@@ -187,6 +188,7 @@ export class HostNode extends IpNode {
     this.tcp = new TcpStack(this, seq);
     this.browser = new HttpClient(this);
     new HttpServer(this);
+    new MetricsServer(this);
     this.loadBalancer = new LoadBalancer(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
     this.mailServer = new MailServer(this);
