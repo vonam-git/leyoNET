@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDevice, emptyTopology, setFlowCollector, setFlowExport } from './topology';
+import { addDevice, emptyTopology, setFlowExport, setHostService } from './topology';
 import { parseProject, serializeProject } from '../io/project';
 
 function withDevice(type: 'router' | 'pc' | 'switch') {
@@ -35,12 +35,12 @@ describe('Flussdaten-Konfiguration', () => {
 
   it('schaltet den Collector nur auf Rechnern ein', () => {
     const pc = withDevice('pc');
-    const on = setFlowCollector(pc.t, pc.id, true);
+    const on = setHostService(pc.t, pc.id, 'flowCollector', true);
     expect(on.ok).toBe(true);
     if (on.ok) expect(on.value.devices[0]!.flowCollector).toBe(true);
 
     const router = withDevice('router');
-    const bad = setFlowCollector(router.t, router.id, true);
+    const bad = setHostService(router.t, router.id, 'flowCollector', true);
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.error.code).toBe('notAComputer');
   });
@@ -52,7 +52,7 @@ describe('Flussdaten-Konfiguration', () => {
     if (!e.ok) return;
     const pc = addDevice(e.value, 'pc', 'Collector', { x: 300, y: 100 });
     if (!pc.ok) throw new Error('pc');
-    const c = setFlowCollector(pc.value.topology, pc.value.id, true);
+    const c = setHostService(pc.value.topology, pc.value.id, 'flowCollector', true);
     expect(c.ok).toBe(true);
     if (!c.ok) return;
 

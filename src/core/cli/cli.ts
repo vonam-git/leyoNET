@@ -94,7 +94,10 @@ import {
   removeVpnTunnel,
   setNtp,
   setSnmp,
+  setFlowExport,
 } from '../model/topology';
+import { FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT } from '../net/flow';
+import type { FlowExportConfig } from '../model/types';
 import { vrrpMac } from '../sim/frames';
 import { formatAclRule, formatFirewallRule, parseRule } from './rules';
 import { TUNNEL_IFACE, numberedAclKind, type FirewallConfig } from '../model/security';
@@ -1179,6 +1182,14 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server contact <text>', help: 'Who is responsible (sysContact)', run: (call) => snmpChange(call, { contact: call.args[0]! }) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server contact', help: 'Remove sysContact', run: (call) => snmpChange(call, { contact: '' }) },
   { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show snmp', help: 'SNMP agent: settings and counters', run: ({ device, env }) => ok(showSnmp(device, env)) },
+  // --- Flussdaten-Export (NetFlow v9 RFC 3954, IPFIX RFC 7011) ------------------
+  { modes: ['config'], types: L3, syntax: 'ip flow-export destination <ip>', help: 'Export flow data to this collector', run: (call) => flowChange(call, { collector: call.args[0]! }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export version 9', help: 'Use NetFlow v9 (udp 2055)', run: (call) => flowChange(call, { protocol: 'netflow9' }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export version ipfix', help: 'Use IPFIX (udp 4739)', run: (call) => flowChange(call, { protocol: 'ipfix' }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export active-timeout <num>', help: 'Export running flows at least this often (1-1800 seconds)', run: (call) => flowChange(call, { activeTimeout: Number(call.args[0]) }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export idle-timeout <num>', help: 'Idle flows count as finished after this (1-600 seconds)', run: (call) => flowChange(call, { idleTimeout: Number(call.args[0]) }) },
+  { modes: ['config'], types: L3, syntax: 'no ip flow-export', help: 'Turn off flow export', run: ({ device, env }) => apply(setFlowExport(env.topology, device.id, null)) },
+  { modes: EXEC, types: L3, syntax: 'show flow exporter', help: 'Flow export settings', run: ({ device }) => ok(showFlowExporter(device)) },
   // --- Konfiguration per TFTP sichern und holen (RFC 1350) -----------------------
   { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy running-config <word>', help: 'Copy the running configuration to tftp://server/file', run: (call) => tftpPut(call, runningConfig(call.device).join('\n'), call.args[0]!) },
   { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy startup-config <word>', help: 'Copy the saved configuration to tftp://server/file', run: (call) => (call.device.startupConfig ? tftpPut(call, call.device.startupConfig, call.args[0]!) : ok(['%Error opening nvram:/startup-config (No such file or directory)'])) },
@@ -2187,6 +2198,26 @@ function showSnmp(device: Device, env: CliEnv): string[] {
   return lines;
 }
 
+function flowChange(call: Call, change: Partial<FlowExportConfig>): Partial<CliOutput> {
+  const next: FlowExportConfig = { collector: '', protocol: 'ipfix', ...(call.device.flowExport ?? {}), ...change };
+  if (!next.collector) return ok(['% Set a destination first: ip flow-export destination <ip>']);
+  if (!next.activeTimeout) delete next.activeTimeout;
+  if (!next.idleTimeout) delete next.idleTimeout;
+  return apply(setFlowExport(call.env.topology, call.device.id, next));
+}
+
+function showFlowExporter(device: Device): string[] {
+  const f = device.flowExport;
+  if (!f) return ['Flow export: disabled (ip flow-export destination <ip>)'];
+  return [
+    'Flow exporter',
+    `  Destination: ${f.collector} (udp ${FLOW_PORT[f.protocol]})`,
+    `  Version: ${f.protocol === 'ipfix' ? 'IPFIX (RFC 7011)' : 'NetFlow v9 (RFC 3954)'}`,
+    `  Active timeout: ${f.activeTimeout ?? FLOW_ACTIVE_TIMEOUT.default} s`,
+    `  Idle timeout: ${f.idleTimeout ?? FLOW_IDLE_TIMEOUT.default} s`,
+  ];
+}
+
 /** «tftp://10.0.0.5/R1-confg» → Server und Dateiname. */
 export function parseTftpUrl(url: string): { server: string; file: string } | null {
   const m = /^tftp:\/\/([^/\s]+)\/([^/\s]+)$/i.exec(url);
@@ -2840,6 +2871,11 @@ export function runningConfig(device: Device): string[] {
     if (device.snmp.location) lines.push(`snmp-server location ${device.snmp.location}`);
     if (device.snmp.contact) lines.push(`snmp-server contact ${device.snmp.contact}`);
     if (device.snmp.trapHost) lines.push('snmp-server enable traps', `snmp-server host ${device.snmp.trapHost} version 2c ${device.snmp.community}`);
+  }
+  if (device.flowExport) {
+    lines.push(`ip flow-export destination ${device.flowExport.collector}`, `ip flow-export version ${device.flowExport.protocol === 'ipfix' ? 'ipfix' : '9'}`);
+    if (device.flowExport.activeTimeout) lines.push(`ip flow-export active-timeout ${device.flowExport.activeTimeout}`);
+    if (device.flowExport.idleTimeout) lines.push(`ip flow-export idle-timeout ${device.flowExport.idleTimeout}`);
   }
   if (device.vpn?.length && (device.type === 'router' || device.type === 'firewall')) {
     for (const v of device.vpn) lines.push(`crypto vpn ${quoteWord(v.name)} peer ${v.peer} local ${v.local} remote ${v.remote} key ${quoteWord(v.key)}`);

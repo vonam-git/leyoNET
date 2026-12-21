@@ -331,3 +331,32 @@ group('Projektdatei', () => {
     expect(parseProject(bad).ok).toBe(false);
   });
 });
+
+group('Flussdaten-Export (NetFlow v9 / IPFIX)', () => {
+  it('richtet den Export per CLI ein und zeigt ihn an', () => {
+    const { net, r } = build();
+    const after = cli(net.topology, r, [
+      'enable',
+      'configure terminal',
+      'ip flow-export destination 192.168.1.10',
+      'ip flow-export version 9',
+      'ip flow-export active-timeout 120',
+      'end',
+      'show flow exporter',
+    ]);
+    expect(getDevice(after.topology, r)!.flowExport).toEqual({ collector: '192.168.1.10', protocol: 'netflow9', activeTimeout: 120 });
+    const text = after.output.join('\n');
+    expect(text).toContain('192.168.1.10 (udp 2055)');
+    expect(text).toContain('NetFlow v9');
+  });
+
+  it('erscheint in der running-config und überlebt das erneute Anwenden', () => {
+    const { net, r } = build();
+    const set = cli(net.topology, r, ['enable', 'configure terminal', 'ip flow-export destination 198.51.100.7', 'ip flow-export version ipfix', 'end']);
+    const cfg = runningConfig(getDevice(set.topology, r)!);
+    expect(cfg).toContain('ip flow-export destination 198.51.100.7');
+    expect(cfg).toContain('ip flow-export version ipfix');
+    const reapplied = applyConfigText(net.topology, r, cfg.join('\n'));
+    expect(getDevice(reapplied.topology, r)!.flowExport).toEqual({ collector: '198.51.100.7', protocol: 'ipfix' });
+  });
+});

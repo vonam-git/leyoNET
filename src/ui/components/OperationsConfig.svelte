@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatClock, setNtp, setSnmp, type Device, type SnmpAgentConfig } from '../../core';
+  import { canFlowExport, formatClock, setNtp, setSnmp, setFlowExport, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -36,6 +36,14 @@
     for (const key of ['trapHost', 'location', 'contact'] as const) if (!next[key]?.trim()) delete next[key];
     apply(setSnmp(editor.topology, device.id, next));
   }
+
+  function flow(change: Partial<FlowExportConfig>) {
+    const next: FlowExportConfig = { collector: '', protocol: 'ipfix', ...(device.flowExport ?? {}), ...change };
+    if (!next.collector.trim()) return apply(setFlowExport(editor.topology, device.id, null));
+    if (!next.activeTimeout) delete next.activeTimeout;
+    if (!next.idleTimeout) delete next.idleTimeout;
+    apply(setFlowExport(editor.topology, device.id, next));
+  }
 </script>
 
 {#if ui.has('net.ntp') || device.ntp}
@@ -68,6 +76,22 @@
     {#if live?.snmpAgent}
       <p class="muted">{t('ops.snmp.counters', { requests: live.snmpAgent.getRequests + live.snmpAgent.getNexts, bad: live.snmpAgent.badCommunity, traps: live.snmpAgent.traps })}</p>
     {/if}
+  {/if}
+{/if}
+{#if canFlowExport(device.type) && (ui.has('net.flow') || device.flowExport)}
+  <h3>{t('ops.flow.title')}</h3>
+  <label>{t('ops.flow.collector')} <input value={device.flowExport?.collector ?? ''} placeholder="192.168.1.10" spellcheck="false" autocomplete="off" disabled={locked} onchange={(e) => flow({ collector: e.currentTarget.value })} /></label>
+  <small>{t('ops.flow.hint')}</small>
+  {#if device.flowExport}
+    <div class="grid">
+      <label>{t('ops.flow.protocol')}
+        <select value={device.flowExport.protocol} disabled={locked} onchange={(e) => flow({ protocol: e.currentTarget.value as FlowProtocol })}>
+          {#each FLOW_PROTOCOLS as p (p)}<option value={p}>{t(`flow.protocol.${p}`)} (UDP {FLOW_PORT[p]})</option>{/each}
+        </select>
+      </label>
+      <label>{t('ops.flow.active')} <input type="number" min={FLOW_ACTIVE_TIMEOUT.min} max={FLOW_ACTIVE_TIMEOUT.max} value={device.flowExport.activeTimeout ?? FLOW_ACTIVE_TIMEOUT.default} disabled={locked} onchange={(e) => flow({ activeTimeout: Number(e.currentTarget.value) })} /></label>
+      <label>{t('ops.flow.idle')} <input type="number" min={FLOW_IDLE_TIMEOUT.min} max={FLOW_IDLE_TIMEOUT.max} value={device.flowExport.idleTimeout ?? FLOW_IDLE_TIMEOUT.default} disabled={locked} onchange={(e) => flow({ idleTimeout: Number(e.currentTarget.value) })} /></label>
+    </div>
   {/if}
 {/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}

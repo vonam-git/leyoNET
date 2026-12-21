@@ -3546,7 +3546,7 @@ export function setNtp(t: Topology, id: string, target: string): Result<Topology
 }
 
 /** Rechner-Dienst ein- oder ausschalten: Zeitserver, TFTP-Server oder Sicherungsserver. */
-export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer', on: boolean): Result<Topology> {
+export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer' | 'flowCollector', on: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
@@ -3634,14 +3634,6 @@ export function setFlowExport(t: Topology, id: string, config: FlowExportConfig 
   const checked = checkFlowExport(config);
   if (!checked.ok) return checked;
   return ok(updateDevice(t, id, (d) => ({ ...d, flowExport: checked.value })));
-}
-
-/** Flussanalyse-Dienst (Collector) auf einem Rechner ein-/ausschalten. */
-export function setFlowCollector(t: Topology, id: string, on: boolean): Result<Topology> {
-  const device = getDevice(t, id);
-  if (!device) return fail('unknownDevice');
-  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
-  return ok(updateDevice(t, id, (d) => (on ? { ...d, flowCollector: true } : without(d, 'flowCollector'))));
 }
 
 /** Sicherungsjob einrichten (null schaltet ihn aus). */
