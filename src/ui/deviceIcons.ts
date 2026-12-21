@@ -33,6 +33,12 @@ const ICONS: Record<string, IconShape[]> = {
   camera: [rect(-20, -14, 34, 17, 4), circle(14, -5.5, 6), circle(14, -5.5, 2.4, 'fill'), line('M-6 3 V11 M-16 15 H4 M-6 11 L-12 15 M-6 11 L0 15'), line('M-15 -8 H-5')],
   // Schwenkbare Kamera: Kuppel unter der Deckenhalterung.
   'camera:ptz': [rect(-20, -16, 40, 9, 3), path('M-15 -7 H15 A15 15 0 0 1 -15 -7 Z'), circle(0, 1, 4, 'fill'), line('M-6 13 Q0 16 6 13')],
+  // Drucker: Papier oben hinein, Gehäuse mit Anzeige, bedrucktes Blatt vorne heraus.
+  printer: [rect(-13, -21, 26, 9, 1), rect(-20, -12, 40, 18, 3), circle(14, -3, 1.8, 'fill'), line('M-15 -7 H6'), rect(-13, 6, 26, 13, 1), line('M-8 11 H8 M-8 15 H8')],
+  // Smartphone/Tablet: flaches Gerät mit grossem Bildschirm, Hörerschlitz oben, Taste unten.
+  smartphone: [rect(-11, -20, 22, 40, 4), rect(-8, -15, 16, 26, 1), line('M-3 -17 H3'), circle(0, 15, 2, 'fill')],
+  // Fernseher/Display: breiter Bildschirm auf einem Fuss.
+  display: [rect(-22, -15, 44, 26, 2), rect(-18, -11, 36, 18, 1), line('M0 11 V17 M-11 18 H11')],
   clientgroup: [rect(-8, -20, 26, 18, 2), rect(-16, -12, 26, 18, 2), rect(-24, -4, 26, 18, 2), line('M-11 14 V19 M-17 19 H-5')],
   switch: [rect(-25, -12, 50, 24, 4), line('M-14 -5 H14 M9 -8 L14 -5 L9 -2 M14 5 H-14 M-9 2 L-14 5 L-9 8')],
   l3switch: [rect(-25, -12, 50, 24, 4), line('M-14 -5 H6 M1 -8 L6 -5 L1 -2 M6 5 H-14 M-9 2 L-14 5 L-9 8'), circle(16, 0, 6), line('M13 0 H19 M16 -3 V3')],

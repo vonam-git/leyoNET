@@ -15,6 +15,9 @@ export const DEVICE_TYPES: readonly DeviceType[] = [
   'server',
   'ipphone',
   'camera',
+  'printer',
+  'smartphone',
+  'display',
   'clientgroup',
   'switch',
   'l3switch',
@@ -38,6 +41,11 @@ export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
   // IP-Telefon und IP-Kamera: Endgeräte mit einem Anschluss, gespeist per PoE (siehe poe.ts).
   ipphone: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   camera: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  // Weitere Endgeräte für die Netzdokumentation: Drucker, Smartphone/Tablet, Fernseher/Display.
+  // Gewöhnliche Hosts mit einem Anschluss; sie antworten auf ping wie jedes Endgerät.
+  printer: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  smartphone: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  display: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   clientgroup: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   switch: { role: 'distribution', sfpSlots: 0, defaultInterfaces: 8, minInterfaces: 2, maxInterfaces: 24 },
   l3switch: { role: 'distribution', sfpSlots: 0, defaultInterfaces: 8, minInterfaces: 2, maxInterfaces: 48 },
@@ -102,7 +110,7 @@ export function canHostServices(type: DeviceType): boolean {
 
 /** Endgeräte, die per WLAN verbunden werden können. */
 export function isWifiCapable(type: DeviceType): boolean {
-  return type === 'notebook' || type === 'pc';
+  return type === 'notebook' || type === 'pc' || type === 'smartphone' || type === 'display';
 }
 
 /** Geräte mit dynamischem Routing (OSPF, BGP, RIP). */

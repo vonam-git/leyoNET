@@ -36,6 +36,10 @@ export const PRICES = {
   /** IP-Tischtelefon (SIP, PoE) und IP-Kamera (Dome, PoE). */
   ipphone: 180,
   camera: 260,
+  /** Weitere Endgeräte: Netzwerkdrucker, Smartphone/Tablet, Display/Fernseher. */
+  printer: 350,
+  smartphone: 700,
+  display: 650,
   /** Zuschlag je Kupferport für PoE (Typ 1/2, Typ 3/4). */
   poePort: { af: 8, at: 12, bt3: 25, bt4: 35 } as Record<PoeStandard, number>,
   rack: 900,
@@ -69,6 +73,12 @@ export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'varian
       return PRICES.ipphone;
     case 'camera':
       return PRICES.camera;
+    case 'printer':
+      return PRICES.printer;
+    case 'smartphone':
+      return PRICES.smartphone;
+    case 'display':
+      return PRICES.display;
     case 'server':
       return device.variant === 'rack' ? PRICES.serverRack : device.variant === 'loadbalancer' ? PRICES.loadBalancer : PRICES.server;
     case 'clientgroup':
