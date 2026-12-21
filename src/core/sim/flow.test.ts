@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FlowCache, flowKeyId, type FlowKey } from './flow';
+import { FlowCache, FlowCollector, flowKeyId, type FlowKey } from './flow';
+import type { FlowExportRecord } from './frames';
 
 const key = (over: Partial<FlowKey> = {}): FlowKey => ({ src: '192.0.2.10', dst: '198.51.100.5', srcPort: 1234, dstPort: 80, protocol: 6, ingress: 0, ...over });
 
@@ -55,5 +56,29 @@ describe('FlowCache', () => {
     expect(flowKeyId(key())).toBe(flowKeyId(key()));
     expect(flowKeyId(key())).not.toBe(flowKeyId(key({ ingress: 1 })));
     expect(flowKeyId(key())).not.toBe(flowKeyId(key({ protocol: 17 })));
+  });
+});
+
+const rec = (over: Partial<FlowExportRecord> = {}): FlowExportRecord => ({ src: '192.0.2.10', dst: '198.51.100.5', srcPort: 1234, dstPort: 80, protocol: 6, packets: 1, bytes: 100, ...over });
+
+describe('FlowCollector', () => {
+  it('zählt Flüsse je 5-Tupel zusammen und sortiert die Top-Talker nach Bytes', () => {
+    const c = new FlowCollector();
+    c.receive('192.0.2.1', { kind: 'flow', version: 9, seq: 1, records: [rec(), rec({ dst: '203.0.113.9', bytes: 5000 })] });
+    c.receive('192.0.2.1', { kind: 'flow', version: 9, seq: 2, records: [rec({ packets: 2, bytes: 200 })] });
+    const s = c.state();
+    expect(s.totalFlows).toBe(3);
+    expect(s.totalBytes).toBe(5300);
+    expect(s.flows[0]!.dst).toBe('203.0.113.9'); // grösster zuerst
+    const web = s.flows.find((f) => f.dst === '198.51.100.5')!;
+    expect(web.bytes).toBe(300); // 100 + 200 zusammengezählt
+    expect(web.packets).toBe(3);
+    expect(s.exporters).toEqual([{ address: '192.0.2.1', flows: 3 }]);
+  });
+
+  it('begrenzt die Zahl unterscheidbarer Exporter', () => {
+    const c = new FlowCollector();
+    for (let i = 0; i < 100; i++) c.receive(`192.0.2.${i}`, { kind: 'flow', version: 10, seq: i, records: [rec()] });
+    expect(c.state().exporters.length).toBeLessThanOrEqual(64);
   });
 });

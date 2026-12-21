@@ -359,4 +359,41 @@ group('Flussdaten-Export (NetFlow v9 / IPFIX)', () => {
     const reapplied = applyConfigText(net.topology, r, cfg.join('\n'));
     expect(getDevice(reapplied.topology, r)!.flowExport).toEqual({ collector: '198.51.100.7', protocol: 'ipfix' });
   });
+
+  it('erfasst weitergeleiteten Verkehr und meldet ihn als Flüsse an den Collector', () => {
+    // Zwei Subnetze mit Router dazwischen; B ist zugleich der Collector (Flussanalyse).
+    const net = new NetBuilder();
+    const a = net.host('A', '192.168.1.10', '24', '192.168.1.1');
+    const b = net.host('B', '192.168.2.10', '24', '192.168.2.1');
+    const r = net.router('R1', ['192.168.1.1/24', '192.168.2.1/24']);
+    net.link(a, r);
+    net.link(b, r);
+    net.topology = unwrap(setHostService(net.topology, b, 'flowCollector', true));
+    // Exporter mit kurzem inaktivem Timeout, damit der Fluss rasch exportiert wird.
+    net.topology = cli(net.topology, r, ['enable', 'configure terminal', 'ip flow-export destination 192.168.2.10', 'ip flow-export version 9', 'ip flow-export idle-timeout 2', 'end']).topology;
+
+    const sim = new Simulation(net.topology);
+    sim.ping(a, '192.168.2.10', 1, undefined, { count: 3 }); // A -> B, über R1 geroutet
+    sim.runUntil(4000); // Pakete laufen durch R1
+    expect(sim.getDeviceState(r).flowExporter!.activeFlows).toBeGreaterThan(0);
+    sim.interrupt(a); // Ping beenden, damit der Fluss ruhig wird
+    sim.runUntil(12_000); // inaktives Timeout läuft ab -> Export an den Collector
+
+    const collector = sim.getDeviceState(b).flowCollector!;
+    expect(collector.totalFlows).toBeGreaterThan(0);
+    const fromA = collector.flows.find((f) => f.src === '192.168.1.10' && f.dst === '192.168.2.10');
+    expect(fromA).toBeTruthy();
+    expect(fromA!.protocol).toBe(1); // ICMP
+    expect(fromA!.bytes).toBeGreaterThan(0);
+    expect(collector.exporters.some((e) => e.address === '192.168.2.1')).toBe(true);
+
+    // Das Export-Paket liegt im Mitschnitt (echtes NetFlow-v9-Datagramm).
+    const exported = sim.getPacketLog().some((e) => {
+      const ip = e.frame.payload;
+      if (ip.kind !== 'ipv4') return false;
+      const udp = ip.payload;
+      return udp.kind === 'udp' && udp.payload.kind === 'flow';
+    });
+    expect(exported).toBe(true);
+  });
 });

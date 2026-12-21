@@ -45,6 +45,8 @@ import { formatIp6, normalizeIp6, parseIp6 } from '../net/ipv6';
 import { asIpv4View } from './frames';
 import { DeviceClock, isoTime } from './clock';
 import { SnmpAgent } from './snmp';
+import { FlowExporter } from './flow';
+import { ipv4Bytes } from './size';
 import { Tftp } from './tftp';
 import { NTP_PORT, SNMP_PORT } from './frames';
 export { asIpv4View };
@@ -119,6 +121,8 @@ export class IpNode implements SimNode {
   readonly snmp: SnmpAgent;
   /** TFTP: Client (Router, Switches) und Server (Rechner mit dem Dienst). */
   readonly tftp: Tftp;
+  /** Flussdaten-Exporter (nur aktiv mit `flowExport`; beobachtet weitergeleitete Pakete). */
+  readonly flowExporter: FlowExporter;
 
   /**
    * Prüft die Firewall auch Pakete an das Gerät selbst? Endgeräte immer, die
@@ -144,6 +148,7 @@ export class IpNode implements SimNode {
     };
     this.clock = new DeviceClock(management);
     this.snmp = new SnmpAgent(management);
+    this.flowExporter = new FlowExporter(management);
     this.tftp = new Tftp(management, deviceSeq(ctx.device()?.id ?? 'd0'));
     this.tftp.clockTime = () => (this.clock.synchronized() ? isoTime(this.clock.now()) : undefined);
     this.v6 = new Ip6Stack(
@@ -291,7 +296,7 @@ export class IpNode implements SimNode {
     const firewall = this.firewall.state();
     const device = this.ctx.device();
     const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
-    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}) };
+    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}) };
   }
 
   /**
@@ -637,6 +642,8 @@ export class IpNode implements SimNode {
     }
     // Firewall des Routers: weitergeleitete Pakete prüfen (nach DNAT, vor SNAT).
     if (!this.firewall.allows(packet, inIface.index)) return;
+    // Flussdaten: zugelassenes, weitergeleitetes Paket am Eingangs-Anschluss erfassen.
+    if (inIface.index >= 0 && this.ctx.device()?.flowExport) this.flowExporter.observe(inIface.index, packet, ipv4Bytes(packet));
     if (this.tunnelOut(inIface, { ...packet, ttl: packet.ttl - 1 })) return;
     if (this.vpnRoute({ ...packet, ttl: packet.ttl - 1 })) return;
     const dst = parseIp(packet.dst)!;
@@ -752,6 +759,7 @@ export class IpNode implements SimNode {
   protected bootManagement() {
     this.clock.boot();
     if (this.ctx.device()?.snmp) this.snmp.boot();
+    if (this.ctx.device()?.flowExport) this.flowExporter.boot();
   }
 
   /** OSPF-Pakete (IP-Protokoll 89) für Router. */

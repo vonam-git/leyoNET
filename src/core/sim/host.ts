@@ -27,6 +27,7 @@ import { SSH_PORT, SshClient, seal, unseal } from './ssh';
 import { TcpStack, type TcpState } from './tcp';
 import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState, type CdrEntry } from './voip';
 import { SnmpManager, type SnmpManagerState } from './snmp';
+import { FlowCollector } from './flow';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
 import type { SnmpAgentState } from './snmp';
@@ -141,6 +142,8 @@ export class HostNode extends IpNode {
   readonly iperf: Iperf;
   /** SNMP-Manager (nur mit eingerichtetem Dienst). */
   readonly snmpManager: SnmpManager;
+  /** Flussdaten-Collector (nur mit dem Dienst «Flussanalyse»). */
+  readonly flowCollector = new FlowCollector();
   /** Datensicherung: Sicherungsjob und Sicherungsserver. */
   readonly backup: Backup;
   readonly scanner = new NetScan(this);
@@ -329,6 +332,11 @@ export class HostNode extends IpNode {
     }
     if (msg.kind === 'snmp') {
       if (!this.snmpManager.receive(packet, datagram)) this.portUnreachable(packet, index);
+      return;
+    }
+    if (msg.kind === 'flow') {
+      if (this.ctx.device()?.flowCollector) this.flowCollector.receive(packet.src, msg);
+      else this.portUnreachable(packet, index);
       return;
     }
     if (msg.kind === 'syslog') {
@@ -790,6 +798,7 @@ export class HostNode extends IpNode {
       clock: this.clock.state(),
       ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
       ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),
+      ...(device?.flowCollector ? { flowCollector: this.flowCollector.state() } : {}),
       ...(device?.backupJob ? { backup: this.backup.state() } : {}),
     };
   }

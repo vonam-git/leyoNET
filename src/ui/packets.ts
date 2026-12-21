@@ -178,6 +178,7 @@ export function infoOf(frame: EthernetFrame): string {
   if (msg.kind === 'capwap') return access + capwapInfo(msg);
   if (msg.kind === 'radius') return access + t('packets.radius', { code: msg.code, user: msg.user ? ` ${msg.user}` : '', vlan: msg.vlan ? ` VLAN ${msg.vlan}` : '' });
   if (msg.kind === 'dhcpv6') return access + t(`packets.dhcp6.${msg.type}`, { address: msg.address ?? '', xid: hex(msg.xid) });
+  if (msg.kind === 'flow') return access + t('packets.flow', { protocol: msg.version === 10 ? 'IPFIX' : 'NetFlow v9', count: String(msg.records.length) });
   return access + t(`packets.dhcp.${msg.op}`, { ip: msg.yourIp ?? msg.requestedIp ?? '', xid: hex(msg.xid) });
 }
 

@@ -2415,6 +2415,7 @@
   "packets.eapol": "EAPOL {type}",
   "packets.eap": "EAP {code}{method}{extra}",
   "packets.radius": "RADIUS {code}{user}{vlan}",
+  "packets.flow": "{protocol}: {count} flows",
   "packets.lldpVoice": "LLDP-MED {system}, {port}: voice VLAN {vlan}, priority {priority}, DSCP {dscp}",
   "wire.note.lldp": "LLDPDU according to IEEE 802.1AB (EtherType 0x88CC, to 01:80:C2:00:00:0E, never forwarded), every 30 s. LLDP-MED (ANSI/TIA-1057) adds the network policy: voice VLAN tagged, with priority and DSCP for voice.",
   "wire.note.sips": "SIP over TLS (SIPS, port 5061): the actual SIP text is encrypted. A capture shows only unreadable bytes; only the far end can read it.",

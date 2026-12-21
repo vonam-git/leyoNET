@@ -29,6 +29,7 @@ import type { FirewallState } from './firewall';
 import type { VpnState } from './vpn';
 import type { ClockState } from './clock';
 import type { SnmpAgentState, SnmpManagerState } from './snmp';
+import type { FlowCollectorState, FlowExporterState } from './flow';
 import type { BackupState } from './backup';
 import type { TftpResult } from './tftp';
 import type { VrrpGroupState } from './vrrp';
@@ -151,6 +152,10 @@ export interface DeviceState {
   snmpAgent?: SnmpAgentState;
   /** SNMP-Manager: überwachte Geräte und Traps. */
   snmpManager?: SnmpManagerState;
+  /** Flussdaten-Exporter: Zähler und aktive Flüsse. */
+  flowExporter?: FlowExporterState;
+  /** Flussdaten-Collector: gesammelte Flüsse (Top-Talker) und Exporter. */
+  flowCollector?: FlowCollectorState;
   /** Sicherungsjob: letzte Sicherung. */
   backup?: BackupState;
 }

@@ -3,7 +3,7 @@
  * Sendezeit an Ports mit begrenzter Bandbreite. Genau für die Pakete, die dort zählen (RTP,
  * iperf, TCP, ICMP); Steuerpakete werden geschätzt.
  */
-import type { EthernetFrame, UdpDatagram } from './frames';
+import type { EthernetFrame, Ipv4Packet, UdpDatagram } from './frames';
 import { CODECS, codecByPt } from '../net/emodel';
 
 function udpApp(d: UdpDatagram): number {
@@ -18,6 +18,15 @@ function udpApp(d: UdpDatagram): number {
   if (m.kind === 'tftp') return 4 + (m.data?.length ?? (m.file?.length ?? 0) + 8);
   if (m.kind === 'snmp') return 30 + m.community.length + m.varbinds.reduce((sum, v) => sum + v.oid.length + 8 + String(v.value ?? '').length, 0);
   return 80;
+}
+
+/** Länge eines IPv4-Pakets (Layer 3) in Bytes, für die Byte-Zähler der Flussdaten. */
+export function ipv4Bytes(packet: Ipv4Packet): number {
+  const inner = packet.payload;
+  if (inner.kind === 'udp') return 20 + 8 + udpApp(inner);
+  if (inner.kind === 'tcp') return 20 + 20 + inner.data.length;
+  if (inner.kind === 'icmp') return 20 + 8 + 32;
+  return 20 + 60;
 }
 
 export function frameBytes(frame: EthernetFrame): number {
