@@ -7079,6 +7079,8 @@
   "metricsServer.col.condition": "Bedingung",
   "metricsServer.col.for": "Haltezeit",
   "metricsServer.col.severity": "Schweregrad",
+  "metricsServer.col.history": "Verlauf",
+  "metricsServer.availability": "Verfügbarkeit {percent} % über die gespeicherten Abfragen",
   "metricsServer.noRules": "Noch keine Regeln.",
   "metricsServer.alerts": "Alarme",
   "metricsServer.state.pending": "anstehend",

@@ -7018,6 +7018,8 @@
   "metricsServer.col.condition": "Condition",
   "metricsServer.col.for": "For",
   "metricsServer.col.severity": "Severity",
+  "metricsServer.col.history": "History",
+  "metricsServer.availability": "Availability {percent} % over the stored scrapes",
   "metricsServer.noRules": "No rules yet.",
   "metricsServer.alerts": "Alerts",
   "metricsServer.state.pending": "pending",

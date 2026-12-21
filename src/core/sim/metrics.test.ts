@@ -113,3 +113,21 @@ describe('Metrik-Server (Alarme)', () => {
     expect(sim.getDeviceState(server).metricsServer?.alerts.find((a) => a.rule === 'erreichbar')?.state).toBe('firing');
   });
 });
+
+describe('Metrik-Server (Verlauf)', () => {
+  it('sammelt je Ziel einen Verlauf der Abfragen', () => {
+    const nb = new NetBuilder();
+    const exporter = nb.host('Exporter', '192.168.1.20', '24');
+    const server = nb.host('Server', '192.168.1.30', '24');
+    const sw = nb.add('switch', 'SW');
+    nb.link(exporter, sw);
+    nb.link(server, sw);
+    nb.topology = unwrap(setHostService(nb.topology, exporter, 'metricsExporter', true));
+    nb.topology = unwrap(setMetricsServer(nb.topology, server, { targets: ['192.168.1.20'], interval: 5 }));
+    const sim = new Simulation(nb.topology);
+    sim.runUntil(20000);
+    const target = sim.getDeviceState(server).metricsServer?.targets.find((x) => x.address === '192.168.1.20');
+    expect((target?.history.length ?? 0)).toBeGreaterThan(1);
+    expect(target?.history.every((p) => p.up)).toBe(true);
+  });
+});

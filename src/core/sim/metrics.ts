@@ -75,6 +75,18 @@ export class MetricsServer {
   }
 }
 
+/** Ein Punkt im Verlauf eines Ziels (eine Abfrage). */
+export interface HistoryPoint {
+  /** Zeitpunkt der Abfrage (ms). */
+  when: number;
+  /** War das Ziel erreichbar? */
+  up: boolean;
+  /** Empfangene Bytes gesamt (Summe über Anschlüsse). */
+  rx: number;
+  /** Gesendete Bytes gesamt (Summe über Anschlüsse). */
+  tx: number;
+}
+
 /** Ergebnis einer Abfrage eines Ziels durch den Metrik-Server. */
 export interface ScrapedTarget {
   address: string;
@@ -84,6 +96,8 @@ export interface ScrapedTarget {
   when: number;
   /** Zuletzt gelesene Proben. */
   samples: ParsedSample[];
+  /** Kurzer Verlauf der letzten Abfragen (für die Verfügbarkeits-Zeitleiste). */
+  history: HistoryPoint[];
 }
 
 /** Ein ausgelöster oder anstehender Alarm. */
@@ -120,8 +134,17 @@ export interface MetricsScraperHost {
  * Metrik-Server (Pull): holt periodisch /metrics von den eingetragenen Zielen per HTTP, liest die
  * OpenMetrics-Ausgabe ein und merkt sich je Ziel den letzten Stand (erreichbar, Proben).
  */
+/** Länge des gespeicherten Verlaufs je Ziel (Anzahl Abfragen). */
+export const MAX_HISTORY = 60;
+
+/** Summe aller Proben mit einem bestimmten Namen (über alle Labels). */
+function sumSamples(samples: ParsedSample[], name: string): number {
+  return samples.reduce((total, sample) => (sample.name === name ? total + sample.value : total), 0);
+}
+
 export class MetricsScraper {
   #results = new Map<string, ScrapedTarget>();
+  #history = new Map<string, HistoryPoint[]>();
   #alerts = new Map<string, ActiveAlert>();
   #booted = false;
 
@@ -138,6 +161,7 @@ export class MetricsScraper {
     this.host.ctx.schedule((config?.interval ?? SCRAPE_INTERVAL.default) * 1000, () => this.#tick());
     if (!config) return;
     for (const key of [...this.#results.keys()]) if (!config.targets.includes(key)) this.#results.delete(key);
+    for (const key of [...this.#history.keys()]) if (!config.targets.includes(key)) this.#history.delete(key);
     this.#evaluate(); // Regeln auf dem Stand der letzten Runde auswerten
     for (const target of config.targets) this.#scrape(target);
   }
@@ -181,7 +205,10 @@ export class MetricsScraper {
     const finish = (up: boolean, samples: ParsedSample[]) => {
       if (done) return;
       done = true;
-      this.#results.set(target, { address: target, up, when: this.host.ctx.now, samples });
+      const point: HistoryPoint = { when: this.host.ctx.now, up, rx: sumSamples(samples, 'node_network_receive_bytes_total'), tx: sumSamples(samples, 'node_network_transmit_bytes_total') };
+      const history = [...(this.#history.get(target) ?? []), point].slice(-MAX_HISTORY);
+      this.#history.set(target, history);
+      this.#results.set(target, { address: target, up, when: this.host.ctx.now, samples, history });
     };
     const conn = this.host.tcp.connect(target, METRICS_PORT, {
       onOpen: (c) => c.write(`GET ${METRICS_PATH} HTTP/1.1\r\nHost: ${target}\r\nConnection: close\r\n\r\n`),
@@ -203,7 +230,7 @@ export class MetricsScraper {
     const severity = { critical: 0, warning: 1, info: 2 };
     const alerts = [...this.#alerts.values()].sort((a, b) => (a.state === b.state ? severity[a.severity] - severity[b.severity] : a.state === 'firing' ? -1 : 1));
     return {
-      targets: targets.map((address) => this.#results.get(address) ?? { address, up: false, when: 0, samples: [] }),
+      targets: targets.map((address) => this.#results.get(address) ?? { address, up: false, when: 0, samples: [], history: [] }),
       alerts,
     };
   }

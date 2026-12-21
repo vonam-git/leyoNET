@@ -50,7 +50,7 @@ This is the same idea as the standardised **threshold monitoring** in [[snmp]] (
 ## In leyoNET
 
 - **Exporter:** computer → Advanced … → Services → **Metrics**. leyoNET reports only genuine values from the simulation: `node_up`, `node_time_seconds`, received/transmitted bytes per interface, link up yes/no.
-- **Metrics server:** computer → Advanced … → Services → **Metrics server**. Enter targets and interval; the table shows each target’s state, uptime and traffic.
+- **Metrics server:** computer → Advanced … → Services → **Metrics server**. Enter targets and interval; the table shows each target’s state, uptime and traffic. Add alert rules below; firing alerts appear as a list. Per target a timeline shows availability (up/down) over the last scrapes with a percentage.
 - The scrape runs over HTTP; the exporter listens on port **9100**.
 
 Simplified: fixed metrics (none freely defined), no query language, no history database.

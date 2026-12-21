@@ -50,7 +50,7 @@ Das ist dieselbe Idee wie die normierte **Schwellenüberwachung** in [[snmp]] (R
 ## In leyoNET
 
 - **Exporter:** Rechner → Erweitert … → Dienste → **Kennzahlen**. leyoNET meldet nur echte Werte aus der Simulation: `node_up`, `node_time_seconds`, empfangene/gesendete Bytes je Anschluss, Anschluss verbunden ja/nein.
-- **Metrik-Server:** Rechner → Erweitert … → Dienste → **Metrik-Server**. Ziele und Intervall eintragen; die Tabelle zeigt je Ziel Zustand, Laufzeit und Verkehr. Alarmregeln legst du darunter an; ausgelöste Alarme erscheinen als Liste.
+- **Metrik-Server:** Rechner → Erweitert … → Dienste → **Metrik-Server**. Ziele und Intervall eintragen; die Tabelle zeigt je Ziel Zustand, Laufzeit und Verkehr. Alarmregeln legst du darunter an; ausgelöste Alarme erscheinen als Liste. Je Ziel zeigt eine Zeitleiste die Verfügbarkeit (erreichbar/ausgefallen) über die letzten Abfragen samt Prozentwert.
 - Die Abfrage läuft über HTTP; der Exporter lauscht auf Port **9100**.
 
 Vereinfacht: feste Kennzahlen (keine frei definierten), keine Abfragesprache, keine Verlaufsdatenbank.

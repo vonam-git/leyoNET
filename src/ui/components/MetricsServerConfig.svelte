@@ -46,6 +46,12 @@
 
   const bytes = (n: number) => (n < 10_000 ? `${n} B` : `${(n / 1024).toFixed(1)} KiB`);
 
+  /** Verfügbarkeit in Prozent über den gespeicherten Verlauf. */
+  function availability(history: { up: boolean }[]): number {
+    if (!history.length) return 0;
+    return Math.round((history.filter((p) => p.up).length / history.length) * 100);
+  }
+
   /** Summe einer Kennzahl (über alle Anschlüsse) eines Ziels. */
   function sum(samples: { name: string; value: number }[], name: string): number | undefined {
     const matching = samples.filter((s) => s.name === name);
@@ -65,7 +71,7 @@
   <h4>{t('metricsServer.targets')}</h4>
   <table>
     <thead>
-      <tr><th scope="col">{t('metricsServer.col.target')}</th><th scope="col">{t('metricsServer.col.state')}</th><th scope="col">{t('metricsServer.col.uptime')}</th><th scope="col">{t('metricsServer.col.traffic')}</th><th></th></tr>
+      <tr><th scope="col">{t('metricsServer.col.target')}</th><th scope="col">{t('metricsServer.col.state')}</th><th scope="col">{t('metricsServer.col.uptime')}</th><th scope="col">{t('metricsServer.col.traffic')}</th><th scope="col">{t('metricsServer.col.history')}</th><th></th></tr>
     </thead>
     <tbody>
       {#each config.targets as ip, i (ip)}
@@ -78,10 +84,20 @@
           <td>{#if d && d.when > 0}<span class="state" class:up={d.up} class:down={!d.up}>{t(d.up ? 'metricsServer.up' : 'metricsServer.down')}</span>{:else}<span class="muted">–</span>{/if}</td>
           <td>{time !== undefined ? `${Math.floor(time)} s` : ''}</td>
           <td>{#if rx !== undefined}↓ {bytes(rx)} ↑ {bytes(tx ?? 0)}{/if}</td>
+          <td>
+            {#if d && d.history.length}
+              <span class="strip" title={t('metricsServer.availability', { percent: availability(d.history) })} aria-label={t('metricsServer.availability', { percent: availability(d.history) })}>
+                {#each d.history.slice(-20) as point (point.when)}
+                  <span class="cell" class:up={point.up} class:down={!point.up}></span>
+                {/each}
+              </span>
+              <small>{availability(d.history)} %</small>
+            {/if}
+          </td>
           <td><button type="button" class="link" disabled={locked} onclick={() => apply({ ...config, targets: config.targets.filter((_, k) => k !== i) })}>{t('metricsServer.remove')}</button></td>
         </tr>
       {:else}
-        <tr><td colspan="5" class="muted">{t('metricsServer.none')}</td></tr>
+        <tr><td colspan="6" class="muted">{t('metricsServer.none')}</td></tr>
       {/each}
     </tbody>
   </table>
@@ -161,6 +177,23 @@
   }
   .metric {
     width: 10rem;
+  }
+  .strip {
+    display: inline-flex;
+    gap: 1px;
+    vertical-align: middle;
+  }
+  .cell {
+    width: 4px;
+    height: 12px;
+    border-radius: 1px;
+    background: var(--border);
+  }
+  .cell.up {
+    background: #1f8a4c;
+  }
+  .cell.down {
+    background: #8f1d24;
   }
   .alerts {
     list-style: none;
