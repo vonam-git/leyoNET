@@ -103,9 +103,19 @@
         "metricsServer": {
           "targets": [
             "192.168.10.10",
-            "192.168.10.11"
+            "192.168.10.11",
+            "192.168.10.99"
           ],
-          "interval": 5
+          "interval": 5,
+          "rules": [
+            {
+              "name": "Ziel ausgefallen",
+              "metric": "up",
+              "op": "<",
+              "threshold": 1,
+              "severity": "critical"
+            }
+          ]
         }
       }
     ],
