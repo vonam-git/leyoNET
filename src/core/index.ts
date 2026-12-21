@@ -33,6 +33,7 @@ export * from './tasks/faults';
 export type { MailClientState, ReceivedMail, MailStep } from './sim/mail';
 export * from './net/dhcp';
 export * from './net/dns';
+export * from './net/flow';
 export * from './net/http';
 export type { BrowserState, BrowserStep } from './sim/http';
 export type { DnsCacheEntry } from './sim/dns';

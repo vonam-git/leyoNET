@@ -74,7 +74,9 @@ import type {
   WlcConfig,
   RadiusServerConfig,
   Dot1xSupplicant,
+  FlowExportConfig,
 } from './types';
+import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
 import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
@@ -258,7 +260,9 @@ export type ErrorCode =
   | 'unknownApGroup'
   | 'invalidGroupName'
   | 'duplicateGroup'
-  | 'deviceLocked';
+  | 'deviceLocked'
+  | 'notAFlowExporter'
+  | 'invalidTimeout';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
 export interface TopologyError {
@@ -3596,6 +3600,48 @@ export function checkSnmpManager(config: SnmpManagerConfig): Result<SnmpManagerC
   const interval = config.interval;
   if (interval !== undefined && !(Number.isInteger(interval) && interval >= SNMP_INTERVALS.min && interval <= SNMP_INTERVALS.max)) return { ok: false, error: { code: 'invalidInterval', params: SNMP_INTERVALS, field: 'interval' } };
   return ok({ community, targets, ...(interval !== undefined && interval !== 30 ? { interval } : {}) });
+}
+
+/** Geräte, die Flussdaten exportieren können (sehen IP-Flüsse): Router, Firewall, L3-Switch. */
+export const canFlowExport = (type: DeviceType): boolean => isRouterLike(type) || type === 'l3switch';
+
+/** Flussdaten-Export prüfen (Collector-Adresse, Protokoll, Timeouts). */
+export function checkFlowExport(config: FlowExportConfig): Result<FlowExportConfig> {
+  const raw = (config.collector ?? '').trim();
+  const ip = parseIp(raw);
+  if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw }, field: 'collector' } };
+  if (!FLOW_PROTOCOLS.includes(config.protocol)) return fail('notAFlowExporter');
+  const a = config.activeTimeout;
+  if (a !== undefined && !(Number.isInteger(a) && a >= FLOW_ACTIVE_TIMEOUT.min && a <= FLOW_ACTIVE_TIMEOUT.max))
+    return { ok: false, error: { code: 'invalidTimeout', params: { min: FLOW_ACTIVE_TIMEOUT.min, max: FLOW_ACTIVE_TIMEOUT.max }, field: 'activeTimeout' } };
+  const i = config.idleTimeout;
+  if (i !== undefined && !(Number.isInteger(i) && i >= FLOW_IDLE_TIMEOUT.min && i <= FLOW_IDLE_TIMEOUT.max))
+    return { ok: false, error: { code: 'invalidTimeout', params: { min: FLOW_IDLE_TIMEOUT.min, max: FLOW_IDLE_TIMEOUT.max }, field: 'idleTimeout' } };
+  return ok({
+    collector: formatIp(ip),
+    protocol: config.protocol,
+    ...(a !== undefined && a !== FLOW_ACTIVE_TIMEOUT.default ? { activeTimeout: a } : {}),
+    ...(i !== undefined && i !== FLOW_IDLE_TIMEOUT.default ? { idleTimeout: i } : {}),
+  });
+}
+
+/** Flussdaten-Export einrichten (null schaltet ihn aus). */
+export function setFlowExport(t: Topology, id: string, config: FlowExportConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canFlowExport(device.type)) return fail('notAFlowExporter');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'flowExport')));
+  const checked = checkFlowExport(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, flowExport: checked.value })));
+}
+
+/** Flussanalyse-Dienst (Collector) auf einem Rechner ein-/ausschalten. */
+export function setFlowCollector(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, flowCollector: true } : without(d, 'flowCollector'))));
 }
 
 /** Sicherungsjob einrichten (null schaltet ihn aus). */

@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol } from '../model/types';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkFlowExport, canFlowExport, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
@@ -1385,6 +1385,21 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
     });
     if (!checked.ok) throw new Invalid(`${path}.snmpManager`);
     if (computer) device.snmpManager = checked.value;
+  }
+  if (o.flowExport !== undefined) {
+    const f = obj(o.flowExport, `${path}.flowExport`);
+    const checked = checkFlowExport({
+      collector: str(f.collector, `${path}.flowExport.collector`),
+      protocol: str(f.protocol, `${path}.flowExport.protocol`) as FlowProtocol,
+      ...(f.activeTimeout !== undefined ? { activeTimeout: int(f.activeTimeout, `${path}.flowExport.activeTimeout`) } : {}),
+      ...(f.idleTimeout !== undefined ? { idleTimeout: int(f.idleTimeout, `${path}.flowExport.idleTimeout`) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.flowExport`);
+    if (canFlowExport(device.type)) device.flowExport = checked.value;
+  }
+  if (o.flowCollector !== undefined) {
+    if (typeof o.flowCollector !== 'boolean') throw new Invalid(`${path}.flowCollector`);
+    if (o.flowCollector && computer) device.flowCollector = true;
   }
   if (o.backupJob !== undefined) {
     const b = obj(o.backupJob, `${path}.backupJob`);

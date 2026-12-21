@@ -211,6 +211,18 @@
       "titel": "Version 2 of the Protocol Operations for the Simple Network Management Protocol (SNMP)",
       "verwendung": "SNMP: Get, GetNext, Response, Trap"
     },
+    "3954": {
+      "titel": "Cisco Systems NetFlow Services Export Version 9",
+      "verwendung": "Flussdaten-Export NetFlow v9 (Template-/Data-Records, UDP)"
+    },
+    "7011": {
+      "titel": "Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information",
+      "verwendung": "Flussdaten-Export IPFIX (UDP 4739)"
+    },
+    "7012": {
+      "titel": "Information Model for IP Flow Information Export (IPFIX)",
+      "verwendung": "IPFIX-Informationsmodell (Flussfelder)"
+    },
     "3417": {
       "titel": "Transport Mappings for the Simple Network Management Protocol (SNMP)",
       "verwendung": "SNMP über UDP 161 und 162"

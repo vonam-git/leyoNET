@@ -256,6 +256,8 @@
   "status.cleared": "New, empty project. “Undo” brings back the old one.",
   "error.unknownDevice": "This device no longer exists.",
   "error.deviceLocked": "This device is locked and cannot be changed.",
+  "error.notAFlowExporter": "Only routers, firewalls and layer-3 switches export flow data.",
+  "error.invalidTimeout": "Invalid timeout (whole number between {min} and {max} seconds).",
   "error.notEditable": "Not saved: the simulation is running. Switch to design mode first (M or F5).",
   "error.invalidPoolName": "Invalid pool name “{value}” (letters, digits, _ . -, at most 32 characters).",
   "error.unknownPool": "There is no pool {name}.",

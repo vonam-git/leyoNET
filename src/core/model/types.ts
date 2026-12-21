@@ -449,6 +449,10 @@ export interface Device {
   snmp?: SnmpAgentConfig;
   /** Nur Rechner: SNMP-Manager (Überwachung), fragt Geräte regelmässig ab und sammelt Traps (UDP 162). */
   snmpManager?: SnmpManagerConfig;
+  /** Router, L3-Switch, Firewall: Flussdaten-Export (NetFlow v9 RFC 3954 bzw. IPFIX RFC 7011) an einen Collector. */
+  flowExport?: FlowExportConfig;
+  /** Nur Rechner: Flussanalyse-Dienst (Collector), nimmt Flussdaten entgegen (IPFIX UDP 4739, NetFlow v9 UDP 2055). */
+  flowCollector?: boolean;
   /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */
@@ -588,6 +592,25 @@ export interface SnmpAgentConfig {
   location?: string;
   /** sysContact, z.B. «Informatik». */
   contact?: string;
+}
+
+/** Protokoll des Flussdaten-Exports: IPFIX (RFC 7011) oder NetFlow v9 (RFC 3954). */
+export type FlowProtocol = 'ipfix' | 'netflow9';
+
+/**
+ * Flussdaten-Export eines Geräts (Router/L3-Switch/Firewall): Es fasst gesehene Pakete zu
+ * Flüssen zusammen (Schlüssel: Quelle, Ziel, Ports, Protokoll, Eingang) und schickt sie als
+ * NetFlow v9 (RFC 3954) bzw. IPFIX (RFC 7011) an einen Collector.
+ */
+export interface FlowExportConfig {
+  /** Collector (Flussanalyse-Dienst), an den die Flussdaten gehen. */
+  collector: string;
+  /** Protokoll: IPFIX (Standard, UDP 4739) oder NetFlow v9 (UDP 2055). */
+  protocol: FlowProtocol;
+  /** Aktives Timeout in Sekunden: laufende Flüsse werden spätestens so oft exportiert (fehlt = 60). */
+  activeTimeout?: number;
+  /** Inaktives Timeout in Sekunden: ruhende Flüsse gelten als beendet (fehlt = 15). */
+  idleTimeout?: number;
 }
 
 /** SNMP-Manager auf einem Rechner: fragt die Geräte in `targets` alle `interval` Sekunden ab. */
