@@ -4,7 +4,7 @@ kurz: Ein weiterleitendes Gerät fasst Pakete zu Flüssen zusammen (wer mit wem,
 reihenfolge: 78.5
 schicht: 7 (Anwendung)
 hilfe: [flow]
-demos: []
+demos: [flow]
 uebungen: []
 normen: [RFC 3954, RFC 7011, RFC 7012]
 protokolle: [IPFIX; NetFlow v9]

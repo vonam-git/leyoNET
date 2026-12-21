@@ -111,6 +111,9 @@ describe('Demo-Netze', () => {
       case 'snmp':
         expect(sim.getDeviceState(id(check.device)).snmpManager?.devices.find((d) => d.target === check.target)?.status).toBe('ok');
         break;
+      case 'flow':
+        expect(sim.getDeviceState(id(check.device)).flowCollector?.totalFlows ?? 0).toBeGreaterThan(0);
+        break;
       case 'file':
         expect(stored.devices.find((d) => d.id === id(check.device))?.files?.filter((f) => f.kind === check.file).length ?? 0).toBeGreaterThan(0);
         break;

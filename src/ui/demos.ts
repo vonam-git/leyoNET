@@ -49,6 +49,8 @@ export type DemoCheck =
   | { kind: 'ntp'; device: string }
   /** Der SNMP-Manager erreicht das überwachte Gerät. */
   | { kind: 'snmp'; device: string; target: string }
+  /** Der Flussdaten-Collector hat mindestens einen Fluss gesammelt. */
+  | { kind: 'flow'; device: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
@@ -629,6 +631,13 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
       { sim: true, pause: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
       { highlight: 'Router' },
+    ] },
+  { id: 'flow', file: 'flussdaten.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'PC 1', command: 'ping 192.168.2.11' }], check: { kind: 'flow', device: 'Collector' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Router 1', window: { device: 'Router 1', tab: 'operations' } },
+      { highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ping 192.168.2.11' }, highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { highlight: 'Router 1' },
     ] },
   { id: 'tftp', file: 'tftp.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'Router', tftp: { op: 'put', server: '192.168.10.30', file: 'Router-confg' } }], check: { kind: 'file', device: 'TFTP-Server', file: 'config' }, until: 8000,
     tour: [
