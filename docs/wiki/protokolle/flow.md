@@ -5,7 +5,7 @@ reihenfolge: 78.5
 schicht: 7 (Anwendung)
 hilfe: [flow]
 demos: [flow]
-uebungen: []
+uebungen: [flow-export]
 normen: [RFC 3954, RFC 7011, RFC 7012]
 protokolle: [IPFIX; NetFlow v9]
 verwandt: [snmp, syslog, udp]

@@ -16,6 +16,7 @@ import {
   setSipServer,
   setVoip,
   setDnsServerEnabled,
+  setHostService,
   setInterfaceAddress,
   setInterfaceCount,
   setInterfaceNat,
@@ -157,6 +158,31 @@ const ENTRIES: CatalogEntry[] = [
           goal('webDns', 2, { type: 'http', from: 'Notebook', url: 'http://10.1.1.80/index.html' }),
           goal('webDns', 3, { type: 'http', from: 'Notebook', url: 'http://www.schule.example/index.html' }),
         ]),
+      };
+    },
+  },
+  {
+    id: 'flow-export',
+    stars: 2,
+    features: ['net.flow'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -340, -90)
+        .add('pc', 'Collector', -340, 90)
+        .add('switch', 'Switch', -140, 0)
+        .router('Router', 60, 0, ['192.168.10.1/24', '192.168.20.1/24'])
+        .add('pc', 'Server', 300, 0)
+        .link('PC 1', 'Switch')
+        .link('Collector', 'Switch')
+        .link('Switch', 'Router')
+        .link('Router', 'Server')
+        .host('PC 1', '192.168.10.10', '24', '192.168.10.1')
+        .host('Collector', '192.168.10.30', '24', '192.168.10.1')
+        .host('Server', '192.168.20.10', '24', '192.168.20.1')
+        .apply((topology, id) => unwrap(setHostService(topology, id('Collector'), 'flowCollector', true)));
+      return {
+        topology: s.topology,
+        tasks: task('flowExport', 2, [goal('flowExport', 1, { type: 'packetSeen', protocol: 'flow', to: 'Collector' })]),
       };
     },
   },

@@ -29,6 +29,14 @@ const labLog = (t: Topology) => {
 
 /** Mitschnitt einer Simulation, für Aufgaben, die gesendete Pakete prüfen. */
 const LOGS: Record<string, (t: Topology) => readonly PacketLogEntry[]> = {
+  'flow-export': (t) => {
+    const sim = new Simulation(t);
+    sim.ping(byName(t, 'PC 1'), '192.168.20.10', 1, undefined, { count: 3 });
+    sim.runUntil(4000);
+    sim.interrupt(byName(t, 'PC 1'));
+    sim.runUntil(sim.now + 12_000);
+    return sim.getPacketLog();
+  },
   'm129-lab-a1': labLog,
   'm129-lab-a2': labLog,
   'm129-lab-a3': labLog,
