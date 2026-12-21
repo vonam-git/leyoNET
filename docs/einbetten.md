@@ -57,6 +57,11 @@ Eingabeaufforderung bzw. der Desktop der Geräte in der Simulation (z.B. für `p
 Paketliste mit ihren Filtern. Der Hinweis **«Über leyoNET»** mit dem Quellcode-Link (AGPL)
 bleibt immer erreichbar.
 
+Auch die **F1-Hilfe** ist auf den schlanken Modus abgestimmt: Sie startet mit einem passenden
+Einstieg und blendet die Themen zu ausgeblendeten Menüs und Funktionen (Befehlssuche, Demos,
+Profile, Prüfungen, Admin, IP-Rechner, Rack/Stockwerk/Snapshots) aus, damit kein Hilfetext auf
+etwas verweist, das hier nicht vorhanden ist.
+
 ```html
 <iframe src="https://embedded.leyonet.ch/?einbetten&profil=3&bearbeiten=1&speichern=1&schlank=1&sprache=de"></iframe>
 ```
