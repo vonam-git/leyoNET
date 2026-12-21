@@ -49,10 +49,11 @@ if (problems.length) {
 
 mkdirSync(dirname(target), { recursive: true });
 copyFileSync(source, target);
-// Einbett-Variante (embedded.leyonet.ch): dieselbe Datei als echte Kopie, nicht als
-// Symlink – so braucht die .htaccess kein «Options +FollowSymLinks» (das auf manchen
-// Plesk-/Apache-Konfigurationen einen 500 auslöst). Siehe docs/einbetten.md, docs/plesk.md.
-const embedded = join(root, 'embedded', 'leyonet.html');
+// Einbett-Variante (embedded.leyonet.ch): dieselbe App als echte Kopie (kein Symlink).
+// Dateiname bewusst «index.html»: so löst nginx die Wurzel «/» selbst auf (Standard-Index)
+// und reicht sie nicht unaufgelöst an Apache weiter, dessen benutzerdefinierter
+// «DirectoryIndex» in manchen Plesk-Konfigurationen einen 500 auslöst. Siehe docs/plesk.md.
+const embedded = join(root, 'embedded', 'index.html');
 mkdirSync(dirname(embedded), { recursive: true });
 copyFileSync(source, embedded);
 writeFileSync(join(root, 'release', 'THIRD_PARTY_NOTICES.md'), notices(packages));

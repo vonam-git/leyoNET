@@ -1,11 +1,12 @@
 # Dokumentstamm der Subdomain embedded.leyonet.ch (siehe docs/einbetten.md, docs/plesk.md).
 # Wie release/.htaccess, aber OHNE frame-ancestors/X-Frame-Options: nur so lässt sich
 # leyoNET in fremde Seiten einbetten. Diese Variante kennt kein Cockpit und keine Session.
-# leyonet.html ist eine echte Datei (vom Release-Build aus release/leyonet.html kopiert),
-# kein Symlink – darum ohne «Options +FollowSymLinks» (das auf manchen Plesk-/Apache-
-# Konfigurationen mit eingeschränktem AllowOverride einen 500 auslöst).
+# index.html ist eine echte Datei (vom Release-Build aus release/leyonet.html kopiert),
+# kein Symlink. Der Standard-Name «index.html» ist Absicht: nginx löst die Wurzel «/»
+# damit selbst auf und reicht sie nicht an Apache weiter, dessen benutzerdefinierter
+# DirectoryIndex in manchen Plesk-Konfigurationen einen 500 auslöst.
 
-DirectoryIndex leyonet.html
+DirectoryIndex index.html
 Options -Indexes
 
 <IfModule mod_headers.c>
