@@ -431,3 +431,16 @@ Ein Router/eine Firewall sendet seinen Zustand (OpenConfig-Pfade nach Art von YA
 | Beliebiges JSON, um den Parser aus dem Tritt zu bringen | Das Einlesen ist in `try/catch` gekapselt; nur Meldungen mit `target`, `timestamp` und einer `samples`-Liste aus `{path, value}` werden übernommen, alles andere verworfen. |
 | Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls`, der Mitschnitt zeigt nur Chiffrat; über TCP ohne TLS steht die Meldung bewusst im Klartext (Protokollspalte «gNMI»). |
 | Manipulierte Telemetrie-Konfiguration in der Projektdatei | Beim Einlesen Collector-Adresse, Intervall, Transport (`tcp`/`tls`) und Pfade geprüft; Pfade müssen zu einem bekannten Modul-Anfang gehören, höchstens 16 Stück (`checkTelemetry`). Nur Router/Firewall dürfen senden, nur Rechner sind Collector. |
+
+## API-Konfiguration (NETCONF/RESTCONF, ab 1.22.0)
+
+Ein Router/eine Firewall bietet modellbasierte Konfiguration per API: NETCONF als SSH-Subsystem (Port 830) und RESTCONF über HTTPS (Port 443). `get-config` liest die Konfiguration als Modellpfade (dasselbe YANG-Modell wie die Telemetrie, RFC 7950), `edit-config` setzt ein schreibbares Blatt. Eine Änderung geht über `ctx.persist` denselben Weg wie eine per TFTP empfangene Datei und gilt wie jede andere Konfiguration (die Oberfläche übernimmt sie in den Entwurf).
+
+| Angriff | Abwehr |
+|---|---|
+| Konfiguration ohne Anmeldung ändern | Beide Dienste verlangen einen eingerichteten Benutzer mit Passwort (`cli.users`, wie SSH); ohne gültige Anmeldung wird abgewiesen (`DENIED` bzw. HTTP 401) und die Verbindung geschlossen. Jede Anmeldung und jede Änderung wird protokolliert (Syslog, `NETCONFLOGIN`/`NETCONFFAIL`). |
+| Beliebige Felder oder gefährliche Werte schreiben | Nur drei klar umrissene, schreibbare Blätter (Hostname, Anschluss-Beschreibung, Anschluss an/aus); unbekannte Pfade (`unknownConfigPath`) und falsche Werte (`invalidConfigValue`, u.a. Länge höchstens 128, Wahrheitswert nur `true`/`false`) werden abgewiesen. Die eigentliche Änderung läuft über die bestehenden Topologie-Operationen mit ihren eigenen Prüfungen. |
+| Überlange/kaputte Zeilen, um den Puffer aufzublähen | Zeilenweises Einlesen; RESTCONF beantwortet genau eine Anfrage je Verbindung und schliesst danach. NETCONF verwirft unlesbare (nicht entschlüsselbare) Zeilen still. |
+| Falsch als «verschlüsselt» getarnter Klartext | NETCONF läuft wie SSH verschleiert (seal/unseal), RESTCONF über TLS (ehrliches `tls`-Flag, im Mitschnitt nur Chiffrat). Die Protokollspalte zeigt «NETCONF» bzw. «HTTPS». |
+| Manipulierte Einstellung in der Projektdatei | Beim Einlesen nur ein Wahrheitswert erlaubt, und nur Router/Firewall dürfen die Dienste führen (`io/project.ts`, `canMgmtApi`). |
+| Dienst standardmässig offen | NETCONF und RESTCONF sind aus, bis sie eingeschaltet werden; eingehende Verbindungen zu 830/443 erreichen den Router nur, wenn der Dienst läuft (sonst RST). |

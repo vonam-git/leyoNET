@@ -1491,6 +1491,14 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
     if (typeof o.telemetryCollector !== 'boolean') throw new Invalid(`${path}.telemetryCollector`);
     if (o.telemetryCollector && computer) device.telemetryCollector = true;
   }
+  if (o.netconf !== undefined) {
+    if (typeof o.netconf !== 'boolean') throw new Invalid(`${path}.netconf`);
+    if (o.netconf && canTelemetry(device.type)) device.netconf = true;
+  }
+  if (o.restconf !== undefined) {
+    if (typeof o.restconf !== 'boolean') throw new Invalid(`${path}.restconf`);
+    if (o.restconf && canTelemetry(device.type)) device.restconf = true;
+  }
   if (o.backupJob !== undefined) {
     const b = obj(o.backupJob, `${path}.backupJob`);
     const checked = checkBackupJob({

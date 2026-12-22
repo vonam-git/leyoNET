@@ -36,6 +36,8 @@ import { BGP_PORT, IKE_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAS
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost } from './apps';
 import { SSH_PORT, startSshServer } from './ssh';
+import { startNetconfServer } from './netconf';
+import { NETCONF_PORT, RESTCONF_PORT } from '../net/netconf';
 import { TcpStack, type TcpConnection } from './tcp';
 import { PppLinks } from './ppp';
 import { Ospf } from './ospf';
@@ -1366,6 +1368,7 @@ export class RouterNode extends ForwardingNode {
       seq,
     );
     startSshServer(this, ctx);
+    startNetconfServer(this, ctx);
     this.pools = this.#poolServer(ctx);
     this.ppp = new PppLinks(
       ctx,
@@ -1471,9 +1474,10 @@ export class RouterNode extends ForwardingNode {
     if (view) this.#trace?.onIcmp(view);
   }
 
-  /** Verwaltung per SSH (Port 22) und BGP (179); alles andere an den Router selbst verwirft er still, wie Heimrouter. */
+  /** Verwaltung per SSH (22), NETCONF (830) und RESTCONF (443, nur wenn eingeschaltet) sowie BGP (179); alles andere an den Router selbst verwirft er still, wie Heimrouter. */
   protected override onTcp(packet: Ipv4Packet, segment: TcpSegment) {
-    if (segment.dstPort === SSH_PORT) this.tcp.receive(packet.src, packet.dst, segment);
+    // 443 (RESTCONF) nur weiterleiten, wenn der Dienst läuft – sonst bleibt der Port wie bei einem Heimrouter still gefiltert (keine HTTPS-Antwort von aussen).
+    if (segment.dstPort === SSH_PORT || segment.dstPort === NETCONF_PORT || (segment.dstPort === RESTCONF_PORT && this.ctx.device()?.restconf)) this.tcp.receive(packet.src, packet.dst, segment);
     else super.onTcp(packet, segment);
   }
 

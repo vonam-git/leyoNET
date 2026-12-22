@@ -81,6 +81,8 @@ export type Check =
   | { type: 'slaOk'; device: string; target: string }
   /** `device` (Router/Firewall) streamt Telemetrie, die beim `collector` ankommt (gNMI-vereinfacht). */
   | { type: 'telemetrySubscribed'; device: string; collector: string }
+  /** `device` (Router/Firewall) bietet modellbasierte Konfiguration per API (NETCONF oder RESTCONF). */
+  | { type: 'netconfEnabled'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -195,6 +197,7 @@ export const CHECK_TYPES = [
   'mirror',
   'slaOk',
   'telemetrySubscribed',
+  'netconfEnabled',
   'configSaved',
   'protected',
   'call',
@@ -810,6 +813,12 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const state = sim.getDeviceState(collector.id).telemetryCollector;
       return state?.targets.some((entry) => entry.target === device.name) ? { id, passed: true } : fail(id, 'noTelemetryAt', { name: device.name, collector: collector.name });
     }
+    case 'netconfEnabled': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!isRouterLike(device.type)) return fail(id, 'notARouter', { name: device.name });
+      return device.netconf || device.restconf ? { id, passed: true } : fail(id, 'noMgmtApi', { name: device.name });
+    }
     case 'call': {
       const from = need(check.from);
       if (!from) return missing(check.from);
@@ -1381,6 +1390,9 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         case 'telemetrySubscribed':
           check = { type, device: str(c.device, `${cp}.device`), collector: str(c.collector, `${cp}.collector`) };
+          break;
+        case 'netconfEnabled':
+          check = { type, device: str(c.device, `${cp}.device`) };
           break;
         case 'protected': {
           const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;

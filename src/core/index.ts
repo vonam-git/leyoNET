@@ -38,6 +38,7 @@ export * from './net/flow';
 export * from './net/metrics';
 export * from './net/telemetry';
 export * from './net/yang';
+export * from './net/netconf';
 export * from './net/http';
 export type { BrowserState, BrowserStep } from './sim/http';
 export type { DnsCacheEntry } from './sim/dns';

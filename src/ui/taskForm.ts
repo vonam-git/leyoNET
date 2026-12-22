@@ -113,6 +113,7 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'device', kind: 'device' },
     { key: 'collector', kind: 'device' },
   ],
+  netconfEnabled: [{ key: 'device', kind: 'device' }],
   configSaved: [{ key: 'device', kind: 'device' }],
   protected: [
     { key: 'device', kind: 'device' },

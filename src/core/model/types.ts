@@ -474,6 +474,10 @@ export interface Device {
   telemetry?: TelemetryConfig;
   /** Nur Rechner: Telemetrie-Collector, nimmt gestreamte Zustandsdaten der Geräte entgegen (TCP/TLS 57400). */
   telemetryCollector?: boolean;
+  /** Router/Firewall: NETCONF-Dienst (RFC 6241, über SSH Port 830), modellbasierte Konfiguration per API. */
+  netconf?: boolean;
+  /** Router/Firewall: RESTCONF-Dienst (RFC 8040, über HTTPS), modellbasierte Konfiguration per API. */
+  restconf?: boolean;
   /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */

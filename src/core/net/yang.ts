@@ -38,6 +38,39 @@ export const OPENCONFIG_LEAVES: readonly YangLeaf[] = [
   { template: '/system/state/up-time', metric: 'node_time_seconds', type: 'gauge', descKey: 'yang.leaf.upTime' },
 ];
 
+/** Ein schreibbares Konfig-Blatt des Modells (für NETCONF/RESTCONF edit-config). */
+export interface YangConfigLeaf {
+  /** Pfadvorlage; `{if}` wird durch den Anschlussnamen ersetzt. */
+  template: string;
+  /** Art des Werts: Text oder Wahrheitswert (true/false). */
+  type: 'string' | 'boolean';
+  /** Welche Konfiguration das Blatt setzt (Zuordnung zur Topologie-Operation). */
+  op: 'hostname' | 'description' | 'enabled';
+  /** i18n-Schlüssel der Beschreibung. */
+  descKey: string;
+}
+
+/**
+ * Die schreibbaren Konfig-Blätter (klein und klar): Hostname, Anschluss-Beschreibung und
+ * Anschluss an/aus. Jedes Blatt wird beim `edit-config` auf eine echte Topologie-Operation
+ * abgebildet (siehe `net/netconf.ts`), damit die Änderung wie jede andere Konfiguration gilt.
+ */
+export const OPENCONFIG_CONFIG_LEAVES: readonly YangConfigLeaf[] = [
+  { template: '/system/config/hostname', type: 'string', op: 'hostname', descKey: 'yang.leaf.hostname' },
+  { template: '/interfaces/interface[name={if}]/config/description', type: 'string', op: 'description', descKey: 'yang.leaf.description' },
+  { template: '/interfaces/interface[name={if}]/config/enabled', type: 'boolean', op: 'enabled', descKey: 'yang.leaf.enabled' },
+];
+
+/** Ein Konfig-Blatt ist schnittstellenbezogen, wenn seine Vorlage den Platzhalter enthält. */
+export function perInterfaceConfig(leaf: YangConfigLeaf): boolean {
+  return leaf.template.includes('{if}');
+}
+
+/** Schema-Pfad eines Konfig-Blatts (ohne Namensschlüssel) für die Modell-Ansicht. */
+export function configSchemaPath(leaf: YangConfigLeaf): string {
+  return leaf.template.replace('[name={if}]', '');
+}
+
 /** Die Module des Modells, in der Reihenfolge der Anzeige. */
 export const OPENCONFIG_MODULES: readonly YangModule[] = [
   { name: 'openconfig-interfaces', descKey: 'yang.module.interfaces', root: '/interfaces' },

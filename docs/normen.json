@@ -409,7 +409,19 @@
     },
     "7950": {
       "titel": "The YANG 1.1 Data Modeling Language",
-      "verwendung": "Vereinfachtes, lesbares Datenmodell (nach Art von OpenConfig) für Streaming-Telemetrie; Grundlage der Modellpfade"
+      "verwendung": "Vereinfachtes, lesbares Datenmodell (nach Art von OpenConfig) für Streaming-Telemetrie und die API-Konfiguration; Grundlage der Modellpfade (Zustand und Konfiguration)"
+    },
+    "6241": {
+      "titel": "Network Configuration Protocol (NETCONF)",
+      "verwendung": "Modellbasierte Konfiguration per API (vereinfacht): get-config liest die Konfiguration als Modellpfade, edit-config setzt ein schreibbares Blatt"
+    },
+    "6242": {
+      "titel": "Using the NETCONF Protocol over Secure Shell (SSH)",
+      "verwendung": "NETCONF als SSH-Subsystem auf Port 830; wie bei SSH Versionsaustausch im Klartext, danach verschleierte Nachrichten"
+    },
+    "8040": {
+      "titel": "RESTCONF Protocol",
+      "verwendung": "Modellbasierte Konfiguration per HTTPS (vereinfacht): GET/PUT auf /restconf/data; dasselbe YANG-Modell wie NETCONF, über TLS"
     },
     "5508": {
       "titel": "NAT Behavioral Requirements for ICMP",

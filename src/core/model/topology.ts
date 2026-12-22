@@ -280,6 +280,9 @@ export type ErrorCode =
   | 'notAFlowExporter'
   | 'notATelemetrySource'
   | 'invalidTelemetryPath'
+  | 'notAMgmtApi'
+  | 'unknownConfigPath'
+  | 'invalidConfigValue'
   | 'invalidTimeout';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
@@ -3866,6 +3869,17 @@ export function setTelemetry(t: Topology, id: string, config: TelemetryConfig | 
   const checked = checkTelemetry(config);
   if (!checked.ok) return checked;
   return ok(updateDevice(t, id, (d) => ({ ...d, telemetry: checked.value })));
+}
+
+/** NETCONF/RESTCONF kann, wer auch Telemetrie kann (Router/Firewall). */
+export const canMgmtApi = canTelemetry;
+
+/** NETCONF- bzw. RESTCONF-Dienst (modellbasierte Konfiguration per API) ein- oder ausschalten. */
+export function setMgmtApi(t: Topology, id: string, which: 'netconf' | 'restconf', on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canMgmtApi(device.type)) return fail('notAMgmtApi');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, [which]: true } : without(d, which))));
 }
 
 /** Sicherungsjob einrichten (null schaltet ihn aus). */
