@@ -31,7 +31,7 @@ An Ethernet frame starts with the **preamble** (seven bytes `0x55`, i.e. `101010
 
 In the **Electronics** layer (enable it in the feature set) the cable inspector shows an **oscilloscope**. It builds the trace from the bytes (pattern as hex, e.g. `55 55 D5`), lets you choose the **line code** and offers controls for **time base** (visible bits), **gain**, **bit rate**, **trigger** (first edge) and **start bit**. The bit grid marks the bit boundaries.
 
-Below the screen it shows **measurements**: **Vpp** (peak-to-peak voltage, at a didactic nominal amplitude of ±1 V; in “Realistic” mode it drops through attenuation and noise) and the **bit duration** = 1 / bit rate. At 10 Mbit/s one bit therefore lasts 100 ns.
+Below the screen it shows **measurements**: **Vpp** (peak-to-peak voltage, at a didactic nominal amplitude of ±1 V; in “Realistic” mode it drops through attenuation and noise), the **bit duration** = 1 / bit rate and the **symbol rate** in baud. At 10 Mbit/s one bit lasts 100 ns. The symbol rate is the bit rate times the signalling steps per bit: equal to the bit rate for NRZ, NRZI and MLT-3 (10 MBd), but **twice as high for Manchester** (20 MBd), because each bit consists of two half-steps – the price of self-clocking.
 
 The chosen code is a teaching idealisation, not necessarily the PHY of the configured speed.
 

@@ -31,7 +31,7 @@ Ein Ethernet-Rahmen beginnt mit der **Präambel** (sieben Bytes `0x55`, also `10
 
 In der Ebene **Elektroniker** (im Funktionsumfang einzuschalten) zeigt der Kabel-Inspektor ein **Oszilloskop**. Es erzeugt die Kurve aus den Bytes (Muster als Hex, z.B. `55 55 D5`), lässt den **Leitungscode** wählen und bietet Regler für **Zeitbasis** (sichtbare Bits), **Verstärkung**, **Bitrate**, **Trigger** (erste Flanke) und **Startbit**. Das Bit-Raster zeigt die Bitgrenzen.
 
-Unter dem Schirm stehen **Messwerte**: **Vpp** (Spitze-Spitze-Spannung, bei einer didaktischen Nennamplitude von ±1 V; im Modus «Realistisch» sinkt sie durch Dämpfung und Rauschen) und die **Bitdauer** = 1 / Bitrate. Bei 10 Mbit/s dauert ein Bit also 100 ns.
+Unter dem Schirm stehen **Messwerte**: **Vpp** (Spitze-Spitze-Spannung, bei einer didaktischen Nennamplitude von ±1 V; im Modus «Realistisch» sinkt sie durch Dämpfung und Rauschen), die **Bitdauer** = 1 / Bitrate und die **Symbolrate** in Baud. Bei 10 Mbit/s dauert ein Bit 100 ns. Die Symbolrate ist die Bitrate mal den Teilschritten je Bit: bei NRZ, NRZI und MLT-3 gleich der Bitrate (10 MBd), bei **Manchester doppelt so hoch** (20 MBd), weil jedes Bit aus zwei Halbschritten besteht – der Preis für die Selbsttaktung.
 
 Der gewählte Code ist eine Lern-Idealisierung, nicht zwingend die PHY der eingestellten Geschwindigkeit.
 

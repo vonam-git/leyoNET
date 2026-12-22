@@ -170,6 +170,12 @@
   /** Bitdauer in Sekunden (1 / Bitrate). */
   const bitSeconds = $derived(1 / bitrate);
 
+  /**
+   * Symbolrate (Baud) = Bitrate × Teilschritte je Bit: Manchester signalisiert zwei Symbole je Bit
+   * (doppelte Symbolrate), NRZ/NRZI/MLT-3 eines (Symbolrate = Bitrate).
+   */
+  const symbolRate = $derived(bitrate * wave.unitsPerBit);
+
   function fmtDuration(s: number): string {
     if (s >= 1) return `${s.toPrecision(3)} s`;
     if (s >= 1e-3) return `${(s * 1e3).toPrecision(3)} ms`;
@@ -182,6 +188,13 @@
     if (r >= 1e6) return `${r / 1e6} Mbit/s`;
     if (r >= 1e3) return `${r / 1e3} kbit/s`;
     return `${r} bit/s`;
+  }
+
+  function fmtBaud(r: number): string {
+    if (r >= 1e9) return `${r / 1e9} GBd`;
+    if (r >= 1e6) return `${r / 1e6} MBd`;
+    if (r >= 1e3) return `${r / 1e3} kBd`;
+    return `${r} Bd`;
   }
 </script>
 
@@ -280,7 +293,9 @@
     </figure>
   {/if}
 
-  <p class="meas">{t('scope.meas', { vpp: `${vpp.toFixed(2)} V`, dur: fmtDuration(bitSeconds), bits: wave.bits, edges })}</p>
+  <p class="meas">
+    {t('scope.meas', { vpp: `${vpp.toFixed(2)} V`, dur: fmtDuration(bitSeconds), sym: fmtBaud(symbolRate), bits: wave.bits, edges })}
+  </p>
   <p class="muted">{realistic ? t('scope.noteAnalog') : t('scope.note', { bits: wave.bits })}</p>
 </div>
 
