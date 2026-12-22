@@ -11,16 +11,18 @@
 
   let ssid = $state('');
   let password = $state('');
+  let user = $state('');
   let error = $state<string | null>(null);
 
-  const sync = new DraftSync<{ ssid: string; password: string }>();
+  const sync = new DraftSync<{ ssid: string; password: string; user: string }>();
   $effect(() => {
-    const next = { ssid: device.wifi?.ssid ?? '', password: device.wifi?.password ?? '' };
+    const next = { ssid: device.wifi?.ssid ?? '', password: device.wifi?.password ?? '', user: device.wifi?.user ?? '' };
     const id = device.id;
     untrack(() => {
-      const r = sync.sync(id, { ssid, password }, next);
+      const r = sync.sync(id, { ssid, password, user }, next);
       ssid = r.draft.ssid;
       password = r.draft.password;
+      user = r.draft.user;
       if (r.changed) error = null;
     });
   });
@@ -28,7 +30,7 @@
   const ssids = $derived([...new Set(editor.topology.devices.flatMap((d) => (d.wlan ? [d.wlan.ssid] : [])))]);
 
   function save(quiet: boolean): boolean {
-    const failure = editor.setWifiClient(device.id, ssid.trim() ? { ssid, password: password || undefined } : null);
+    const failure = editor.setWifiClient(device.id, ssid.trim() ? { ssid, password: password || undefined, user: user.trim() || undefined } : null);
     if (failure) {
       if (!quiet) error = t(`error.${failure.code}`, failure.params);
       return false;
@@ -45,6 +47,10 @@
     <datalist id="ssids-{device.id}">
       {#each ssids as name (name)}<option value={name}></option>{/each}
     </datalist>
+  </label>
+  <label class="row">
+    <span>{t('wlan.user')}</span>
+    <input bind:value={user} maxlength="32" autocomplete="off" placeholder={t('wlan.userHint')} />
   </label>
   <label class="row">
     <span>{t('wlan.password')}</span>

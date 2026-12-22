@@ -1,5 +1,5 @@
 import type { Device, WlanProfile } from '../model/types';
-import { DEFAULT_AP_GROUP, isManagedAp } from '../model/wlc';
+import { DEFAULT_AP_GROUP, isManagedAp, wlanSecurity } from '../model/wlc';
 import type { DeviceState } from '../sim/simulation';
 
 /**
@@ -13,8 +13,16 @@ import type { DeviceState } from '../sim/simulation';
 const pad = (text: string | number, width: number) => String(text).padEnd(width).slice(0, Math.max(width, String(text).length));
 const PHASE: Record<string, string> = { idle: 'Idle', discovery: 'Discovery', join: 'Join', configure: 'Configure', run: 'Run', down: 'Down' };
 
+const SECURITY_LABEL: Record<string, string> = {
+  open: 'Open',
+  wpa2: 'WPA2-PSK',
+  wpa3: 'WPA3-SAE',
+  'wpa2-enterprise': 'WPA2-Ent',
+  'wpa3-enterprise': 'WPA3-Ent',
+};
+
 function security(p: WlanProfile): string {
-  return p.password ? 'WPA2-PSK' : 'Open';
+  return SECURITY_LABEL[wlanSecurity(p)] ?? 'Open';
 }
 
 export function showWlanSummary(device: Device): string[] {
@@ -107,7 +115,12 @@ export function wlcRunningConfig(device: Device): string[] {
   for (const p of config?.profiles ?? []) {
     lines.push(`wlan ${p.id} ${p.name} ${p.ssid}`, ` vlan ${p.vlan}`);
     if (p.band !== 'both') lines.push(` band ${p.band}`);
-    if (p.password) lines.push(` security wpa2 psk ${p.password}`);
+    const mode = wlanSecurity(p);
+    if (mode === 'wpa2' && p.password) lines.push(` security wpa2 psk ${p.password}`);
+    else if (mode === 'wpa3' && p.password) lines.push(` security wpa3 sae ${p.password}`);
+    else if (mode === 'wpa2-enterprise' && p.radius) lines.push(` security wpa2 enterprise radius ${p.radius}`);
+    else if (mode === 'wpa3-enterprise' && p.radius) lines.push(` security wpa3 enterprise radius ${p.radius}`);
+    if (p.guest) lines.push(' client-isolation');
     if (p.hidden) lines.push(' no broadcast-ssid');
     lines.push(' no shutdown', '!');
   }

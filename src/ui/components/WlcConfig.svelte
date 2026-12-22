@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { DEFAULT_AP_GROUP, MAX_WLAN_PROFILES, apGroupOf, controllerOf, isManagedAp, wlcReport, type Device, type WlanProfile, type WlanProfileBand } from '../../core';
+  import { DEFAULT_AP_GROUP, MAX_WLAN_PROFILES, apGroupOf, controllerOf, isManagedAp, wlcReport, type Device, type WlanProfile, type WlanProfileBand, type WlanSecurity } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
   import { DraftSync } from '../draftSync';
@@ -25,13 +25,15 @@
   // --- WLANs --------------------------------------------------------------------
   let selected = $state<number | null>(null);
   const current = $derived(profiles.find((p) => p.id === selected) ?? null);
-  type Draft = { name: string; ssid: string; password: string; vlan: string; band: WlanProfileBand; hidden: boolean };
-  const empty: Draft = { name: '', ssid: '', password: '', vlan: '1', band: 'both', hidden: false };
+  type Draft = { name: string; ssid: string; security: WlanSecurity; password: string; radius: string; guest: boolean; vlan: string; band: WlanProfileBand; hidden: boolean };
+  const empty: Draft = { name: '', ssid: '', security: 'open', password: '', radius: '', guest: false, vlan: '1', band: 'both', hidden: false };
   let draft = $state<Draft>({ ...empty });
   const sync = new DraftSync<Draft>();
   $effect(() => {
     const p = current;
-    const next: Draft = p ? { name: p.name, ssid: p.ssid, password: p.password ?? '', vlan: String(p.vlan), band: p.band, hidden: !!p.hidden } : { ...empty };
+    const next: Draft = p
+      ? { name: p.name, ssid: p.ssid, security: p.security ?? (p.password ? 'wpa2' : 'open'), password: p.password ?? '', radius: p.radius ?? '', guest: !!p.guest, vlan: String(p.vlan), band: p.band, hidden: !!p.hidden }
+      : { ...empty };
     const key = `${device.id}:${p?.id ?? 'new'}`;
     untrack(() => {
       const r = sync.sync(key, draft, next);
@@ -40,9 +42,16 @@
     });
   });
 
+  const personal = $derived(draft.security === 'wpa2' || draft.security === 'wpa3');
+  const enterprise = $derived(draft.security === 'wpa2-enterprise' || draft.security === 'wpa3-enterprise');
+  const SECURITY_MODES: WlanSecurity[] = ['open', 'wpa2', 'wpa3', 'wpa2-enterprise', 'wpa3-enterprise'];
+
   function profileOf(id: number): WlanProfile {
     const p: WlanProfile = { id, name: draft.name.trim(), ssid: draft.ssid.trim(), vlan: Number(draft.vlan), band: draft.band };
-    if (draft.password) p.password = draft.password;
+    if (draft.security !== 'wpa2' && draft.security !== 'open') p.security = draft.security;
+    if (personal && draft.password) p.password = draft.password;
+    if (enterprise && draft.radius.trim()) p.radius = draft.radius.trim();
+    if (draft.guest) p.guest = true;
     if (draft.hidden) p.hidden = true;
     return p;
   }
@@ -111,7 +120,19 @@
   <form use:autosave={save} onsubmit={(e) => (current ? (e.preventDefault(), save(false)) : add(e))}>
     <label class="row"><span>{t('wlc.profile')}</span><input bind:value={draft.name} maxlength="32" placeholder="BUERO" spellcheck="false" /></label>
     <label class="row"><span>SSID</span><input bind:value={draft.ssid} maxlength="32" placeholder="Büro" /></label>
-    <label class="row"><span>{t('wlan.password')}</span><input bind:value={draft.password} maxlength="63" placeholder={t('wlan.open')} /></label>
+    <label class="row">
+      <span>{t('wlan.security')}</span>
+      <select bind:value={draft.security}>
+        {#each SECURITY_MODES as mode (mode)}<option value={mode}>{t(`wlan.security.${mode}`)}</option>{/each}
+      </select>
+    </label>
+    {#if personal}
+      <label class="row"><span>{t('wlan.password')}</span><input bind:value={draft.password} maxlength="63" /></label>
+    {/if}
+    {#if enterprise}
+      <label class="row"><span>{t('wlan.radius')}</span><input bind:value={draft.radius} placeholder="192.168.1.10" autocomplete="off" spellcheck="false" /></label>
+    {/if}
+    <label class="toggle"><input type="checkbox" bind:checked={draft.guest} />{t('wlan.guest')}</label>
     <label class="row"><span>VLAN</span><input bind:value={draft.vlan} inputmode="numeric" /></label>
     <label class="row">
       <span>{t('wlan.band')}</span>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DraftSync } from '../draftSync';
-  import { CHANNELS, getDevice, type Device, type WlanBand } from '../../core';
+  import { CHANNELS, getDevice, type Device, type WlanBand, type WlanSecurity } from '../../core';
   import { simStore } from '../state/sim.svelte';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -14,7 +14,7 @@
    */
   let { device }: { device: Device } = $props();
 
-  let draft = $state({ enabled: false, ssid: '', password: '', band: '5' as WlanBand, channel: 36, mesh: false, managed: false, controller: '', ip: '', mask: '', gateway: '' });
+  let draft = $state({ enabled: false, ssid: '', password: '', security: 'open' as WlanSecurity, radius: '', guest: false, band: '5' as WlanBand, channel: 36, mesh: false, managed: false, controller: '', ip: '', mask: '', gateway: '' });
   let error = $state<{ field?: string; text: string } | null>(null);
 
   const sync = new DraftSync<typeof draft>();
@@ -24,6 +24,9 @@
       enabled: !!w,
       ssid: w?.ssid ?? '',
       password: w?.password ?? '',
+      security: w ? (w.security ?? (w.password ? 'wpa2' : 'open')) : 'open',
+      radius: w?.radius ?? '',
+      guest: !!w?.guest,
       band: w?.band ?? '5',
       channel: w?.channel ?? 36,
       mesh: !!w?.mesh,
@@ -42,6 +45,9 @@
   });
 
   const showModes = $derived(ui.has('device.wlc') || draft.managed);
+  const personal = $derived(draft.security === 'wpa2' || draft.security === 'wpa3');
+  const enterprise = $derived(draft.security === 'wpa2-enterprise' || draft.security === 'wpa3-enterprise');
+  const SECURITY_MODES: WlanSecurity[] = ['open', 'wpa2', 'wpa3', 'wpa2-enterprise', 'wpa3-enterprise'];
   const capwap = $derived((simStore.tick, editor.acting && draft.managed ? simStore.sim?.getDeviceState(device.id).capwap : undefined));
 
   function report(failure: { field?: string; code: string; params?: Record<string, unknown> } | null, quiet: boolean): boolean {
@@ -64,9 +70,22 @@
   function save(quiet = false): boolean {
     if (draft.managed) return saveManaged(quiet);
     if (device.wlan?.mode === 'managed' && !report(editor.setApMode(device.id, { mode: 'standalone' }), quiet)) return false;
+    const isEnt = draft.security === 'wpa2-enterprise' || draft.security === 'wpa3-enterprise';
+    const isPers = draft.security === 'wpa2' || draft.security === 'wpa3';
     const failure = editor.setWlan(
       device.id,
-      draft.enabled ? { ssid: draft.ssid, password: draft.password || undefined, band: draft.band, channel: draft.channel, mesh: draft.mesh } : null,
+      draft.enabled
+        ? {
+            ssid: draft.ssid,
+            security: draft.security,
+            password: isPers ? draft.password || undefined : undefined,
+            radius: isEnt ? draft.radius.trim() || undefined : undefined,
+            guest: draft.guest || undefined,
+            band: draft.band,
+            channel: draft.channel,
+            mesh: draft.mesh,
+          }
+        : null,
     );
     if (failure) {
       if (!quiet) error = { field: failure.field, text: t(`error.${failure.code}`, failure.params) };
@@ -124,8 +143,26 @@
       <input bind:value={draft.ssid} maxlength="32" placeholder="Schulnetz" aria-invalid={error?.field === 'ssid'} />
     </label>
     <label class="row">
-      <span>{t('wlan.password')}</span>
-      <input bind:value={draft.password} maxlength="63" placeholder={t('wlan.open')} aria-invalid={error?.field === 'password'} />
+      <span>{t('wlan.security')}</span>
+      <select bind:value={draft.security}>
+        {#each SECURITY_MODES as mode (mode)}<option value={mode}>{t(`wlan.security.${mode}`)}</option>{/each}
+      </select>
+    </label>
+    {#if personal}
+      <label class="row">
+        <span>{t('wlan.password')}</span>
+        <input bind:value={draft.password} maxlength="63" aria-invalid={error?.field === 'password'} />
+      </label>
+    {/if}
+    {#if enterprise}
+      <label class="row">
+        <span>{t('wlan.radius')}</span>
+        <input bind:value={draft.radius} placeholder="192.168.1.10" autocomplete="off" spellcheck="false" aria-invalid={error?.field === 'radius'} />
+      </label>
+    {/if}
+    <label class="toggle">
+      <input type="checkbox" bind:checked={draft.guest} />
+      {t('wlan.guest')}
     </label>
     <div class="row">
       <span>{t('wlan.band')}</span>
