@@ -125,6 +125,7 @@ import {
   addVrfRoute,
   removeVrfRoute,
   setPortChannel,
+  setNasTeam,
   setLoopback,
   removeLoopback,
   createVlan,
@@ -1232,6 +1233,10 @@ class Editor {
 
   removeLoopback(id: string, n: number): TopologyError | null {
     return this.#applyForm(removeLoopback(this.topology, id, n));
+  }
+
+  setNasTeam(id: string, on: boolean): TopologyError | null {
+    return this.#applyForm(setNasTeam(this.topology, id, on));
   }
 
   setPortChannel(id: string, index: number, channel: number | null, mode: ChannelMode = 'active'): TopologyError | null {

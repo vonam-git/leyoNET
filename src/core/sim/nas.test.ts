@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
-import { setInterfaceAddress, setInterfaceCount } from '../model/topology';
+import { removeCable, setInterfaceAddress, setInterfaceCount, setNasTeam, setPortChannel } from '../model/topology';
 import { Simulation } from './simulation';
-import { NetBuilder } from './testing';
+import { NetBuilder, unwrap } from './testing';
 
 const replies = (sim: Simulation, id: string) => sim.getDeviceState(id).console.filter((l) => l.code === 'ping.reply');
 
@@ -49,5 +49,55 @@ group('NAS', () => {
     sim.browse(pc, 'http://192.168.1.20/index.html');
     sim.runUntilIdle();
     expect(sim.getDeviceState(pc).browser?.response?.body).toContain('Dateiablage');
+  });
+
+  it('bündelt zwei Anschlüsse zu einem LACP-Team mit einer Adresse (Link Aggregation)', () => {
+    const net = new NetBuilder();
+    const nas = net.add('nas', 'NAS');
+    net.apply((t) => setInterfaceCount(t, nas, 2));
+    net.apply((t) => setInterfaceAddress(t, nas, 0, '192.168.1.20', '24'));
+    net.apply((t) => setNasTeam(t, nas, true)); // beide Anschlüsse in Channel 1
+    const sw = net.add('switch', 'S1');
+    const pc = net.host('PC', '192.168.1.10', '24', '192.168.1.20');
+    net.link(nas, sw); // NAS-Anschluss 0 → Switch-Port 0
+    net.link(nas, sw); // NAS-Anschluss 1 → Switch-Port 1
+    net.link(pc, sw); // PC → Switch-Port 2
+    // Gegenseite: dieselben zwei Switch-Ports als channel-group.
+    net.apply((t) => setPortChannel(t, sw, 0, 1, 'active'));
+    net.apply((t) => setPortChannel(t, sw, 1, 1, 'active'));
+
+    const sim = new Simulation(net.topology);
+    sim.runUntil(3000);
+    // Der Switch hat beide Ports zum NAS gebündelt (LACP einig).
+    expect(sim.getDeviceState(sw).channels![0]!.ports.map((p) => p.status)).toEqual(['bundled', 'bundled']);
+
+    sim.ping(pc, '192.168.1.20');
+    sim.runUntil(9000);
+    expect(sim.getDeviceState(pc).console.filter((l) => l.code === 'ping.reply')).toHaveLength(4);
+    expect(sim.getDeviceState(sw).storm).toBeUndefined();
+  });
+
+  it('Team läuft bei Kabelausfall auf dem anderen Anschluss weiter', () => {
+    const net = new NetBuilder();
+    const nas = net.add('nas', 'NAS');
+    net.apply((t) => setInterfaceCount(t, nas, 2));
+    net.apply((t) => setInterfaceAddress(t, nas, 0, '192.168.1.20', '24'));
+    net.apply((t) => setNasTeam(t, nas, true));
+    const sw = net.add('switch', 'S1');
+    const pc = net.host('PC', '192.168.1.10', '24', '192.168.1.20');
+    const c0 = net.link(nas, sw); // Anschluss 0
+    net.link(nas, sw); // Anschluss 1
+    net.link(pc, sw);
+    net.apply((t) => setPortChannel(t, sw, 0, 1, 'active'));
+    net.apply((t) => setPortChannel(t, sw, 1, 1, 'active'));
+
+    const sim = new Simulation(net.topology);
+    sim.runUntil(3000);
+    // Erstes Kabel trennen – das Team soll über das zweite weiterlaufen.
+    sim.updateTopology(unwrap(removeCable(net.topology, c0)));
+    sim.runUntil(6000);
+    sim.ping(pc, '192.168.1.20');
+    sim.runUntil(12_000);
+    expect(sim.getDeviceState(pc).console.filter((l) => l.code === 'ping.reply')).toHaveLength(4);
   });
 });

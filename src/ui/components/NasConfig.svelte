@@ -1,18 +1,23 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DraftSync } from '../draftSync';
-  import { parseMask, type Device } from '../../core';
+  import { isNasTeam, parseMask, type Device } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
   import { subnetSummary } from '../subnet';
 
   /**
-   * Zusätzliche Anschlüsse eines NAS (ab Anschluss 1): je eine eigene IP-Adresse (Multihoming).
-   * Anschluss 0 mit Gateway/DNS steht darüber im gewohnten Host-Formular. Ein NAS mit nur einem
-   * Anschluss zeigt dieses Formular nicht.
+   * Betriebsart der NAS-Anschlüsse: «gebündelt» (LACP-Team, eine gemeinsame Adresse) oder «einzeln»
+   * (jeder zusätzliche Anschluss ab Index 1 eine eigene Adresse, Multihoming). Anschluss 0 mit
+   * Gateway/DNS steht darüber im gewohnten Host-Formular. Nur bei einem NAS mit mehreren Anschlüssen.
    */
   let { device }: { device: Device } = $props();
+
+  const team = $derived(isNasTeam(device));
+  function setTeam(on: boolean) {
+    if (on !== team) editor.setNasTeam(device.id, on);
+  }
 
   /** Nur die zusätzlichen Anschlüsse (ab Index 1). */
   const extra = $derived(device.interfaces.filter((i) => i.index >= 1));
@@ -40,9 +45,18 @@
 </script>
 
 <section class="nas">
-  <h3>{t('nas.extraAddresses')}</h3>
-  <p class="hint">{t('nas.extraHint')}</p>
-  {#each extra as iface, pos (iface.index)}
+  <h3>{t('nas.mode')}</h3>
+  <div class="modes">
+    <label><input type="radio" name="nas-mode-{device.id}" checked={!team} onchange={() => setTeam(false)} /> {t('nas.mode.separate')}</label>
+    <label><input type="radio" name="nas-mode-{device.id}" checked={team} onchange={() => setTeam(true)} /> {t('nas.mode.team')}</label>
+  </div>
+
+  {#if team}
+    <p class="hint">{t('nas.teamHint')}</p>
+  {:else}
+    <h3>{t('nas.extraAddresses')}</h3>
+    <p class="hint">{t('nas.extraHint')}</p>
+    {#each extra as iface, pos (iface.index)}
     <div class="row">
       <span class="label">{interfaceLabel(device, iface.index)}</span>
       <input
@@ -67,8 +81,9 @@
         <span class="summary">{subnetSummary(drafts[pos]!.ip, drafts[pos]!.mask)}</span>
       {/if}
     </div>
-  {/each}
-  {#if error}<p class="err" role="alert">{error.text}</p>{/if}
+    {/each}
+    {#if error}<p class="err" role="alert">{error.text}</p>{/if}
+  {/if}
 </section>
 
 <style>
@@ -80,6 +95,17 @@
     margin: 0;
     font-size: 0.78rem;
     color: var(--muted);
+  }
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.85rem;
+  }
+  .modes label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
   .row {
     display: flex;

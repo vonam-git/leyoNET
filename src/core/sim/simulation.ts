@@ -281,7 +281,8 @@ export class Simulation {
     const order = (d: Device) => (DEVICE_SPECS[d.type].role === 'endpoint' ? 1 : 0);
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob || device.metricsServer);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !operations) continue;
+      const teamed = device.interfaces.some((i) => i.channel);
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !operations && !teamed) continue;
       this.#node(device.id)?.boot?.();
     }
   }

@@ -1,10 +1,10 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
-import type { EapolPdu, EthernetFrame, LldpPdu } from './frames';
-import { EAPOL_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
+import type { EapolPdu, EthernetFrame, LacpPdu, LldpPdu } from './frames';
+import { EAPOL_MAC, LACP_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
 import { digestResponse } from '../net/sha256';
 import { RadiusServer, supplicantReply } from './dot1x';
-import { isGroupMac } from './switch';
+import { isGroupMac, LACP_INTERVAL, LACP_TIMEOUT } from './switch';
 import type { Device, WlanSecurity } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
 import { lookupRoute } from '../net/routing';
@@ -404,6 +404,11 @@ export class HostNode extends IpNode {
 
   #wlan: WlanSession | null = null;
 
+  // --- Link Aggregation (NAS-Team, LACP nach IEEE 802.1AX) --------------------
+  /** LACP: zuletzt gehörter Partner (Switch) je Team-Anschluss. */
+  #lacpPartner = new Map<number, { system: string; key: number; port: number; state: number; expires: number }>();
+  #lacpRunning = false;
+
   boot() {
     if (this.#wirelessPeer() && !this.#wlan) this.wlanConnect(false, () => this.#start());
     else this.#start();
@@ -613,6 +618,106 @@ export class HostNode extends IpNode {
     if (this.ctx.device()?.type === 'ipphone') this.phone.boot();
     if (this.ctx.device()?.sipServer) this.pbx.boot();
     if (this.ctx.device()?.dot1x && this.ctx.isConnected(0)) this.ctx.transmit(0, { src: this.macOf(0) ?? '', dst: EAPOL_MAC, payload: { kind: 'eapol', type: 'start' } });
+    this.#startTeamLacp();
+  }
+
+  // --- NAS-Team (Link Aggregation) -------------------------------------------
+  /** Anschlüsse, die zum Team gehören (Channel gesetzt), aufsteigend. */
+  #teamMembers(): number[] {
+    const device = this.ctx.device();
+    if (!device) return [];
+    return device.interfaces.filter((i) => i.channel).map((i) => i.index).sort((a, b) => a - b);
+  }
+
+  /** Primärer Team-Anschluss (trägt die gemeinsame Adresse); fehlt, wenn kein Team. */
+  #teamPrimary(): number | undefined {
+    return this.#teamMembers()[0];
+  }
+
+  #memberUsable(index: number): boolean {
+    const iface = this.ctx.device()?.interfaces[index];
+    return !!iface && !iface.shutdown && this.ctx.isConnected(index);
+  }
+
+  #teamPartner(port: number) {
+    const p = this.#lacpPartner.get(port);
+    return p && p.expires > this.ctx.now && p.key !== 0 ? p : undefined;
+  }
+
+  /** Ist der Team-Anschluss gebündelt (verbunden und Partner einig bzw. fest «on»)? */
+  #memberBundled(index: number): boolean {
+    const iface = this.ctx.device()?.interfaces[index];
+    if (!iface?.channel || !this.#memberUsable(index)) return false;
+    if ((iface.channelMode ?? 'active') === 'on') return true;
+    return !!this.#teamPartner(index);
+  }
+
+  /**
+   * Ausgehender Anschluss des Teams: unter den gebündelten nach Hash der MAC-Adressen (gleicher Fluss,
+   * gleicher Weg). Ist nichts gebündelt (Switch ohne channel-group), geht alles über den ersten
+   * nutzbaren Anschluss – so lernt der Switch die MAC an genau einem Port (kein Flattern).
+   */
+  #teamEgress(frame: EthernetFrame): number | undefined {
+    const members = this.#teamMembers();
+    const bundled = members.filter((m) => this.#memberBundled(m));
+    if (bundled.length === 0) return members.find((m) => this.#memberUsable(m));
+    if (bundled.length === 1) return bundled[0];
+    let hash = 0;
+    for (const ch of frame.src + frame.dst) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return bundled[hash % bundled.length];
+  }
+
+  #startTeamLacp() {
+    if (this.#lacpRunning || !this.#teamMembers().length) return;
+    this.#lacpRunning = true;
+    const tick = () => {
+      const members = this.#teamMembers();
+      if (!members.length) {
+        this.#lacpRunning = false;
+        return;
+      }
+      for (const port of members) {
+        const iface = this.ctx.device()?.interfaces[port];
+        const mode = iface?.channelMode ?? 'active';
+        if (mode === 'on' || !this.#memberUsable(port)) continue;
+        // Passiv: antwortet erst, wenn der Partner LACPDUs schickt.
+        if (mode === 'passive' && !this.#teamPartner(port)) continue;
+        this.#sendTeamLacp(port);
+      }
+      this.ctx.schedule(LACP_INTERVAL, tick);
+    };
+    this.ctx.schedule(0, tick);
+  }
+
+  #sendTeamLacp(port: number) {
+    const device = this.ctx.device();
+    const iface = device?.interfaces[port];
+    if (!device || !iface?.channel) return;
+    const partner = this.#teamPartner(port);
+    const bundled = this.#memberBundled(port);
+    const actorState = ((iface.channelMode ?? 'active') === 'active' ? 1 : 0) | 2 | 4 | (bundled ? 8 | 16 | 32 : 0) | (partner ? 0 : 64);
+    const system = this.macOf(this.#teamPrimary() ?? port) ?? '00:00:00:00:00:00';
+    const pdu: LacpPdu = {
+      kind: 'lacp',
+      actorSystem: system,
+      actorKey: iface.channel,
+      actorPort: port + 1,
+      actorState,
+      partnerSystem: partner?.system ?? '00:00:00:00:00:00',
+      partnerKey: partner?.key ?? 0,
+      partnerPort: partner?.port ?? 0,
+      partnerState: partner?.state ?? 0,
+    };
+    this.ctx.transmit(port, { src: this.macOf(port) ?? system, dst: LACP_MAC, payload: pdu });
+  }
+
+  #onTeamLacp(port: number, pdu: LacpPdu) {
+    const iface = this.ctx.device()?.interfaces[port];
+    if (!iface?.channel || (iface.channelMode ?? 'active') === 'on') return;
+    const known = this.#teamPartner(port);
+    this.#lacpPartner.set(port, { system: pdu.actorSystem, key: pdu.actorKey, port: pdu.actorPort, state: pdu.actorState, expires: this.ctx.now + LACP_TIMEOUT });
+    if (!known) this.#sendTeamLacp(port);
+    this.#startTeamLacp();
   }
 
   /** 802.1X-Supplicant: auf EAP-Requests des Switch-Ports antworten. */
@@ -702,6 +807,7 @@ export class HostNode extends IpNode {
     const control = frame.payload;
     if (control.kind === 'lldp') return this.#onLldp(control);
     if (control.kind === 'eapol') return this.#onEapol(port, control);
+    if (control.kind === 'lacp') return this.#onTeamLacp(port, control);
     if (control.kind === 'link') {
       const wlan = this.#wlan;
       if (!wlan || control.tech !== 'wlan') return;
@@ -717,7 +823,23 @@ export class HostNode extends IpNode {
       else this.#wlanSend(index + 1);
       return;
     }
+    // NAS-Team: ein Rahmen auf einem Member-Anschluss wird wie auf dem primären behandelt
+    // (dort liegt die gemeinsame Adresse/MAC), damit ARP und IP den ganzen Verkehr annehmen.
+    const primary = this.#teamPrimary();
+    if (primary !== undefined && port !== primary && this.ctx.device()?.interfaces[port]?.channel && this.#memberUsable(port)) {
+      return super.receive(primary, frame);
+    }
     super.receive(port, frame);
+  }
+
+  /** NAS-Team: ausgehende Rahmen vom primären Anschluss über einen gebündelten Member schicken. */
+  protected override sendFrame(index: number, frame: EthernetFrame): boolean {
+    const primary = this.#teamPrimary();
+    if (primary !== undefined && index === primary) {
+      const out = this.#teamEgress(frame);
+      if (out !== undefined && out !== primary) return super.sendFrame(out, frame);
+    }
+    return super.sendFrame(index, frame);
   }
 
   /** Beim Start der Simulation: DHCP-Clients beziehen ihre Adresse. */

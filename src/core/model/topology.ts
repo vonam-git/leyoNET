@@ -933,6 +933,31 @@ export function setPortChannel(t: Topology, id: string, index: number, channel: 
   );
 }
 
+/**
+ * NAS: alle Anschlüsse zu einem LACP-Team bündeln (Channel 1, eine gemeinsame Adresse) oder das
+ * Team auflösen (Anschlüsse wieder einzeln adressierbar). Die Gegenseite (Switch) braucht eine
+ * passende channel-group. Nur für den NAS.
+ */
+export function setNasTeam(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'nas') return fail('notAnEndpoint');
+  return ok(
+    updateDevice(t, id, (d) => ({
+      ...d,
+      interfaces: d.interfaces.map((i) => {
+        const { channel: _c, channelMode: _m, ...base } = i;
+        return on ? { ...base, channel: 1 } : base;
+      }),
+    })),
+  );
+}
+
+/** Ist der NAS als LACP-Team gebündelt (mindestens ein Anschluss in einem Channel)? */
+export function isNasTeam(device: Device): boolean {
+  return device.type === 'nas' && device.interfaces.some((i) => i.channel);
+}
+
 /** Ports eines Port-Channels (Index aufsteigend). */
 export function channelMembers(device: Device, channel: number): number[] {
   return device.interfaces.filter((i) => i.channel === channel).map((i) => i.index);
