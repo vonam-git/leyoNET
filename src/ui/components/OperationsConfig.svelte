@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFlowExport, canLldp, canSla, canTelemetry, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, setTelemetry, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, TELEMETRY_INTERVAL, OPENCONFIG_MODULES, OPENCONFIG_LEAVES, schemaPath, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection, type TelemetryConfig } from '../../core';
+  import { canFlowExport, canLldp, canSla, canTelemetry, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, setTelemetry, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, TELEMETRY_INTERVAL, OPENCONFIG_MODULES, OPENCONFIG_LEAVES, schemaPath, canMgmtApi, setMgmtApi, OPENCONFIG_CONFIG_LEAVES, configSchemaPath, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection, type TelemetryConfig } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -87,6 +87,8 @@
     // Alle Module gewählt = leere Liste (bedeutet «alle»).
     tele({ paths: ALL_ROOTS.every((r) => paths.includes(r)) ? [] : paths });
   }
+
+  const setApi = (which: 'netconf' | 'restconf', on: boolean) => apply(setMgmtApi(editor.topology, device.id, which, on));
 </script>
 
 {#if ui.has('net.ntp') || device.ntp}
@@ -238,6 +240,26 @@
     {#if live?.telemetry}<small>{t('ops.telemetry.live', { collector: live.telemetry.collector, sent: String(live.telemetry.sent), transport: live.telemetry.transport.toUpperCase() })}</small>{/if}
   {/if}
 {/if}
+{#if canMgmtApi(device.type) && (ui.has('net.netconf') || device.netconf || device.restconf)}
+  <h3 data-help="netconf">{t('ops.netconf.title')}</h3>
+  <small>{t('ops.netconf.hint')}</small>
+  <label class="toggle"><input type="checkbox" checked={!!device.netconf} disabled={locked} onchange={(e) => setApi('netconf', e.currentTarget.checked)} /><span>{t('ops.netconf.netconf')}</span></label>
+  <label class="toggle"><input type="checkbox" checked={!!device.restconf} disabled={locked} onchange={(e) => setApi('restconf', e.currentTarget.checked)} /><span>{t('ops.netconf.restconf')}</span></label>
+  {#if device.netconf || device.restconf}
+    {#if !device.cli?.users?.length}<small class="warn">{t('ops.netconf.needUser')}</small>{/if}
+    <details class="model">
+      <summary>{t('ops.netconf.model')}</summary>
+      <table class="model">
+        <thead><tr><th scope="col">{t('ops.telemetry.path')}</th><th scope="col">{t('ops.telemetry.type')}</th><th scope="col">{t('ops.telemetry.desc')}</th></tr></thead>
+        <tbody>
+          {#each OPENCONFIG_CONFIG_LEAVES as leaf (leaf.template)}
+            <tr><td><code>{configSchemaPath(leaf)}</code></td><td>{t(`yang.type.${leaf.type}`)}</td><td>{t(leaf.descKey)}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </details>
+  {/if}
+{/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <style>
@@ -278,6 +300,9 @@
     color: var(--muted);
   }
   .error {
+    color: var(--danger);
+  }
+  small.warn {
     color: var(--danger);
   }
   fieldset.paths {

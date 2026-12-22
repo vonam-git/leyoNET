@@ -121,6 +121,9 @@ describe('Demo-Netze', () => {
       case 'telemetry':
         expect(sim.getDeviceState(id(check.device)).telemetryCollector?.targets.length ?? 0).toBeGreaterThan(0);
         break;
+      case 'netconf':
+        expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'netconf.config')).toBe(true);
+        break;
       case 'lldp':
         expect(sim.getDeviceState(id(check.device)).lldp?.some((n) => n.system === check.neighbor)).toBe(true);
         break;

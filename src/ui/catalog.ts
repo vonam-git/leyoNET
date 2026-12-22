@@ -20,6 +20,7 @@ import {
   setVoip,
   setDnsServerEnabled,
   setHostService,
+  setCliConfig,
   setInterfaceAddress,
   setInterfaceCount,
   setInterfaceNat,
@@ -405,6 +406,26 @@ const ENTRIES: CatalogEntry[] = [
       return {
         topology: s.topology,
         tasks: task('telemetryStream', 3, [goal('telemetryStream', 1, { type: 'telemetrySubscribed', device: 'Router', collector: 'Collector' })]),
+      };
+    },
+  },
+  {
+    id: 'netconf-api',
+    stars: 3,
+    features: ['net.netconf'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0, { ports: 8 })
+        .router('Router', 0, -160, ['192.168.10.1/24'])
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.10', '255.255.255.0', '192.168.10.1')
+        .link('Router', 'SW')
+        .link('PC 1', 'SW')
+        // Ein Benutzer für die Anmeldung ist schon da; nur die API muss noch eingeschaltet werden.
+        .apply((t, id) => unwrap(setCliConfig(t, id('Router'), { ssh: true, users: [{ name: 'admin', password: 'secret' }] })));
+      return {
+        topology: s.topology,
+        tasks: task('netconfApi', 3, [goal('netconfApi', 1, { type: 'netconfEnabled', device: 'Router' })]),
       };
     },
   },

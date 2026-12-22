@@ -54,6 +54,8 @@ export type DemoCheck =
   | { kind: 'metrics'; device: string; target: string }
   /** Der Telemetrie-Collector `device` hat von mindestens einem Ziel Werte empfangen (gNMI-vereinfacht). */
   | { kind: 'telemetry'; device: string }
+  /** Der Rechner `device` hat per NETCONF/RESTCONF eine Konfiguration erhalten (get-config). */
+  | { kind: 'netconf'; device: string }
   /** Das Gerät sieht diesen Nachbarn in seiner LLDP-Tabelle (IEEE 802.1AB). */
   | { kind: 'lldp'; device: string; neighbor: string }
   /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
@@ -660,6 +662,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
       { highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
       { sim: true, pause: false, highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+    ] },
+  { id: 'netconf', file: 'netconf.json', topic: 'services', layers: [7], actions: [{ at: 2000, device: 'PC 1', command: 'netconf 192.168.10.1 admin:secret get-config' }, { at: 4000, device: 'PC 1', command: 'netconf 192.168.10.1 admin:secret edit-config /system/config/hostname Kern-R1' }], check: { kind: 'netconf', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'PC 1', window: { device: 'PC 1', tab: 'terminal' } },
+      { sim: true, pause: false, highlight: 'PC 1', window: { device: 'PC 1', tab: 'terminal' } },
       { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
     ] },
   { id: 'lldp', file: 'lldp.json', topic: 'services', layers: [2], actions: [], check: { kind: 'lldp', device: 'SW-Kern', neighbor: 'Router' }, until: 8000,

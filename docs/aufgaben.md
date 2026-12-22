@@ -83,6 +83,7 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `mirror` (sim.) | `device` (Switch), `source`, `analyzer` | der Analyse-Rechner `analyzer` am SPAN-Zielport von `device` die Rahmen von `source` mitschneidet (Port-Mirroring): `source` pingt ein drittes Gerät, der Unicast erscheint beim `analyzer` |
 | `slaOk` (sim.) | `device` (Router/Firewall), `target` | `device` per IP SLA eine ICMP-Echo-Probe auf die Adresse von `target` eingerichtet hat und das Ziel als erreichbar misst |
 | `telemetrySubscribed` (sim.) | `device` (Router/Firewall), `collector` | `device` Streaming-Telemetrie (gNMI-vereinfacht) sendet, die beim `collector` (Dienst «Telemetrie-Collector») ankommt |
+| `netconfEnabled` (sim.) | `device` (Router/Firewall) | `device` modellbasierte Konfiguration per API bietet (NETCONF oder RESTCONF eingeschaltet) |
 | `groupLeases` (sim.) | `device` (Client-Gruppe), `min`? (Standard: alle) | so viele Mitglieder der Gruppe eine Adresse per DHCP haben |
 | `budget` | `max` (CHF) | die Richtpreise aller Geräte, Kabel und Module zusammen höchstens `max` ergeben |
 | `failover` (sim.) | `from`, `to`, `a`, `b`, `within`? (ms, Standard 5000), `url`? | der Ping (mit `url`: die Webseite) klappt, dann alle Kabel zwischen `a` und `b` ausfallen und es nach `within` ms wieder klappt (STP, RSTP, VRRP, ECMP, Load Balancer) |
