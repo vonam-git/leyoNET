@@ -206,6 +206,29 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'lldp-map',
+    stars: 2,
+    features: ['net.lldp'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW Büro', -300, 0)
+        .add('l3switch', 'SW Kern', -60, 0)
+        .router('Router', 180, 0, ['192.168.10.1/24'])
+        .add('pc', 'PC 1', -300, 150)
+        .link('SW Büro', 'SW Kern')
+        .link('SW Kern', 'Router')
+        .link('PC 1', 'SW Büro');
+      return {
+        topology: s.topology,
+        tasks: task('lldpMap', 2, [
+          goal('lldpMap', 1, { type: 'lldpNeighbor', device: 'SW Kern', neighbor: 'SW Büro' }),
+          goal('lldpMap', 2, { type: 'lldpNeighbor', device: 'SW Kern', neighbor: 'Router' }),
+          goal('lldpMap', 3, { type: 'lldpNeighbor', device: 'Router', neighbor: 'SW Kern' }),
+        ]),
+      };
+    },
+  },
+  {
     id: 'voip-qos',
     stars: 4,
     features: ['service.voip', 'net.qos', 'device.ipphone', 'net.poe'],

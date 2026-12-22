@@ -465,6 +465,8 @@ export interface Device {
   radiusServer?: RadiusServerConfig;
   /** Nur Switch: RADIUS-Client (Authenticator) für die 802.1X-Portkontrolle (`Interface.dot1x`). */
   radius?: RadiusClientConfig;
+  /** Switch/L3-Switch/Router: LLDP eingeschaltet (IEEE 802.1AB) – stellt sich am Port vor und sammelt Nachbarn. */
+  lldp?: boolean;
   /** PC, Notebook, Server: 802.1X-Supplicant mit Anmeldedaten für die Portanmeldung per EAP. */
   dot1x?: Dot1xSupplicant;
   /** Nur Rechner: Sicherungsjob, sichert die Daten der Dienste regelmässig auf einen Sicherungsserver. */

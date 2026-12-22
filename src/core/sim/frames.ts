@@ -574,12 +574,19 @@ export const LLDP_MAC = '01:80:C2:00:00:0E';
  * (Chassis, Port, Name) und meldet in der «Network Policy» das Voice-VLAN, die Priorität im
  * 802.1Q-Tag und den DSCP-Wert für Sprache.
  */
+/** Fähigkeiten eines Geräts in der LLDP «System Capabilities» (IEEE 802.1AB, Tabelle 8-4). */
+export type LldpCapability = 'bridge' | 'router' | 'station' | 'wlan' | 'phone';
+
 export interface LldpPdu {
   kind: 'lldp';
   chassis: string;
   port: string;
   ttl: number;
   system: string;
+  /** Verwaltungsadresse (Management Address TLV), z.B. die SVI- oder Anschlussadresse. */
+  mgmt?: string;
+  /** Fähigkeiten (System Capabilities TLV): Bridge, Router, Station … */
+  caps?: LldpCapability[];
   voice?: { vlan: number; priority: number; dscp: number };
 }
 

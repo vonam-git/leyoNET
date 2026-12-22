@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFlowExport, formatClock, setNtp, setSnmp, setFlowExport, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol } from '../../core';
+  import { canFlowExport, canLldp, formatClock, setNtp, setSnmp, setFlowExport, setLldp, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -43,6 +43,10 @@
     if (!next.activeTimeout) delete next.activeTimeout;
     if (!next.idleTimeout) delete next.idleTimeout;
     apply(setFlowExport(editor.topology, device.id, next));
+  }
+
+  function lldp(on: boolean) {
+    apply(setLldp(editor.topology, device.id, on));
   }
 </script>
 
@@ -93,6 +97,27 @@
       <label>{t('ops.flow.idle')} <input type="number" min={FLOW_IDLE_TIMEOUT.min} max={FLOW_IDLE_TIMEOUT.max} value={device.flowExport.idleTimeout ?? FLOW_IDLE_TIMEOUT.default} disabled={locked} onchange={(e) => flow({ idleTimeout: Number(e.currentTarget.value) })} /></label>
     </div>
     {#if live?.flowExporter}<small>{t('ops.flow.live', { active: String(live.flowExporter.activeFlows), exported: String(live.flowExporter.exportedFlows) })}</small>{/if}
+  {/if}
+{/if}
+{#if canLldp(device.type) && (ui.has('net.lldp') || device.lldp)}
+  <h3 data-help="lldp">{t('ops.lldp.title')}</h3>
+  <label class="toggle">
+    <input type="checkbox" checked={!!device.lldp} disabled={locked} onchange={(e) => lldp(e.currentTarget.checked)} />
+    <span><b>{t('ops.lldp.enable')}</b><small>{t('ops.lldp.hint')}</small></span>
+  </label>
+  {#if device.lldp && live?.lldp}
+    {#if live.lldp.length}
+      <table class="lldp">
+        <thead><tr><th>{t('ops.lldp.localPort')}</th><th>{t('ops.lldp.system')}</th><th>{t('ops.lldp.remotePort')}</th><th>{t('ops.lldp.mgmt')}</th></tr></thead>
+        <tbody>
+          {#each live.lldp as n (n.localPort)}
+            <tr><td>{t('ops.lldp.port', { n: n.localPort + 1 })}</td><td>{n.system}</td><td>{n.port}</td><td>{n.mgmt ?? '–'}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    {:else}
+      <small class="muted">{t('ops.lldp.none')}</small>
+    {/if}
   {/if}
 {/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}

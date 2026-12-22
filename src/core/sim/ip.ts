@@ -23,7 +23,9 @@ import {
   type UdpDatagram,
   type VrrpPacket,
   VRRP_MULTICAST,
+  LLDP_MAC,
 } from './frames';
+import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL } from './lldp';
 import { Vrrp } from './vrrp';
 import type { NodeContext, SimNode } from './simulation';
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
@@ -123,6 +125,9 @@ export class IpNode implements SimNode {
   readonly tftp: Tftp;
   /** Flussdaten-Exporter (nur aktiv mit `flowExport`; beobachtet weitergeleitete Pakete). */
   readonly flowExporter: FlowExporter;
+  /** LLDP-Nachbarn (nur mit `lldp`; IEEE 802.1AB). */
+  #lldp = new LldpAgent();
+  #lldpRunning = false;
 
   /**
    * Prüft die Firewall auch Pakete an das Gerät selbst? Endgeräte immer, die
@@ -296,7 +301,8 @@ export class IpNode implements SimNode {
     const firewall = this.firewall.state();
     const device = this.ctx.device();
     const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
-    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}) };
+    const lldp = device?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
+    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}), ...(lldp.length ? { lldp } : {}) };
   }
 
   /**
@@ -341,6 +347,10 @@ export class IpNode implements SimNode {
       if (frame.payload.kind === 'ppp') return this.onPpp(index, frame.payload);
       if (frame.l2 === 'ppp' && !this.serialOpen(index)) return;
       if (frame.payload.kind === 'ipv4') this.#onIp(index, frame.payload, '');
+      return;
+    }
+    if (frame.payload.kind === 'lldp') {
+      if (device?.lldp) this.#lldp.receive(index, frame.payload, this.ctx.now);
       return;
     }
     const mac = device && macOfIface(device, index);
@@ -760,6 +770,39 @@ export class IpNode implements SimNode {
     this.clock.boot();
     if (this.ctx.device()?.snmp) this.snmp.boot();
     if (this.ctx.device()?.flowExport) this.flowExporter.boot();
+    this.#startLldp();
+  }
+
+  /**
+   * LLDP (IEEE 802.1AB): Mit `lldp run` stellt sich der Router alle 30 s an jedem verbundenen
+   * Anschluss vor (Chassis, Port, Name, Verwaltungsadresse, Fähigkeit «Router») und sammelt die
+   * Meldungen der Nachbarn in einer Tabelle (`show lldp neighbors`).
+   */
+  #startLldp() {
+    const device = this.ctx.device();
+    // Nur echte Router/Firewalls senden hier; Switches (auch der eingebettete SVI-Router eines
+    // L3-Switch) sprechen LLDP über den SwitchNode mit den passenden Fähigkeiten.
+    if (this.#lldpRunning || !device?.lldp || (device.type !== 'router' && device.type !== 'firewall')) return;
+    this.#lldpRunning = true;
+    const tick = () => {
+      const device = this.ctx.device();
+      if (!device?.lldp) {
+        this.#lldpRunning = false;
+        return;
+      }
+      const chassis = device.interfaces[0]?.mac;
+      const mgmt = device.interfaces.find((i) => i.ip)?.ip;
+      for (const iface of device.interfaces) {
+        if (iface.shutdown || !this.ctx.isConnected(iface.index)) continue;
+        this.ctx.transmit(iface.index, {
+          src: iface.mac,
+          dst: LLDP_MAC,
+          payload: { kind: 'lldp', chassis: chassis ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: LLDP_TTL, system: device.name, ...(mgmt ? { mgmt } : {}), caps: ['router'] },
+        });
+      }
+      this.ctx.schedule(LLDP_TX_INTERVAL, tick);
+    };
+    this.ctx.schedule(0, tick);
   }
 
   /** OSPF-Pakete (IP-Protokoll 89) für Router. */

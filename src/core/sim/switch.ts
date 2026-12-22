@@ -9,6 +9,8 @@ import { BROADCAST_MAC, LACP_MAC, LLDP_MAC, STP_MAC, type EapolPdu, type Etherne
 import type { NodeContext, SimNode } from './simulation';
 import { AclCounters, type AclState } from './firewall';
 import { Dot1xAuthenticator } from './dot1x';
+import { LldpAgent, LLDP_TTL } from './lldp';
+import type { LldpCapability } from './frames';
 
 export type { AclState };
 
@@ -168,6 +170,7 @@ export class SwitchNode implements SimNode {
   #channelNoted = new Map<number, string>();
   #lacpRunning = false;
   #lldpRunning = false;
+  #lldp = new LldpAgent();
   /** RSTP: Ports, deren Vorschlag (Proposal) die Gegenseite bestätigt hat (Agreement). */
   #agreed = new Set<number>();
   /** RSTP: Ports, an denen ein Switch mit klassischem STP hängt (BPDU Version 0). */
@@ -366,6 +369,8 @@ export class SwitchNode implements SimNode {
     }
     // Ausgesteckte Ports vergessen ihre 802.1X-Anmeldung (neues Gerät muss sich neu anmelden).
     for (const iface of this.#device?.interfaces ?? []) if (iface.dot1x && !this.ctx.isConnected(iface.index)) this.#dot1x.reset(iface.index);
+    // Ausgesteckte Ports vergessen ihren LLDP-Nachbarn.
+    for (const iface of this.#device?.interfaces ?? []) if (!this.ctx.isConnected(iface.index)) this.#lldp.reset(iface.index);
     // Ausgesteckte Ports vergessen ihre Rolle (RSTP: auch Zustimmung und STP-Nachbar).
     for (const port of [...this.#roles.keys()]) {
       if (this.ctx.isConnected(port) && this.#isLogical(port)) continue;
@@ -509,7 +514,10 @@ export class SwitchNode implements SimNode {
     if (frame.payload.kind === 'lacp') return this.#onLacp(member, frame.payload);
     if (frame.payload.kind === 'stp' && this.#stp) return this.#onBpdu(member, frame.payload);
     // LLDP bleibt auf der Leitung (Nearest Bridge): der Switch nimmt es an und leitet nie weiter.
-    if (frame.payload.kind === 'lldp') return;
+    if (frame.payload.kind === 'lldp') {
+      if (device.lldp) this.#lldp.receive(member, frame.payload, this.ctx.now);
+      return;
+    }
     // Ausgestellter Port im Channel: nimmt nichts an (verhindert Schleifen bei falscher Verkabelung).
     if (this.#suspendedPort(member)) return;
     const inPort = this.#rep(member);
@@ -811,25 +819,52 @@ export class SwitchNode implements SimNode {
     this.ctx.schedule(0, tick);
   }
 
+  /** Fähigkeiten dieses Geräts fürs LLDP «System Capabilities» TLV. */
+  #lldpCaps(): LldpCapability[] {
+    return this.#device?.type === 'l3switch' ? ['bridge', 'router'] : ['bridge'];
+  }
+
+  /** Verwaltungsadresse fürs LLDP «Management Address» TLV (SVI, sonst erster Anschluss mit Adresse). */
+  #lldpMgmt(): string | undefined {
+    return this.#device?.svis?.find((s) => s.ip)?.ip ?? this.#device?.interfaces.find((i) => i.ip)?.ip;
+  }
+
   /**
-   * LLDP-MED (IEEE 802.1AB, ANSI/TIA-1057): An Access-Ports mit Voice-VLAN meldet der Switch alle
-   * 30 s sein Voice-VLAN (Priorität 5, DSCP 46 = EF). IP-Telefone übernehmen es und senden mit Tag.
+   * LLDP (IEEE 802.1AB): Mit `lldp run` stellt sich der Switch alle 30 s an jedem verbundenen Port
+   * vor (Chassis, Port, Name, Verwaltungsadresse, Fähigkeiten). Zusätzlich meldet er an Access-Ports
+   * mit Voice-VLAN die LLDP-MED «Network Policy» (ANSI/TIA-1057, Priorität 5, DSCP 46 = EF), damit
+   * IP-Telefone ihr Voice-VLAN übernehmen und mit Tag senden – das läuft auch ohne `lldp run`.
    */
   #startLldp() {
-    if (this.#lldpRunning || !this.#device?.interfaces.some((i) => i.voiceVlan)) return;
+    const active = () => !!this.#device && (!!this.#device.lldp || this.#device.interfaces.some((i) => i.voiceVlan));
+    if (this.#lldpRunning || !active()) return;
     this.#lldpRunning = true;
     const tick = () => {
       const device = this.#device;
-      if (!device?.interfaces.some((i) => i.voiceVlan)) {
+      if (!device || !active()) {
         this.#lldpRunning = false;
         return;
       }
+      const chassis = device.interfaces[0]?.mac;
+      const mgmt = this.#lldpMgmt();
+      const caps = this.#lldpCaps();
       for (const iface of device.interfaces) {
-        if (!iface.voiceVlan || iface.trunk || iface.shutdown || !this.ctx.isConnected(iface.index)) continue;
+        if (iface.shutdown || !this.ctx.isConnected(iface.index)) continue;
+        const voice = iface.voiceVlan && !iface.trunk ? { vlan: iface.voiceVlan, priority: 5, dscp: 46 } : undefined;
+        if (!device.lldp && !voice) continue; // LLDP aus: nur die Voice-MED-Meldung an Voice-Ports
         this.ctx.transmit(iface.index, {
           src: iface.mac,
           dst: LLDP_MAC,
-          payload: { kind: 'lldp', chassis: device.interfaces[0]?.mac ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: 120, system: device.name, voice: { vlan: iface.voiceVlan, priority: 5, dscp: 46 } },
+          payload: {
+            kind: 'lldp',
+            chassis: chassis ?? iface.mac,
+            port: `Port ${iface.index + 1}`,
+            ttl: LLDP_TTL,
+            system: device.name,
+            ...(device.lldp && mgmt ? { mgmt } : {}),
+            ...(device.lldp ? { caps } : {}),
+            ...(voice ? { voice } : {}),
+          },
         });
       }
       this.ctx.schedule(LLDP_INTERVAL, tick);
@@ -986,7 +1021,8 @@ export class SwitchNode implements SimNode {
     const violations = [...this.#violations.entries()].sort((a, b) => a[0] - b[0]).map(([port, v]) => ({ port, ...v }));
     const bindings = [...this.#bindings.values()].filter((b) => b.expires > now).map(({ mac, ip, port, vlan }) => ({ mac, ip, port, vlan }));
     const dot1x = this.#dot1x.sessions();
-    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}), ...(dot1x.length ? { dot1x } : {}) };
+    const lldp = this.#device?.lldp ? this.#lldp.neighbors(now) : [];
+    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}), ...(dot1x.length ? { dot1x } : {}), ...(lldp.length ? { lldp } : {}) };
     if (!this.#stp) return { macTable, ...extra };
     const device = this.#device;
     const ports = (device?.interfaces ?? [])

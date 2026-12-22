@@ -12,6 +12,7 @@ import type { Alert } from './host';
 import type { ScanError, ScanRequest, ScanState } from './scan';
 import type { LeaseRecord } from './dhcp';
 import type { AccessTech, EthernetFrame } from './frames';
+import type { LldpNeighbor } from './lldp';
 import { ACCESS_PROFILES } from './access';
 import { isModemWan } from '../model/links';
 import type { DnsCacheEntry } from './dns';
@@ -125,6 +126,8 @@ export interface DeviceState {
   channels?: ChannelState[];
   /** Switch: 802.1X-Sitzungen je Port (angemeldet oder gesperrt). */
   dot1x?: { port: number; mac: string; user?: string; authorized: boolean; vlan?: number }[];
+  /** Switch/Router mit LLDP: die am Port gesehenen Nachbarn (IEEE 802.1AB). */
+  lldp?: LldpNeighbor[];
   /** Client-Gruppe: Adressen der einzelnen Rechner. */
   group?: GroupMemberState[];
   /** Verwalteter Access Point: Beitritt zum Controller (CAPWAP), Funknetze und Clients. */

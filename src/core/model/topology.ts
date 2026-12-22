@@ -999,6 +999,19 @@ export function setDot1x(t: Topology, id: string, iface: number, on: boolean): R
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, dot1x: true } : without(i, 'dot1x'))) })));
 }
 
+/** Geräte, die LLDP sprechen (IEEE 802.1AB): Switches und Router/Firewalls. */
+export function canLldp(type: DeviceType): boolean {
+  return type === 'switch' || type === 'l3switch' || type === 'router' || type === 'firewall';
+}
+
+/** LLDP (IEEE 802.1AB) am Switch/Router ein- oder ausschalten: stellt sich am Port vor und sammelt Nachbarn. */
+export function setLldp(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canLldp(device.type)) return fail('notASwitch');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, lldp: true } : without(d, 'lldp'))));
+}
+
 /** RADIUS-Client (Authenticator) am Switch: Serveradresse und Geheimnis; leere Adresse schaltet aus. */
 export function setRadiusClient(t: Topology, id: string, server: string, secret: string): Result<Topology> {
   const device = switchDevice(t, id);

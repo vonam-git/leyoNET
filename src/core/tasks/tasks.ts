@@ -71,6 +71,8 @@ export type Check =
   | { type: 'apJoined'; device: string }
   /** Endgerät hat sich per 802.1X am Switch-Port angemeldet (IEEE 802.1X, EAP über RADIUS); der Port ist freigeschaltet. */
   | { type: 'dot1x'; device: string }
+  /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
+  | { type: 'lldpNeighbor'; device: string; neighbor: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -180,6 +182,7 @@ export const CHECK_TYPES = [
   'poePowered',
   'apJoined',
   'dot1x',
+  'lldpNeighbor',
   'configSaved',
   'protected',
   'call',
@@ -727,6 +730,17 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const session = sim.getDeviceState(sw.id).dot1x?.find((s) => s.port === end.iface && s.authorized);
       return session ? { id, passed: true } : fail(id, 'dot1xUnauthorized', { name: host.name, user: host.dot1x.user });
+    }
+    case 'lldpNeighbor': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!device.lldp) return fail(id, 'lldpOff', { name: device.name });
+      const neighbor = need(check.neighbor);
+      if (!neighbor) return missing(check.neighbor);
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const seen = sim.getDeviceState(device.id).lldp?.some((n) => n.system === neighbor.name);
+      return seen ? { id, passed: true } : fail(id, 'lldpNotSeen', { name: device.name, neighbor: neighbor.name });
     }
     case 'call': {
       const from = need(check.from);
@@ -1286,6 +1300,9 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'apJoined':
         case 'dot1x':
           check = { type, device: str(c.device, `${cp}.device`) };
+          break;
+        case 'lldpNeighbor':
+          check = { type, device: str(c.device, `${cp}.device`), neighbor: str(c.neighbor, `${cp}.neighbor`) };
           break;
         case 'protected': {
           const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;

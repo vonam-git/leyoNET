@@ -34,6 +34,7 @@ import {
   setIpSourceGuard,
   setPortSecurity,
   setDot1x,
+  setLldp,
   setRadiusClient,
   setSyslog,
   setStpPriority,
@@ -238,6 +239,8 @@ const SWITCHES: DeviceType[] = ['switch', 'l3switch'];
 /** Zugriffslisten (ACL): Switches und Router. */
 const ACL_TYPES: DeviceType[] = [...SWITCHES, 'router'];
 const L3: DeviceType[] = ['router', 'firewall', 'l3switch'];
+/** Geräte, die LLDP sprechen (IEEE 802.1AB). */
+const LLDP_TYPES: DeviceType[] = ['switch', 'l3switch', 'router', 'firewall'];
 const L3_AND_SWITCH: DeviceType[] = [...L3, 'switch'];
 const EXEC: CliMode[] = ['user', 'enable'];
 const ROUTER_MODES: CliMode[] = ['router-ospf', 'router-rip', 'router-bgp', 'router-ospf6', 'router-ripng'];
@@ -1155,6 +1158,10 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: SWITCHES, syntax: 'dot1x port-control force-authorized', help: 'Port always open (no 802.1X)', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, false)) },
   { modes: ['if'], types: SWITCHES, syntax: 'no dot1x port-control', help: 'No 802.1X on this port', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, false)) },
   { modes: EXEC, types: SWITCHES, syntax: 'show authentication sessions', help: '802.1X sessions per port', run: ({ device, env }) => ok(showAuthSessions(device, env)) },
+  // --- LLDP (IEEE 802.1AB) --------------------------------------------------
+  { modes: ['config'], types: LLDP_TYPES, syntax: 'lldp run', help: 'Enable LLDP (IEEE 802.1AB)', run: ({ device, env }) => apply(setLldp(env.topology, device.id, true)) },
+  { modes: ['config'], types: LLDP_TYPES, syntax: 'no lldp run', help: 'Disable LLDP', run: ({ device, env }) => apply(setLldp(env.topology, device.id, false)) },
+  { modes: EXEC, types: LLDP_TYPES, syntax: 'show lldp neighbors', help: 'LLDP neighbours (device, port, capabilities)', run: ({ device, env }) => ok(showLldpNeighbors(device, env)) },
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
@@ -1474,6 +1481,27 @@ function showAuthSessions(device: Device, env: CliEnv): string[] {
       const status = !s ? 'Unauthorized' : s.authorized ? `Authorized${s.vlan ? ` (VLAN ${s.vlan})` : ''}` : 'Rejected';
       return `${cliIfaceName(device, p.index).padEnd(15)}${(s?.mac ?? '-').padEnd(18)}${(s?.user ?? '-').padEnd(16)}${status}`;
     }),
+  ];
+}
+
+/** Kürzel der LLDP-Fähigkeiten (IEEE 802.1AB): B Bridge, R Router, W WLAN, S Station, T Telefon. */
+const LLDP_CAP_LETTER: Record<string, string> = { bridge: 'B', router: 'R', wlan: 'W', station: 'S', phone: 'T' };
+
+function showLldpNeighbors(device: Device, env: CliEnv): string[] {
+  if (!device.lldp) return ['% LLDP is not enabled (use "lldp run")'];
+  const live = (env.state as { lldp?: { localPort: number; chassis: string; port: string; system: string; mgmt?: string; caps?: string[]; expires: number }[] } | undefined)?.lldp ?? [];
+  const now = env.now ?? 0;
+  const head = 'Device ID           Local Intf      Hold-time  Capability   Port ID';
+  if (!live.length) return [head, '', 'Total entries displayed: 0'];
+  return [
+    head,
+    ...live.map((n) => {
+      const hold = Math.max(0, Math.round((n.expires - now) / 1000));
+      const caps = (n.caps ?? []).map((c) => LLDP_CAP_LETTER[c] ?? '').join('');
+      return `${n.system.slice(0, 19).padEnd(20)}${cliIfaceName(device, n.localPort).padEnd(16)}${String(hold).padEnd(11)}${caps.padEnd(13)}${n.port}`;
+    }),
+    '',
+    `Total entries displayed: ${live.length}`,
   ];
 }
 
