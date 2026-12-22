@@ -291,6 +291,11 @@ class Editor {
     return this.mode === 'simulation';
   }
 
+  /** Kabel stecken/tauschen: immer im Entwurf, im Übungsmodus nur mit Funktionsschalter (Fehlersuche). */
+  get canCable() {
+    return this.editable || (this.acting && ui.has('net.recable'));
+  }
+
   get canUndo() {
     return this.editable && this.#undo.length > 0;
   }
@@ -788,7 +793,9 @@ class Editor {
       this.selection = null;
       return;
     }
-    if (!this.editable || !selection) return;
+    if (!selection) return;
+    // Kabel darf auch im Übungsmodus (Fehlersuche) entfernt werden, Geräte nur im Entwurf.
+    if (selection.kind === 'cable' ? !this.canCable : !this.editable) return;
     const result =
       selection.kind === 'device' ? removeDevice(this.topology, selection.id) : removeCable(this.topology, selection.id);
     const next = this.#check(result);
@@ -1405,7 +1412,8 @@ class Editor {
   }
 
   setTool(tool: Tool) {
-    if ((tool === 'cable' || tool === 'area') && !this.editable) return;
+    if (tool === 'area' && !this.editable) return;
+    if (tool === 'cable' && !this.canCable) return;
     this.tool = tool;
     this.#resetCable();
   }

@@ -59,4 +59,11 @@ group('Eingebaute Port-Störungen (Fehlersuche)', () => {
     // Behoben: bestanden.
     expect(goal(u(setPortFault(faulty, sw, 0, null))).passed).toBe(true);
   });
+
+  it('faultFixed: eine Störung an einem unbenutzten Port zählt nicht (Umstecken behebt sie)', () => {
+    const { t, sw } = net();
+    // Port 2 des Switches hat kein Kabel: eine Störung dort darf die Prüfung nicht blockieren.
+    const spare = u(setPortFault(t, sw, 2, 'crc'));
+    expect(evaluateGoal(spare, { id: 'g', text: '', check: { type: 'faultFixed', from: 'PC', to: 'Server' } }).passed).toBe(true);
+  });
 });

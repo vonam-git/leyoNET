@@ -7,7 +7,7 @@ import { attackEffect, attackLogged } from './attacks';
 import { matchesAddress } from '../model/security';
 import { ATTACK_KINDS, type AttackKind } from '../model/types';
 import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
-import { cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
+import { cableAt, cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
 import { costOf } from '../model/costs';
 import { poeReport } from '../model/poe';
@@ -491,9 +491,10 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       return fail(id, 'pingFailed', { from: from.name, to: check.to, detail: last?.code ?? '' });
     }
     case 'faultFixed': {
-      // Störung behoben heisst: kein defektes Kabel und kein defekter Anschluss mehr im Netz …
+      // Störung behoben heisst: kein defektes Kabel mehr (Kabeltausch) …
       if (topology.cables.some((c) => (c.loss ?? 0) > 0)) return fail(id, 'faultRemains');
-      if (topology.devices.some((d) => d.interfaces.some((i) => i.fault))) return fail(id, 'faultRemains');
+      // … und kein defekter Anschluss mehr in Benutzung (Umstecken auf einen heilen Port zählt als behoben) …
+      if (topology.devices.some((d) => d.interfaces.some((i) => i.fault && cableAt(topology, { device: d.id, iface: i.index })))) return fail(id, 'faultRemains');
       // … und das Ziel ist wieder erreichbar (gleiche Prüfung wie «ping»).
       return evaluateGoal(topology, { id, text: '', check: { type: 'ping', from: check.from, to: check.to } });
     }

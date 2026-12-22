@@ -107,9 +107,9 @@ const COMMANDS: Command[] = [
   { id: 'edit.selectAll', label: () => t('menu.edit.selectAll'), keys: ['Mod+A'], run: () => editor.selectAll((f) => ui.floor === 'all' || f === undefined || f === ui.floor), enabled: () => design() && editor.topology.devices.length + (editor.topology.areas?.length ?? 0) > 0 },
   { id: 'edit.rename', label: () => t('menu.edit.rename'), keys: ['F2'], run: () => document.getElementById('inspector-name')?.focus(), enabled: () => !!selectedDevice() && design() },
   { id: 'edit.advanced', label: () => t('menu.edit.advanced'), keys: ['E'], run: () => { const d = selectedDevice(); if (d) dialogs.showDevice(d.id); }, enabled: () => !!selectedDevice(), icon: 'gear' },
-  { id: 'edit.delete', label: () => t('menu.edit.delete'), keys: ['Delete', 'Backspace'], run: () => editor.deleteSelection(), enabled: () => design() && !!editor.selection, icon: 'trash' },
+  { id: 'edit.delete', label: () => t('menu.edit.delete'), keys: ['Delete', 'Backspace'], run: () => editor.deleteSelection(), enabled: () => !!editor.selection && (editor.selection.kind === 'cable' ? editor.canCable : design()), icon: 'trash' },
   { id: 'edit.select', label: () => t('menu.edit.select'), keys: ['V'], run: () => editor.setTool('select'), checked: () => editor.tool === 'select', icon: 'pointer' },
-  { id: 'edit.cable', label: () => t('menu.edit.cable'), keys: ['K'], run: () => editor.setTool(editor.tool === 'cable' ? 'select' : 'cable'), enabled: design, checked: () => editor.tool === 'cable', icon: 'cable' },
+  { id: 'edit.cable', label: () => t('menu.edit.cable'), keys: ['K'], run: () => editor.setTool(editor.tool === 'cable' ? 'select' : 'cable'), enabled: () => editor.canCable, checked: () => editor.tool === 'cable', icon: 'cable' },
   { id: 'edit.area', label: () => t('menu.edit.area'), keys: ['B'], run: () => editor.setTool(editor.tool === 'area' ? 'select' : 'area'), enabled: design, visible: () => ui.has('tool.areas'), checked: () => editor.tool === 'area', icon: 'area' },
   { id: 'edit.cancel', label: () => t('menu.edit.cancel'), keys: ['Escape'], run: () => (dialogs.help !== null && !editor.cableSource && editor.tool === 'select' ? dialogs.closeHelp() : editor.cancel()) },
 

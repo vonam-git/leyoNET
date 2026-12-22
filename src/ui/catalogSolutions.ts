@@ -51,6 +51,7 @@ import {
   setMonitorDestination,
   setSlaProbe,
   cablesOf,
+  setCableLoss,
   otherEnd,
   setHostService,
   setInterfaceAddress,
@@ -403,6 +404,8 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     return out;
   },
   'sla-ping': (t) => unwrap(setSlaProbe(t, byName(t, 'Router'), { id: 1, target: '192.168.10.30', interval: 5 })),
+  // Fehlersuche: das defekte Kabel zum Server ersetzen (Störung entfernen).
+  'fault-cable': (t) => unwrap(setCableLoss(t, cablesOf(t, byName(t, 'Server'))[0]!.id, 0)),
   dhcp: (t) => {
     t = unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.50.100', end: '192.168.50.120', leaseTime: 3600 }));
     for (const n of ['Notebook 1', 'Notebook 2', 'Notebook 3']) t = unwrap(configureHost(t, byName(t, n), { ip: '', mask: '', dhcp: true }));

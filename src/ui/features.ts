@@ -66,6 +66,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('service.tftp', 'services', 4),
   // Netzwerk
   f('net.portShutdown', 'network', 2),
+  f('net.recable', 'network', 3),
   f('net.macEdit', 'network', 3),
   f('net.cableDamage', 'network', 3),
   f('net.vlan', 'network', 3),
