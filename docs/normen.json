@@ -405,7 +405,11 @@
     },
     "6587": {
       "titel": "Transmission of Syslog Messages over TCP",
-      "verwendung": "Syslog über TCP (Port 514): Octet-Framing (MSG-LEN SP SYSLOG-MSG)"
+      "verwendung": "Syslog über TCP (Port 514): Octet-Framing (MSG-LEN SP SYSLOG-MSG); auch für die Telemetrie-Rahmen über TCP verwendet"
+    },
+    "7950": {
+      "titel": "The YANG 1.1 Data Modeling Language",
+      "verwendung": "Vereinfachtes, lesbares Datenmodell (nach Art von OpenConfig) für Streaming-Telemetrie; Grundlage der Modellpfade"
     },
     "5508": {
       "titel": "NAT Behavioral Requirements for ICMP",

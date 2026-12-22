@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
@@ -1475,6 +1475,21 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
     });
     if (!checked.ok) throw new Invalid(`${path}.metricsServer`);
     if (computer) device.metricsServer = checked.value;
+  }
+  if (o.telemetry !== undefined) {
+    const te = obj(o.telemetry, `${path}.telemetry`);
+    const checked = checkTelemetry({
+      collector: str(te.collector, `${path}.telemetry.collector`),
+      ...(te.interval !== undefined ? { interval: int(te.interval, `${path}.telemetry.interval`) } : {}),
+      ...(te.transport !== undefined ? { transport: str(te.transport, `${path}.telemetry.transport`) as 'tcp' | 'tls' } : {}),
+      ...(te.paths !== undefined ? { paths: arr(te.paths, `${path}.telemetry.paths`).map((v, i) => str(v, `${path}.telemetry.paths[${i}]`)) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.telemetry`);
+    if (canTelemetry(device.type)) device.telemetry = checked.value;
+  }
+  if (o.telemetryCollector !== undefined) {
+    if (typeof o.telemetryCollector !== 'boolean') throw new Invalid(`${path}.telemetryCollector`);
+    if (o.telemetryCollector && computer) device.telemetryCollector = true;
   }
   if (o.backupJob !== undefined) {
     const b = obj(o.backupJob, `${path}.backupJob`);

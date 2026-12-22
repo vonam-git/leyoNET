@@ -79,6 +79,8 @@ export type Check =
   | { type: 'mirror'; device: string; source: string; analyzer: string }
   /** `device` (Router mit IP SLA) misst `target` als erreichbar (ICMP-Echo-Probe antwortet). */
   | { type: 'slaOk'; device: string; target: string }
+  /** `device` (Router/Firewall) streamt Telemetrie, die beim `collector` ankommt (gNMI-vereinfacht). */
+  | { type: 'telemetrySubscribed'; device: string; collector: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -192,6 +194,7 @@ export const CHECK_TYPES = [
   'lldpNeighbor',
   'mirror',
   'slaOk',
+  'telemetrySubscribed',
   'configSaved',
   'protected',
   'call',
@@ -794,6 +797,19 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const probe = sim.getDeviceState(device.id).sla?.find((p) => p.target === address);
       return probe?.up ? { id, passed: true } : fail(id, 'slaDown', { name: device.name, target: targetDevice.name });
     }
+    case 'telemetrySubscribed': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!isRouterLike(device.type)) return fail(id, 'notARouter', { name: device.name });
+      const collector = need(check.collector);
+      if (!collector) return missing(check.collector);
+      if (!device.telemetry) return fail(id, 'noTelemetry', { name: device.name });
+      if (!collector.telemetryCollector) return fail(id, 'notACollector', { name: collector.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const state = sim.getDeviceState(collector.id).telemetryCollector;
+      return state?.targets.some((entry) => entry.target === device.name) ? { id, passed: true } : fail(id, 'noTelemetryAt', { name: device.name, collector: collector.name });
+    }
     case 'call': {
       const from = need(check.from);
       if (!from) return missing(check.from);
@@ -1362,6 +1378,9 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         case 'slaOk':
           check = { type, device: str(c.device, `${cp}.device`), target: str(c.target, `${cp}.target`) };
+          break;
+        case 'telemetrySubscribed':
+          check = { type, device: str(c.device, `${cp}.device`), collector: str(c.collector, `${cp}.collector`) };
           break;
         case 'protected': {
           const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;

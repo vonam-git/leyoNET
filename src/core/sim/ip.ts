@@ -49,6 +49,9 @@ import { asIpv4View } from './frames';
 import { DeviceClock, isoTime } from './clock';
 import { SnmpAgent } from './snmp';
 import { FlowExporter } from './flow';
+import { TelemetryAgent } from './telemetry';
+import { TELEMETRY_PORT } from '../net/telemetry';
+import { deviceMetricFamilies } from './metrics';
 import { ipv4Bytes } from './size';
 import { Tftp } from './tftp';
 import { NTP_PORT, SNMP_PORT } from './frames';
@@ -1096,6 +1099,8 @@ export class ForwardingNode extends IpNode {
   readonly bgp: Bgp;
   /** Redundantes Gateway (VRRP, RFC 9568). */
   readonly vrrp: Vrrp;
+  /** Streaming-Telemetrie (gNMI-vereinfacht): schickt den Zustand periodisch an den Collector. */
+  readonly telemetryAgent: TelemetryAgent;
   #version = 0;
   #cache: { device: Device | undefined; topology: Topology; version: number; routes: Route[] } | null = null;
 
@@ -1140,6 +1145,15 @@ export class ForwardingNode extends IpNode {
       sendFrame: (index, frame) => this.sendFrame(index, frame),
       syslog: (severity, msgid, text, params) => this.syslog(severity, msgid, text, params),
     });
+    this.telemetryAgent = new TelemetryAgent({
+      ctx,
+      tcp: this.tcp,
+      device: () => ctx.device(),
+      families: () => {
+        const d = ctx.device();
+        return d ? deviceMetricFamilies(d, ctx) : [];
+      },
+    });
   }
 
   protected override virtualMacFor(index: number, ip: string): string | undefined {
@@ -1183,6 +1197,7 @@ export class ForwardingNode extends IpNode {
     this.bgp.boot();
     this.v6.boot();
     this.vrrp.boot();
+    if (this.ctx.device()?.telemetry) this.telemetryAgent.boot();
   }
 
   /**
@@ -1267,7 +1282,8 @@ export class ForwardingNode extends IpNode {
   }
 
   protected override onTcp(packet: Ipv4Packet, segment: TcpSegment) {
-    if (segment.dstPort === BGP_PORT || segment.srcPort === BGP_PORT) this.tcp.receive(packet.src, packet.dst, segment);
+    // BGP (eingehend) sowie die Antworten des Telemetrie-Collectors (gNMI, Port 57400) an den eigenen Stack geben.
+    if (segment.dstPort === BGP_PORT || segment.srcPort === BGP_PORT || segment.srcPort === TELEMETRY_PORT || segment.dstPort === TELEMETRY_PORT) this.tcp.receive(packet.src, packet.dst, segment);
   }
 
   override state(): object {
@@ -1279,6 +1295,7 @@ export class ForwardingNode extends IpNode {
       ...(device?.ospf ? { ospf: this.ospf.state() } : {}),
       ...(device?.ospf6 ? { ospf6: this.ospf6.state() } : {}),
       ...(device?.bgp ? { bgp: this.bgp.peers() } : {}),
+      ...(this.ctx.device()?.telemetry ? { telemetry: this.telemetryAgent.state() } : {}),
     };
   }
 }

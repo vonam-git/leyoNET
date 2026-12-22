@@ -79,10 +79,13 @@ import type {
   MonitorDirection,
   SlaProbe,
   FlowExportConfig,
+  TelemetryConfig,
   MetricsServerConfig,
   AlertRule,
 } from './types';
 import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
+import { MAX_TELEMETRY_PATHS, TELEMETRY_INTERVAL } from '../net/telemetry';
+import { TELEMETRY_ROOTS } from '../net/yang';
 import { ALERT_FOR, ALERT_OPS, ALERT_SEVERITIES, MAX_ALERT_RULES, MAX_METRICS_TARGETS, METRIC_NAME_PATTERN, SCRAPE_INTERVAL } from '../net/metrics';
 import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
@@ -275,6 +278,8 @@ export type ErrorCode =
   | 'duplicateGroup'
   | 'deviceLocked'
   | 'notAFlowExporter'
+  | 'notATelemetrySource'
+  | 'invalidTelemetryPath'
   | 'invalidTimeout';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
@@ -3690,7 +3695,7 @@ export function setNtp(t: Topology, id: string, target: string): Result<Topology
 }
 
 /** Rechner-Dienst ein- oder ausschalten: Zeitserver, TFTP-Server oder Sicherungsserver. */
-export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer' | 'flowCollector' | 'metricsExporter', on: boolean): Result<Topology> {
+export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer' | 'flowCollector' | 'metricsExporter' | 'telemetryCollector', on: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
@@ -3823,6 +3828,44 @@ export function setFlowExport(t: Topology, id: string, config: FlowExportConfig 
   const checked = checkFlowExport(config);
   if (!checked.ok) return checked;
   return ok(updateDevice(t, id, (d) => ({ ...d, flowExport: checked.value })));
+}
+
+/** Geräte, die Streaming-Telemetrie senden können (Router/Firewall). */
+export const canTelemetry = (type: DeviceType): boolean => isRouterLike(type);
+
+/** Prüft und normalisiert eine Telemetrie-Konfiguration. */
+export function checkTelemetry(config: TelemetryConfig): Result<TelemetryConfig> {
+  const raw = (config.collector ?? '').trim();
+  const ip = parseIp(raw);
+  if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw }, field: 'collector' } };
+  const n = config.interval;
+  if (n !== undefined && !(Number.isInteger(n) && n >= TELEMETRY_INTERVAL.min && n <= TELEMETRY_INTERVAL.max))
+    return { ok: false, error: { code: 'invalidTimeout', params: { min: TELEMETRY_INTERVAL.min, max: TELEMETRY_INTERVAL.max }, field: 'interval' } };
+  const transport = config.transport === 'tls' ? 'tls' : 'tcp';
+  let paths: string[] | undefined;
+  if (config.paths && config.paths.length) {
+    const cleaned = config.paths.map((p) => p.trim()).filter((p) => p.length);
+    if (cleaned.length > MAX_TELEMETRY_PATHS) return fail('invalidTelemetryPath');
+    for (const p of cleaned) if (!TELEMETRY_ROOTS.some((root) => p === root || p.startsWith(`${root}/`))) return { ok: false, error: { code: 'invalidTelemetryPath', params: { value: p }, field: 'paths' } };
+    if (cleaned.length) paths = [...new Set(cleaned)];
+  }
+  return ok({
+    collector: formatIp(ip),
+    ...(n !== undefined && n !== TELEMETRY_INTERVAL.default ? { interval: n } : {}),
+    ...(transport === 'tls' ? { transport } : {}),
+    ...(paths ? { paths } : {}),
+  });
+}
+
+/** Streaming-Telemetrie einrichten (null schaltet sie aus). */
+export function setTelemetry(t: Topology, id: string, config: TelemetryConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canTelemetry(device.type)) return fail('notATelemetrySource');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'telemetry')));
+  const checked = checkTelemetry(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, telemetry: checked.value })));
 }
 
 /** Sicherungsjob einrichten (null schaltet ihn aus). */

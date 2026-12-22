@@ -32,6 +32,7 @@ import type { VpnState } from './vpn';
 import type { ClockState } from './clock';
 import type { SnmpAgentState, SnmpManagerState } from './snmp';
 import type { FlowCollectorState, FlowExporterState } from './flow';
+import type { TelemetryAgentState, TelemetryCollectorState } from './telemetry';
 import type { MetricsServerState } from './metrics';
 import type { BackupState } from './backup';
 import type { TftpResult } from './tftp';
@@ -165,6 +166,10 @@ export interface DeviceState {
   flowExporter?: FlowExporterState;
   /** Flussdaten-Collector: gesammelte Flüsse (Top-Talker) und Exporter. */
   flowCollector?: FlowCollectorState;
+  /** Streaming-Telemetrie-Agent: Collector, Transport und Zähler. */
+  telemetry?: TelemetryAgentState;
+  /** Telemetrie-Collector: je Ziel die zuletzt gemeldeten Werte. */
+  telemetryCollector?: TelemetryCollectorState;
   /** Metrik-Server: Zustand der abgefragten Ziele. */
   metricsServer?: MetricsServerState;
   /** Sicherungsjob: letzte Sicherung. */

@@ -109,6 +109,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'device', kind: 'device' },
     { key: 'target', kind: 'device' },
   ],
+  telemetrySubscribed: [
+    { key: 'device', kind: 'device' },
+    { key: 'collector', kind: 'device' },
+  ],
   configSaved: [{ key: 'device', kind: 'device' }],
   protected: [
     { key: 'device', kind: 'device' },

@@ -29,6 +29,8 @@ import { TcpStack, type TcpState, type TcpHandlers } from './tcp';
 import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState, type CdrEntry } from './voip';
 import { SnmpManager, type SnmpManagerState } from './snmp';
 import { FlowCollector } from './flow';
+import { feedTelemetry, TelemetryCollector } from './telemetry';
+import { TELEMETRY_PORT } from '../net/telemetry';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
 import type { SnmpAgentState } from './snmp';
@@ -145,6 +147,7 @@ export class HostNode extends IpNode {
   readonly snmpManager: SnmpManager;
   /** Flussdaten-Collector (nur mit dem Dienst «Flussanalyse»). */
   readonly flowCollector = new FlowCollector();
+  readonly telemetryCollector = new TelemetryCollector();
   /** Metrik-Server (nur mit dem Dienst «Metrik-Server»). */
   readonly metricsScraper: MetricsScraper;
   /** Datensicherung: Sicherungsjob und Sicherungsserver. */
@@ -197,6 +200,7 @@ export class HostNode extends IpNode {
     // Syslog über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514), falls der Dienst läuft.
     this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());
     this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe());
+    this.tcp.listen(TELEMETRY_PORT, () => this.#telemetryServe());
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {
@@ -433,6 +437,19 @@ export class HostNode extends IpNode {
           buffer = buffer.slice(sp + 1 + len);
           if (msg) this.#storeSyslog(msg, conn.remote.ip);
         }
+      },
+    };
+  }
+
+  /** Telemetrie-Collector über TCP/TLS (gNMI-vereinfacht, Port 57400): Rahmen aus dem Strom sammeln. */
+  #telemetryServe(): TcpHandlers | null {
+    if (!this.ctx.device()?.telemetryCollector) return null;
+    let buffer = '';
+    return {
+      onData: (conn, data) => {
+        // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
+        buffer = (buffer + data).slice(-16384);
+        buffer = feedTelemetry(this.telemetryCollector, buffer, conn.remote.ip, this.ctx.now);
       },
     };
   }
@@ -841,6 +858,7 @@ export class HostNode extends IpNode {
       ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
       ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),
       ...(device?.flowCollector ? { flowCollector: this.flowCollector.state() } : {}),
+      ...(device?.telemetryCollector ? { telemetryCollector: this.telemetryCollector.state() } : {}),
       ...(device?.metricsServer ? { metricsServer: this.metricsScraper.state() } : {}),
       ...(device?.backupJob ? { backup: this.backup.state() } : {}),
     };

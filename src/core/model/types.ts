@@ -470,6 +470,10 @@ export interface Device {
   metricsExporter?: boolean;
   /** Nur Rechner: Metrik-Server, holt periodisch /metrics von den eingetragenen Zielen (Pull). */
   metricsServer?: MetricsServerConfig;
+  /** Router/Firewall: Streaming-Telemetrie (gNMI-vereinfacht), schickt den Zustand periodisch an einen Collector (Push, TCP/TLS 57400). */
+  telemetry?: TelemetryConfig;
+  /** Nur Rechner: Telemetrie-Collector, nimmt gestreamte Zustandsdaten der Geräte entgegen (TCP/TLS 57400). */
+  telemetryCollector?: boolean;
   /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */
@@ -652,6 +656,22 @@ export interface MetricsServerConfig {
   interval?: number;
   /** Alarmregeln auf den eingelesenen Kennzahlen. */
   rules?: AlertRule[];
+}
+
+/**
+ * Streaming-Telemetrie eines Geräts (Router/Firewall), gNMI-vereinfacht: Das Gerät schickt seinen
+ * Zustand (Modellpfade nach Art von OpenConfig) periodisch an den Collector (Push), statt ihn
+ * abzuwarten. Übertragung über TCP (Standard) oder TLS. Leere Pfadliste = alle Pfade abonnieren.
+ */
+export interface TelemetryConfig {
+  /** Collector (Telemetrie-Dienst auf einem Rechner), an den gestreamt wird. */
+  collector: string;
+  /** Sendeintervall in Sekunden (fehlt = 10). */
+  interval?: number;
+  /** Transport: TCP (Standard, unverschlüsselt) oder TLS (verschlüsselt). */
+  transport?: 'tcp' | 'tls';
+  /** Abonnierte Modellpfade (z.B. «/interfaces»); leer = alle. */
+  paths?: string[];
 }
 
 /**
