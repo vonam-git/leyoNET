@@ -27,6 +27,7 @@
   import Icon from './Icon.svelte';
   import MailAccountForm from './MailAccountForm.svelte';
   import ModemConfig from './ModemConfig.svelte';
+  import NasConfig from './NasConfig.svelte';
   import NetDevicePanel from './NetDevicePanel.svelte';
   import PortPanel from './PortPanel.svelte';
   import PortTable from './PortTable.svelte';
@@ -302,6 +303,7 @@
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}
             {#if editor.ipMode !== 'ipv6'}<HostConfigForm {device} />{/if}
             {#if editor.ipMode !== 'ipv4'}<Host6Form {device} />{/if}
+            {#if device.type === 'nas' && device.interfaces.length > 1 && editor.ipMode !== 'ipv6'}<NasConfig {device} />{/if}
           {:else if device.type === 'l3switch' || device.type === 'switch'}
             <SviConfig {device} />
           {:else if device.type === 'cpe'}

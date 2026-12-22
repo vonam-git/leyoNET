@@ -11,6 +11,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
       'device.notebook',
       'device.pc',
       'device.server',
+      'device.nas',
       'device.ipphone',
       'device.camera',
       'device.printer',

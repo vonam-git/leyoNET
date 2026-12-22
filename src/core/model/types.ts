@@ -14,6 +14,7 @@ export type DeviceType =
   | 'notebook'
   | 'pc'
   | 'server'
+  | 'nas'
   | 'ipphone'
   | 'camera'
   | 'printer'

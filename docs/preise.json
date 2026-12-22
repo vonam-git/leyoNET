@@ -29,6 +29,16 @@
       "max": 9000,
       "beschreibung": "Load-Balancer-Appliance 1 HE (Schicht 4/7, kleine Firma)"
     },
+    "nas": {
+      "min": 800,
+      "max": 3500,
+      "beschreibung": "NAS (Netzwerkspeicher) für KMU/Schule, Grundgerät"
+    },
+    "nasPort": {
+      "min": 30,
+      "max": 150,
+      "beschreibung": "Zuschlag je zusätzlichem NAS-Anschluss (Teaming/Multihoming)"
+    },
     "groupMember": {
       "min": 600,
       "max": 1400,

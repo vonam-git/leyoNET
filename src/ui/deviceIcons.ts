@@ -27,6 +27,9 @@ const ICONS: Record<string, IconShape[]> = {
   // Load Balancer: flaches Gehäuse, von einem Eingang verzweigen drei Wege.
   'server:loadbalancer': [rect(-24, -16, 48, 32, 3), circle(-13, 0, 3, 'fill'), line('M-10 0 H-2 M-2 0 L12 -9 M-2 0 H12 M-2 0 L12 9'), circle(15, -9, 2.2, 'fill'), circle(15, 0, 2.2, 'fill'), circle(15, 9, 2.2, 'fill')],
   server: [rect(-13, -20, 26, 40, 3), line('M-8 -13 H8 M-8 -7 H8 M-8 -1 H8'), circle(0, 12, 2.2, 'fill')],
+
+  // NAS: Mehrschacht-Gehäuse mit drei Laufwerksschächten und je einer Aktivitäts-LED.
+  nas: [rect(-15, -17, 30, 34, 3), rect(-10, -12, 20, 7, 1), rect(-10, -3, 20, 7, 1), rect(-10, 6, 20, 7, 1), circle(6, -8.5, 1.3, 'fill'), circle(6, 0.5, 1.3, 'fill'), circle(6, 9.5, 1.3, 'fill')],
   // IP-Telefon: Hörer links, Gehäuse mit Anzeige und Tasten.
   ipphone: [path('M-24 -13 Q-24 -18 -19 -18 H-14 Q-9 -18 -9 -13 V11 Q-9 16 -14 16 H-19 Q-24 16 -24 11 Z'), rect(-4, -15, 28, 31, 3), rect(1, -11, 18, 7, 1), circle(4, 3, 1.5, 'fill'), circle(10, 3, 1.5, 'fill'), circle(16, 3, 1.5, 'fill'), circle(4, 9, 1.5, 'fill'), circle(10, 9, 1.5, 'fill'), circle(16, 9, 1.5, 'fill')],
   // IP-Kamera: Gehäuse mit Objektiv, Halterung an der Wand.

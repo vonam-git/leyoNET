@@ -38,6 +38,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('device.router', 'devices', 1),
   f('device.firewall', 'devices', 3),
   f('device.server', 'devices', 1),
+  f('device.nas', 'devices', 2),
   f('device.ipphone', 'devices', 3),
   f('device.camera', 'devices', 3),
   f('device.printer', 'devices', 2),
