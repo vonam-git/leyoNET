@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addDevice, connect, emptyTopology, type Result } from '../model/topology';
+import { addDevice, connect, emptyTopology, setFlowExport, setHostService, setLldp, setMetricsServer, setSlaProbe, setSyslog, setSyslogServer, setSyslogTransport, type Result } from '../model/topology';
 import type { DeviceType, Topology } from '../model/types';
+import { NetBuilder, unwrap as u } from '../sim/testing';
 import { FORMAT_VERSION, parseProject, serializeProject } from './project';
 
 function unwrap<T>(r: Result<T>): T {
@@ -34,6 +35,28 @@ describe('Projektdatei', () => {
     const text = serializeProject(t);
     expect(JSON.parse(text).meta).toEqual({ format: 'netzwerk-simulator', version: FORMAT_VERSION });
     expect(parseProject(text)).toEqual({ ok: true, topology: t });
+  });
+
+  it('bewahrt die neuen NMS-Felder beim Speichern und Laden (stabiles Format für statische Regeln)', () => {
+    const net = new NetBuilder();
+    const server = net.host('Log', '192.168.1.10', '24', '192.168.1.1');
+    const r = net.router('R1', ['192.168.1.1/24', '10.0.0.1/30']);
+    const sw = net.add('switch', 'SW1');
+    net.link(server, sw);
+    net.link(r, sw);
+    let t = net.topology;
+    // Server: Syslog-Server, Flow-Collector, Metrik-Exporter und Metrik-Server mit Alarmregel.
+    t = u(setSyslogServer(t, server, true));
+    t = u(setHostService(t, server, 'flowCollector', true));
+    t = u(setHostService(t, server, 'metricsExporter', true));
+    t = u(setMetricsServer(t, server, { targets: ['192.168.1.1'], interval: 10, rules: [{ name: 'down', metric: 'up', op: '<', threshold: 1, for: 30 }] }));
+    // Router: Flussdaten-Export, LLDP, IP SLA, Syslog über TLS.
+    t = u(setFlowExport(t, r, { collector: '192.168.1.10', protocol: 'ipfix', activeTimeout: 60, idleTimeout: 15 }));
+    t = u(setLldp(t, r, true));
+    t = u(setSlaProbe(t, r, { id: 1, target: '192.168.1.10', interval: 5 }));
+    t = u(setSyslog(t, r, '192.168.1.10'));
+    t = u(setSyslogTransport(t, r, 'tls'));
+    expect(parseProject(serializeProject(t))).toEqual({ ok: true, topology: t });
   });
 
   it('repariert den fehlenden Standardnamen alter Dateien («defaultName.server 1» → «Server 1»)', () => {
