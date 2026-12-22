@@ -35,6 +35,9 @@ import {
   setPortSecurity,
   setDot1x,
   setLldp,
+  setMonitorSource,
+  setMonitorDestination,
+  removeMonitorSession,
   setRadiusClient,
   setSyslog,
   setStpPriority,
@@ -98,7 +101,7 @@ import {
   setFlowExport,
 } from '../model/topology';
 import { FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT } from '../net/flow';
-import type { FlowExportConfig } from '../model/types';
+import type { FlowExportConfig, MonitorDirection } from '../model/types';
 import { vrrpMac } from '../sim/frames';
 import { formatAclRule, formatFirewallRule, parseRule } from './rules';
 import { TUNNEL_IFACE, numberedAclKind, type FirewallConfig } from '../model/security';
@@ -1162,6 +1165,14 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: LLDP_TYPES, syntax: 'lldp run', help: 'Enable LLDP (IEEE 802.1AB)', run: ({ device, env }) => apply(setLldp(env.topology, device.id, true)) },
   { modes: ['config'], types: LLDP_TYPES, syntax: 'no lldp run', help: 'Disable LLDP', run: ({ device, env }) => apply(setLldp(env.topology, device.id, false)) },
   { modes: EXEC, types: LLDP_TYPES, syntax: 'show lldp neighbors', help: 'LLDP neighbours (device, port, capabilities)', run: ({ device, env }) => ok(showLldpNeighbors(device, env)) },
+  // --- Port-Mirroring (SPAN) -----------------------------------------------
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface>', help: 'SPAN source port (copy both directions)', run: ({ device, env, args }) => monitorSource(env, device, args, 'both') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface> rx', help: 'SPAN source, received frames only', run: ({ device, env, args }) => monitorSource(env, device, args, 'rx') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface> tx', help: 'SPAN source, sent frames only', run: ({ device, env, args }) => monitorSource(env, device, args, 'tx') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface> both', help: 'SPAN source, both directions', run: ({ device, env, args }) => monitorSource(env, device, args, 'both') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> destination interface <iface>', help: 'SPAN destination port (analyser)', run: ({ device, env, args }) => monitorDest(env, device, args) },
+  { modes: ['config'], types: SWITCHES, syntax: 'no monitor session <num>', help: 'Remove a SPAN session', run: ({ device, env, args }) => apply(removeMonitorSession(env.topology, device.id, Number(args[0]))) },
+  { modes: EXEC, types: SWITCHES, syntax: 'show monitor', help: 'Port-mirroring (SPAN) sessions', run: ({ device }) => ok(showMonitor(device)) },
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
@@ -1486,6 +1497,41 @@ function showAuthSessions(device: Device, env: CliEnv): string[] {
 
 /** Kürzel der LLDP-Fähigkeiten (IEEE 802.1AB): B Bridge, R Router, W WLAN, S Station, T Telefon. */
 const LLDP_CAP_LETTER: Record<string, string> = { bridge: 'B', router: 'R', wlan: 'W', station: 'S', phone: 'T' };
+
+/** Physischen Port aus einem Anschlussnamen für SPAN auflösen (keine SVIs/Loopbacks). */
+function spanPort(device: Device, raw: string): number | null {
+  const ref = parseIfaceName(device, raw);
+  return ref && ref.kind === 'port' ? ref.port : null;
+}
+
+function monitorSource(env: CliEnv, device: Device, args: string[], direction: MonitorDirection): Partial<CliOutput> {
+  const port = spanPort(device, args[1]!);
+  if (port === null) return ok([`% Unknown interface: ${args[1]}`]);
+  return apply(setMonitorSource(env.topology, device.id, Number(args[0]), port, direction));
+}
+
+function monitorDest(env: CliEnv, device: Device, args: string[]): Partial<CliOutput> {
+  const port = spanPort(device, args[1]!);
+  if (port === null) return ok([`% Unknown interface: ${args[1]}`]);
+  return apply(setMonitorDestination(env.topology, device.id, Number(args[0]), port));
+}
+
+function showMonitor(device: Device): string[] {
+  const sessions = device.monitors ?? [];
+  if (!sessions.length) return ['% No monitor sessions configured'];
+  const dir: Record<MonitorDirection, string> = { rx: 'Rx Only', tx: 'Tx Only', both: 'Both' };
+  const out: string[] = [];
+  for (const s of sessions) {
+    out.push(
+      `Session ${s.id}`,
+      '---------',
+      `Source Ports     : ${s.source === undefined ? '–' : `${cliIfaceName(device, s.source)} (${dir[s.direction]})`}`,
+      `Destination Port : ${s.destination === undefined ? '–' : cliIfaceName(device, s.destination)}`,
+      '',
+    );
+  }
+  return out;
+}
 
 function showLldpNeighbors(device: Device, env: CliEnv): string[] {
   if (!device.lldp) return ['% LLDP is not enabled (use "lldp run")'];

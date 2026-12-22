@@ -54,6 +54,8 @@ export type DemoCheck =
   | { kind: 'metrics'; device: string; target: string }
   /** Das Gerät sieht diesen Nachbarn in seiner LLDP-Tabelle (IEEE 802.1AB). */
   | { kind: 'lldp'; device: string; neighbor: string }
+  /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
+  | { kind: 'mirror'; analyzer: string; source: string; target: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
@@ -655,6 +657,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, highlight: 'SW-Kern', window: { device: 'SW-Kern', tab: 'operations' } },
       { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
       { highlight: 'SW-Links', window: { device: 'SW-Links', tab: 'operations' } },
+    ] },
+  { id: 'span', file: 'span.json', topic: 'services', layers: [2], actions: [{ at: 1500, device: 'PC 1', command: 'ping 192.168.10.30' }], check: { kind: 'mirror', analyzer: 'Analyse', source: 'PC 1', target: 'Server' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'SW', window: { device: 'SW', tab: 'operations' } },
+      { sim: true, pause: true, action: { at: 0, device: 'PC 1', command: 'ping 192.168.10.30' }, highlight: 'PC 1' },
+      { highlight: 'Analyse', window: { device: 'Analyse', tab: 'analysis' } },
+      { highlight: 'SW', window: { device: 'SW', tab: 'operations' } },
     ] },
   { id: 'tftp', file: 'tftp.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'Router', tftp: { op: 'put', server: '192.168.10.30', file: 'Router-confg' } }], check: { kind: 'file', device: 'TFTP-Server', file: 'config' }, until: 8000,
     tour: [

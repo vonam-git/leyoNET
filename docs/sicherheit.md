@@ -388,3 +388,13 @@ LLDP (IEEE 802.1AB) lässt sich auf Switches und Routern mit `lldp run` einschal
 | Unbegrenztes Wachstum der Nachbartabelle (Speicher) | Der Agent hält **höchstens einen Eintrag je lokalem Anschluss** (Map nach Portindex) und entfernt abgelaufene (TTL) sowie Einträge getrennter Ports. Die Anschlusszahl ist durch das Gerät begrenzt. Reine Client-Simulation, kein Server. |
 | LLDP als Verstärker/Leck über Switches hinweg | Die Meldung bleibt auf der Leitung (Ziel-MAC 01:80:C2:00:00:0E, Nearest Bridge): der Switch nimmt sie an und **leitet sie nie weiter** (`switch.ts`). Ein Gerät sieht nur seine direkten Nachbarn. Empfangen und Senden nur, wenn LLDP am Gerät eingeschaltet ist. |
 | Manipulierte Projektdatei (`lldp`-Feld, Nachbarnamen) | `lldp` wird beim Einlesen als Boolean geprüft und nur auf passenden Gerätetypen übernommen (`canLldp`). Angezeigte Werte (System-Name, Port) stammen aus Gerätenamen (längenbegrenzt) und werden in Svelte escaped bzw. als reiner Text in der Befehlszeile ausgegeben – keine Injection. |
+
+## Port-Mirroring (SPAN) (ab 1.22.0)
+
+Auf einem Switch kopiert `monitor session` die Rahmen eines Quellports auf einen Zielport (`sim/switch.ts`, `#mirror`), an dem ein Analyse-Rechner mitschneidet.
+
+| Angriff | Abwehr |
+|---|---|
+| Spiegelung als Endlosschleife oder Verstärker | Die Kopie geht **direkt** an den Zielport (`ctx.transmit`), nicht über die normale Weiterleitung – der Tx-Spiegel greift bei Kopien also nicht, keine Schleife. Höchstens **vier Sitzungen** je Switch (`MAX_MONITOR_SESSIONS`), je eine Kopie pro Rahmen; nichts wird gespeichert. Reine Client-Simulation, kein Server. |
+| Manipulierte Projektdatei (`monitors`) | Beim Einlesen geprüft: nur auf Switches (`isSwitchType`), Sitzungsnummer 1–66, Quell- und Zielport müssen existieren und sich unterscheiden, Richtung nur `rx`/`tx`/`both`, höchstens vier Sitzungen. Unvollständige Sitzungen (nur Quelle oder nur Ziel) spiegeln nichts. |
+| Mitlesen fremder Daten | SPAN kopiert nur Rahmen **innerhalb der Simulation** auf einen Port im selben Netz; es gibt keine echten Daten, keinen Serverweg und keinen Zugriff auf andere Sitzungen. |

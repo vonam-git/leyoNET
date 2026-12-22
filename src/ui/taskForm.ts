@@ -96,6 +96,11 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'device', kind: 'device' },
     { key: 'neighbor', kind: 'device' },
   ],
+  mirror: [
+    { key: 'device', kind: 'device' },
+    { key: 'source', kind: 'device' },
+    { key: 'analyzer', kind: 'device' },
+  ],
   configSaved: [{ key: 'device', kind: 'device' }],
   protected: [
     { key: 'device', kind: 'device' },

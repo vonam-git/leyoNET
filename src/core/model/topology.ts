@@ -74,6 +74,8 @@ import type {
   WlcConfig,
   RadiusServerConfig,
   Dot1xSupplicant,
+  MonitorSession,
+  MonitorDirection,
   FlowExportConfig,
   MetricsServerConfig,
   AlertRule,
@@ -122,6 +124,9 @@ export type ErrorCode =
   | 'invalidPriority'
   | 'notAnEndpoint'
   | 'unknownInterface'
+  | 'invalidSession'
+  | 'tooManyMonitors'
+  | 'sameMonitorPort'
   | 'invalidIp'
   | 'invalidMask'
   | 'overlapsInterface'
@@ -1010,6 +1015,51 @@ export function setLldp(t: Topology, id: string, on: boolean): Result<Topology> 
   if (!device) return fail('unknownDevice');
   if (!canLldp(device.type)) return fail('notASwitch');
   return ok(updateDevice(t, id, (d) => (on ? { ...d, lldp: true } : without(d, 'lldp'))));
+}
+
+/** Höchstzahl SPAN-Sitzungen je Switch. */
+export const MAX_MONITOR_SESSIONS = 4;
+
+function validSessionId(session: number): boolean {
+  return Number.isInteger(session) && session >= 1 && session <= 66;
+}
+
+/** Eine SPAN-Sitzung ändern (anlegen, falls neu) und die Liste sauber zusammensetzen. */
+function putMonitor(t: Topology, id: string, d: Device, session: number, patch: Partial<MonitorSession>): Result<Topology> {
+  const others = (d.monitors ?? []).filter((m) => m.id !== session);
+  if (!d.monitors?.some((m) => m.id === session) && others.length >= MAX_MONITOR_SESSIONS) return fail('tooManyMonitors');
+  const prev = d.monitors?.find((m) => m.id === session);
+  const next: MonitorSession = { id: session, direction: 'both', ...prev, ...patch };
+  if (next.source !== undefined && next.source === next.destination) return fail('sameMonitorPort');
+  const monitors = [...others, next].sort((a, b) => a.id - b.id);
+  return ok(updateDevice(t, id, (dev) => ({ ...dev, monitors })));
+}
+
+/** SPAN-Quelle setzen: Welcher Port (und welche Richtung) überwacht wird. */
+export function setMonitorSource(t: Topology, id: string, session: number, source: number, direction: MonitorDirection): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!validSessionId(session)) return fail('invalidSession');
+  if (!device.value.interfaces.some((i) => i.index === source)) return fail('unknownInterface');
+  if (direction !== 'rx' && direction !== 'tx' && direction !== 'both') return fail('invalidSession');
+  return putMonitor(t, id, device.value, session, { source, direction });
+}
+
+/** SPAN-Ziel setzen: An welchem Port der Analyse-Rechner mitschneidet. */
+export function setMonitorDestination(t: Topology, id: string, session: number, destination: number): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!validSessionId(session)) return fail('invalidSession');
+  if (!device.value.interfaces.some((i) => i.index === destination)) return fail('unknownInterface');
+  return putMonitor(t, id, device.value, session, { destination });
+}
+
+/** Eine SPAN-Sitzung entfernen. */
+export function removeMonitorSession(t: Topology, id: string, session: number): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  const monitors = (device.value.monitors ?? []).filter((m) => m.id !== session);
+  return ok(updateDevice(t, id, (dev) => (monitors.length ? { ...dev, monitors } : without(dev, 'monitors'))));
 }
 
 /** RADIUS-Client (Authenticator) am Switch: Serveradresse und Geheimnis; leere Adresse schaltet aus. */

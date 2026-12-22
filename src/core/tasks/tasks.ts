@@ -73,6 +73,8 @@ export type Check =
   | { type: 'dot1x'; device: string }
   /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
   | { type: 'lldpNeighbor'; device: string; neighbor: string }
+  /** Der Analyse-Rechner `analyzer` schneidet am SPAN-Zielport von `device` die Rahmen von `source` mit (Port-Mirroring). */
+  | { type: 'mirror'; device: string; source: string; analyzer: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -183,6 +185,7 @@ export const CHECK_TYPES = [
   'apJoined',
   'dot1x',
   'lldpNeighbor',
+  'mirror',
   'configSaved',
   'protected',
   'call',
@@ -741,6 +744,27 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const seen = sim.getDeviceState(device.id).lldp?.some((n) => n.system === neighbor.name);
       return seen ? { id, passed: true } : fail(id, 'lldpNotSeen', { name: device.name, neighbor: neighbor.name });
+    }
+    case 'mirror': {
+      const sw = need(check.device);
+      if (!sw) return missing(check.device);
+      if (!isSwitchType(sw.type)) return fail(id, 'notASwitch', { name: sw.name });
+      const source = need(check.source);
+      if (!source) return missing(check.source);
+      const analyzer = need(check.analyzer);
+      if (!analyzer) return missing(check.analyzer);
+      if (!sw.monitors?.some((m) => m.source !== undefined && m.destination !== undefined)) return fail(id, 'noMirror', { name: sw.name });
+      // Verkehr erzeugen, den der Analyse-Rechner normalerweise nicht sähe: ein drittes Gerät mit fester
+      // IPv4 anpingen lassen (nicht den Analyse-Rechner selbst). Der Unicast wird nur per SPAN sichtbar.
+      const target = topology.devices.find((d) => d.id !== source.id && d.id !== analyzer.id && !!staticIpv4(d));
+      if (!target) return fail(id, 'mirrorNoTarget', { name: source.name });
+      const sim = bootedSimulation(topology);
+      sim.ping(source.id, staticIpv4(target)!);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const srcMac = source.interfaces[0]?.mac;
+      const dstMac = target.interfaces[0]?.mac;
+      const seen = sim.getPacketLog().some((e) => e.to.device === analyzer.id && e.frame.src === srcMac && e.frame.dst === dstMac);
+      return seen ? { id, passed: true } : fail(id, 'mirrorNotSeen', { name: analyzer.name, source: source.name });
     }
     case 'call': {
       const from = need(check.from);
@@ -1303,6 +1327,9 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         case 'lldpNeighbor':
           check = { type, device: str(c.device, `${cp}.device`), neighbor: str(c.neighbor, `${cp}.neighbor`) };
+          break;
+        case 'mirror':
+          check = { type, device: str(c.device, `${cp}.device`), source: str(c.source, `${cp}.source`), analyzer: str(c.analyzer, `${cp}.analyzer`) };
           break;
         case 'protected': {
           const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;

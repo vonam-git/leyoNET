@@ -229,6 +229,28 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'span-mirror',
+    stars: 3,
+    features: ['net.span'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0)
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('server', 'Server', 220, 140)
+        .host('Server', '192.168.10.30', '255.255.255.0')
+        .add('pc', 'Analyse', 0, 160)
+        .host('Analyse', '192.168.10.40', '255.255.255.0')
+        .link('PC 1', 'SW')
+        .link('Server', 'SW')
+        .link('Analyse', 'SW');
+      return {
+        topology: s.topology,
+        tasks: task('spanMirror', 3, [goal('spanMirror', 1, { type: 'mirror', device: 'SW', source: 'PC 1', analyzer: 'Analyse' })]),
+      };
+    },
+  },
+  {
     id: 'voip-qos',
     stars: 4,
     features: ['service.voip', 'net.qos', 'device.ipphone', 'net.poe'],

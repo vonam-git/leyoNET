@@ -1,0 +1,151 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "switch",
+        "name": "SW",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:01:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:01:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:01:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:01:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:01:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:01:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:01:07"
+          }
+        ],
+        "vlanDb": [],
+        "monitors": [
+          {
+            "id": 1,
+            "direction": "both",
+            "source": 0,
+            "destination": 2
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": -220,
+          "y": -100
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "192.168.10.11",
+            "mask": "255.255.255.0"
+          }
+        ]
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "Server",
+        "position": {
+          "x": 220,
+          "y": -100
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.10.30",
+            "mask": "255.255.255.0"
+          }
+        ]
+      },
+      {
+        "id": "d4",
+        "type": "pc",
+        "name": "Analyse",
+        "position": {
+          "x": 0,
+          "y": 140
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "192.168.10.40",
+            "mask": "255.255.255.0"
+          }
+        ]
+      }
+    ],
+    "cables": [
+      {
+        "id": "c5",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c6",
+        "a": {
+          "device": "d1",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c7",
+        "a": {
+          "device": "d1",
+          "iface": 2
+        },
+        "b": {
+          "device": "d4",
+          "iface": 0
+        }
+      }
+    ],
+    "nextId": 8
+  },
+  "configuration": {}
+}
+

@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession } from '../model/types';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
@@ -632,6 +632,22 @@ function readDevice(v: unknown, path: string): Device {
   if (o.lldp !== undefined) {
     if (typeof o.lldp !== 'boolean') throw new Invalid(`${path}.lldp`);
     if (o.lldp && canLldp(device.type)) device.lldp = true;
+  }
+  if (o.monitors !== undefined) {
+    if (!isSwitchType(device.type)) throw new Invalid(`${path}.monitors`);
+    const has = (idx: number) => device.interfaces.some((f) => f.index === idx);
+    const list = arr(o.monitors, `${path}.monitors`).map((raw, i): MonitorSession => {
+      const m = obj(raw, `${path}.monitors[${i}]`);
+      const sid = int(m.id, `${path}.monitors[${i}].id`);
+      if (sid < 1 || sid > 66) throw new Invalid(`${path}.monitors[${i}].id`);
+      const source = m.source === undefined ? undefined : int(m.source, `${path}.monitors[${i}].source`);
+      const destination = m.destination === undefined ? undefined : int(m.destination, `${path}.monitors[${i}].destination`);
+      if (source !== undefined && destination !== undefined && source === destination) throw new Invalid(`${path}.monitors[${i}].destination`);
+      if ((source !== undefined && !has(source)) || (destination !== undefined && !has(destination))) throw new Invalid(`${path}.monitors[${i}]`);
+      if (m.direction !== 'rx' && m.direction !== 'tx' && m.direction !== 'both') throw new Invalid(`${path}.monitors[${i}].direction`);
+      return { id: sid, ...(source !== undefined ? { source } : {}), direction: m.direction, ...(destination !== undefined ? { destination } : {}) };
+    });
+    if (list.length) device.monitors = list.slice(0, MAX_MONITOR_SESSIONS);
   }
   readOperations(o, device, path);
   if (o.stpMode !== undefined) {

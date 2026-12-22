@@ -467,6 +467,8 @@ export interface Device {
   radius?: RadiusClientConfig;
   /** Switch/L3-Switch/Router: LLDP eingeschaltet (IEEE 802.1AB) – stellt sich am Port vor und sammelt Nachbarn. */
   lldp?: boolean;
+  /** Nur Switch: Port-Mirroring (SPAN) – kopiert Rahmen von Quellports auf einen Zielport zum Mitschneiden. */
+  monitors?: MonitorSession[];
   /** PC, Notebook, Server: 802.1X-Supplicant mit Anmeldedaten für die Portanmeldung per EAP. */
   dot1x?: Dot1xSupplicant;
   /** Nur Rechner: Sicherungsjob, sichert die Daten der Dienste regelmässig auf einen Sicherungsserver. */
@@ -690,6 +692,25 @@ export interface RadiusClientConfig {
 export interface Dot1xSupplicant {
   user: string;
   pass: string;
+}
+
+/** Richtung einer SPAN-Sitzung: empfangene (rx), gesendete (tx) oder beide Rahmen des Quellports. */
+export type MonitorDirection = 'rx' | 'tx' | 'both';
+
+/**
+ * Port-Mirroring (SPAN): kopiert die Rahmen des Quellports `source` auf den Zielport `destination`.
+ * Quelle und Ziel werden in Cisco mit getrennten Befehlen gesetzt; erst wenn beide da sind und sich
+ * unterscheiden, kopiert der Switch wirklich.
+ */
+export interface MonitorSession {
+  /** Sitzungsnummer (wie «monitor session 1 …»). */
+  id: number;
+  /** Quell-Anschluss (0-basiert), dessen Rahmen kopiert werden. */
+  source?: number;
+  /** Welche Rahmen kopiert werden (Standard: beide). */
+  direction: MonitorDirection;
+  /** Ziel-Anschluss (0-basiert), an dem der Analyse-Rechner mitschneidet. */
+  destination?: number;
 }
 
 /** Sicherungsjob: Daten der Dienste alle `interval` Minuten zum Sicherungsserver `server`. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFlowExport, canLldp, formatClock, setNtp, setSnmp, setFlowExport, setLldp, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol } from '../../core';
+  import { canFlowExport, canLldp, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -47,6 +47,19 @@
 
   function lldp(on: boolean) {
     apply(setLldp(editor.topology, device.id, on));
+  }
+
+  const SPAN_SESSION = 1;
+  const span = $derived(device.monitors?.find((m) => m.id === SPAN_SESSION));
+  function spanSource(value: string) {
+    if (value === '') apply(removeMonitorSession(editor.topology, device.id, SPAN_SESSION));
+    else apply(setMonitorSource(editor.topology, device.id, SPAN_SESSION, Number(value), span?.direction ?? 'both'));
+  }
+  function spanDir(dir: MonitorDirection) {
+    if (span?.source !== undefined) apply(setMonitorSource(editor.topology, device.id, SPAN_SESSION, span.source, dir));
+  }
+  function spanDest(value: string) {
+    if (value !== '') apply(setMonitorDestination(editor.topology, device.id, SPAN_SESSION, Number(value)));
   }
 </script>
 
@@ -119,6 +132,31 @@
       <small class="muted">{t('ops.lldp.none')}</small>
     {/if}
   {/if}
+{/if}
+{#if isSwitchType(device.type) && (ui.has('net.span') || device.monitors?.length)}
+  <h3 data-help="span">{t('ops.span.title')}</h3>
+  <small>{t('ops.span.hint')}</small>
+  <div class="grid">
+    <label>{t('ops.span.source')}
+      <select value={span?.source ?? ''} disabled={locked} onchange={(e) => spanSource(e.currentTarget.value)}>
+        <option value="">{t('ops.span.none')}</option>
+        {#each device.interfaces as iface (iface.index)}<option value={iface.index}>{t('ops.span.port', { n: iface.index + 1 })}</option>{/each}
+      </select>
+    </label>
+    <label>{t('ops.span.direction')}
+      <select value={span?.direction ?? 'both'} disabled={locked || span?.source === undefined} onchange={(e) => spanDir(e.currentTarget.value as MonitorDirection)}>
+        <option value="both">{t('ops.span.dir.both')}</option>
+        <option value="rx">{t('ops.span.dir.rx')}</option>
+        <option value="tx">{t('ops.span.dir.tx')}</option>
+      </select>
+    </label>
+    <label>{t('ops.span.destination')}
+      <select value={span?.destination ?? ''} disabled={locked} onchange={(e) => spanDest(e.currentTarget.value)}>
+        <option value="">{t('ops.span.none')}</option>
+        {#each device.interfaces as iface (iface.index)}<option value={iface.index} disabled={iface.index === span?.source}>{t('ops.span.port', { n: iface.index + 1 })}</option>{/each}
+      </select>
+    </label>
+  </div>
 {/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 

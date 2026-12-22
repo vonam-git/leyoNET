@@ -500,7 +500,20 @@ export class SwitchNode implements SimNode {
 
   // --- Weiterleiten -------------------------------------------------------------
 
+  /** Port-Mirroring (SPAN): den Rahmen auf die Zielports passender Sitzungen kopieren (ohne eigene Weiterleitung). */
+  #mirror(sourcePort: number, frame: EthernetFrame, dir: 'rx' | 'tx') {
+    const sessions = this.#device?.monitors;
+    if (!sessions?.length) return;
+    for (const s of sessions) {
+      if (s.source !== sourcePort || s.destination === undefined || (s.direction !== 'both' && s.direction !== dir)) continue;
+      if (s.destination === sourcePort || !this.ctx.isConnected(s.destination)) continue;
+      this.ctx.transmit(s.destination, { ...frame });
+    }
+  }
+
   #send(port: number, frame: EthernetFrame, vlan: number) {
+    // Port-Mirroring (SPAN): Der Rahmen geht am Port hinaus – an einen Monitor-Zielport kopieren.
+    this.#mirror(port, frame, 'tx');
     // Auf Trunks mit Tag (ausser dem Native VLAN), auf Access-Ports ohne, ausser im Voice-VLAN.
     const { vlan: _v, ...untagged } = frame;
     // Port-Channel: ein gebündelter Port nach Hash der MAC-Adressen (gleiche Verbindung, gleicher Weg).
@@ -518,6 +531,8 @@ export class SwitchNode implements SimNode {
       if (device.lldp) this.#lldp.receive(member, frame.payload, this.ctx.now);
       return;
     }
+    // Port-Mirroring (SPAN): Der Rahmen kommt am Port an – an einen Monitor-Zielport kopieren.
+    this.#mirror(member, frame, 'rx');
     // Ausgestellter Port im Channel: nimmt nichts an (verhindert Schleifen bei falscher Verkabelung).
     if (this.#suspendedPort(member)) return;
     const inPort = this.#rep(member);

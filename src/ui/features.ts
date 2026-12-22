@@ -89,6 +89,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.flow', 'network', 4),
   f('net.metrics', 'network', 4),
   f('net.lldp', 'network', 4),
+  f('net.span', 'network', 4),
   f('net.loopback', 'network', 3),
   f('net.lag', 'network', 4),
   f('net.vrf', 'network', 5),
@@ -178,6 +179,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.usbLocked || d.surgeProtection || d.diskEncrypted) used.add('tool.physical');
     if (d.radiusServer || d.radius || d.dot1x || d.interfaces.some((i) => i.dot1x)) used.add('net.dot1x');
     if (d.lldp) used.add('net.lldp');
+    if (d.monitors?.length) used.add('net.span');
     if (d.mailServer || d.mailAccount) used.add('service.mail');
     if (d.stp) used.add('net.stp');
     if (d.vrrp?.length) used.add('net.vrrp');
