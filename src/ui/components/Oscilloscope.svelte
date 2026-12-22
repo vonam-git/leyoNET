@@ -1,11 +1,13 @@
 <script lang="ts">
   import {
+    analogFromLength,
     analogFromLoss,
     analogTrace,
     defaultBitrate,
     defaultLineCode,
     LINE_CODES,
     signalOfBytes,
+    type AnalogOptions,
     type LineCode,
     type Medium,
   } from '../../core';
@@ -17,7 +19,12 @@
    * darüber (Dämpfung, Flankenrundung, Rauschen). Der Lernende wählt den Leitungscode und
    * untersucht die Kurve mit Reglern (Zeitbasis = sichtbare Bits, Verstärkung, Trigger).
    */
-  let { medium, frameBytes = [], loss = 0 }: { medium: Medium; frameBytes?: number[]; loss?: number } = $props();
+  let { medium, frameBytes = [], loss = 0, length = 0 }: { medium: Medium; frameBytes?: number[]; loss?: number; length?: number } = $props();
+
+  /** Analog-Vorgabe aus dem Kabel: Länge × Medium hat Vorrang, sonst der Verlust. */
+  function cablePreset(): AnalogOptions {
+    return length > 0 ? analogFromLength(length, medium) : analogFromLoss(loss);
+  }
 
   // Muster als Hex-Bytes; Standard: Präambel (0x55) + SFD (0xD5) – zeigt die Synchronisation.
   const PRESETS: { key: string; hex: string }[] = [
@@ -42,8 +49,8 @@
   let source = $state<'pattern' | 'frame'>('pattern');
 
   // Analog-Modus (Stufe 2): vereinfachte Effekte über der idealen Kurve.
-  const preset = analogFromLoss(loss);
-  let realistic = $state(loss > 0);
+  const preset = cablePreset();
+  let realistic = $state(loss > 0 || length > 0);
   let atten = $state(preset.attenuation ?? 0.3);
   let rise = $state(preset.riseTime ?? 0.25);
   let jit = $state(preset.jitter ?? 0);
@@ -54,7 +61,7 @@
   let eye = $state(false);
 
   function fromCable() {
-    const p = analogFromLoss(loss);
+    const p = cablePreset();
     atten = p.attenuation ?? 0;
     rise = p.riseTime ?? 0;
     jit = p.jitter ?? 0;

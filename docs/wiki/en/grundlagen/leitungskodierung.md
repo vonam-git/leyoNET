@@ -45,7 +45,9 @@ In the basic mode the oscilloscope shows an **ideal, clean** trace. The **“Rea
 - **Reflection:** At an impedance mismatch (a bad connector, an open end) part of the signal is thrown back and overlaps as a delayed echo.
 - **Noise:** Interference adds random fluctuation on top of the signal. With too much noise the receiver can no longer read the bits reliably.
 
-The ideal trace stays visible **dashed** for comparison; the **“From cable”** button takes the values from the configured cable loss. This makes it clear why length and data rate are limited and what good line codes are for.
+The ideal trace stays visible **dashed** for comparison; the **“From cable”** button takes the values from the configured **cable length** (in the cable inspector). The closer the length to the medium's limit (twisted pair ~100 m, fibre much further), the stronger the effects. If no length is set, the cable loss is used instead. This makes it clear why length and data rate are limited and what good line codes are for.
+
+The **cable length** also matters in the simulation: a longer cable increases the **propagation delay** with which a frame arrives.
 
 The **eye diagram** overlays many bit periods. A wide-open “eye” means the receiver can tell the bits apart clearly; the more attenuation and noise, the narrower the eye, until it closes and bit errors appear.
 

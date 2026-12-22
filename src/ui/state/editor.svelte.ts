@@ -45,6 +45,7 @@ import {
   setDeviceColor,
   setDeviceLocked,
   setCableLoss,
+  setCableLength,
   setDhcpServer,
   setInterfaceAddress,
   setSfpSlotCount,
@@ -736,6 +737,11 @@ class Editor {
   setCableLoss(id: string, percent: number) {
     if (!this.editable && !this.acting) return;
     this.#live(setCableLoss(this.topology, id, percent));
+  }
+
+  setCableLength(id: string, metres: number) {
+    if (!this.editable && !this.acting) return;
+    this.#live(setCableLength(this.topology, id, metres));
   }
 
   replugCable(id: string, end: 'a' | 'b', iface: number) {

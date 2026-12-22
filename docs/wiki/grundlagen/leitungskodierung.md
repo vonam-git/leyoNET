@@ -45,7 +45,9 @@ Im Grundmodus zeigt das Oszilloskop eine **ideale, saubere** Kurve. Der Modus **
 - **Reflexion:** An einem Impedanzsprung (schlechte Steckverbindung, offenes Ende) wird ein Teil des Signals zurückgeworfen und überlagert sich verzögert als Echo.
 - **Rauschen:** Störungen überlagern das Signal als zufälliges Zittern. Zu viel Rauschen und der Empfänger erkennt die Bits nicht mehr sicher.
 
-Die ideale Kurve bleibt dabei **gestrichelt** zum Vergleich sichtbar; der Knopf **«Vom Kabel»** übernimmt die Werte aus dem eingestellten Kabelverlust. So wird sichtbar, warum es Grenzen für Länge und Datenrate gibt und wozu gute Leitungscodes dienen.
+Die ideale Kurve bleibt dabei **gestrichelt** zum Vergleich sichtbar; der Knopf **«Vom Kabel»** übernimmt die Werte aus der eingestellten **Kabellänge** (im Kabel-Inspektor). Je näher die Länge an der Grenze des Mediums liegt (Twisted-Pair ~100 m, Glasfaser viel weiter), desto stärker die Effekte. Ist keine Länge gesetzt, dient stattdessen der Kabelverlust als Vorgabe. So wird sichtbar, warum es Grenzen für Länge und Datenrate gibt und wozu gute Leitungscodes dienen.
+
+Die **Kabellänge** wirkt auch in der Simulation: ein längeres Kabel erhöht die **Laufzeit** (Verzögerung), mit der ein Rahmen ankommt.
 
 Das **Augendiagramm** legt viele Bitabschnitte übereinander. Ein weit offenes «Auge» bedeutet, dass der Empfänger die Bits klar unterscheiden kann; je mehr Dämpfung und Rauschen, desto enger wird das Auge, bis es sich schliesst und Bitfehler entstehen.
 

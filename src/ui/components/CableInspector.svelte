@@ -13,6 +13,7 @@
 
   // Feste Stufen statt freier Eingabe: einfacher am Beamer, und eigene Werte erlauben die Projektdatei.
   const LOSS_LEVELS = $derived([...new Set([0, 10, 25, 50, 75, 100, cable.loss ?? 0])].sort((a, b) => a - b));
+  const LENGTH_LEVELS = $derived([...new Set([0, 1, 5, 10, 25, 50, 100, 250, 500, cable.length ?? 0])].sort((a, b) => a - b));
 
   const status = $derived(linkStatus(editor.topology, cable));
   const medium = $derived(mediumOf(cable));
@@ -65,6 +66,19 @@
   </select>
 </label>
 
+<label class="end">
+  <span>{t('cable.length')}</span>
+  <select
+    value={cable.length ?? 0}
+    disabled={!editor.editable && !editor.acting}
+    onchange={(e) => editor.setCableLength(cable.id, Number(e.currentTarget.value))}
+  >
+    {#each LENGTH_LEVELS as level (level)}
+      <option value={level}>{level === 0 ? t('cable.lengthUnset') : t('cable.lengthValue', { n: level })}</option>
+    {/each}
+  </select>
+</label>
+
 <h3>{t('inspector.endpoints')}</h3>
 {#each ends as { end, device, options } (end)}
   <label class="end">
@@ -104,7 +118,7 @@
 
 {#if ui.has('tool.signal')}
   <h3>{t('scope.title')}</h3>
-  <Oscilloscope {medium} {frameBytes} loss={cable.loss ?? 0} />
+  <Oscilloscope {medium} {frameBytes} loss={cable.loss ?? 0} length={cable.length ?? 0} />
 {/if}
 
 {#if editor.editable}
