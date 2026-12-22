@@ -342,6 +342,31 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'fault-vlan',
+    stars: 2,
+    features: ['net.vlan'],
+    build() {
+      const s = new Start()
+        .add('switch', 'Switch', 0, -120, { ports: 8 })
+        .add('pc', 'PC 1', -200, 120)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('pc', 'PC 2', 200, 120)
+        .host('PC 2', '192.168.10.12', '255.255.255.0')
+        .link('PC 1', 'Switch')
+        .link('PC 2', 'Switch')
+        // Eingebaute Störung: Beide PCs sollen im VLAN 10 sein, aber der Port von PC 2 steht auf VLAN 20.
+        .apply((t, id) => {
+          let next = unwrap(setPortVlan(t, id('Switch'), 0, 10));
+          next = unwrap(setPortVlan(next, id('Switch'), 1, 20));
+          return next;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('faultVlan', 2, [goal('faultVlan', 1, { type: 'ping', from: 'PC 1', to: 'PC 2' })]),
+      };
+    },
+  },
+  {
     id: 'sla-ping',
     stars: 3,
     features: ['net.sla'],

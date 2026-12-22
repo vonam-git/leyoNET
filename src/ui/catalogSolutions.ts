@@ -415,6 +415,8 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'fault-gateway': (t) => unwrap(configureHost(t, byName(t, 'PC 1'), { ip: '192.168.10.11', mask: '255.255.255.0', gateway: '192.168.10.1' })),
   // Fehlersuche: DHCP-Bereich vergrössern, damit alle Geräte eine Adresse erhalten.
   'fault-dhcp': (t) => unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.10.100', end: '192.168.10.199', leaseTime: 3600 })),
+  // Fehlersuche: den Port von PC 2 ins richtige VLAN 10 setzen.
+  'fault-vlan': (t) => unwrap(setPortVlan(t, byName(t, 'Switch'), 1, 10)),
   dhcp: (t) => {
     t = unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.50.100', end: '192.168.50.120', leaseTime: 3600 }));
     for (const n of ['Notebook 1', 'Notebook 2', 'Notebook 3']) t = unwrap(configureHost(t, byName(t, n), { ip: '', mask: '', dhcp: true }));
