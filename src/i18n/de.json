@@ -3046,6 +3046,7 @@
   "link.down.noWlan": "Aus: Access Point strahlt kein WLAN aus",
   "link.down.ssidMismatch": "Aus: SSID stimmt nicht überein",
   "link.down.wrongPassword": "Aus: WLAN-Passwort falsch",
+  "link.down.radiusReject": "Aus: RADIUS lehnt die Anmeldung ab (Benutzer oder Passwort falsch, oder kein RADIUS-Server erreichbar)",
   "link.down.outOfRange": "Aus: ausser Reichweite (zu weit weg oder zu viele Stockwerke)",
   "link.down.meshDisabled": "Aus: Mesh muss auf beiden Access Points aktiv sein",
   "link.down.wirelessUnsupported": "Aus: Gerät kann nicht per Funk verbinden",

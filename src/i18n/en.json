@@ -2988,6 +2988,7 @@
   "link.down.noWlan": "Down: access point does not broadcast a WLAN",
   "link.down.ssidMismatch": "Down: SSID does not match",
   "link.down.wrongPassword": "Down: wrong WLAN password",
+  "link.down.radiusReject": "Down: RADIUS rejects the login (wrong user or password, or no RADIUS server reachable)",
   "link.down.outOfRange": "Down: out of range (too far away or too many floors)",
   "link.down.meshDisabled": "Down: mesh must be enabled on both access points",
   "link.down.wirelessUnsupported": "Down: device cannot connect wirelessly",

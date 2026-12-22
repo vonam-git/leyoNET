@@ -13,6 +13,7 @@ export type LinkDownReason =
   | 'noWlan'
   | 'ssidMismatch'
   | 'wrongPassword'
+  | 'radiusReject'
   | 'outOfRange'
   | 'meshDisabled'
   | 'wirelessUnsupported'
@@ -93,6 +94,17 @@ export function signalBetween(a: Device, b: Device): number {
   return Math.max(0, Math.min(100, Math.round(signal)));
 }
 
+/**
+ * Prüft die Enterprise-Zugangsdaten beim RADIUS-Server: Der Server ist das Gerät mit `radiusServer`,
+ * dessen Adresse die im WLAN-Profil hinterlegte RADIUS-Adresse trägt. Access-Accept nur bei
+ * passendem Benutzer und Passwort (RFC 2865, EAP nach RFC 3748 im EAP-Austausch der Simulation).
+ */
+function radiusAccepts(t: Topology, radiusIp: string | undefined, user: string, pass: string): boolean {
+  if (!radiusIp) return false;
+  const server = t.devices.find((d) => d.radiusServer && d.interfaces.some((i) => i.ip === radiusIp));
+  return !!server?.radiusServer?.users.some((u) => u.user === user && u.pass === pass);
+}
+
 function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
   const apA = a.type === 'accesspoint';
   const apB = b.type === 'accesspoint';
@@ -117,9 +129,10 @@ function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
     if (isPersonalWlan(mode)) {
       if ((wifi.password ?? '') !== (net.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
     } else if (isEnterpriseWlan(mode)) {
-      // Enterprise (802.1X/EAP): die Zugangsdaten prüft RADIUS während des EAP-Austauschs (Verkehr gated der
-      // Access Point, siehe sim). Für die Anmeldung braucht der Client wenigstens Benutzer und Passwort.
+      // Enterprise (802.1X/EAP): Benutzer und Passwort werden beim RADIUS-Server geprüft (der über die
+      // im Profil hinterlegte Adresse erreichbar ist). Nur bei Access-Accept kommt die Verbindung zustande.
       if (!wifi.user || !wifi.password) return { up: false, reason: 'wrongPassword', signal };
+      if (!radiusAccepts(t, net.radius, wifi.user, wifi.password)) return { up: false, reason: 'radiusReject', signal };
     }
     // offen: kein Passwort nötig.
   }

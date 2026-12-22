@@ -9,6 +9,7 @@ import {
   setCableMedium,
   setDeviceFloor,
   setInterfaceShutdown,
+  setRadiusServer,
   setWifiClient,
   setWlan,
 } from '../model/topology';
@@ -87,14 +88,19 @@ group('WLAN', () => {
     expect(replies(sim, nb)).toBe(4);
   });
 
-  it('Enterprise: der Funk-Link steht nur mit Benutzer und Passwort', () => {
-    const { net, nb, ap, radio } = wifiNet();
+  it('Enterprise: der Funk-Link steht nur, wenn RADIUS Benutzer und Passwort annimmt', () => {
+    const { net, nb, ap, server, radio } = wifiNet();
     net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', security: 'wpa2-enterprise', radius: '192.168.1.10', band: '5', channel: 36 }));
+    // RADIUS-Server (am Server mit der Profil-Adresse) kennt nur mika/geheim123.
+    net.topology = unwrap(setRadiusServer(net.topology, server, { secret: 'r-geheim', users: [{ user: 'mika', pass: 'geheim123' }] }));
     const cable = () => net.topology.cables.find((c) => c.id === radio)!;
     // Nur ein Passwort (Personal-Stil) reicht nicht.
     net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', password: 'geheim123' }));
     expect(linkStatus(net.topology, cable())).toMatchObject({ up: false, reason: 'wrongPassword' });
-    // Mit 802.1X-Benutzer und Passwort steht der Link.
+    // Benutzer/Passwort, die RADIUS nicht kennt: abgelehnt.
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', user: 'eve', password: 'falsch' }));
+    expect(linkStatus(net.topology, cable())).toMatchObject({ up: false, reason: 'radiusReject' });
+    // Mit den bei RADIUS hinterlegten Daten steht der Link.
     net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', user: 'mika', password: 'geheim123' }));
     expect(linkStatus(net.topology, cable())).toMatchObject({ up: true });
   });
