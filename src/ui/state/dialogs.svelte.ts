@@ -53,6 +53,15 @@ export interface DeviceWindowState {
   z: number;
 }
 
+/** Oszilloskop-Instrumentenfenster, an ein Kabel gebunden. */
+export interface ScopeWindowState {
+  key: number;
+  cableId: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** Geöffnete Prüfungsdatei mit mehreren Varianten: Platz wählen. */
 export interface PendingExam {
   topology: Topology;
@@ -109,6 +118,30 @@ class Dialogs {
 
   closeDevice(key?: number) {
     this.deviceWindows = key === undefined ? [] : this.deviceWindows.filter((w) => w.key !== key);
+  }
+
+  /** Oszilloskop-Instrumentenfenster (an ein Kabel gebunden), verschiebbar und skalierbar. */
+  scopeWindows = $state<ScopeWindowState[]>([]);
+
+  /** Oszilloskop für ein Kabel öffnen; ist es schon offen, kommt sein Fenster nach vorne. */
+  showScope(cableId: string) {
+    const open = this.scopeWindows.find((w) => w.cableId === cableId);
+    if (open) {
+      open.z = ++this.#z;
+      return;
+    }
+    const n = this.scopeWindows.length;
+    if (n >= MAX_DEVICE_WINDOWS) this.scopeWindows.shift();
+    this.scopeWindows.push({ key: ++this.#key, cableId, x: 160 + (n % 6) * 30, y: 90 + (n % 6) * 26, z: ++this.#z });
+  }
+
+  focusScope(key: number) {
+    const w = this.scopeWindows.find((x) => x.key === key);
+    if (w && w.z !== this.#z) w.z = ++this.#z;
+  }
+
+  closeScope(key?: number) {
+    this.scopeWindows = key === undefined ? [] : this.scopeWindows.filter((w) => w.key !== key);
   }
 
   show(name: DialogName) {

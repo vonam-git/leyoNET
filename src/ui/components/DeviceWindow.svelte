@@ -62,9 +62,11 @@
   const uid = $derived(`dw${win.key}`);
 
   const device = $derived(getDevice(editor.topology, win.id));
-  const front = $derived(dialogs.deviceWindows.every((w) => w.z <= win.z));
-  /** Stapelreihenfolge 0…5 (statt der fortlaufenden Zahl), damit Führung und Meldungen darüber bleiben. */
-  const rank = $derived(dialogs.deviceWindows.filter((w) => w.z < win.z).length);
+  /** Gerätefenster und Oszilloskop-Fenster teilen eine Stapelordnung (gemeinsamer z-Zähler). */
+  const stacked = $derived([...dialogs.deviceWindows, ...dialogs.scopeWindows]);
+  const front = $derived(stacked.every((w) => w.z <= win.z));
+  /** Stapelreihenfolge 0…n (statt der fortlaufenden Zahl), damit Führung und Meldungen darüber bleiben. */
+  const rank = $derived(stacked.filter((w) => w.z < win.z).length);
 
   /** Geräte in der Reihenfolge für ◀ ▶: auf dem angezeigten Stockwerk, nach Namen sortiert. */
   const order = $derived(

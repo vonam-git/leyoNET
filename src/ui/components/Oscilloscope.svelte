@@ -12,14 +12,19 @@
     type Medium,
   } from '../../core';
   import { t } from '../../i18n';
+  import Knob from './Knob.svelte';
 
   /**
    * Oszilloskop: zeigt das Signal auf dem Kabel als Leitungskodierung (aus Bytes, deterministisch).
    * Grundmodus = ideale, saubere Kurve. Modus «Realistisch» (vereinfacht) legt Analog-Effekte
    * darüber (Dämpfung, Flankenrundung, Rauschen). Der Lernende wählt den Leitungscode und
    * untersucht die Kurve mit Reglern (Zeitbasis = sichtbare Bits, Verstärkung, Trigger).
+   *
+   * `variant`: «inline» = kompakte Schieberegler (Seitenpanel). «instrument» = Frontplatte mit
+   * Drehknöpfen und Leuchtschirm wie ein echtes Oszilloskop (Fenster).
    */
-  let { medium, frameBytes = [], loss = 0, length = 0 }: { medium: Medium; frameBytes?: number[]; loss?: number; length?: number } = $props();
+  let { medium, frameBytes = [], loss = 0, length = 0, variant = 'inline' }: { medium: Medium; frameBytes?: number[]; loss?: number; length?: number; variant?: 'inline' | 'instrument' } = $props();
+  const instrument = $derived(variant === 'instrument');
 
   /** Analog-Vorgabe aus dem Kabel: Länge × Medium hat Vorrang, sonst der Verlust. */
   function cablePreset(): AnalogOptions {
@@ -205,8 +210,9 @@
   }
 </script>
 
-<div class="scope">
-  <div class="controls">
+<div class="scope" class:instrument>
+  {#if instrument}<div class="brand">leyoSCOPE <span>DSO-1</span></div>{/if}
+  <div class="controls top">
     <label>{t('scope.code')}
       <select bind:value={code}>
         {#each LINE_CODES as c}<option value={c}>{t(`scope.code.${c}`)}</option>{/each}
@@ -230,62 +236,103 @@
     {/if}
   </div>
 
-  <svg viewBox="0 0 {W} {H}" class="screen" role="img" aria-label={t('scope.aria', { code: t(`scope.code.${code}`), bits: wave.bits })}>
-    <rect x="0" y="0" width={W} height={H} class="bg" />
-    {#each bitLines as x}<line x1={x} y1={PAD} x2={x} y2={H - PAD} class="grid" />{/each}
-    <line x1={PAD} y1={midY} x2={W - PAD} y2={midY} class="axis" />
-    <line x1={PAD} y1={yFor(1)} x2={W - PAD} y2={yFor(1)} class="level" />
-    <line x1={PAD} y1={yFor(-1)} x2={W - PAD} y2={yFor(-1)} class="level" />
-    {#if realistic}
-      <path d={path} class="ideal" />
-      <path d={analogPath} class="trace" />
-    {:else}
-      <path d={path} class="trace" />
-    {/if}
-  </svg>
-
-  <div class="controls">
-    <label>{t('scope.timebase')}
-      <input type="range" min="4" max="24" step="1" bind:value={visibleBits} />
-      <span class="val">{visibleBits} {t('scope.bits')}</span>
-    </label>
-    <label>{t('scope.gain')}
-      <input type="range" min="0.4" max="1.6" step="0.1" bind:value={gain} />
-    </label>
-    <label>{t('scope.bitrate')}
-      <select bind:value={bitrate}>
-        {#each BITRATES as r}<option value={r}>{fmtRate(r)}</option>{/each}
-      </select>
-    </label>
-    {#if maxStart > 0}
-      <label>{t('scope.start')}
-        <input type="range" min="0" max={maxStart} step="1" bind:value={start} />
-      </label>
-    {/if}
-    <label class="check"><input type="checkbox" bind:checked={trigger} /> {t('scope.trigger')}</label>
-    <label class="check"><input type="checkbox" bind:checked={realistic} /> {t('scope.realistic')}</label>
+  <div class="stage">
+    <svg viewBox="0 0 {W} {H}" class="screen" role="img" aria-label={t('scope.aria', { code: t(`scope.code.${code}`), bits: wave.bits })}>
+      <rect x="0" y="0" width={W} height={H} class="bg" />
+      {#each bitLines as x}<line x1={x} y1={PAD} x2={x} y2={H - PAD} class="grid" />{/each}
+      <line x1={PAD} y1={midY} x2={W - PAD} y2={midY} class="axis" />
+      <line x1={PAD} y1={yFor(1)} x2={W - PAD} y2={yFor(1)} class="level" />
+      <line x1={PAD} y1={yFor(-1)} x2={W - PAD} y2={yFor(-1)} class="level" />
+      {#if realistic}
+        <path d={path} class="ideal" />
+        <path d={analogPath} class="trace" />
+      {:else}
+        <path d={path} class="trace" />
+      {/if}
+    </svg>
   </div>
 
-  {#if realistic}
-    <div class="controls">
-      <label>{t('scope.atten')}
-        <input type="range" min="0" max="0.9" step="0.05" bind:value={atten} />
-      </label>
-      <label>{t('scope.rise')}
-        <input type="range" min="0" max="0.8" step="0.05" bind:value={rise} />
-      </label>
-      <label>{t('scope.jitter')}
-        <input type="range" min="0" max="1" step="0.05" bind:value={jit} />
-      </label>
-      <label>{t('scope.reflection')}
-        <input type="range" min="0" max="0.6" step="0.05" bind:value={refl} />
-      </label>
-      <label>{t('scope.noise')}
-        <input type="range" min="0" max="0.3" step="0.01" bind:value={noise} />
-      </label>
-      <button type="button" onclick={fromCable}>{t('scope.fromCable')}</button>
-      <label class="check"><input type="checkbox" bind:checked={eye} /> {t('scope.eye')}</label>
+  {#if instrument}
+    <div class="deck">
+      <fieldset class="group">
+        <legend>{t('scope.grp.horizontal')}</legend>
+        <Knob bind:value={visibleBits} min={4} max={24} step={1} label={t('scope.timebase')} readout={`${visibleBits} ${t('scope.bits')}`} />
+        {#if maxStart > 0}
+          <Knob bind:value={start} min={0} max={maxStart} step={1} label={t('scope.start')} readout={`${start}`} />
+        {/if}
+        <label class="selector">
+          <span>{t('scope.bitrate')}</span>
+          <select bind:value={bitrate}>
+            {#each BITRATES as r}<option value={r}>{fmtRate(r)}</option>{/each}
+          </select>
+        </label>
+      </fieldset>
+      <fieldset class="group">
+        <legend>{t('scope.grp.vertical')}</legend>
+        <Knob bind:value={gain} min={0.4} max={1.6} step={0.1} label={t('scope.gain')} readout={`${gain.toFixed(1)}×`} />
+      </fieldset>
+      <fieldset class="group buttons">
+        <legend>{t('scope.grp.mode')}</legend>
+        <button type="button" class="lamp" class:on={trigger} onclick={() => (trigger = !trigger)}>{t('scope.trigger')}</button>
+        <button type="button" class="lamp" class:on={realistic} onclick={() => (realistic = !realistic)}>{t('scope.realistic')}</button>
+        {#if realistic}<button type="button" class="lamp" class:on={eye} onclick={() => (eye = !eye)}>{t('scope.eye')}</button>{/if}
+      </fieldset>
+      {#if realistic}
+        <fieldset class="group">
+          <legend>{t('scope.grp.analog')}</legend>
+          <Knob bind:value={atten} min={0} max={0.9} step={0.05} label={t('scope.atten')} readout={atten.toFixed(2)} />
+          <Knob bind:value={rise} min={0} max={0.8} step={0.05} label={t('scope.rise')} readout={rise.toFixed(2)} />
+          <Knob bind:value={jit} min={0} max={1} step={0.05} label={t('scope.jitter')} readout={jit.toFixed(2)} />
+          <Knob bind:value={refl} min={0} max={0.6} step={0.05} label={t('scope.reflection')} readout={refl.toFixed(2)} />
+          <Knob bind:value={noise} min={0} max={0.3} step={0.01} label={t('scope.noise')} readout={noise.toFixed(2)} />
+          <button type="button" class="deck-btn" onclick={fromCable}>{t('scope.fromCable')}</button>
+        </fieldset>
+      {/if}
     </div>
+  {:else}
+    <div class="controls">
+      <label>{t('scope.timebase')}
+        <input type="range" min="4" max="24" step="1" bind:value={visibleBits} />
+        <span class="val">{visibleBits} {t('scope.bits')}</span>
+      </label>
+      <label>{t('scope.gain')}
+        <input type="range" min="0.4" max="1.6" step="0.1" bind:value={gain} />
+      </label>
+      <label>{t('scope.bitrate')}
+        <select bind:value={bitrate}>
+          {#each BITRATES as r}<option value={r}>{fmtRate(r)}</option>{/each}
+        </select>
+      </label>
+      {#if maxStart > 0}
+        <label>{t('scope.start')}
+          <input type="range" min="0" max={maxStart} step="1" bind:value={start} />
+        </label>
+      {/if}
+      <label class="check"><input type="checkbox" bind:checked={trigger} /> {t('scope.trigger')}</label>
+      <label class="check"><input type="checkbox" bind:checked={realistic} /> {t('scope.realistic')}</label>
+    </div>
+
+    {#if realistic}
+      <div class="controls">
+        <label>{t('scope.atten')}
+          <input type="range" min="0" max="0.9" step="0.05" bind:value={atten} />
+        </label>
+        <label>{t('scope.rise')}
+          <input type="range" min="0" max="0.8" step="0.05" bind:value={rise} />
+        </label>
+        <label>{t('scope.jitter')}
+          <input type="range" min="0" max="1" step="0.05" bind:value={jit} />
+        </label>
+        <label>{t('scope.reflection')}
+          <input type="range" min="0" max="0.6" step="0.05" bind:value={refl} />
+        </label>
+        <label>{t('scope.noise')}
+          <input type="range" min="0" max="0.3" step="0.01" bind:value={noise} />
+        </label>
+        <button type="button" onclick={fromCable}>{t('scope.fromCable')}</button>
+        <label class="check"><input type="checkbox" bind:checked={eye} /> {t('scope.eye')}</label>
+      </div>
+    {/if}
   {/if}
 
   {#if realistic && eye}
@@ -402,5 +449,132 @@
     margin: 0;
     font-size: 0.78rem;
     font-family: var(--mono, monospace);
+  }
+
+  /* --- Instrumenten-Variante: Frontplatte mit Drehknöpfen ------------------ */
+  .scope.instrument {
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #2b3140, #1b2029);
+    border: 1px solid #0a0d14;
+    box-shadow: inset 0 1px 0 #3d4556, 0 10px 24px rgba(0, 0, 0, 0.35);
+    color: #cdd7e6;
+  }
+  .scope.instrument .brand {
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #46d17a;
+    font-size: 0.9rem;
+  }
+  .scope.instrument .brand span {
+    color: #7f8ca3;
+    font-weight: 500;
+    font-size: 0.72rem;
+  }
+  .scope.instrument .top {
+    gap: 12px;
+  }
+  .scope.instrument .top :global(select),
+  .scope.instrument .top .hex,
+  .scope.instrument .selector select {
+    background: #11151d;
+    color: #cfe;
+    border: 1px solid #0a0d14;
+    border-radius: 6px;
+    padding: 3px 6px;
+  }
+  .scope.instrument .top label,
+  .scope.instrument .top .presets button {
+    color: #9fb0c8;
+  }
+  .stage {
+    border-radius: 10px;
+  }
+  .scope.instrument .stage {
+    padding: 10px;
+    background: #05070c;
+    border: 2px solid #0a0d14;
+    box-shadow: inset 0 0 18px rgba(70, 209, 122, 0.12), inset 0 0 0 1px #141a26;
+  }
+  .scope.instrument .screen {
+    border: none;
+    border-radius: 4px;
+  }
+  .deck {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin: 0;
+    padding: 8px 12px 10px;
+    border: 1px solid #0a0d14;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #232935, #1a1f28);
+  }
+  .group legend {
+    padding: 0 6px;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7f8ca3;
+  }
+  .group.buttons {
+    align-items: center;
+    gap: 8px;
+  }
+  .selector {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9fb0c8;
+  }
+  .lamp {
+    position: relative;
+    padding: 6px 12px 6px 22px;
+    font-size: 0.72rem;
+    color: #cdd7e6;
+    background: #11151d;
+    border: 1px solid #0a0d14;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .lamp::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #33404f;
+    box-shadow: inset 0 0 2px #000;
+  }
+  .lamp.on::before {
+    background: #46d17a;
+    box-shadow: 0 0 6px #46d17a;
+  }
+  .deck-btn {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+    color: #cdd7e6;
+    background: #11151d;
+    border: 1px solid #0a0d14;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .scope.instrument .meas,
+  .scope.instrument .muted {
+    color: #9fb0c8;
   }
 </style>
