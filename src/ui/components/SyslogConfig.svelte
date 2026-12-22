@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DraftSync } from '../draftSync';
-  import { setSyslog, setSyslogServer, canInstall, type Device } from '../../core';
+  import { setSyslog, setSyslogServer, setSyslogTransport, canInstall, type Device } from '../../core';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
   import { editor } from '../state/editor.svelte';
@@ -54,6 +54,11 @@
     error = result.ok ? null : t(`error.${result.error.code}`);
     if (result.ok) editor.applyConfig(result.value);
   }
+  function setTransport(transport: 'udp' | 'tcp' | 'tls') {
+    const result = setSyslogTransport(editor.topology, device.id, transport);
+    error = result.ok ? null : t(`error.${result.error.code}`);
+    if (result.ok) editor.applyConfig(result.value);
+  }
 </script>
 
 <h3 data-help="syslog">{t('syslog.title')}</h3>
@@ -61,6 +66,14 @@
   <label>{t('syslog.target')} <input bind:value={target} placeholder="192.168.1.10" spellcheck="false" autocomplete="off" disabled={editor.viewOnly} /></label>
   <small class="muted">{t('syslog.targetHint')}</small>
 </form>
+<label class="transport">{t('syslog.transport')}
+  <select value={device.syslogTransport ?? 'udp'} disabled={editor.viewOnly} onchange={(e) => setTransport(e.currentTarget.value as 'udp' | 'tcp' | 'tls')}>
+    <option value="udp">{t('syslog.transport.udp')}</option>
+    <option value="tcp">{t('syslog.transport.tcp')}</option>
+    <option value="tls">{t('syslog.transport.tls')}</option>
+  </select>
+</label>
+<small class="muted">{t('syslog.transportHint')}</small>
 {#if server && canInstall(device.type)}
   <label class="service">
     <input type="checkbox" checked={!!device.syslogServer} disabled={editor.viewOnly} onchange={(e) => toggle(e.currentTarget.checked)} />
@@ -101,6 +114,9 @@
   }
   .service {
     align-items: flex-start;
+    margin-top: 10px;
+  }
+  .transport {
     margin-top: 10px;
   }
   .filter {

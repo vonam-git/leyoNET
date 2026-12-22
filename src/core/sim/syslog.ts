@@ -10,6 +10,8 @@
  */
 
 export const SYSLOG_PORT = 514;
+/** Syslog über TLS (RFC 5425): eigener Port 6514. Über TCP ohne TLS gilt derselbe Port 514 (RFC 6587). */
+export const SYSLOG_TLS_PORT = 6514;
 /** Höchstens so viele Meldungen hält der Server (älteste fallen weg). */
 export const MAX_SYSLOG = 200;
 /** Facility 4: «security/authorization messages» (RFC 5424, Tabelle 1). */
@@ -73,4 +75,48 @@ export function formatSyslog(m: SyslogMessage): string {
   const sd = params.length ? `[${SYSLOG_SD_ID}${params.map(([k, v]) => ` ${token(k, 32)}="${sdValue(v)}"`).join('')}]` : '-';
   // TIMESTAMP: Ohne gestellte Uhr (NTP) NILVALUE «-», denn eine falsche Zeit wäre schlimmer als keine.
   return `<${pri}>1 ${m.time ?? '-'} ${token(m.host, 255)} leyonet - ${token(m.msgid, 32)} ${sd} ${m.text}`;
+}
+
+/** Octet-Framing (RFC 6587, Abschnitt 3.4.1) für Syslog über TCP/TLS: «MSG-LEN SP SYSLOG-MSG». */
+export function frameSyslog(m: SyslogMessage): string {
+  const line = formatSyslog(m);
+  return `${line.length} ${line}`;
+}
+
+/** Strukturierte Daten `[leyonet@32473 k="v" …]` in ein Objekt zurücklesen (RFC 5424, Abschnitt 6.3). */
+function parseSd(sd: string): Record<string, string> {
+  const params: Record<string, string> = {};
+  const re = /([^ =\]]+)="((?:\\.|[^"\\])*)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(sd))) params[m[1]!] = m[2]!.replace(/\\(.)/g, '$1');
+  return params;
+}
+
+/** Gegenstück zu {@link formatSyslog}: eine RFC-5424-Zeile in eine Meldung zurücklesen, oder null. */
+export function parseSyslog(line: string): SyslogMessage | null {
+  // HEADER: <PRI>1 TIMESTAMP HOSTNAME APP-NAME PROCID MSGID (alle leerzeichenfrei), dann SD und MSG.
+  const head = /^<(\d+)>1 (\S+) (\S+) (\S+) (\S+) (\S+) /.exec(line);
+  if (!head) return null;
+  const pri = Number(head[1]);
+  if (!Number.isInteger(pri) || pri > 191) return null;
+  const time = head[2] === '-' ? undefined : head[2];
+  const host = head[3] === '-' ? '' : head[3]!;
+  const msgid = head[6] === '-' ? '' : head[6]!;
+  let rest = line.slice(head[0].length);
+  const params: Record<string, string> = {};
+  if (rest.startsWith('-')) {
+    rest = rest.slice(rest.startsWith('- ') ? 2 : 1);
+  } else if (rest.startsWith('[')) {
+    // Ende des SD-Elements: das erste nicht maskierte «]» (Werte maskieren «]» als «\]»).
+    let end = -1;
+    for (let j = 1; j < rest.length; j++) {
+      if (rest[j] === '\\') j++;
+      else if (rest[j] === ']') { end = j; break; }
+    }
+    if (end < 0) return null;
+    Object.assign(params, parseSd(rest.slice(0, end + 1)));
+    rest = rest.slice(end + 1);
+    if (rest.startsWith(' ')) rest = rest.slice(1);
+  } else return null;
+  return { kind: 'syslog', facility: Math.floor(pri / 8), severity: pri % 8, host, msgid, text: rest, params, ...(time ? { time } : {}) };
 }

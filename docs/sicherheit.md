@@ -408,3 +408,14 @@ Router und Firewalls schicken mit `ip sla` regelmässig einen ICMP-Echo an ein Z
 | Proben als Dauerlast / Verstärker | Je Gerät höchstens **acht Proben** (`MAX_SLA_PROBES`), je Probe höchstens eine offene Messung, Intervall 1–300 s; der Agent schickt eine Anfrage je Intervall und räumt offene nach Zeitüberschreitung ab. Verlauf je Probe gekappt (`MAX_SLA_HISTORY`). Reine Client-Simulation, kein Server. |
 | Manipulierte Projektdatei (`slaProbes`) | Beim Einlesen geprüft: nur Router/Firewall (`canSla`), Probennummer ganzzahlig ≥ 1, Ziel eine gültige IPv4, Intervall 1–300 s, höchstens acht Proben. |
 | Verwechslung mit fremden ICMP-Antworten | Jede Probe nutzt eine eigene ICMP-Kennung (über dem Bereich von Ping/Traceroute); eine Antwort zählt nur, wenn Kennung **und** Sequenznummer zu einer offenen Messung passen. |
+
+## Syslog über TCP und TLS (ab 1.22.0)
+
+Der Syslog-Server nimmt Meldungen zusätzlich über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514) an; der Client hält dafür eine stehende Verbindung und rahmt jede Meldung mit einem Längenpräfix (Octet-Framing).
+
+| Angriff | Abwehr |
+|---|---|
+| Überlange/kaputte Frames, um den Server-Puffer aufzublähen | Der Empfänger (`host.ts#syslogServe`) begrenzt den Strompuffer (8 KiB), verwirft Frames mit unplausibler Länge (Präfix > 6 Ziffern oder Länge > 2048) und legt nur vollständige Frames ab; `MAX_SYSLOG` kappt die Liste. |
+| Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls` (`tcp.ts`), der Mitschnitt zeigt nur Chiffrat (`wire/encode.ts`), nie den RFC-5424-Text. Über TCP ohne TLS steht der Text bewusst im Klartext – wie in echt. |
+| Manipulierter Transport in der Projektdatei | Beim Einlesen nur `tcp`/`tls` erlaubt und nur zusammen mit einem Syslog-Ziel (`io/project.ts`); sonst UDP. |
+| Verbindungsflut des Clients | Eine Verbindung je Gerät (wird bei Abbruch neu aufgebaut); dieselbe MSGID höchstens einmal pro Sekunde; der Server zählt halb offene Verbindungen (`onBacklog`, SYN-Flood-Warnung) wie bei anderen Diensten. |

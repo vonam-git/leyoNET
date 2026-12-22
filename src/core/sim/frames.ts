@@ -389,6 +389,8 @@ export interface TcpSegment {
   ack: number;
   flags: TcpFlag[];
   data: string;
+  /** Datensegment einer TLS-Sitzung: der Mitschnitt zeigt nur Chiffrat (z.B. Syslog über TLS, RFC 5425). */
+  tls?: true;
 }
 
 /** Link-State-Advertisement eines Routers (OSPF Typ 1, Router-LSA), vereinfacht. */

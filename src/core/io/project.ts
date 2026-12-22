@@ -625,6 +625,10 @@ function readDevice(v: unknown, path: string): Device {
     if (parseIp(target) === null) throw new Invalid(`${path}.syslog`);
     device.syslog = target;
   }
+  if (o.syslogTransport !== undefined) {
+    if (o.syslogTransport !== 'tcp' && o.syslogTransport !== 'tls') throw new Invalid(`${path}.syslogTransport`);
+    if (device.syslog) device.syslogTransport = o.syslogTransport;
+  }
   if (o.syslogServer !== undefined) {
     if (typeof o.syslogServer !== 'boolean') throw new Invalid(`${path}.syslogServer`);
     if (o.syslogServer && canInstall(device.type)) device.syslogServer = true;

@@ -439,7 +439,9 @@ export interface Device {
   dhcpSnooping?: boolean;
   /** Router, Switch mit Verwaltungs-Interface, Firewall, Rechner: Meldungen per Syslog (RFC 5424 über UDP, RFC 5426) an diesen Server. */
   syslog?: string;
-  /** Nur Rechner: Syslog-Server, sammelt die Meldungen anderer Geräte (UDP 514). */
+  /** Transport der Syslog-Meldungen: fehlt = UDP 514 (RFC 5426); «tcp» = TCP 514 (RFC 6587); «tls» = TLS 6514 (RFC 5425). */
+  syslogTransport?: 'tcp' | 'tls';
+  /** Nur Rechner: Syslog-Server, sammelt die Meldungen anderer Geräte (UDP/TCP 514, TLS 6514). */
   syslogServer?: boolean;
   /** Zeitserver, bei dem das Gerät seine Uhr stellt (NTP, RFC 5905, UDP 123). */
   ntp?: string;

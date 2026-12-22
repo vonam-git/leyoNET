@@ -42,6 +42,7 @@ import {
   removeSlaProbe,
   setRadiusClient,
   setSyslog,
+  setSyslogTransport,
   setStpPriority,
   setStpMode,
   setSubinterface,
@@ -1184,6 +1185,9 @@ const COMMANDS: Command[] = [
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging transport udp', help: 'Send syslog over UDP 514 (RFC 5426, default)', run: ({ device, env }) => apply(setSyslogTransport(env.topology, device.id, 'udp')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging transport tcp', help: 'Send syslog over TCP 514 (RFC 6587)', run: ({ device, env }) => apply(setSyslogTransport(env.topology, device.id, 'tcp')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging transport tls', help: 'Send syslog over TLS 6514 (RFC 5425)', run: ({ device, env }) => apply(setSyslogTransport(env.topology, device.id, 'tls')) },
   // --- NTP (RFC 5905) ---------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'ntp server <ip>', help: 'Set the clock from this time server (UDP 123)', run: ({ device, env, args }) => apply(setNtp(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no ntp server', help: 'Stop using a time server', run: ({ device, env }) => apply(setNtp(env.topology, device.id, '')) },
@@ -1231,7 +1235,7 @@ const COMMANDS: Command[] = [
       return { topology: result.topology, lines: [`[OK - ${device.startupConfig.length} bytes]`, ...result.errors] };
     },
   },
-  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show logging', help: 'Syslog settings', run: ({ device }) => ok([device.syslog ? `Syslog logging: enabled\n    Logging to ${device.syslog} (udp port 514, RFC 5424)` : 'Syslog logging: disabled (logging host <ip>)']) },
+  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show logging', help: 'Syslog settings', run: ({ device }) => ok([device.syslog ? `Syslog logging: enabled\n    Logging to ${device.syslog} (${device.syslogTransport === 'tcp' ? 'tcp port 514, RFC 6587' : device.syslogTransport === 'tls' ? 'tls port 6514, RFC 5425' : 'udp port 514, RFC 5426'}, RFC 5424)` : 'Syslog logging: disabled (logging host <ip>)']) },
   // --- Zugriffslisten (Switches) ---------------------------------------------
   { modes: EXEC, types: ACL_TYPES, syntax: 'show access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
   { modes: EXEC, types: ACL_TYPES, syntax: 'show ip access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
@@ -2973,6 +2977,7 @@ export function runningConfig(device: Device): string[] {
     else lines.push('!', `ip access-list ${acl.standard ? 'standard' : 'extended'} ${acl.name}`, ...acl.rules.map((r) => ` ${formatAclRule(r, acl.standard)}`));
   }
   if (device.syslog) lines.push(`logging host ${device.syslog}`);
+  if (device.syslog && device.syslogTransport) lines.push(`logging transport ${device.syslogTransport}`);
   if (device.ntp) lines.push(`ntp server ${device.ntp}`);
   if (device.snmp) {
     lines.push(`snmp-server community ${device.snmp.community} ro`);

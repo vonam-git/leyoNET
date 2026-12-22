@@ -1133,6 +1133,17 @@ export function setSyslog(t: Topology, id: string, target: string): Result<Topol
   return ok(updateDevice(t, id, (d) => ({ ...d, syslog: value })));
 }
 
+/** Transport der Syslog-Meldungen: «udp» (Standard), «tcp» (RFC 6587) oder «tls» (RFC 5425, Port 6514). */
+export function setSyslogTransport(t: Topology, id: string, transport: 'udp' | 'tcp' | 'tls'): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canLog(device.type)) return fail('notSyslogCapable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
+  // Standard UDP ohne Eintrag halten, damit bestehende Dateien unverändert bleiben.
+  if (transport === 'udp') return ok(updateDevice(t, id, (d) => without(d, 'syslogTransport')));
+  return ok(updateDevice(t, id, (d) => ({ ...d, syslogTransport: transport })));
+}
+
 /** Geräte mit VRRP (redundantes Gateway): Router, Firewall, Layer-3-Switch. */
 export function canVrrp(type: DeviceType): boolean {
   return isRouterLike(type) || type === 'l3switch';

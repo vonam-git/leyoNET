@@ -1,4 +1,4 @@
-import { SYSLOG_FACILITY, SYSLOG_PORT, type SyslogMessage } from './syslog';
+import { frameSyslog, SYSLOG_FACILITY, SYSLOG_PORT, SYSLOG_TLS_PORT, type SyslogMessage } from './syslog';
 import { DhcpServer, type DhcpHost } from './dhcp';
 import { poolScopeFor } from '../net/dhcp';
 import type { Device, StaticNat, Topology } from '../model/types';
@@ -36,7 +36,7 @@ import { BGP_PORT, IKE_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAS
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost } from './apps';
 import { SSH_PORT, startSshServer } from './ssh';
-import { TcpStack } from './tcp';
+import { TcpStack, type TcpConnection } from './tcp';
 import { PppLinks } from './ppp';
 import { Ospf } from './ospf';
 import { Rip } from './rip';
@@ -212,7 +212,33 @@ export class IpNode implements SimNode {
     const message: SyslogMessage = { kind: 'syslog', facility: SYSLOG_FACILITY, severity, host: device.name, msgid, text, params, ...(time ? { time } : {}) };
     // Der Syslog-Server meldet sich selbst: direkt ablegen.
     if (this.isOwn(parseIp(target) ?? 0)) return this.ownSyslog(message);
-    this.sendIp(target, { kind: 'udp', srcPort: SYSLOG_PORT, dstPort: SYSLOG_PORT, payload: message });
+    const transport = device.syslogTransport ?? 'udp';
+    const tcp = transport === 'udp' ? undefined : this.tcpStack();
+    if (!tcp) {
+      this.sendIp(target, { kind: 'udp', srcPort: SYSLOG_PORT, dstPort: SYSLOG_PORT, payload: message });
+      return;
+    }
+    // Über TCP (RFC 6587) oder TLS (RFC 5425, Port 6514): eine stehende Verbindung, Octet-Framing.
+    const port = transport === 'tls' ? SYSLOG_TLS_PORT : SYSLOG_PORT;
+    const key = `${target}:${port}`;
+    if (!this.#syslogConn || this.#syslogKey !== key) {
+      this.#syslogConn?.close();
+      this.#syslogKey = key;
+      const drop = () => {
+        this.#syslogConn = undefined;
+        this.#syslogKey = '';
+      };
+      this.#syslogConn = tcp.connect(target, port, { onError: drop, onClose: drop, onEnd: drop }, transport === 'tls') ?? undefined;
+    }
+    this.#syslogConn?.write(frameSyslog(message));
+  }
+
+  #syslogConn: TcpConnection | undefined;
+  #syslogKey = '';
+
+  /** TCP-Stack des Geräts für Syslog über TCP/TLS; nur Geräte mit eigenem Stack (Rechner, Router). */
+  protected tcpStack(): TcpStack | undefined {
+    return undefined;
   }
 
   /** Eigene Meldung, wenn das Gerät selbst der Syslog-Server ist. */
@@ -1060,6 +1086,9 @@ export class PatTable {
 export class ForwardingNode extends IpNode {
   protected override readonly forwarding: boolean = true;
   readonly tcp: TcpStack;
+  protected override tcpStack(): TcpStack {
+    return this.tcp;
+  }
   readonly ospf: Ospf;
   readonly rip: Rip;
   readonly ospf6: Ospf6;

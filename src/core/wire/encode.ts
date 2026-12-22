@@ -665,6 +665,13 @@ function tcp(segment: TcpSegment, srcIp: string, dstIp: string, v6 = false): Par
 
 function appText(segment: TcpSegment, payload: number[]): Part {
   const p = new Part();
+  if (segment.tls) {
+    // Über TLS (z.B. Syslog, RFC 5425): auf der Leitung nur verschlüsselte Anwendungsdaten.
+    const bytes = payload.map((b, i) => (b * 167 + i * 59 + 123) & 0xff);
+    p.field('app.encrypted', `${bytes.length} Bytes`, bytes);
+    p.close(7, 'TLS', 0, { note: 'note.syslogTls' });
+    return p;
+  }
   const name = APP_NAMES[segment.dstPort] ?? APP_NAMES[segment.srcPort] ?? 'Data';
   const encrypted = name === 'SSH' && !segment.data.startsWith('SSH-');
   p.field(encrypted ? 'app.encrypted' : 'app.data', encrypted ? `${payload.length} Bytes` : (segment.data.split('\r\n')[0] ?? '').slice(0, 120), payload);

@@ -14,7 +14,7 @@ import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
-import { ALERT_MSGID, MAX_SYSLOG, SYSLOG_PORT, SYSLOG_SEVERITY, type SyslogEntry, type SyslogMessage } from './syslog';
+import { ALERT_MSGID, MAX_SYSLOG, parseSyslog, SYSLOG_PORT, SYSLOG_SEVERITY, SYSLOG_TLS_PORT, type SyslogEntry, type SyslogMessage } from './syslog';
 import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
 import { MetricsScraper, MetricsServer, type MetricsServerState } from './metrics';
@@ -25,7 +25,7 @@ import { AttackRun, type AttackState } from './attack';
 import { NetScan, type ScanState } from './scan';
 import type { NodeContext } from './simulation';
 import { SSH_PORT, SshClient, seal, unseal } from './ssh';
-import { TcpStack, type TcpState } from './tcp';
+import { TcpStack, type TcpState, type TcpHandlers } from './tcp';
 import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState, type CdrEntry } from './voip';
 import { SnmpManager, type SnmpManagerState } from './snmp';
 import { FlowCollector } from './flow';
@@ -194,6 +194,9 @@ export class HostNode extends IpNode {
     this.metricsScraper = new MetricsScraper(this);
     this.loadBalancer = new LoadBalancer(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
+    // Syslog über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514), falls der Dienst läuft.
+    this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());
+    this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe());
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {
@@ -399,6 +402,39 @@ export class HostNode extends IpNode {
 
   #storeSyslog(msg: SyslogMessage, from: string) {
     if (this.ctx.device()?.syslogServer) this.#syslog = [...this.#syslog, { ...msg, from, received: this.ctx.now }].slice(-MAX_SYSLOG);
+  }
+
+  protected override tcpStack(): TcpStack {
+    return this.tcp;
+  }
+
+  /** Syslog-Server über TCP/TLS: Octet-Frames (RFC 6587) zusammensetzen und je Meldung ablegen. */
+  #syslogServe(): TcpHandlers | null {
+    if (!this.ctx.device()?.syslogServer) return null;
+    let buffer = '';
+    return {
+      onData: (conn, data) => {
+        // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
+        buffer = (buffer + data).slice(-8192);
+        for (;;) {
+          const sp = buffer.indexOf(' ');
+          if (sp <= 0) break;
+          if (sp > 6) {
+            buffer = '';
+            break;
+          }
+          const len = Number(buffer.slice(0, sp));
+          if (!Number.isInteger(len) || len <= 0 || len > 2048) {
+            buffer = '';
+            break;
+          }
+          if (buffer.length < sp + 1 + len) break;
+          const msg = parseSyslog(buffer.slice(sp + 1, sp + 1 + len));
+          buffer = buffer.slice(sp + 1 + len);
+          if (msg) this.#storeSyslog(msg, conn.remote.ip);
+        }
+      },
+    };
   }
 
   protected override ownSyslog(message: SyslogMessage) {

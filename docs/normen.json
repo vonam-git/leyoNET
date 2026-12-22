@@ -397,11 +397,15 @@
     },
     "5425": {
       "titel": "Transport Layer Security (TLS) Transport Mapping for Syslog",
-      "verwendung": "nur erwähnt: Syslog über TLS (nicht simuliert)"
+      "verwendung": "Syslog über TLS (Port 6514): Mitschnitt zeigt nur Chiffrat"
     },
     "5426": {
       "titel": "Transmission of Syslog Messages over UDP",
       "verwendung": "Syslog über UDP-Port 514"
+    },
+    "6587": {
+      "titel": "Transmission of Syslog Messages over TCP",
+      "verwendung": "Syslog über TCP (Port 514): Octet-Framing (MSG-LEN SP SYSLOG-MSG)"
     },
     "5508": {
       "titel": "NAT Behavioral Requirements for ICMP",
