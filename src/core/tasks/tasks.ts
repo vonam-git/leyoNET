@@ -69,6 +69,8 @@ export type Check =
   | { type: 'poePowered'; device: string }
   /** Verwalteter Access Point ist per CAPWAP beim WLAN-Controller beigetreten (Zustand Run). */
   | { type: 'apJoined'; device: string }
+  /** Endgerät hat sich per 802.1X am Switch-Port angemeldet (IEEE 802.1X, EAP über RADIUS); der Port ist freigeschaltet. */
+  | { type: 'dot1x'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -177,6 +179,7 @@ export const CHECK_TYPES = [
   'modemOnline',
   'poePowered',
   'apJoined',
+  'dot1x',
   'configSaved',
   'protected',
   'call',
@@ -707,6 +710,23 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const capwap = sim.getDeviceState(device.id).capwap;
       if (capwap?.phase === 'run' && capwap.connected) return { id, passed: true };
       return fail(id, capwap?.ip ? 'apNotJoined' : 'apNoAddress', { name: device.name });
+    }
+    case 'dot1x': {
+      const host = need(check.device);
+      if (!host) return missing(check.device);
+      if (!host.dot1x) return fail(id, 'notSupplicant', { name: host.name });
+      const cable = cablesOf(topology, host.id).find((c) => {
+        const far = topology.devices.find((d) => d.id === otherEnd(c, host.id).device);
+        return far && isSwitchType(far.type);
+      });
+      if (!cable) return fail(id, 'noSwitchPort', { name: host.name });
+      const end = otherEnd(cable, host.id);
+      const sw = topology.devices.find((d) => d.id === end.device)!;
+      if (!sw.interfaces[end.iface]?.dot1x) return fail(id, 'portNotProtected', { name: host.name, switch: sw.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const session = sim.getDeviceState(sw.id).dot1x?.find((s) => s.port === end.iface && s.authorized);
+      return session ? { id, passed: true } : fail(id, 'dot1xUnauthorized', { name: host.name, user: host.dot1x.user });
     }
     case 'call': {
       const from = need(check.from);
@@ -1264,6 +1284,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'configSaved':
         case 'poePowered':
         case 'apJoined':
+        case 'dot1x':
           check = { type, device: str(c.device, `${cp}.device`) };
           break;
         case 'protected': {

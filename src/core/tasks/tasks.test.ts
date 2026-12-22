@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
 import { Simulation } from '../sim/simulation';
-import { NetBuilder } from '../sim/testing';
+import { NetBuilder, unwrap } from '../sim/testing';
+import { configureHost, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi } from '../model/topology';
 import { evaluateGoal, evaluateTasks, type TaskSet } from './tasks';
 
 const load = (name: string) => {
@@ -103,6 +104,34 @@ describe('Prüfbausteine', () => {
     expect(evaluateGoal(t, goal({ type: 'mail', from: 'Notebook', to: 'ben@schule.example' })).passed).toBe(true);
     expect(evaluateGoal(t, goal({ type: 'mail', from: 'Notebook', to: 'niemand@schule.example' })).passed).toBe(false);
     expect(evaluateGoal(t, goal({ type: 'ping', from: 'Server', to: 'Notebook' })).passed).toBe(true);
+  });
+
+  it('prüft die 802.1X-Anmeldung: Supplicant, geschützter Port, richtiges Passwort', () => {
+    const net = new NetBuilder();
+    const pc1 = net.host('PC 1', '192.168.1.10', '24', '192.168.1.1');
+    const pc3 = net.host('PC 3', '192.168.1.12', '24', '192.168.1.1');
+    const radius = net.add('server', 'RADIUS');
+    net.apply((t) => configureHost(t, radius, { ip: '192.168.1.5', mask: '24', gateway: '192.168.1.1' }));
+    const sw = net.add('l3switch', 'Switch');
+    net.link(pc1, sw); // Switch-Port 0
+    net.link(radius, sw); // Switch-Port 1
+    net.link(pc3, sw); // Switch-Port 2 (ohne 802.1X)
+    net.apply((t) => setSvi(t, sw, 1, '192.168.1.1', '24'));
+    net.apply((t) => setDot1x(t, sw, 0, true)); // nur der Port von PC 1 ist geschützt
+    net.apply((t) => setRadiusServer(t, radius, { secret: 'r-geheim', users: [{ user: 'alice', pass: 'geheim' }] }));
+    net.apply((t) => setRadiusClient(t, sw, '192.168.1.5', 'r-geheim'));
+    const base = net.topology;
+    // Ohne Supplicant: nicht eingerichtet.
+    expect(evaluateGoal(base, goal({ type: 'dot1x', device: 'PC 1' })).reason?.code).toBe('notSupplicant');
+    // Supplicant auf einem nicht geschützten Port.
+    const onOpen = unwrap(setDot1xSupplicant(base, pc3, { user: 'alice', pass: 'geheim' }));
+    expect(evaluateGoal(onOpen, goal({ type: 'dot1x', device: 'PC 3' })).reason?.code).toBe('portNotProtected');
+    // Falsches Passwort: der RADIUS-Server lehnt ab, der Port bleibt zu.
+    const wrong = unwrap(setDot1xSupplicant(base, pc1, { user: 'alice', pass: 'falsch' }));
+    expect(evaluateGoal(wrong, goal({ type: 'dot1x', device: 'PC 1' })).reason?.code).toBe('dot1xUnauthorized');
+    // Richtige Anmeldung: der Port schaltet frei.
+    const ok = unwrap(setDot1xSupplicant(base, pc1, { user: 'alice', pass: 'geheim' }));
+    expect(evaluateGoal(ok, goal({ type: 'dot1x', device: 'PC 1' })).passed).toBe(true);
   });
 
   it('lehnt Aufgabendateien mit unbekannten Prüfungen ab', () => {
