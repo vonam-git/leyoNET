@@ -234,6 +234,8 @@ export interface NetInterface {
   ipSourceGuard?: boolean;
   /** Administrativ abgeschaltet («shutdown»): Link ist aus, nichts wird gesendet oder empfangen. */
   shutdown?: boolean;
+  /** Eingebaute Hardware-Störung an diesem Anschluss (für Fehlersuche-Übungen): CRC (Rahmen kaputt), Duplex-Fehler (Teilverlust) oder flackernder Link. */
+  fault?: PortFault;
   /** Nur Switch mit PoE: an diesem Anschluss kein Strom liefern («power inline never»). */
   poeOff?: boolean;
   /** Bandbreite in kbit/s, mit der der Port sendet (Engpass, z.B. WAN-Leitung); fehlt = unbegrenzt. */
@@ -268,6 +270,15 @@ export interface NetInterface {
  */
 export type SfpModule = '1G-SX' | '1G-LX' | '10G-SR' | '10G-LR';
 export const SFP_MODULES: readonly SfpModule[] = ['1G-SX', '1G-LX', '10G-SR', '10G-LR'];
+
+/**
+ * Eingebaute Hardware-Störung an einem Anschluss (Fehlersuche): «crc» = defektes Kabel/Buchse,
+ * Rahmen kommen kaputt an und werden verworfen (Totalausfall trotz «up»); «duplex» = Duplex-/
+ * Geschwindigkeits-Fehlanpassung, ein Teil der Rahmen geht verloren; «flap» = Link flackert
+ * (wiederholt up/down). Von Lehrpersonen gesetzt, von Lernenden zu finden und zu beheben.
+ */
+export type PortFault = 'crc' | 'duplex' | 'flap';
+export const PORT_FAULTS: readonly PortFault[] = ['crc', 'duplex', 'flap'];
 
 /**
  * Router: logisches Interface auf einem physischen Anschluss für ein VLAN

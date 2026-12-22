@@ -82,6 +82,7 @@ import {
   setCliConfig,
   setDeviceFloor,
   setInterfaceColor,
+  setPortFault,
   setInterfaceDescription,
   setInterfaceMac,
   setInterfaceShutdown,
@@ -148,6 +149,7 @@ import {
   setDeviceRack,
   setSfpModule,
   MAX_SNAPSHOTS,
+  type PortFault,
   type SfpModule,
   type CliConfig,
   type DocArea,
@@ -994,6 +996,10 @@ class Editor {
 
   setInterfaceColor(id: string, index: number, color: TagColor | null) {
     this.#edit(setInterfaceColor(this.topology, id, index, color));
+  }
+
+  setPortFault(id: string, index: number, fault: PortFault | null) {
+    this.#edit(setPortFault(this.topology, id, index, fault));
   }
 
   setInterfaceDescription(id: string, index: number, description: string) {

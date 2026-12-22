@@ -1,6 +1,6 @@
 <script lang="ts">
   import AdapterInfo from './AdapterInfo.svelte';
-  import { SFP_MODULES, cableAt, getDevice, linkStatus, otherEnd, vlanColor, vlanLabel, type Device, type SfpModule, type TagColor } from '../../core';
+  import { PORT_FAULTS, SFP_MODULES, cableAt, getDevice, linkStatus, otherEnd, vlanColor, vlanLabel, type Device, type PortFault, type SfpModule, type TagColor } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
@@ -129,6 +129,17 @@
               />
               {t('ports.enabled')}
             </label>
+            {/if}
+            {#if editor.editable}
+              <label class="field">
+                <span>{t('ports.fault')}</span>
+                <select value={iface.fault ?? ''} onchange={(e) => editor.setPortFault(device.id, iface.index, (e.currentTarget.value || null) as PortFault | null)}>
+                  <option value="">{t('ports.fault.none')}</option>
+                  {#each PORT_FAULTS as f (f)}<option value={f}>{t(`ports.fault.${f}`)}</option>{/each}
+                </select>
+              </label>
+            {:else if iface.fault}
+              <p class="reason">{t('ports.fault')}: {t(`ports.fault.${iface.fault}`)}</p>
             {/if}
             {#if status && !status.up}
               <p class="reason">{ledTitle(status)}</p>

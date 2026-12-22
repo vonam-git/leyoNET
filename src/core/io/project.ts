@@ -438,6 +438,10 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (io.dot1x !== undefined && bool(io.dot1x, `${p}.dot1x`)) iface.dot1x = true;
     if (io.shutdown !== undefined && bool(io.shutdown, `${p}.shutdown`)) iface.shutdown = true;
+    if (io.fault !== undefined) {
+      if (io.fault !== 'crc' && io.fault !== 'duplex' && io.fault !== 'flap') throw new Invalid(`${p}.fault`);
+      iface.fault = io.fault;
+    }
     if (io.poeOff !== undefined && bool(io.poeOff, `${p}.poeOff`)) iface.poeOff = true;
     if (io.rate !== undefined) {
       const rate = int(io.rate, `${p}.rate`);

@@ -635,6 +635,9 @@ export class Simulation {
     const cable = cableAt(this.#topology, from);
     if (!cable || !linkStatus(this.#topology, cable).up) return false;
     const to = otherEnd(cable, from.device);
+    // Eingebaute Port-Störung (CRC/Duplex/Flackern) am sendenden oder empfangenden Anschluss.
+    const fault = this.#portFault(from, to);
+    if (fault.down) return false;
     // Auf der Zugangsleitung eines Modems reisen Nutzdaten in dessen Technik (DOCSIS, GPON, PPPoE, LTE).
     const access = original.payload.kind === 'link' ? undefined : this.#accessOn(from, to);
     const frame = access ? { ...original, access } : original;
@@ -654,8 +657,8 @@ export class Simulation {
     this.#inFlight.add(entry);
     const bytes = frameBytes(frame);
     this.#count(from, 'out', bytes);
-    // Beschädigtes Kabel: Die Entscheidung fällt beim Senden, damit die Reihenfolge der Zufallszahlen feststeht.
-    const damaged = (cable.loss ?? 0) > 0 && this.#random() * 100 < cable.loss!;
+    // Beschädigtes Kabel oder defekter Anschluss: Die Entscheidung fällt beim Senden, damit die Reihenfolge der Zufallszahlen feststeht.
+    const damaged = ((cable.loss ?? 0) > 0 && this.#random() * 100 < cable.loss!) || (fault.loss > 0 && this.#random() * 100 < fault.loss);
 
     this.#queue.push(entry.arrives, () => {
       this.#inFlight.delete(entry);
@@ -672,6 +675,23 @@ export class Simulation {
       this.#node(to.device)?.receive(to.iface, this.#ingress(to.device, frame));
     });
     return true;
+  }
+
+  /**
+   * Wirkung einer eingebauten Port-Störung (`NetInterface.fault`) an einem der beiden Enden:
+   * «crc» verwirft alle Rahmen, «duplex» die Hälfte, «flap» legt den Link im Wechsel lahm
+   * (4 s auf, 4 s ab). Deterministisch über die simulierte Zeit bzw. die gesetzte Zufallszahl.
+   */
+  #portFault(from: Endpoint, to: Endpoint): { down: boolean; loss: number } {
+    const faults = [getDevice(this.#topology, from.device)?.interfaces[from.iface]?.fault, getDevice(this.#topology, to.device)?.interfaces[to.iface]?.fault];
+    let down = false;
+    let loss = 0;
+    for (const f of faults) {
+      if (f === 'flap') down = down || Math.floor(this.#now / 4000) % 2 === 1;
+      else if (f === 'crc') loss = Math.max(loss, 100);
+      else if (f === 'duplex') loss = Math.max(loss, 50);
+    }
+    return { down, loss };
   }
 
   #count(end: Endpoint, direction: 'in' | 'out', bytes: number) {

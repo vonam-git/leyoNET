@@ -22,6 +22,7 @@ import type {
   DocArea,
   Medium,
   ModemKind,
+  PortFault,
   SfpModule,
   TagColor,
   CliConfig,
@@ -222,6 +223,7 @@ export type ErrorCode =
   | 'cnameConflict'
   | 'cnameLoop'
   | 'noSfpModule'
+  | 'invalidFault'
   | 'notAnSfpSlot'
   | 'noFreeSfpSlot'
   | 'fiberNeedsSfp'
@@ -2211,6 +2213,20 @@ export function setInterfaceShutdown(t: Topology, id: string, index: number, shu
     updatePort(t, id, index, (i) => {
       const { shutdown: _s, ...base } = i;
       return shutdown ? { ...base, shutdown: true } : base;
+    }),
+  );
+}
+
+/** Eingebaute Hardware-Störung an einem Anschluss setzen oder entfernen (Fehlersuche-Übungen). */
+export function setPortFault(t: Topology, id: string, index: number, fault: PortFault | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!device.interfaces[index]) return fail('unknownInterface');
+  if (fault !== null && fault !== 'crc' && fault !== 'duplex' && fault !== 'flap') return fail('invalidFault');
+  return ok(
+    updatePort(t, id, index, (i) => {
+      const { fault: _f, ...base } = i;
+      return fault ? { ...base, fault } : base;
     }),
   );
 }

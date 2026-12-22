@@ -36,6 +36,8 @@ export type Check =
   | { type: 'ping'; from: string; to: string }
   /** Gegenprobe: Der Ping darf NICHT ankommen (z.B. VLANs trennen). */
   | { type: 'noPing'; from: string; to: string }
+  /** Störung behoben: `to` ist von `from` erreichbar UND keine eingebauten Defekte (Kabel/Anschluss) mehr. */
+  | { type: 'faultFixed'; from: string; to: string }
   | { type: 'http'; from: string; url: string; status?: number }
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
@@ -170,6 +172,7 @@ export const CHECK_TYPES = [
   'gateway',
   'ping',
   'noPing',
+  'faultFixed',
   'http',
   'dhcpLease',
   'mail',
@@ -486,6 +489,13 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       if (lines.some((l) => l.code === 'ping.reply')) return { id, passed: true };
       const last = lines.filter((l) => l.code !== 'ping.summary' && !l.code.startsWith('dhcp.')).at(-1);
       return fail(id, 'pingFailed', { from: from.name, to: check.to, detail: last?.code ?? '' });
+    }
+    case 'faultFixed': {
+      // Störung behoben heisst: kein defektes Kabel und kein defekter Anschluss mehr im Netz …
+      if (topology.cables.some((c) => (c.loss ?? 0) > 0)) return fail(id, 'faultRemains');
+      if (topology.devices.some((d) => d.interfaces.some((i) => i.fault))) return fail(id, 'faultRemains');
+      // … und das Ziel ist wieder erreichbar (gleiche Prüfung wie «ping»).
+      return evaluateGoal(topology, { id, text: '', check: { type: 'ping', from: check.from, to: check.to } });
     }
     case 'noPing': {
       const from = need(check.from);
@@ -1264,6 +1274,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         }
         case 'ping':
         case 'noPing':
+        case 'faultFixed':
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`) };
           break;
         case 'http': {
