@@ -1,4 +1,5 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type WlanSecurity, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
+import { WLAN_SECURITY_MODES, checkWlanSecurity } from '../model/wlc';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -959,6 +960,16 @@ function readDevice(v: unknown, path: string): Device {
     device.wlan = { ssid: text(w.ssid, `${p}.ssid`, 32), band: w.band, channel };
     if (w.password !== undefined) device.wlan.password = text(w.password, `${p}.password`, 63);
     if (w.mesh !== undefined && bool(w.mesh, `${p}.mesh`)) device.wlan.mesh = true;
+    if (w.mode !== 'managed') {
+      if (w.security !== undefined) {
+        if (typeof w.security !== 'string' || !WLAN_SECURITY_MODES.includes(w.security as WlanSecurity)) throw new Invalid(`${p}.security`);
+        device.wlan.security = w.security as WlanSecurity;
+      }
+      if (w.radius !== undefined) device.wlan.radius = str(w.radius, `${p}.radius`);
+      if (w.guest !== undefined && bool(w.guest, `${p}.guest`)) device.wlan.guest = true;
+      const secIssue = checkWlanSecurity(device.wlan);
+      if (secIssue) throw new Invalid(`${p}.${secIssue.field}`);
+    }
     if (w.mode !== undefined) {
       if (w.mode !== 'standalone' && w.mode !== 'managed') throw new Invalid(`${p}.mode`);
       if (w.mode === 'managed') {
@@ -981,6 +992,7 @@ function readDevice(v: unknown, path: string): Device {
     const w = obj(o.wifi, p);
     device.wifi = { ssid: text(w.ssid, `${p}.ssid`, 32) };
     if (w.password !== undefined) device.wifi.password = text(w.password, `${p}.password`, 63);
+    if (w.user !== undefined) device.wifi.user = text(w.user, `${p}.user`, 32);
   }
   if (o.floor !== undefined) {
     device.floor = int(o.floor, `${path}.floor`);
@@ -1282,6 +1294,9 @@ function readDevice(v: unknown, path: string): Device {
           name: text(pr.name, `${pp}.name`, 32),
           ssid: text(pr.ssid, `${pp}.ssid`, 32),
           ...(pr.password !== undefined ? { password: text(pr.password, `${pp}.password`, 63) } : {}),
+          ...(pr.security !== undefined ? { security: str(pr.security, `${pp}.security`) as WlanSecurity } : {}),
+          ...(pr.radius !== undefined ? { radius: str(pr.radius, `${pp}.radius`) } : {}),
+          ...(pr.guest !== undefined && bool(pr.guest, `${pp}.guest`) ? { guest: true } : {}),
           vlan: vlanNumber(pr.vlan, `${pp}.vlan`),
           band,
           ...(pr.hidden !== undefined && bool(pr.hidden, `${pp}.hidden`) ? { hidden: true } : {}),

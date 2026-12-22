@@ -5,7 +5,7 @@ import { EAPOL_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
 import { digestResponse } from '../net/sha256';
 import { RadiusServer, supplicantReply } from './dot1x';
 import { isGroupMac } from './switch';
-import type { Device } from '../model/types';
+import type { Device, WlanSecurity } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
 import { lookupRoute } from '../net/routing';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost, type PingOptions } from './apps';
@@ -117,6 +117,11 @@ interface WlanSession {
   steps: WlanStep[];
   done: boolean;
   onDone: () => void;
+  /** Reassociation (Roaming) und gesuchte SSID: um die Schritte neu zu bauen, wenn der AP sein Verfahren nennt. */
+  reassociation: boolean;
+  ssid: string;
+  /** Verfahren aus der Probe Response bereits übernommen? */
+  adopted?: boolean;
   /** Der Access Point hat geantwortet (sonst sucht der Client weiter). */
   answered?: boolean;
   /** Bisherige Suchen ohne Antwort. */
@@ -640,8 +645,12 @@ export class HostNode extends IpNode {
   wlanConnect(reassociation: boolean, onDone: () => void = () => this.announce()) {
     const device = this.ctx.device();
     if (!device?.wifi || !this.#wirelessPeer()) return;
-    const steps = wlanSteps(!!device.wifi.password, reassociation, device.wifi.ssid);
-    this.#wlan = { steps, done: false, onDone };
+    const ssid = device.wifi.ssid;
+    // Anfangsverfahren geraten; der Probe Request ist überall gleich. Das echte Verfahren
+    // übernimmt der Client aus der Probe Response des Access Points.
+    const guess: WlanSecurity = device.wifi.user ? 'wpa2-enterprise' : device.wifi.password ? 'wpa2' : 'open';
+    const steps = wlanSteps(guess, reassociation, ssid);
+    this.#wlan = { steps, done: false, onDone, reassociation, ssid };
     this.#wlanSend(0);
   }
 
@@ -696,6 +705,11 @@ export class HostNode extends IpNode {
     if (control.kind === 'link') {
       const wlan = this.#wlan;
       if (!wlan || control.tech !== 'wlan') return;
+      // Verfahren vom Access Point übernehmen (es steht in der Probe Response), dann die Schritte darauf ausrichten.
+      if (!wlan.adopted && control.message === 'Probe Response' && typeof control.fields?.security === 'string') {
+        wlan.steps = wlanSteps(control.fields.security as WlanSecurity, wlan.reassociation, wlan.ssid);
+        wlan.adopted = true;
+      }
       const index = wlanStepIndex(wlan.steps, control, 'ap');
       if (index < 0) return;
       wlan.answered = true;

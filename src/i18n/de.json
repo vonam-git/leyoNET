@@ -3220,6 +3220,8 @@
   "error.invalidSsid": "Die SSID braucht 1 bis 32 Zeichen.",
   "error.invalidChannel": "Dieser Kanal passt nicht zum Frequenzband.",
   "error.invalidPassword": "Ein WPA2-Passwort hat 8 bis 63 Zeichen (oder leer für ein offenes Netz).",
+  "error.invalidSecurity": "Unbekanntes Sicherheitsverfahren.",
+  "error.invalidRadius": "Enterprise braucht die Adresse eines RADIUS-Servers; Personal und offen brauchen keinen.",
   "error.unknownArea": "Diesen Bereich gibt es nicht mehr.",
   "error.unknownFloor": "Dieses Stockwerk gibt es nicht.",
   "error.lastFloor": "Das letzte Stockwerk kann nicht entfernt werden.",

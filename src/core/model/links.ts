@@ -1,7 +1,7 @@
 import { isPowered } from './poe';
 import { cableAt, getDevice } from './topology';
 import type { Cable, Device, Endpoint, Medium, ModemKind, Topology } from './types';
-import { servedWlans } from './wlc';
+import { servedWlans, wlanSecurity, isPersonalWlan, isEnterpriseWlan } from './wlc';
 
 /**
  * Zustand einer Verbindung, wie ihn die LEDs an echten Geräten zeigen:
@@ -113,7 +113,15 @@ function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
     const wifi = other.wifi;
     const net = wifi ? servedWlans(t, ap).find((w) => w.ssid === wifi.ssid) : undefined;
     if (!wifi || !net) return { up: false, reason: 'ssidMismatch', signal };
-    if ((wifi.password ?? '') !== (net.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
+    const mode = wlanSecurity(net);
+    if (isPersonalWlan(mode)) {
+      if ((wifi.password ?? '') !== (net.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
+    } else if (isEnterpriseWlan(mode)) {
+      // Enterprise (802.1X/EAP): die Zugangsdaten prüft RADIUS während des EAP-Austauschs (Verkehr gated der
+      // Access Point, siehe sim). Für die Anmeldung braucht der Client wenigstens Benutzer und Passwort.
+      if (!wifi.user || !wifi.password) return { up: false, reason: 'wrongPassword', signal };
+    }
+    // offen: kein Passwort nötig.
   }
   if (signal < MIN_SIGNAL) return { up: false, reason: 'outOfRange', signal };
   return { up: true, signal };

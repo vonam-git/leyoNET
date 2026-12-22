@@ -1,5 +1,6 @@
-import { isManagedAp } from '../model/wlc';
+import { isManagedAp, wlanSecurity } from '../model/wlc';
 import type { Device } from '../model/types';
+import type { WlanOffer } from './wlan';
 import { CapwapController, CapwapWtp, type CapwapApState, type WlcState } from './capwap';
 import { HostNode } from './host';
 import type { NodeContext } from './simulation';
@@ -153,12 +154,13 @@ export class ApNode extends SwitchNode {
     return port === 0 || !this.#managed || this.#assoc.has(port);
   }
 
-  protected override wlanFor(port: number, requested: string | undefined, client: string): { ssid: string; secured: boolean } | null {
+  protected override wlanFor(port: number, requested: string | undefined, client: string): WlanOffer | null {
     if (!this.#managed) return super.wlanFor(port, requested, client);
     if (requested) this.#requested.set(client, requested);
     const ssid = requested ?? this.#requested.get(client);
     const wlan = [...this.wtp.wlans.values()].find((w) => w.ssid === ssid);
-    return wlan ? { ssid: wlan.ssid, secured: !!wlan.key } : null;
+    if (!wlan) return null;
+    return { ssid: wlan.ssid, security: wlanSecurity({ security: wlan.security, password: wlan.key }), ...(wlan.key ? { key: wlan.key } : {}), ...(wlan.radius ? { radius: wlan.radius } : {}), ...(wlan.guest ? { guest: true } : {}) };
   }
 
   protected override associated(port: number, client: string, ssid: string) {

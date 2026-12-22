@@ -1,4 +1,4 @@
-import type { DnsRecord, DnsType } from '../model/types';
+import type { DnsRecord, DnsType, WlanSecurity } from '../model/types';
 import type { SyslogMessage } from './syslog';
 import type { Codec } from '../net/emodel';
 export type { SyslogMessage } from './syslog';
@@ -294,8 +294,14 @@ export type CapwapType = (typeof CAPWAP_TYPES)[number];
 export interface CapwapWlan {
   id: number;
   ssid: string;
-  /** WPA2-PSK; fehlt = offenes Netz. Im echten CAPWAP schützt DTLS den Steuerkanal. */
+  /** WPA2/WPA3-PSK (Personal); fehlt = offenes Netz. Im echten CAPWAP schützt DTLS den Steuerkanal. */
   key?: string;
+  /** Sicherheitsverfahren; fehlt = WPA2-Personal bei gesetztem Schlüssel, sonst offen. */
+  security?: WlanSecurity;
+  /** Enterprise: Verwaltungsadresse des RADIUS-Servers. */
+  radius?: string;
+  /** Gäste-Isolation: Clients dürfen nicht untereinander. */
+  guest?: boolean;
   /** Herstellerspezifisch (Vendor Specific Payload): VLAN für lokales Switching. */
   vlan: number;
   hidden?: boolean;

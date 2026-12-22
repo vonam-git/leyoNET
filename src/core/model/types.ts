@@ -874,14 +874,29 @@ export interface VlanName {
 
 export type WlanBand = '2.4' | '5';
 
+/**
+ * Sicherheitsverfahren eines Funknetzes (IEEE 802.11-2020 §12).
+ * - `open`: keine Verschlüsselung.
+ * - `wpa2`/`wpa3`: Personal, PSK bzw. SAE (ein gemeinsames Passwort).
+ * - `wpa2-enterprise`/`wpa3-enterprise`: 802.1X/EAP mit RADIUS (je Person eigene Anmeldung).
+ * Fehlt die Angabe, gilt WPA2-Personal, wenn ein Passwort gesetzt ist, sonst offen (abwärtskompatibel vor 1.23).
+ */
+export type WlanSecurity = 'open' | 'wpa2' | 'wpa3' | 'wpa2-enterprise' | 'wpa3-enterprise';
+
 /** Betriebsart eines Access Points: eigenständig (eigene SSID) oder vom WLAN-Controller verwaltet (CAPWAP, RFC 5415). */
 export type ApMode = 'standalone' | 'managed';
 
 export interface WlanConfig {
   /** Eigenständig: ausgestrahlte SSID. Verwaltet: ohne Bedeutung (leer), die SSIDs kommen vom Controller. */
   ssid: string;
-  /** WPA2-Passwort; leer = offenes Netz. Nur für die Simulation, Klartext. */
+  /** WPA2/WPA3-Passwort (Personal); leer = offenes Netz. Nur für die Simulation, Klartext. */
   password?: string;
+  /** Sicherheitsverfahren; fehlt = WPA2-Personal bei gesetztem Passwort, sonst offen. */
+  security?: WlanSecurity;
+  /** Enterprise: Verwaltungsadresse des RADIUS-Servers (IPv4). */
+  radius?: string;
+  /** Gäste-Isolation: Clients dieses Netzes dürfen nicht untereinander, nur zum Gateway. */
+  guest?: boolean;
   band: WlanBand;
   channel: number;
   /** Mesh: verbindet sich drahtlos mit anderen Mesh-Access-Points derselben SSID. */
@@ -906,8 +921,14 @@ export interface WlanProfile {
   /** Profilname, z.B. «BUERO». */
   name: string;
   ssid: string;
-  /** WPA2-PSK; fehlt = offenes Netz. Nur für die Simulation, Klartext. */
+  /** WPA2/WPA3-PSK (Personal); fehlt = offenes Netz. Nur für die Simulation, Klartext. */
   password?: string;
+  /** Sicherheitsverfahren; fehlt = WPA2-Personal bei gesetztem Passwort, sonst offen. */
+  security?: WlanSecurity;
+  /** Enterprise: Verwaltungsadresse des RADIUS-Servers (IPv4). */
+  radius?: string;
+  /** Gäste-Isolation: Clients dieses Netzes dürfen nicht untereinander, nur zum Gateway. */
+  guest?: boolean;
   /** VLAN, in das der Access Point den Verkehr der Clients schaltet (lokales Switching). */
   vlan: number;
   band: WlanProfileBand;
@@ -940,7 +961,10 @@ export interface WlcConfig {
 
 export interface WifiClient {
   ssid: string;
+  /** Personal: WPA2/WPA3-Passwort. Enterprise: Passwort der 802.1X-Anmeldung. Nur Simulation, Klartext. */
   password?: string;
+  /** Enterprise: Benutzername der 802.1X-Anmeldung (EAP-Identität). */
+  user?: string;
 }
 
 export interface CliUser {

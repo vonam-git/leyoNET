@@ -3162,6 +3162,8 @@
   "error.invalidSsid": "The SSID needs 1 to 32 characters.",
   "error.invalidChannel": "This channel does not match the frequency band.",
   "error.invalidPassword": "A WPA2 password has 8 to 63 characters (or is empty for an open network).",
+  "error.invalidSecurity": "Unknown security mode.",
+  "error.invalidRadius": "Enterprise needs a RADIUS server address; personal and open need none.",
   "error.unknownArea": "This area no longer exists.",
   "error.unknownFloor": "This floor does not exist.",
   "error.lastFloor": "The last floor cannot be removed.",

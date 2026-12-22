@@ -56,6 +56,49 @@ group('WLAN', () => {
     expect(replies(sim, nb)).toBe(0);
   });
 
+  it('WPA3 (SAE): verbindet mit richtigem Passwort, weist falsches ab', () => {
+    const { net, nb, ap, radio } = wifiNet();
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', password: 'geheim123', security: 'wpa3', band: '5', channel: 36 }));
+    expect(linkStatus(net.topology, net.topology.cables.find((c) => c.id === radio)!)).toMatchObject({ up: true });
+    const sim = new Simulation(net.topology);
+    sim.ping(nb, '192.168.1.10');
+    sim.runUntilIdle();
+    expect(replies(sim, nb)).toBe(4);
+    // Die Anmeldung läuft über SAE statt Open System.
+    const messages = sim
+      .getPacketLog()
+      .filter((e) => e.frame.payload.kind === 'link')
+      .map((e) => (e.frame.payload as { message: string }).message);
+    expect(messages.some((m) => m.includes('SAE'))).toBe(true);
+    expect(sim.getDeviceState(nb).console.some((l) => l.code === 'wlan.connected')).toBe(true);
+
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', password: 'falsch123' }));
+    expect(linkStatus(net.topology, net.topology.cables.find((c) => c.id === radio)!)).toMatchObject({ up: false, reason: 'wrongPassword' });
+  });
+
+  it('offenes Netz: nimmt jeden an, auch mit Passwort', () => {
+    const { net, nb, ap, radio } = wifiNet();
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', security: 'open', band: '5', channel: 36 }));
+    // Der Client hat noch ein Passwort gesetzt – im offenen Netz ohne Bedeutung.
+    expect(linkStatus(net.topology, net.topology.cables.find((c) => c.id === radio)!)).toMatchObject({ up: true });
+    const sim = new Simulation(net.topology);
+    sim.ping(nb, '192.168.1.10');
+    sim.runUntilIdle();
+    expect(replies(sim, nb)).toBe(4);
+  });
+
+  it('Enterprise: der Funk-Link steht nur mit Benutzer und Passwort', () => {
+    const { net, nb, ap, radio } = wifiNet();
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', security: 'wpa2-enterprise', radius: '192.168.1.10', band: '5', channel: 36 }));
+    const cable = () => net.topology.cables.find((c) => c.id === radio)!;
+    // Nur ein Passwort (Personal-Stil) reicht nicht.
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', password: 'geheim123' }));
+    expect(linkStatus(net.topology, cable())).toMatchObject({ up: false, reason: 'wrongPassword' });
+    // Mit 802.1X-Benutzer und Passwort steht der Link.
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', user: 'mika', password: 'geheim123' }));
+    expect(linkStatus(net.topology, cable())).toMatchObject({ up: true });
+  });
+
   it('verliert die Verbindung ausser Reichweite', () => {
     const { net, nb, radio } = wifiNet();
     net.topology = unwrap(moveDevice(net.topology, nb, { x: 2000, y: 0 }));

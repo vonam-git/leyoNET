@@ -87,7 +87,7 @@ import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/f
 import { MAX_TELEMETRY_PATHS, TELEMETRY_INTERVAL } from '../net/telemetry';
 import { TELEMETRY_ROOTS } from '../net/yang';
 import { ALERT_FOR, ALERT_OPS, ALERT_SEVERITIES, MAX_ALERT_RULES, MAX_METRICS_TARGETS, METRIC_NAME_PATTERN, SCRAPE_INTERVAL } from '../net/metrics';
-import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
+import { DEFAULT_AP_GROUP, checkApMode, checkWlanSecurity, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -210,6 +210,8 @@ export type ErrorCode =
   | 'invalidSsid'
   | 'invalidChannel'
   | 'invalidPassword'
+  | 'invalidSecurity'
+  | 'invalidRadius'
   | 'unknownArea'
   | 'unknownFloor'
   | 'lastFloor'
@@ -2313,6 +2315,11 @@ export function setWlan(t: Topology, id: string, config: WlanConfig | null): Res
     const pw = checkWifiPassword(config.password);
     if (pw) return { ok: false, error: { code: pw, field: 'password' } };
     if (!CHANNELS[config.band]?.includes(config.channel)) return { ok: false, error: { code: 'invalidChannel', field: 'channel' } };
+    // Eigenständig: Sicherheitsverfahren (offen/Personal/Enterprise) auf Stimmigkeit prüfen.
+    if (!managed) {
+      const sec = checkWlanSecurity(config);
+      if (sec) return { ok: false, error: { code: sec.code as ErrorCode, field: sec.field } };
+    }
   }
   return ok(
     updateDevice(t, id, (d) => {
@@ -2320,6 +2327,11 @@ export function setWlan(t: Topology, id: string, config: WlanConfig | null): Res
       if (!config) return rest;
       const wlan: WlanConfig = { ssid: config.ssid.trim(), band: config.band, channel: config.channel };
       if (config.password) wlan.password = config.password;
+      if (!managed) {
+        if (config.security) wlan.security = config.security;
+        if (config.radius) wlan.radius = config.radius;
+        if (config.guest) wlan.guest = true;
+      }
       if (config.mesh) wlan.mesh = true;
       if (managed) {
         const previous = d.wlan;
@@ -2453,7 +2465,7 @@ export function setWifiClient(t: Topology, id: string, client: WifiClient | null
     updateDevice(t, id, (d) => {
       const { wifi: _w, ...rest } = d;
       if (!client) return rest;
-      return { ...rest, wifi: { ssid: client.ssid.trim(), ...(client.password ? { password: client.password } : {}) } };
+      return { ...rest, wifi: { ssid: client.ssid.trim(), ...(client.password ? { password: client.password } : {}), ...(client.user ? { user: client.user.trim() } : {}) } };
     }),
   );
 }

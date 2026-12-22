@@ -3,8 +3,9 @@ import { SYSLOG_SEVERITY } from './syslog';
 import { cableAt, channelMembers, getDevice, otherEnd, trunkAllows, vlanExists } from '../model/topology';
 import type { NetInterface } from '../model/types';
 import type { ModemKind } from '../model/types';
+import { wlanSecurity } from '../model/wlc';
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
-import { toLink, wlanRun, wlanStepIndex, wlanSteps } from './wlan';
+import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanOffer } from './wlan';
 import { BROADCAST_MAC, LACP_MAC, LLDP_MAC, STP_MAC, type EapolPdu, type EthernetFrame, type LacpPdu, type LinkControl, type RadiusMessage, type RstpFlags, type StpBpdu } from './frames';
 import type { NodeContext, SimNode } from './simulation';
 import { AclCounters, type AclState } from './firewall';
@@ -987,29 +988,34 @@ export class SwitchNode implements SimNode {
    * Funknetz, das der Access Point dem Client an diesem Funkplatz anbietet (null = keine Antwort).
    * Eigenständig: die eigene SSID. Verwaltete Access Points überschreiben das (Netze vom Controller).
    */
-  protected wlanFor(_port: number, _requested: string | undefined, _client: string): { ssid: string; secured: boolean } | null {
+  protected wlanFor(_port: number, _requested: string | undefined, _client: string): WlanOffer | null {
     const wlan = this.#device?.wlan;
-    return wlan ? { ssid: wlan.ssid, secured: !!wlan.password } : null;
+    if (!wlan) return null;
+    return { ssid: wlan.ssid, security: wlanSecurity(wlan), ...(wlan.password ? { key: wlan.password } : {}), ...(wlan.radius ? { radius: wlan.radius } : {}), ...(wlan.guest ? { guest: true } : {}) };
   }
 
   /** Ein Client hat sich angemeldet (Association bzw. Reassociation Request). */
   protected associated(_port: number, _client: string, _ssid: string) {}
 
-  /** Access Point: Anmeldung eines Clients beantworten (Probe, Authentication, Association, 4-Way-Handshake). */
+  /**
+   * Access Point: Anmeldung eines Clients beantworten (Probe, Authentication, Association, 4-Way-Handshake).
+   * Ob der Client überhaupt sendet, entscheidet der Funk-Link (`wirelessStatus`): bei falschem Passwort oder
+   * falschem Verfahren steht er gar nicht. Die Schrittfolge richtet sich nach dem Verfahren des Netzes.
+   */
   #onLinkControl(port: number, frame: EthernetFrame) {
     const device = this.#device;
     const control = frame.payload;
     if (!device || device.type !== 'accesspoint' || !device.wlan || port === 0 || control.kind !== 'link' || control.tech !== 'wlan') return;
     const requested = typeof control.fields?.ssid === 'string' ? control.fields.ssid : undefined;
-    const wlan = this.wlanFor(port, requested, frame.src);
-    if (!wlan) return;
+    const offer = this.wlanFor(port, requested, frame.src);
+    if (!offer) return;
     const reassociation = control.message.startsWith('Reassociation');
-    const steps = wlanSteps(wlan.secured, reassociation, wlan.ssid);
+    const steps = wlanSteps(offer.security, reassociation, offer.ssid);
     const index = wlanStepIndex(steps, control, 'sta');
     if (index < 0) return;
     if (control.message.endsWith('Request') && control.message.includes('ssociation')) {
       this.ctx.print('wlan.associated', { client: frame.src, port });
-      this.associated(port, frame.src, wlan.ssid);
+      this.associated(port, frame.src, offer.ssid);
     }
     const mac = device.interfaces[port]?.mac ?? '';
     let delay = 0;
