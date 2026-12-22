@@ -1,7 +1,7 @@
 // Formular für Aufgaben: Lehrpersonen wählen Prüfbausteine aus einer Liste
 // und füllen nur deren Felder aus, statt JSON zu schreiben.
 
-import { ADDRESS_ORIGINS, ATTACK_KINDS, PORT_CHECK_STATES, readTasks, type Check, type TaskSet } from '../core';
+import { ADDRESS_ORIGINS, ATTACK_KINDS, PORT_CHECK_STATES, WLAN_SECURITY_MODES, readTasks, type Check, type TaskSet } from '../core';
 import { t } from '../i18n';
 
 export type FieldKind = 'device' | 'devices' | 'text' | 'number' | 'deviceType' | 'protocol' | 'choice' | 'pairs' | 'values' | 'alternatives' | 'numbers';
@@ -99,6 +99,18 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   lldpNeighbor: [
     { key: 'device', kind: 'device' },
     { key: 'neighbor', kind: 'device' },
+  ],
+  ssidVlan: [
+    { key: 'ssid', kind: 'text' },
+    { key: 'vlan', kind: 'number' },
+  ],
+  wlanSecurity: [
+    { key: 'ssid', kind: 'text' },
+    { key: 'security', kind: 'choice', options: WLAN_SECURITY_MODES },
+  ],
+  wlanJoined: [
+    { key: 'device', kind: 'device' },
+    { key: 'ssid', kind: 'text' },
   ],
   mirror: [
     { key: 'device', kind: 'device' },

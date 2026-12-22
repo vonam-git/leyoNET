@@ -14,7 +14,8 @@ import { poeReport } from '../model/poe';
 import { configSaved } from '../cli/cli';
 import { duplicateAddresses } from '../model/duplicates';
 import { isForeignId, isInfraId } from '../model/federation';
-import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology } from '../model/types';
+import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology, type WlanSecurity } from '../model/types';
+import { WLAN_SECURITY_MODES, wlanSecurity } from '../model/wlc';
 import { CODECS } from '../net/emodel';
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
@@ -75,6 +76,12 @@ export type Check =
   | { type: 'dot1x'; device: string }
   /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
   | { type: 'lldpNeighbor'; device: string; neighbor: string }
+  /** Ein Funknetz `ssid` (Controller-Profil) schaltet die Clients ins VLAN `vlan`. */
+  | { type: 'ssidVlan'; ssid: string; vlan: number }
+  /** Das Funknetz `ssid` nutzt das Sicherheitsverfahren `security` (IEEE 802.11-2020). */
+  | { type: 'wlanSecurity'; ssid: string; security: WlanSecurity }
+  /** Das Endgerät `device` ist dem Funknetz `ssid` beigetreten (angemeldet). */
+  | { type: 'wlanJoined'; device: string; ssid: string }
   /** Der Analyse-Rechner `analyzer` schneidet am SPAN-Zielport von `device` die Rahmen von `source` mit (Port-Mirroring). */
   | { type: 'mirror'; device: string; source: string; analyzer: string }
   /** `device` (Router mit IP SLA) misst `target` als erreichbar (ICMP-Echo-Probe antwortet). */
@@ -194,6 +201,9 @@ export const CHECK_TYPES = [
   'apJoined',
   'dot1x',
   'lldpNeighbor',
+  'ssidVlan',
+  'wlanSecurity',
+  'wlanJoined',
   'mirror',
   'slaOk',
   'telemetrySubscribed',
@@ -764,6 +774,28 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const seen = sim.getDeviceState(device.id).lldp?.some((n) => n.system === neighbor.name);
       return seen ? { id, passed: true } : fail(id, 'lldpNotSeen', { name: device.name, neighbor: neighbor.name });
+    }
+    case 'ssidVlan': {
+      const profile = topology.devices.flatMap((d) => d.wlc?.profiles ?? []).find((p) => p.ssid === check.ssid);
+      if (!profile) return fail(id, 'ssidUnknown', { ssid: check.ssid });
+      return profile.vlan === check.vlan ? { id, passed: true } : fail(id, 'ssidWrongVlan', { ssid: check.ssid, vlan: profile.vlan });
+    }
+    case 'wlanSecurity': {
+      const profile = topology.devices.flatMap((d) => d.wlc?.profiles ?? []).find((p) => p.ssid === check.ssid);
+      const standalone = topology.devices.find((d) => d.type === 'accesspoint' && d.wlan?.mode !== 'managed' && d.wlan?.ssid === check.ssid)?.wlan;
+      const net = profile ?? standalone;
+      if (!net) return fail(id, 'ssidUnknown', { ssid: check.ssid });
+      const mode = wlanSecurity(net);
+      return mode === check.security ? { id, passed: true } : fail(id, 'wlanWrongSecurity', { ssid: check.ssid, security: mode });
+    }
+    case 'wlanJoined': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!device.wifi) return fail(id, 'notWifiClient', { name: device.name });
+      if (device.wifi.ssid !== check.ssid) return fail(id, 'wlanWrongSsid', { name: device.name, ssid: device.wifi.ssid });
+      const cable = cablesOf(topology, device.id).find((c) => mediumOf(c) === 'wireless');
+      const up = cable ? linkStatus(topology, cable).up : false;
+      return up ? { id, passed: true } : fail(id, 'wlanNotJoined', { name: device.name, ssid: check.ssid });
     }
     case 'mirror': {
       const sw = need(check.device);
@@ -1381,6 +1413,21 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         case 'lldpNeighbor':
           check = { type, device: str(c.device, `${cp}.device`), neighbor: str(c.neighbor, `${cp}.neighbor`) };
+          break;
+        case 'ssidVlan': {
+          const vlan = optNum(c.vlan, `${cp}.vlan`);
+          if (vlan === undefined || vlan < 1 || vlan > 4094) invalid(`${cp}.vlan`);
+          check = { type, ssid: str(c.ssid, `${cp}.ssid`), vlan: vlan! };
+          break;
+        }
+        case 'wlanSecurity': {
+          const security = str(c.security, `${cp}.security`);
+          if (!(WLAN_SECURITY_MODES as readonly string[]).includes(security)) invalid(`${cp}.security`);
+          check = { type, ssid: str(c.ssid, `${cp}.ssid`), security: security as WlanSecurity };
+          break;
+        }
+        case 'wlanJoined':
+          check = { type, device: str(c.device, `${cp}.device`), ssid: str(c.ssid, `${cp}.ssid`) };
           break;
         case 'mirror':
           check = { type, device: str(c.device, `${cp}.device`), source: str(c.source, `${cp}.source`), analyzer: str(c.analyzer, `${cp}.analyzer`) };

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
 import { Simulation } from '../sim/simulation';
 import { NetBuilder, unwrap } from '../sim/testing';
-import { configureHost, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi } from '../model/topology';
+import { configureHost, connect, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi, setWifiClient, setWlan, setWlanProfile } from '../model/topology';
 import { evaluateGoal, evaluateTasks, type TaskSet } from './tasks';
 
 const load = (name: string) => {
@@ -132,6 +132,32 @@ describe('Prüfbausteine', () => {
     // Richtige Anmeldung: der Port schaltet frei.
     const ok = unwrap(setDot1xSupplicant(base, pc1, { user: 'alice', pass: 'geheim' }));
     expect(evaluateGoal(ok, goal({ type: 'dot1x', device: 'PC 1' })).passed).toBe(true);
+  });
+
+  it('prüft WLAN: SSID-VLAN, Sicherheitsverfahren und Beitritt', () => {
+    const net = new NetBuilder();
+    const wlc = net.add('wlc', 'WLC');
+    const ap = net.add('accesspoint', 'AP1');
+    const nb = net.add('notebook', 'NB1');
+    let t = net.topology;
+    // Controller-Profil «Firma» ins VLAN 20, WPA2-Enterprise.
+    t = unwrap(setWlanProfile(t, wlc, { id: 1, name: 'FIRMA', ssid: 'Firma', security: 'wpa2-enterprise', radius: '192.168.1.10', vlan: 20, band: 'both' }));
+    // Eigenständiger AP «Schule», WPA2-Personal; Notebook mit passendem Passwort, drahtlos verbunden.
+    t = unwrap(setWlan(t, ap, { ssid: 'Schule', password: 'geheim123', band: '5', channel: 36 }));
+    t = unwrap(setWifiClient(t, nb, { ssid: 'Schule', password: 'geheim123' }));
+    t = unwrap(connect(t, nb, ap, 'wireless')).topology;
+
+    expect(evaluateGoal(t, goal({ type: 'ssidVlan', ssid: 'Firma', vlan: 20 })).passed).toBe(true);
+    expect(evaluateGoal(t, goal({ type: 'ssidVlan', ssid: 'Firma', vlan: 30 })).reason?.code).toBe('ssidWrongVlan');
+    expect(evaluateGoal(t, goal({ type: 'ssidVlan', ssid: 'Gibt-es-nicht', vlan: 20 })).reason?.code).toBe('ssidUnknown');
+    expect(evaluateGoal(t, goal({ type: 'wlanSecurity', ssid: 'Firma', security: 'wpa2-enterprise' })).passed).toBe(true);
+    expect(evaluateGoal(t, goal({ type: 'wlanSecurity', ssid: 'Schule', security: 'wpa2' })).passed).toBe(true);
+    expect(evaluateGoal(t, goal({ type: 'wlanSecurity', ssid: 'Schule', security: 'wpa3' })).reason?.code).toBe('wlanWrongSecurity');
+    expect(evaluateGoal(t, goal({ type: 'wlanJoined', device: 'NB1', ssid: 'Schule' })).passed).toBe(true);
+    expect(evaluateGoal(t, goal({ type: 'wlanJoined', device: 'NB1', ssid: 'Firma' })).reason?.code).toBe('wlanWrongSsid');
+    // Falsches Passwort: der Funk-Link steht nicht, also kein Beitritt.
+    const wrong = unwrap(setWifiClient(t, nb, { ssid: 'Schule', password: 'falsch123' }));
+    expect(evaluateGoal(wrong, goal({ type: 'wlanJoined', device: 'NB1', ssid: 'Schule' })).reason?.code).toBe('wlanNotJoined');
   });
 
   it('lehnt Aufgabendateien mit unbekannten Prüfungen ab', () => {

@@ -80,6 +80,9 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `apJoined` (sim.) | `device` | der Access Point im Betrieb «Controller» per CAPWAP beim WLAN-Controller beigetreten ist (Zustand Run) |
 | `dot1x` (sim.) | `device` | sich das Endgerät per 802.1X am Switch-Port angemeldet hat (EAP über RADIUS) und der Port freigeschaltet ist |
 | `lldpNeighbor` (sim.) | `device`, `neighbor` | `device` (mit LLDP) `neighbor` als LLDP-Nachbarn in seiner Tabelle sieht (IEEE 802.1AB) |
+| `ssidVlan` | `ssid`, `vlan` | ein Controller-Funknetz mit der SSID `ssid` die Clients ins VLAN `vlan` schaltet (lokales Switching) |
+| `wlanSecurity` | `ssid`, `security` | das Funknetz `ssid` das Sicherheitsverfahren `security` nutzt (`open`, `wpa2`, `wpa3`, `wpa2-enterprise`, `wpa3-enterprise`; IEEE 802.11-2020) |
+| `wlanJoined` | `device`, `ssid` | das Endgerät `device` dem Funknetz `ssid` beigetreten ist (Funk-Link steht: Reichweite, Passwort und Verfahren passen) |
 | `mirror` (sim.) | `device` (Switch), `source`, `analyzer` | der Analyse-Rechner `analyzer` am SPAN-Zielport von `device` die Rahmen von `source` mitschneidet (Port-Mirroring): `source` pingt ein drittes Gerät, der Unicast erscheint beim `analyzer` |
 | `slaOk` (sim.) | `device` (Router/Firewall), `target` | `device` per IP SLA eine ICMP-Echo-Probe auf die Adresse von `target` eingerichtet hat und das Ziel als erreichbar misst |
 | `telemetrySubscribed` (sim.) | `device` (Router/Firewall), `collector` | `device` Streaming-Telemetrie (gNMI-vereinfacht) sendet, die beim `collector` (Dienst «Telemetrie-Collector») ankommt |
