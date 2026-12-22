@@ -29,7 +29,9 @@ Ein Ethernet-Rahmen beginnt mit der **Präambel** (sieben Bytes `0x55`, also `10
 
 ## Das Oszilloskop in leyoNET
 
-In der Ebene **Elektroniker** (im Funktionsumfang einzuschalten) zeigt der Kabel-Inspektor ein **Oszilloskop**. Es erzeugt die Kurve aus den Bytes (Muster als Hex, z.B. `55 55 D5`), lässt den **Leitungscode** wählen und bietet Regler für **Zeitbasis** (sichtbare Bits), **Verstärkung**, **Trigger** (erste Flanke) und **Startbit**. Das Bit-Raster zeigt die Bitgrenzen.
+In der Ebene **Elektroniker** (im Funktionsumfang einzuschalten) zeigt der Kabel-Inspektor ein **Oszilloskop**. Es erzeugt die Kurve aus den Bytes (Muster als Hex, z.B. `55 55 D5`), lässt den **Leitungscode** wählen und bietet Regler für **Zeitbasis** (sichtbare Bits), **Verstärkung**, **Bitrate**, **Trigger** (erste Flanke) und **Startbit**. Das Bit-Raster zeigt die Bitgrenzen.
+
+Unter dem Schirm stehen **Messwerte**: **Vpp** (Spitze-Spitze-Spannung, bei einer didaktischen Nennamplitude von ±1 V; im Modus «Realistisch» sinkt sie durch Dämpfung und Rauschen) und die **Bitdauer** = 1 / Bitrate. Bei 10 Mbit/s dauert ein Bit also 100 ns.
 
 Der gewählte Code ist eine Lern-Idealisierung, nicht zwingend die PHY der eingestellten Geschwindigkeit.
 

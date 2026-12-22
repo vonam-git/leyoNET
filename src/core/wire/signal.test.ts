@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitsOfBytes, encodeSignal, signalOfBytes } from './signal';
+import { bitsOfBytes, defaultBitrate, defaultLineCode, encodeSignal, signalOfBytes } from './signal';
 
 describe('bitsOfBytes', () => {
   it('liest Bytes höchstwertiges Bit zuerst', () => {
@@ -52,5 +52,20 @@ describe('signalOfBytes', () => {
   it('Manchester eines Bytes hat doppelt so viele Teilschritte wie Bits', () => {
     const w = signalOfBytes([0xa5], 'manchester');
     expect(w.levels).toHaveLength(16);
+  });
+});
+
+describe('Vorgaben je Medium', () => {
+  it('Leitungscode je Medium', () => {
+    expect(defaultLineCode('tp')).toBe('manchester');
+    expect(defaultLineCode('fiber')).toBe('nrzi');
+    expect(defaultLineCode('serial')).toBe('nrz');
+  });
+
+  it('Bitrate je Medium', () => {
+    expect(defaultBitrate('tp')).toBe(10_000_000);
+    expect(defaultBitrate('fiber')).toBe(100_000_000);
+    expect(defaultBitrate('serial')).toBe(64_000);
+    expect(defaultBitrate('coax')).toBe(10_000_000);
   });
 });

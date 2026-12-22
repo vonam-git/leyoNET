@@ -101,3 +101,14 @@ export function defaultLineCode(medium: string): LineCode {
   if (medium === 'fiber') return 'nrzi';
   return 'nrz';
 }
+
+/**
+ * Didaktische Vorgabe der Bitrate je Medium (Bit/s), nur für die Zeitachse/Bitdauer im
+ * Oszilloskop. Nur ein Richtwert, im Oszilloskop frei wählbar.
+ * tp → 10 Mbit/s (10BASE-T), fiber → 100 Mbit/s, serial → 64 kbit/s, sonst 10 Mbit/s.
+ */
+export function defaultBitrate(medium: string): number {
+  if (medium === 'fiber') return 100_000_000;
+  if (medium === 'serial') return 64_000;
+  return 10_000_000;
+}

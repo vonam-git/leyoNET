@@ -1,5 +1,14 @@
 <script lang="ts">
-  import { analogFromLoss, analogTrace, defaultLineCode, LINE_CODES, signalOfBytes, type LineCode, type Medium } from '../../core';
+  import {
+    analogFromLoss,
+    analogTrace,
+    defaultBitrate,
+    defaultLineCode,
+    LINE_CODES,
+    signalOfBytes,
+    type LineCode,
+    type Medium,
+  } from '../../core';
   import { t } from '../../i18n';
 
   /**
@@ -18,7 +27,13 @@
     { key: 'zeros', hex: '00' },
   ];
 
+  // Wählbare Bitraten für die Zeitachse/Bitdauer (Bit/s).
+  const BITRATES = [9600, 64_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000];
+  /** Didaktische Nennamplitude (±1 V) für die Vpp-Anzeige. */
+  const NOMINAL_V = 1;
+
   let code = $state<LineCode>(defaultLineCode(medium));
+  let bitrate = $state(defaultBitrate(medium));
   let hex = $state('55 55 D5');
   let visibleBits = $state(12);
   let gain = $state(1);
@@ -144,6 +159,30 @@
 
   /** Anzahl Flanken (Pegelwechsel) in der ganzen Kurve. */
   const edges = $derived(wave.levels.reduce((n, lvl, i) => (i > 0 && lvl !== wave.levels[i - 1] ? n + 1 : n), 0));
+
+  /** Spitze-Spitze-Spannung: aus der Analogkurve gemessen, sonst aus den idealen Pegeln. */
+  const vpp = $derived.by(() => {
+    const s = trace?.samples;
+    const span = s && s.length ? Math.max(...s) - Math.min(...s) : wave.high - wave.low;
+    return span * NOMINAL_V;
+  });
+
+  /** Bitdauer in Sekunden (1 / Bitrate). */
+  const bitSeconds = $derived(1 / bitrate);
+
+  function fmtDuration(s: number): string {
+    if (s >= 1) return `${s.toPrecision(3)} s`;
+    if (s >= 1e-3) return `${(s * 1e3).toPrecision(3)} ms`;
+    if (s >= 1e-6) return `${(s * 1e6).toPrecision(3)} µs`;
+    return `${(s * 1e9).toPrecision(3)} ns`;
+  }
+
+  function fmtRate(r: number): string {
+    if (r >= 1e9) return `${r / 1e9} Gbit/s`;
+    if (r >= 1e6) return `${r / 1e6} Mbit/s`;
+    if (r >= 1e3) return `${r / 1e3} kbit/s`;
+    return `${r} bit/s`;
+  }
 </script>
 
 <div class="scope">
@@ -193,6 +232,11 @@
     <label>{t('scope.gain')}
       <input type="range" min="0.4" max="1.6" step="0.1" bind:value={gain} />
     </label>
+    <label>{t('scope.bitrate')}
+      <select bind:value={bitrate}>
+        {#each BITRATES as r}<option value={r}>{fmtRate(r)}</option>{/each}
+      </select>
+    </label>
     {#if maxStart > 0}
       <label>{t('scope.start')}
         <input type="range" min="0" max={maxStart} step="1" bind:value={start} />
@@ -236,7 +280,7 @@
     </figure>
   {/if}
 
-  <p class="meas">{t('scope.meas', { bits: wave.bits, edges, low: wave.low, high: wave.high })}</p>
+  <p class="meas">{t('scope.meas', { vpp: `${vpp.toFixed(2)} V`, dur: fmtDuration(bitSeconds), bits: wave.bits, edges })}</p>
   <p class="muted">{realistic ? t('scope.noteAnalog') : t('scope.note', { bits: wave.bits })}</p>
 </div>
 

@@ -29,7 +29,9 @@ An Ethernet frame starts with the **preamble** (seven bytes `0x55`, i.e. `101010
 
 ## The oscilloscope in leyoNET
 
-In the **Electronics** layer (enable it in the feature set) the cable inspector shows an **oscilloscope**. It builds the trace from the bytes (pattern as hex, e.g. `55 55 D5`), lets you choose the **line code** and offers controls for **time base** (visible bits), **gain**, **trigger** (first edge) and **start bit**. The bit grid marks the bit boundaries.
+In the **Electronics** layer (enable it in the feature set) the cable inspector shows an **oscilloscope**. It builds the trace from the bytes (pattern as hex, e.g. `55 55 D5`), lets you choose the **line code** and offers controls for **time base** (visible bits), **gain**, **bit rate**, **trigger** (first edge) and **start bit**. The bit grid marks the bit boundaries.
+
+Below the screen it shows **measurements**: **Vpp** (peak-to-peak voltage, at a didactic nominal amplitude of ±1 V; in “Realistic” mode it drops through attenuation and noise) and the **bit duration** = 1 / bit rate. At 10 Mbit/s one bit therefore lasts 100 ns.
 
 The chosen code is a teaching idealisation, not necessarily the PHY of the configured speed.
 
