@@ -51,6 +51,8 @@ export const LINK_DELAY = 1;
  * Die Werte sind gerundete typische Laufzeiten, damit Traceroute sie zeigt.
  */
 export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15 };
+/** Zusätzliche Laufzeit je Meter Kabellänge (ms/m); nur wirksam, wenn eine Länge gesetzt ist. */
+export const LENGTH_DELAY_PER_M = 0.01;
 const LOG_LIMIT = 5000;
 const CONSOLE_LIMIT = 500;
 
@@ -634,7 +636,7 @@ export class Simulation {
       id: this.#nextLogId++,
       sent: this.#now,
       ...(waited > 0 ? { queued: Math.round(waited * 10) / 10 } : {}),
-      arrives: this.#now + txMs + MEDIUM_DELAY[cable.medium ?? 'tp'],
+      arrives: this.#now + txMs + MEDIUM_DELAY[cable.medium ?? 'tp'] + (cable.length ?? 0) * LENGTH_DELAY_PER_M,
       from,
       to,
       cable: cable.id,
