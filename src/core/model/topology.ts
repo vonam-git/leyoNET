@@ -104,6 +104,7 @@ export type ErrorCode =
   | 'interfaceConnected'
   | 'interfaceInUse'
   | 'invalidLoss'
+  | 'invalidLength'
   | 'invalidPort'
   | 'duplicateForward'
   | 'notASwitch'
@@ -1156,6 +1157,24 @@ export function setCableLoss(t: Topology, id: string, percent: number): Result<T
       if (c.id !== id) return c;
       const { loss: _l, ...rest } = c;
       return percent > 0 ? { ...rest, loss: percent } : rest;
+    }),
+  });
+}
+
+/** Grösste erlaubte Kabellänge in Metern. */
+export const MAX_CABLE_LENGTH = 100_000;
+
+/** Setzt die Kabellänge in Metern (0 = keine Angabe). Beeinflusst Laufzeit und Oszilloskop. */
+export function setCableLength(t: Topology, id: string, metres: number): Result<Topology> {
+  if (!getCable(t, id)) return fail('unknownCable');
+  if (!Number.isFinite(metres) || metres < 0 || metres > MAX_CABLE_LENGTH) return fail('invalidLength');
+  const length = Math.round(metres);
+  return ok({
+    ...t,
+    cables: t.cables.map((c) => {
+      if (c.id !== id) return c;
+      const { length: _len, ...rest } = c;
+      return length > 0 ? { ...rest, length } : rest;
     }),
   });
 }

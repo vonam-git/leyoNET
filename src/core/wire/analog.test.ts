@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analogFromLoss, analogTrace, DEFAULT_SAMPLES_PER_UNIT } from './analog';
+import { analogFromLength, analogFromLoss, analogTrace, DEFAULT_SAMPLES_PER_UNIT } from './analog';
 import { signalOfBytes } from './signal';
 
 const wave = signalOfBytes([0x55, 0xd5], 'nrz');
@@ -89,5 +89,28 @@ describe('analogFromLoss', () => {
     expect(high.riseTime!).toBeGreaterThan(low.riseTime!);
     expect(high.noise!).toBeGreaterThan(low.noise!);
     expect(high.attenuation!).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('analogFromLength', () => {
+  it('ist bei 0 m ideal', () => {
+    expect(analogFromLength(0, 'tp')).toEqual({ attenuation: 0, riseTime: 0, jitter: 0, reflection: 0, noise: 0 });
+  });
+
+  it('steigt mit der Länge und sättigt an der Medium-Grenze', () => {
+    const kurz = analogFromLength(25, 'tp');
+    const lang = analogFromLength(100, 'tp');
+    const sehrLang = analogFromLength(1000, 'tp');
+    expect(lang.attenuation!).toBeGreaterThan(kurz.attenuation!);
+    expect(lang.attenuation!).toBeCloseTo(0.7, 3); // volle Grenze bei 100 m (tp)
+    expect(sehrLang.attenuation!).toBe(lang.attenuation!); // darüber gesättigt
+  });
+
+  it('dämpft Glasfaser über die gleiche Länge schwächer als Twisted-Pair', () => {
+    expect(analogFromLength(100, 'fiber').attenuation!).toBeLessThan(analogFromLength(100, 'tp').attenuation!);
+  });
+
+  it('nutzt für unbekannte Medien die tp-Grenze', () => {
+    expect(analogFromLength(100, 'unbekannt')).toEqual(analogFromLength(100, 'tp'));
   });
 });

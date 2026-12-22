@@ -124,7 +124,10 @@ export function analogTrace(wave: Waveform, options: AnalogOptions = {}): Analog
  * im Oszilloskop frei einstellbar.
  */
 export function analogFromLoss(loss: number): AnalogOptions {
-  const q = clamp01((loss ?? 0) / 100);
+  return optionsFromQuotient(clamp01((loss ?? 0) / 100));
+}
+
+function optionsFromQuotient(q: number): AnalogOptions {
   return {
     attenuation: Number((q * 0.7).toFixed(3)),
     riseTime: Number((q * 0.4).toFixed(3)),
@@ -132,4 +135,27 @@ export function analogFromLoss(loss: number): AnalogOptions {
     reflection: Number((q * 0.25).toFixed(3)),
     noise: Number((q * 0.15).toFixed(3)),
   };
+}
+
+/**
+ * Länge (in Metern), ab der das Signal je Medium als stark gedämpft gilt (didaktischer Richtwert).
+ * Kupfer altert schnell (tp bis ~100 m), Glasfaser trägt viel weiter; seriell ist kurz.
+ */
+export const DEGRADE_LENGTH: Record<string, number> = {
+  tp: 100,
+  coax: 500,
+  fiber: 2000,
+  serial: 50,
+  wireless: 100,
+  dsl: 5000,
+  cellular: 5000,
+};
+
+/**
+ * Didaktische Vorauswahl der Analog-Parameter aus Kabellänge (Meter) und Medium. Je näher die
+ * Länge an der Medium-Grenze, desto stärker Dämpfung, Flankenrundung, Jitter, Reflexion und Rauschen.
+ */
+export function analogFromLength(metres: number, medium: string): AnalogOptions {
+  const limit = DEGRADE_LENGTH[medium] ?? DEGRADE_LENGTH.tp!;
+  return optionsFromQuotient(clamp01((metres ?? 0) / limit));
 }

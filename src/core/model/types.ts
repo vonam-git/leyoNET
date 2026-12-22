@@ -1060,6 +1060,8 @@ export interface Cable {
   loss?: number;
   /** Medium; fehlt = Twisted-Pair-Kabel. */
   medium?: Medium;
+  /** Kabellänge in Metern (optional). Beeinflusst die Signal-Laufzeit und das Oszilloskop. */
+  length?: number;
 }
 
 /** Dokumentationsmodus: farbiger Bereich auf der Zeichenfläche, z.B. ein Subnetz oder ein Raum. */

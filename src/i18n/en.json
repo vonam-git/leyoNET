@@ -2549,6 +2549,7 @@
   "cable.lossLevel": "{n} % damaged",
   "cable.lossHint": "For troubleshooting exercises: a damaged cable loses frames at random. TCP retransmits lost segments, ping shows timeouts.",
   "error.invalidLoss": "Packet loss must be between 0 and 100 %.",
+  "error.invalidLength": "The cable length must be between 0 and 100000 m.",
   "error.invalidJson": "The file is not a valid JSON file.",
   "error.notAProject": "The file is not a leyoNET project.",
   "error.unsupportedVersion": "The file comes from a newer version (format {version}, supported: {supported}).",

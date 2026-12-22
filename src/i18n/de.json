@@ -2600,6 +2600,7 @@
   "cable.lossLevel": "{n} % beschädigt",
   "cable.lossHint": "Für Fehlersuche-Übungen: Ein beschädigtes Kabel verliert zufällig Rahmen. TCP wiederholt verlorene Segmente, Ping zeigt Zeitüberschreitungen.",
   "error.invalidLoss": "Der Paketverlust muss zwischen 0 und 100 % liegen.",
+  "error.invalidLength": "Die Kabellänge muss zwischen 0 und 100000 m liegen.",
 
   "error.invalidJson": "Die Datei ist keine gültige JSON-Datei.",
   "error.notAProject": "Die Datei ist kein Projekt von leyoNET.",
