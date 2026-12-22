@@ -34,6 +34,8 @@
   let noise = $state(preset.noise ?? 0.05);
   const SPU = 16;
 
+  let eye = $state(false);
+
   function fromCable() {
     const p = analogFromLoss(loss);
     atten = p.attenuation ?? 0;
@@ -107,6 +109,26 @@
       d += `${d ? ' L' : 'M'} ${x.toFixed(2)} ${y.toFixed(2)}`;
     }
     return d;
+  });
+
+  // Augendiagramm: alle Signalabschnitte von je zwei Teilschritten übereinanderlegen.
+  const EYE_W = 180;
+  const EYE_H = 130;
+  const eyeMid = EYE_H / 2;
+  const eyeSlices = $derived.by(() => {
+    if (!trace || !eye) return [];
+    const win = 2 * SPU;
+    const paths: string[] = [];
+    for (let i = 0; i + win < trace.samples.length && paths.length < 256; i += SPU) {
+      let d = '';
+      for (let s = 0; s <= win; s++) {
+        const x = PAD + (s / win) * (EYE_W - 2 * PAD);
+        const y = eyeMid - trace.samples[i + s]! * (EYE_H / 2 - PAD) * 0.9;
+        d += `${s ? ' L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      }
+      paths.push(d);
+    }
+    return paths;
   });
 
   /** Senkrechte Bit-Rasterlinien. */
@@ -186,7 +208,20 @@
         <input type="range" min="0" max="0.3" step="0.01" bind:value={noise} />
       </label>
       <button type="button" onclick={fromCable}>{t('scope.fromCable')}</button>
+      <label class="check"><input type="checkbox" bind:checked={eye} /> {t('scope.eye')}</label>
     </div>
+  {/if}
+
+  {#if realistic && eye}
+    <figure class="eye">
+      <svg viewBox="0 0 {EYE_W} {EYE_H}" role="img" aria-label={t('scope.eye')}>
+        <rect x="0" y="0" width={EYE_W} height={EYE_H} class="bg" />
+        <line x1={EYE_W / 2} y1={PAD} x2={EYE_W / 2} y2={EYE_H - PAD} class="grid" />
+        <line x1={PAD} y1={eyeMid} x2={EYE_W - PAD} y2={eyeMid} class="axis" />
+        {#each eyeSlices as d}<path {d} class="eye-trace" />{/each}
+      </svg>
+      <figcaption class="muted">{t('scope.eyeHint')}</figcaption>
+    </figure>
   {/if}
 
   <p class="meas">{t('scope.meas', { bits: wave.bits, edges, low: wave.low, high: wave.high })}</p>
@@ -230,6 +265,24 @@
     stroke: #41507a;
     stroke-width: 1;
     stroke-dasharray: 2 3;
+  }
+  .eye {
+    margin: 0;
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+  }
+  .eye svg {
+    width: 180px;
+    max-width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .eye-trace {
+    fill: none;
+    stroke: #46d17a;
+    stroke-width: 1;
+    opacity: 0.22;
   }
   .controls {
     display: flex;

@@ -43,4 +43,6 @@ In the basic mode the oscilloscope shows an **ideal, clean** trace. The **“Rea
 
 The ideal trace stays visible **dashed** for comparison; the **“From cable”** button takes the values from the configured cable loss. This makes it clear why length and data rate are limited and what good line codes are for.
 
+The **eye diagram** overlays many bit periods. A wide-open “eye” means the receiver can tell the bits apart clearly; the more attenuation and noise, the narrower the eye, until it closes and bit errors appear.
+
 Everything is **didactically simplified** and not a physically exact line simulation; **jitter** (timing jitter of the edges) and **reflections** are not yet included.
