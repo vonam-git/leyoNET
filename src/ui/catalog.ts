@@ -13,6 +13,7 @@ import {
   emptyTopology,
   setCableLoss,
   setDhcpServer,
+  setStp,
   setPoe,
   setPortRate,
   setSipServer,
@@ -270,6 +271,73 @@ const ENTRIES: CatalogEntry[] = [
       return {
         topology: s.topology,
         tasks: task('faultCable', 2, [goal('faultCable', 1, { type: 'faultFixed', from: 'PC 1', to: 'Server' })]),
+      };
+    },
+  },
+  {
+    id: 'fault-loop',
+    stars: 3,
+    features: ['net.stp'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW1', -160, -120, { ports: 8 })
+        .add('switch', 'SW2', 160, -120, { ports: 8 })
+        .add('switch', 'SW3', 0, 140, { ports: 8 })
+        .add('pc', 'PC 1', -340, -120)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('pc', 'PC 2', 340, -120)
+        .host('PC 2', '192.168.10.12', '255.255.255.0')
+        // Ring aus drei Switches: ohne Spanning Tree entsteht ein Broadcast-Sturm.
+        .link('SW1', 'SW2')
+        .link('SW2', 'SW3')
+        .link('SW3', 'SW1')
+        .link('PC 1', 'SW1')
+        .link('PC 2', 'SW2');
+      return {
+        topology: s.topology,
+        tasks: task('faultLoop', 3, [
+          goal('faultLoop', 1, { type: 'noStorm' }),
+          goal('faultLoop', 2, { type: 'ping', from: 'PC 1', to: 'PC 2' }),
+        ]),
+      };
+    },
+  },
+  {
+    id: 'fault-gateway',
+    stars: 2,
+    build() {
+      const s = new Start()
+        .router('Router', 0, -120, ['192.168.10.1/24', '192.168.20.1/24'])
+        .add('pc', 'PC 1', -240, 120)
+        .add('server', 'Server', 240, 120)
+        .host('Server', '192.168.20.30', '255.255.255.0', '192.168.20.1')
+        .link('Router', 'PC 1')
+        .link('Router', 'Server')
+        // Eingebaute Störung: PC 1 hat ein falsches Standard-Gateway eingetragen.
+        .apply((t, id) => unwrap(configureHost(t, id('PC 1'), { ip: '192.168.10.11', mask: '255.255.255.0', gateway: '192.168.10.254' })));
+      return {
+        topology: s.topology,
+        tasks: task('faultGateway', 2, [goal('faultGateway', 1, { type: 'ping', from: 'PC 1', to: 'Server' })]),
+      };
+    },
+  },
+  {
+    id: 'fault-dhcp',
+    stars: 2,
+    features: ['device.clientgroup', 'service.dhcp'],
+    build() {
+      const s = new Start()
+        .add('server', 'Server', -300, -100)
+        .add('switch', 'Switch', 0, -100, { ports: 24, sfpSlots: 4 })
+        .add('clientgroup', 'Schulzimmer', 0, 140, { groupSize: 12 })
+        .link('Server', 'Switch')
+        .link('Schulzimmer', 'Switch')
+        .host('Server', '192.168.10.2', '24')
+        // Eingebaute Störung: Der DHCP-Bereich ist zu klein (nur 3 Adressen fuer 12 Geraete).
+        .apply((t, id) => unwrap(setDhcpServer(t, id('Server'), { start: '192.168.10.100', end: '192.168.10.102', leaseTime: 3600 })));
+      return {
+        topology: s.topology,
+        tasks: task('faultDhcp', 2, [goal('faultDhcp', 1, { type: 'groupLeases', device: 'Schulzimmer' })]),
       };
     },
   },

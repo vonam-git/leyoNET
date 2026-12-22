@@ -406,6 +406,15 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'sla-ping': (t) => unwrap(setSlaProbe(t, byName(t, 'Router'), { id: 1, target: '192.168.10.30', interval: 5 })),
   // Fehlersuche: das defekte Kabel zum Server ersetzen (Störung entfernen).
   'fault-cable': (t) => unwrap(setCableLoss(t, cablesOf(t, byName(t, 'Server'))[0]!.id, 0)),
+  // Fehlersuche: Spanning Tree auf allen Switches einschalten, damit die Schleife unterbrochen wird.
+  'fault-loop': (t) => {
+    for (const n of ['SW1', 'SW2', 'SW3']) t = unwrap(setStp(t, byName(t, n), true));
+    return t;
+  },
+  // Fehlersuche: falsches Standard-Gateway bei PC 1 korrigieren.
+  'fault-gateway': (t) => unwrap(configureHost(t, byName(t, 'PC 1'), { ip: '192.168.10.11', mask: '255.255.255.0', gateway: '192.168.10.1' })),
+  // Fehlersuche: DHCP-Bereich vergrössern, damit alle Geräte eine Adresse erhalten.
+  'fault-dhcp': (t) => unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.10.100', end: '192.168.10.199', leaseTime: 3600 })),
   dhcp: (t) => {
     t = unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.50.100', end: '192.168.50.120', leaseTime: 3600 }));
     for (const n of ['Notebook 1', 'Notebook 2', 'Notebook 3']) t = unwrap(configureHost(t, byName(t, n), { ip: '', mask: '', dhcp: true }));
