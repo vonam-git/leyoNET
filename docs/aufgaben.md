@@ -14,6 +14,10 @@ Ein vollständiges Beispiel liegt in [aufgaben/zwei-subnetze.json](aufgaben/zwei
 
 > Geräte werden in den Prüfungen über ihren **Namen** angesprochen (Gross-/Kleinschreibung egal). Schreibe in die Beschreibung, dass die Lernenden die vorgegebenen Namen nicht ändern sollen.
 
+## Lernziele weitergeben
+
+Unten im Aufgabeneditor erzeugt **Lernziele kopieren** aus den Zielen eine Liste «Was du können musst» (Markdown in der Zwischenablage, sonst als `.md`-Datei), nach Teilen (`section`) gegliedert, mit Punkten – zum Weitergeben an die Lernenden fürs Vorbereiten. Übernommen wird nur der Ziel-`text`, **nicht** der Prüfbaustein, der Tipp oder erwartete Werte; die Liste verrät also keine Lösung und lässt sich auch vor einer Prüfung verteilen.
+
 ## Aufbau
 
 ```json

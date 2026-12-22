@@ -20,6 +20,7 @@ export { autoRoutes, autoRoutes6 } from './net/autoroute';
 export * from './net/mail';
 export * from './sim/protocol';
 export * from './tasks/tasks';
+export * from './tasks/objectives';
 export * from './tasks/attacks';
 export * from './tasks/incidents';
 export * from './tasks/recovery';
