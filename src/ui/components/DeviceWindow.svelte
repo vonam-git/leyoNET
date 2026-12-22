@@ -102,7 +102,7 @@
     const dot1x = isSwitchType(d.type) && d.type !== 'accesspoint' && (ui.has('net.dot1x') || d.radius || d.interfaces.some((i) => i.dot1x));
     const logs = role !== 'endpoint' && canLog(d.type) && (ui.has('net.syslog') || !!d.syslog);
     if (l2 || dot1x || logs) list.push('security');
-    if (canManage(d.type) && d.type !== 'clientgroup' && (ui.has('net.ntp') || ui.has('net.snmp') || ui.has('net.flow') || ui.has('net.metrics') || ui.has('net.lldp') || ui.has('net.span') || ui.has('net.sla') || d.ntp || d.snmp || d.flowExport || d.metricsServer || d.lldp || d.monitors?.length || d.slaProbes?.length)) list.push('operations');
+    if (canManage(d.type) && d.type !== 'clientgroup' && (ui.has('net.ntp') || ui.has('net.snmp') || ui.has('net.flow') || ui.has('net.metrics') || ui.has('net.lldp') || ui.has('net.span') || ui.has('net.sla') || ui.has('net.telemetry') || d.ntp || d.snmp || d.flowExport || d.metricsServer || d.lldp || d.monitors?.length || d.slaProbes?.length || d.telemetry)) list.push('operations');
     if (canQos(d.type) && (ui.has('net.qos') || d.qos || d.interfaces.some((i) => i.rate))) list.push('qos');
     if (d.type === 'ipphone' || (canHostServices(d.type) && (ui.has('service.voip') || d.sipServer))) list.push('voip');
     if ((canSupplyPoe(d.type) && (ui.has('net.poe') || d.poe)) || (canBePowered(d.type) && (ui.has('net.poe') || needsPoe(d)))) list.push('poe');

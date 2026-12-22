@@ -11,6 +11,7 @@
   import NtpServerConfig from './NtpServerConfig.svelte';
   import SnmpManagerConfig from './SnmpManagerConfig.svelte';
   import FlowCollectorConfig from './FlowCollectorConfig.svelte';
+  import TelemetryCollectorConfig from './TelemetryCollectorConfig.svelte';
   import MetricsExporterConfig from './MetricsExporterConfig.svelte';
   import MetricsServerConfig from './MetricsServerConfig.svelte';
   import TftpServerConfig from './TftpServerConfig.svelte';
@@ -26,7 +27,7 @@
   const STORE = 'netzwerk-simulator.serviceTab';
   const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
   /** Funktionsschalter je Dienst. */
-  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', radius: 'net.dot1x' };
+  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', telemetryCollector: 'net.telemetry', radius: 'net.dot1x' };
 
   const services = $derived(
     [
@@ -41,6 +42,7 @@
       { key: 'flow', active: !!device.flowCollector },
       { key: 'metrics', active: !!device.metricsExporter },
       { key: 'metricsServer', active: !!device.metricsServer },
+      { key: 'telemetryCollector', active: !!device.telemetryCollector },
       { key: 'tftp', active: !!device.tftpServer },
       { key: 'backup', active: !!device.backupServer || !!device.backupJob },
       { key: 'radius', active: !!device.radiusServer },
@@ -118,6 +120,8 @@
         <SnmpManagerConfig {device} />
       {:else if current.key === 'flow'}
         <FlowCollectorConfig {device} />
+      {:else if current.key === 'telemetryCollector'}
+        <TelemetryCollectorConfig {device} />
       {:else if current.key === 'metrics'}
         <MetricsExporterConfig {device} />
       {:else if current.key === 'metricsServer'}

@@ -54,6 +54,7 @@ import {
   setCableLoss,
   otherEnd,
   setHostService,
+  setTelemetry,
   setInterfaceAddress,
   setInterfaceNat,
   setInterfaceRelay,
@@ -404,6 +405,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     return out;
   },
   'sla-ping': (t) => unwrap(setSlaProbe(t, byName(t, 'Router'), { id: 1, target: '192.168.10.30', interval: 5 })),
+  'telemetry-stream': (t) => unwrap(setTelemetry(t, byName(t, 'Router'), { collector: '192.168.10.30', interval: 5 })),
   // Fehlersuche: das defekte Kabel zum Server ersetzen (Störung entfernen).
   'fault-cable': (t) => unwrap(setCableLoss(t, cablesOf(t, byName(t, 'Server'))[0]!.id, 0)),
   // Fehlersuche: Spanning Tree auf allen Switches einschalten, damit die Schleife unterbrochen wird.

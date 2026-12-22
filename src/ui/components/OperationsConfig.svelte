@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFlowExport, canLldp, canSla, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection } from '../../core';
+  import { canFlowExport, canLldp, canSla, canTelemetry, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, setTelemetry, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, TELEMETRY_INTERVAL, OPENCONFIG_MODULES, OPENCONFIG_LEAVES, schemaPath, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection, type TelemetryConfig } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -70,6 +70,22 @@
   }
   function slaInterval(value: number) {
     if (slaProbe) apply(setSlaProbe(editor.topology, device.id, { id: SLA_ID, target: slaProbe.target, interval: value }));
+  }
+
+  const ALL_ROOTS = OPENCONFIG_MODULES.map((m) => m.root);
+  function tele(change: Partial<TelemetryConfig>) {
+    const next: TelemetryConfig = { collector: '', ...(device.telemetry ?? {}), ...change };
+    if (!next.collector.trim()) return apply(setTelemetry(editor.topology, device.id, null));
+    if (!next.interval) delete next.interval;
+    if (!next.paths?.length) delete next.paths;
+    apply(setTelemetry(editor.topology, device.id, next));
+  }
+  const subscribed = (root: string) => !device.telemetry?.paths?.length || device.telemetry.paths.includes(root);
+  function togglePath(root: string, on: boolean) {
+    const current = device.telemetry?.paths?.length ? device.telemetry.paths : ALL_ROOTS;
+    const paths = on ? [...new Set([...current, root])] : current.filter((p) => p !== root);
+    // Alle Module gewählt = leere Liste (bedeutet «alle»).
+    tele({ paths: ALL_ROOTS.every((r) => paths.includes(r)) ? [] : paths });
   }
 </script>
 
@@ -187,6 +203,41 @@
     {/if}
   {/if}
 {/if}
+{#if canTelemetry(device.type) && (ui.has('net.telemetry') || device.telemetry)}
+  <h3 data-help="telemetry">{t('ops.telemetry.title')}</h3>
+  <small>{t('ops.telemetry.hint')}</small>
+  <label>{t('ops.telemetry.collector')} <input value={device.telemetry?.collector ?? ''} placeholder="192.168.1.10" spellcheck="false" autocomplete="off" disabled={locked} onchange={(e) => tele({ collector: e.currentTarget.value })} /></label>
+  {#if device.telemetry}
+    <div class="grid">
+      <label>{t('ops.telemetry.interval')} <input type="number" min={TELEMETRY_INTERVAL.min} max={TELEMETRY_INTERVAL.max} value={device.telemetry.interval ?? TELEMETRY_INTERVAL.default} disabled={locked} onchange={(e) => tele({ interval: Number(e.currentTarget.value) })} /></label>
+      <label>{t('ops.telemetry.transport')}
+        <select value={device.telemetry.transport ?? 'tcp'} disabled={locked} onchange={(e) => tele({ transport: e.currentTarget.value as 'tcp' | 'tls' })}>
+          <option value="tcp">{t('ops.telemetry.tcp')}</option>
+          <option value="tls">{t('ops.telemetry.tls')}</option>
+        </select>
+      </label>
+    </div>
+    <fieldset class="paths">
+      <legend>{t('ops.telemetry.paths')}</legend>
+      {#each OPENCONFIG_MODULES as m (m.root)}
+        <label class="toggle"><input type="checkbox" checked={subscribed(m.root)} disabled={locked} onchange={(e) => togglePath(m.root, e.currentTarget.checked)} /><span>{t(m.descKey)} <code>{m.root}</code></span></label>
+      {/each}
+      <small>{t('ops.telemetry.pathsHint')}</small>
+    </fieldset>
+    <details class="model">
+      <summary>{t('ops.telemetry.model')}</summary>
+      <table class="model">
+        <thead><tr><th scope="col">{t('ops.telemetry.path')}</th><th scope="col">{t('ops.telemetry.type')}</th><th scope="col">{t('ops.telemetry.desc')}</th></tr></thead>
+        <tbody>
+          {#each OPENCONFIG_LEAVES as leaf (leaf.template)}
+            <tr><td><code>{schemaPath(leaf)}</code></td><td>{t(`yang.type.${leaf.type}`)}</td><td>{t(leaf.descKey)}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </details>
+    {#if live?.telemetry}<small>{t('ops.telemetry.live', { collector: live.telemetry.collector, sent: String(live.telemetry.sent), transport: live.telemetry.transport.toUpperCase() })}</small>{/if}
+  {/if}
+{/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <style>
@@ -228,5 +279,35 @@
   }
   .error {
     color: var(--danger);
+  }
+  fieldset.paths {
+    margin: 8px 0 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  fieldset.paths legend {
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+  details.model {
+    margin-top: 8px;
+  }
+  details.model summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  table.model {
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin-top: 6px;
+  }
+  table.model th,
+  table.model td {
+    padding: 2px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
   }
 </style>

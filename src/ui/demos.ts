@@ -52,6 +52,8 @@ export type DemoCheck =
   /** Der Flussdaten-Collector hat mindestens einen Fluss gesammelt. */
   | { kind: 'flow'; device: string }
   | { kind: 'metrics'; device: string; target: string }
+  /** Der Telemetrie-Collector `device` hat von mindestens einem Ziel Werte empfangen (gNMI-vereinfacht). */
+  | { kind: 'telemetry'; device: string }
   /** Das Gerät sieht diesen Nachbarn in seiner LLDP-Tabelle (IEEE 802.1AB). */
   | { kind: 'lldp'; device: string; neighbor: string }
   /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
@@ -652,6 +654,13 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Metrik-Server', window: { device: 'Metrik-Server', tab: 'services' } },
       { sim: true, pause: false, highlight: 'Metrik-Server', window: { device: 'Metrik-Server', tab: 'services' } },
       { highlight: 'Web-Server' },
+    ] },
+  { id: 'telemetry', file: 'telemetrie.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'PC 1', command: 'ping 192.168.10.30' }], check: { kind: 'telemetry', device: 'Collector' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
     ] },
   { id: 'lldp', file: 'lldp.json', topic: 'services', layers: [2], actions: [], check: { kind: 'lldp', device: 'SW-Kern', neighbor: 'Router' }, until: 8000,
     tour: [

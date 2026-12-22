@@ -92,6 +92,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.lldp', 'network', 4),
   f('net.span', 'network', 4),
   f('net.sla', 'network', 4),
+  f('net.telemetry', 'network', 4),
   f('net.loopback', 'network', 3),
   f('net.lag', 'network', 4),
   f('net.vrf', 'network', 5),
@@ -183,6 +184,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.lldp) used.add('net.lldp');
     if (d.monitors?.length) used.add('net.span');
     if (d.slaProbes?.length) used.add('net.sla');
+    if (d.telemetry || d.telemetryCollector) used.add('net.telemetry');
     if (d.mailServer || d.mailAccount) used.add('service.mail');
     if (d.stp) used.add('net.stp');
     if (d.vrrp?.length) used.add('net.vrrp');

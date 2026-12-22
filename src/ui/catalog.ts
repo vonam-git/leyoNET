@@ -386,6 +386,29 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'telemetry-stream',
+    stars: 3,
+    features: ['net.telemetry'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0, { ports: 8 })
+        .router('Router', 0, -160, ['192.168.10.1/24'])
+        .add('server', 'Collector', 220, 140)
+        .host('Collector', '192.168.10.30', '255.255.255.0', '192.168.10.1')
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.10', '255.255.255.0', '192.168.10.1')
+        .link('Router', 'SW')
+        .link('Collector', 'SW')
+        .link('PC 1', 'SW')
+        // Der Collector-Dienst läuft schon; nur der Router muss noch streamen.
+        .apply((t, id) => unwrap(setHostService(t, id('Collector'), 'telemetryCollector', true)));
+      return {
+        topology: s.topology,
+        tasks: task('telemetryStream', 3, [goal('telemetryStream', 1, { type: 'telemetrySubscribed', device: 'Router', collector: 'Collector' })]),
+      };
+    },
+  },
+  {
     id: 'voip-qos',
     stars: 4,
     features: ['service.voip', 'net.qos', 'device.ipphone', 'net.poe'],
