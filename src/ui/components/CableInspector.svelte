@@ -104,7 +104,7 @@
 
 {#if ui.has('tool.signal')}
   <h3>{t('scope.title')}</h3>
-  <Oscilloscope {medium} {frameBytes} />
+  <Oscilloscope {medium} {frameBytes} loss={cable.loss ?? 0} />
 {/if}
 
 {#if editor.editable}

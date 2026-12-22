@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { defaultLineCode, LINE_CODES, signalOfBytes, type LineCode, type Medium } from '../../core';
+  import { analogFromLoss, analogTrace, defaultLineCode, LINE_CODES, signalOfBytes, type LineCode, type Medium } from '../../core';
   import { t } from '../../i18n';
 
   /**
-   * Oszilloskop: zeigt das Signal auf dem Kabel als idealisierte Leitungskodierung (aus Bytes,
-   * deterministisch, keine Analog-Effekte). Der Lernende wählt den Leitungscode und untersucht
-   * die Kurve mit Reglern (Zeitbasis = sichtbare Bits, Verstärkung, Trigger auf die erste Flanke).
+   * Oszilloskop: zeigt das Signal auf dem Kabel als Leitungskodierung (aus Bytes, deterministisch).
+   * Grundmodus = ideale, saubere Kurve. Modus «Realistisch» (vereinfacht) legt Analog-Effekte
+   * darüber (Dämpfung, Flankenrundung, Rauschen). Der Lernende wählt den Leitungscode und
+   * untersucht die Kurve mit Reglern (Zeitbasis = sichtbare Bits, Verstärkung, Trigger).
    */
-  let { medium, frameBytes = [] }: { medium: Medium; frameBytes?: number[] } = $props();
+  let { medium, frameBytes = [], loss = 0 }: { medium: Medium; frameBytes?: number[]; loss?: number } = $props();
 
   // Muster als Hex-Bytes; Standard: Präambel (0x55) + SFD (0xD5) – zeigt die Synchronisation.
   const PRESETS: { key: string; hex: string }[] = [
@@ -24,6 +25,21 @@
   let trigger = $state(true);
   let start = $state(0);
   let source = $state<'pattern' | 'frame'>('pattern');
+
+  // Analog-Modus (Stufe 2): vereinfachte Effekte über der idealen Kurve.
+  const preset = analogFromLoss(loss);
+  let realistic = $state(loss > 0);
+  let atten = $state(preset.attenuation ?? 0.3);
+  let rise = $state(preset.riseTime ?? 0.25);
+  let noise = $state(preset.noise ?? 0.05);
+  const SPU = 16;
+
+  function fromCable() {
+    const p = analogFromLoss(loss);
+    atten = p.attenuation ?? 0;
+    rise = p.riseTime ?? 0;
+    noise = p.noise ?? 0;
+  }
 
   const hasFrame = $derived(frameBytes.length > 0);
   const patternBytes = $derived(
@@ -75,6 +91,24 @@
     return d;
   });
 
+  /** Abgetastete Analog-Kurve und ihr SVG-Pfad (nur im Modus «Realistisch»). */
+  const trace = $derived(
+    realistic ? analogTrace(wave, { attenuation: atten, riseTime: rise, noise, samplesPerUnit: SPU, seed: 1 }) : null,
+  );
+  const analogPath = $derived.by(() => {
+    if (!trace) return '';
+    const from = offset * SPU;
+    const to = (offset + unitsVisible) * SPU;
+    const dxs = (W - 2 * PAD) / (unitsVisible * SPU);
+    let d = '';
+    for (let i = from; i < to && i < trace.samples.length; i++) {
+      const x = PAD + (i - from) * dxs;
+      const y = yFor(trace.samples[i]!);
+      d += `${d ? ' L' : 'M'} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    }
+    return d;
+  });
+
   /** Senkrechte Bit-Rasterlinien. */
   const bitLines = $derived(Array.from({ length: visibleBits + 1 }, (_, b) => PAD + b * unitsPerBit * dx));
 
@@ -115,7 +149,12 @@
     <line x1={PAD} y1={midY} x2={W - PAD} y2={midY} class="axis" />
     <line x1={PAD} y1={yFor(1)} x2={W - PAD} y2={yFor(1)} class="level" />
     <line x1={PAD} y1={yFor(-1)} x2={W - PAD} y2={yFor(-1)} class="level" />
-    <path d={path} class="trace" />
+    {#if realistic}
+      <path d={path} class="ideal" />
+      <path d={analogPath} class="trace" />
+    {:else}
+      <path d={path} class="trace" />
+    {/if}
   </svg>
 
   <div class="controls">
@@ -132,10 +171,26 @@
       </label>
     {/if}
     <label class="check"><input type="checkbox" bind:checked={trigger} /> {t('scope.trigger')}</label>
+    <label class="check"><input type="checkbox" bind:checked={realistic} /> {t('scope.realistic')}</label>
   </div>
 
+  {#if realistic}
+    <div class="controls">
+      <label>{t('scope.atten')}
+        <input type="range" min="0" max="0.9" step="0.05" bind:value={atten} />
+      </label>
+      <label>{t('scope.rise')}
+        <input type="range" min="0" max="0.8" step="0.05" bind:value={rise} />
+      </label>
+      <label>{t('scope.noise')}
+        <input type="range" min="0" max="0.3" step="0.01" bind:value={noise} />
+      </label>
+      <button type="button" onclick={fromCable}>{t('scope.fromCable')}</button>
+    </div>
+  {/if}
+
   <p class="meas">{t('scope.meas', { bits: wave.bits, edges, low: wave.low, high: wave.high })}</p>
-  <p class="muted">{t('scope.note', { bits: wave.bits })}</p>
+  <p class="muted">{realistic ? t('scope.noteAnalog') : t('scope.note', { bits: wave.bits })}</p>
 </div>
 
 <style>
@@ -169,6 +224,12 @@
     stroke: #46d17a;
     stroke-width: 2;
     stroke-linejoin: round;
+  }
+  .ideal {
+    fill: none;
+    stroke: #41507a;
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
   }
   .controls {
     display: flex;
