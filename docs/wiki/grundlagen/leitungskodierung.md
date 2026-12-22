@@ -31,4 +31,16 @@ Ein Ethernet-Rahmen beginnt mit der **Präambel** (sieben Bytes `0x55`, also `10
 
 In der Ebene **Elektroniker** (im Funktionsumfang einzuschalten) zeigt der Kabel-Inspektor ein **Oszilloskop**. Es erzeugt die Kurve aus den Bytes (Muster als Hex, z.B. `55 55 D5`), lässt den **Leitungscode** wählen und bietet Regler für **Zeitbasis** (sichtbare Bits), **Verstärkung**, **Trigger** (erste Flanke) und **Startbit**. Das Bit-Raster zeigt die Bitgrenzen.
 
-Vereinfacht: ein ideales, sauberes Signal – **keine** Analog-Effekte (Rauschen, Dämpfung, Reflexionen, Jitter). Der gewählte Code ist eine Lern-Idealisierung, nicht zwingend die PHY der eingestellten Geschwindigkeit.
+Der gewählte Code ist eine Lern-Idealisierung, nicht zwingend die PHY der eingestellten Geschwindigkeit.
+
+## Vom idealen zum realen Signal
+
+Im Grundmodus zeigt das Oszilloskop eine **ideale, saubere** Kurve. Der Modus **«Realistisch» (vereinfacht)** legt die wichtigsten Analog-Effekte darüber, die ein Signal unterwegs verändern:
+
+- **Dämpfung:** Je länger und schlechter das Kabel, desto kleiner wird die Amplitude. Irgendwann hebt sich das Signal kaum noch vom Grundpegel ab.
+- **Anstiegszeit / Bandbegrenzung:** Ein Kabel kann nicht beliebig schnell umschalten. Die scharfen Kanten werden **abgerundet** – hier modelliert als einpoliger Tiefpass (RC-Glied), die klassische Ursache verschliffener Flanken auf Kupfer.
+- **Rauschen:** Störungen überlagern das Signal als zufälliges Zittern. Zu viel Rauschen und der Empfänger erkennt die Bits nicht mehr sicher.
+
+Die ideale Kurve bleibt dabei **gestrichelt** zum Vergleich sichtbar; der Knopf **«Vom Kabel»** übernimmt die Werte aus dem eingestellten Kabelverlust. So wird sichtbar, warum es Grenzen für Länge und Datenrate gibt und wozu gute Leitungscodes dienen.
+
+Alles ist **didaktisch vereinfacht** und keine physikalisch exakte Leitungssimulation; **Jitter** (Zeitzittern der Flanken) und **Reflexionen** sind noch nicht enthalten.

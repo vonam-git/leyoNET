@@ -31,4 +31,16 @@ An Ethernet frame starts with the **preamble** (seven bytes `0x55`, i.e. `101010
 
 In the **Electronics** layer (enable it in the feature set) the cable inspector shows an **oscilloscope**. It builds the trace from the bytes (pattern as hex, e.g. `55 55 D5`), lets you choose the **line code** and offers controls for **time base** (visible bits), **gain**, **trigger** (first edge) and **start bit**. The bit grid marks the bit boundaries.
 
-Simplified: an ideal, clean signal – **no** analog effects (noise, attenuation, reflections, jitter). The chosen code is a teaching idealisation, not necessarily the PHY of the configured speed.
+The chosen code is a teaching idealisation, not necessarily the PHY of the configured speed.
+
+## From the ideal to the real signal
+
+In the basic mode the oscilloscope shows an **ideal, clean** trace. The **“Realistic” (simplified)** mode overlays the main analog effects that change a signal on its way:
+
+- **Attenuation:** The longer and worse the cable, the smaller the amplitude. Eventually the signal barely rises above the baseline.
+- **Rise time / bandwidth limiting:** A cable cannot switch arbitrarily fast. The sharp edges get **rounded** – here modelled as a one-pole low-pass (RC), the classic cause of smeared edges on copper.
+- **Noise:** Interference adds random jitter on top of the signal. With too much noise the receiver can no longer read the bits reliably.
+
+The ideal trace stays visible **dashed** for comparison; the **“From cable”** button takes the values from the configured cable loss. This makes it clear why length and data rate are limited and what good line codes are for.
+
+Everything is **didactically simplified** and not a physically exact line simulation; **jitter** (timing jitter of the edges) and **reflections** are not yet included.
