@@ -154,6 +154,22 @@ export class ApNode extends SwitchNode {
     return port === 0 || !this.#managed || this.#assoc.has(port);
   }
 
+  /** Funkplatz in einem Gastnetz? (Anschluss 0 ist der Uplink, kein Funkplatz.) */
+  #isGuestPort(port: number): boolean {
+    if (port === 0) return false;
+    if (!this.#managed) return !!this.#outer.device()?.wlan?.guest;
+    const a = this.#assoc.get(port);
+    if (!a) return false;
+    return !![...this.wtp.wlans.values()].find((w) => w.id === a.wlanId)?.guest;
+  }
+
+  protected override isolates(inPort: number, outPort: number): boolean {
+    // Gäste-Isolation: ein Client im Gastnetz erreicht nur den Uplink (Anschluss 0), keine anderen
+    // Funk-Clients. So sehen sich Gäste untereinander nicht, kommen aber ins Netz dahinter.
+    if (outPort === 0) return false;
+    return this.#isGuestPort(inPort);
+  }
+
   protected override wlanFor(port: number, requested: string | undefined, client: string): WlanOffer | null {
     if (!this.#managed) return super.wlanFor(port, requested, client);
     if (requested) this.#requested.set(client, requested);

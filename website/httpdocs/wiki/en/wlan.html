@@ -87,7 +87,7 @@
       <div class="page-head"><div><h1>Wi-Fi</h1>
       <p class="lead">Wireless networks according to 802.11: SSID, joining with authentication, association and 4-way handshake, signal strength, roaming and mesh.</p></div></div>
       <dl class="facts"><div><dt>Layer</dt><dd>1 und 2</dd></div><div><dt>Standard</dt><dd>IEEE 802.11, IEEE 802.1X</dd></div><div><dt>See an example</dt><dd><a href="#beispiel">See demo</a></dd></div></dl>
-      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ol><li><a href="#how-a-device-joins-the-wi-fi">How a device joins the Wi-Fi</a></li><li><a href="#the-wi-fi-frame">The Wi-Fi frame</a></li><li><a href="#signal-roaming-and-mesh">Signal, roaming and mesh</a></li><li><a href="#in-leyonet">How to do it in leyoNET</a></li><li><a href="#beispiel">See an example</a></li><li><a href="#ueben">Practise</a></li><li><a href="#vereinfachungen">What leyoNET simplifies</a></li><li><a href="#normen">Standards</a></li><li><a href="#weiter">Read on</a></li></ol></nav>
+      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ol><li><a href="#how-a-device-joins-the-wi-fi">How a device joins the Wi-Fi</a></li><li><a href="#the-wi-fi-frame">The Wi-Fi frame</a></li><li><a href="#signal-roaming-and-mesh">Signal, roaming and mesh</a></li><li><a href="#security-personal-enterprise-and-guest-network">Security: personal, enterprise and guest network</a></li><li><a href="#in-leyonet">How to do it in leyoNET</a></li><li><a href="#beispiel">See an example</a></li><li><a href="#ueben">Practise</a></li><li><a href="#vereinfachungen">What leyoNET simplifies</a></li><li><a href="#normen">Standards</a></li><li><a href="#weiter">Read on</a></li></ol></nav>
       <article class="prose">
 <h2 id="how-a-device-joins-the-wi-fi">How a device joins the Wi-Fi</h2>
 <p>An access point regularly sends <strong>beacons</strong> with its SSID. A client that knows the network joins in four steps:</p>
@@ -99,6 +99,9 @@
 <p>In leyoNET the signal quality depends on distance and floors. If a client is moved in the simulation, it looks for a stronger access point with the same SSID and joins it via <strong>reassociation</strong>. A gratuitous ARP tells the switches where the client is now (<a href="arp.html">ARP</a>).</p>
 <p>In a <strong>mesh</strong> access points connect to each other by radio; only one needs a cable.</p>
 <div class="table-wrap"><table><thead><tr><th>Band</th><th>Properties</th></tr></thead><tbody><tr><td>2.4 GHz</td><td>larger range, few non-overlapping channels (1, 6, 11)</td></tr><tr><td>5 GHz</td><td>more channels and speed, shorter range</td></tr></tbody></table></div>
+<h2 id="security-personal-enterprise-and-guest-network">Security: personal, enterprise and guest network</h2>
+<p>With <strong>personal</strong> mode (WPA2/WPA3-Personal) everyone shares the same WLAN password. With <strong>enterprise</strong> mode (WPA2/WPA3-Enterprise, 802.1X/EAP) each user signs in with their own user name and password, checked by a <strong>RADIUS server</strong> (<a class="norm-ref" href="https://www.rfc-editor.org/rfc/rfc2865">RFC 2865</a>). In leyoNET the radio link only comes up if the RADIUS server named in the profile accepts the credentials (Access-Accept); otherwise the connection fails.</p>
+<p>With <strong>guest isolation</strong> switched on, wireless clients on the same network can no longer reach each other; only the path to the uplink (the network behind the access point) stays open. Guests reach the internet but not one another.</p>
 <section aria-labelledby="in-leyonet"><h2 id="in-leyonet">How to do it in leyoNET</h2>
 <p class="muted">The same text as in the app’s help (F1 key).</p>
 <div class="help-block"><h3>Wi-Fi</h3>

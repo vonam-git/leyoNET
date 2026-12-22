@@ -105,6 +105,32 @@ group('WLAN', () => {
     expect(linkStatus(net.topology, cable())).toMatchObject({ up: true });
   });
 
+  it('Gastnetz: Clients erreichen den Uplink, aber nicht einander (Gäste-Isolation)', () => {
+    const net = new NetBuilder();
+    const server = net.host('Server', '192.168.1.10');
+    const ap = net.add('accesspoint', 'AP1');
+    const nb1 = net.add('notebook', 'NB1');
+    const nb2 = net.add('notebook', 'NB2');
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Gast', guest: true, band: '5', channel: 36 }));
+    for (const [nb, ip] of [[nb1, '192.168.1.21'], [nb2, '192.168.1.22']] as const) {
+      net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Gast' }));
+      net.topology = unwrap(configureHost(net.topology, nb, { ip, mask: '24' }));
+    }
+    net.link(server, ap); // Uplink an Anschluss 0
+    net.topology = unwrap(connect(net.topology, nb1, ap, 'wireless')).topology;
+    net.topology = unwrap(connect(net.topology, nb2, ap, 'wireless')).topology;
+
+    const sim = new Simulation(net.topology);
+    // Uplink ist erreichbar.
+    sim.ping(nb1, '192.168.1.10');
+    sim.runUntilIdle();
+    expect(replies(sim, nb1)).toBe(4);
+    // Ein anderer Gast ist es nicht.
+    sim.ping(nb1, '192.168.1.22');
+    sim.runUntilIdle();
+    expect(replies(sim, nb1)).toBe(4); // keine weiteren Antworten dazugekommen
+  });
+
   it('verliert die Verbindung ausser Reichweite', () => {
     const { net, nb, radio } = wifiNet();
     net.topology = unwrap(moveDevice(net.topology, nb, { x: 2000, y: 0 }));

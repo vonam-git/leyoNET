@@ -724,11 +724,12 @@ export class SwitchNode implements SimNode {
     }
     if (known && known.expires > now && this.ctx.isConnected(known.port) && this.#state(known.port) === 'forwarding' && this.#member(known.port, vlan)) {
       // Ziel hängt am selben Port wie der Absender: Der Rahmen hat sein Ziel schon erreicht.
-      if (known.port !== inPort) this.#send(known.port, frame, vlan);
+      if (known.port !== inPort && !this.isolates(inPort, known.port)) this.#send(known.port, frame, vlan);
       return;
     }
     for (const port of device.interfaces) {
       if (port.index === inPort || !this.#isLogical(port.index) || !this.#member(port.index, vlan) || this.#state(port.index) !== 'forwarding') continue;
+      if (this.isolates(inPort, port.index)) continue;
       this.#send(port.index, frame, vlan);
     }
     // VXLAN: unbekannte Ziele und Broadcasts auch an die anderen VTEPs (nie zurück ins Overlay).
@@ -982,6 +983,15 @@ export class SwitchNode implements SimNode {
   /** Funkplatz eines Access Points: Rahmen annehmen? (verwaltete Access Points: nur von angemeldeten Clients) */
   protected radioAdmits(_port: number): boolean {
     return true;
+  }
+
+  /**
+   * Gäste-Isolation: darf ein Rahmen von `inPort` NICHT an `outPort` weitergeleitet werden?
+   * Standard: nein (normales Weiterleiten). Access Points überschreiben das für Gastnetze, damit
+   * sich Funk-Clients im Gastnetz nicht gegenseitig erreichen (nur der Uplink bleibt erreichbar).
+   */
+  protected isolates(_inPort: number, _outPort: number): boolean {
+    return false;
   }
 
   /**
