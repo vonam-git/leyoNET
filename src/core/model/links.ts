@@ -44,9 +44,9 @@ export function isRadioPort(device: Device, iface: number): boolean {
   return device.type === 'accesspoint' && iface > 0;
 }
 
-/** Endgeräte, die sich per WLAN verbinden können. */
+/** Endgeräte, die sich per WLAN verbinden können (Notebook, PC, Smartphone/Tablet). */
 export function canUseWifi(device: Device): boolean {
-  return device.type === 'notebook' || device.type === 'pc';
+  return device.type === 'notebook' || device.type === 'pc' || device.type === 'smartphone';
 }
 
 /** Medium des WAN-Anschlusses je Zugangstechnik. */
