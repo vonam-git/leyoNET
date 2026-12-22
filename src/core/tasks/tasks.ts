@@ -6,7 +6,7 @@
 import { attackEffect, attackLogged } from './attacks';
 import { matchesAddress } from '../model/security';
 import { ATTACK_KINDS, type AttackKind } from '../model/types';
-import { DEVICE_TYPES, isSwitchType } from '../model/devices';
+import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
 import { cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
 import { costOf } from '../model/costs';
@@ -75,6 +75,8 @@ export type Check =
   | { type: 'lldpNeighbor'; device: string; neighbor: string }
   /** Der Analyse-Rechner `analyzer` schneidet am SPAN-Zielport von `device` die Rahmen von `source` mit (Port-Mirroring). */
   | { type: 'mirror'; device: string; source: string; analyzer: string }
+  /** `device` (Router mit IP SLA) misst `target` als erreichbar (ICMP-Echo-Probe antwortet). */
+  | { type: 'slaOk'; device: string; target: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -186,6 +188,7 @@ export const CHECK_TYPES = [
   'dot1x',
   'lldpNeighbor',
   'mirror',
+  'slaOk',
   'configSaved',
   'protected',
   'call',
@@ -766,6 +769,20 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const seen = sim.getPacketLog().some((e) => e.to.device === analyzer.id && e.frame.src === srcMac && e.frame.dst === dstMac);
       return seen ? { id, passed: true } : fail(id, 'mirrorNotSeen', { name: analyzer.name, source: source.name });
     }
+    case 'slaOk': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!isRouterLike(device.type)) return fail(id, 'notARouter', { name: device.name });
+      const targetDevice = need(check.target);
+      if (!targetDevice) return missing(check.target);
+      const address = staticIpv4(targetDevice);
+      if (!address) return fail(id, 'noAddress', { name: targetDevice.name });
+      if (!device.slaProbes?.some((p) => p.target === address)) return fail(id, 'noSlaProbe', { name: device.name, target: targetDevice.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const probe = sim.getDeviceState(device.id).sla?.find((p) => p.target === address);
+      return probe?.up ? { id, passed: true } : fail(id, 'slaDown', { name: device.name, target: targetDevice.name });
+    }
     case 'call': {
       const from = need(check.from);
       if (!from) return missing(check.from);
@@ -1330,6 +1347,9 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         case 'mirror':
           check = { type, device: str(c.device, `${cp}.device`), source: str(c.source, `${cp}.source`), analyzer: str(c.analyzer, `${cp}.analyzer`) };
+          break;
+        case 'slaOk':
+          check = { type, device: str(c.device, `${cp}.device`), target: str(c.target, `${cp}.target`) };
           break;
         case 'protected': {
           const measures = ['usbLocked', 'surgeProtection', 'diskEncrypted', 'rackLocked'] as const;

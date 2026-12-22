@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFlowExport, canLldp, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection } from '../../core';
+  import { canFlowExport, canLldp, canSla, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -60,6 +60,16 @@
   }
   function spanDest(value: string) {
     if (value !== '') apply(setMonitorDestination(editor.topology, device.id, SPAN_SESSION, Number(value)));
+  }
+
+  const SLA_ID = 1;
+  const slaProbe = $derived(device.slaProbes?.find((p) => p.id === SLA_ID));
+  function slaTarget(value: string) {
+    if (value.trim() === '') apply(removeSlaProbe(editor.topology, device.id, SLA_ID));
+    else apply(setSlaProbe(editor.topology, device.id, { id: SLA_ID, target: value.trim(), interval: slaProbe?.interval ?? 10 }));
+  }
+  function slaInterval(value: number) {
+    if (slaProbe) apply(setSlaProbe(editor.topology, device.id, { id: SLA_ID, target: slaProbe.target, interval: value }));
   }
 </script>
 
@@ -157,6 +167,25 @@
       </select>
     </label>
   </div>
+{/if}
+{#if canSla(device.type) && (ui.has('net.sla') || device.slaProbes?.length)}
+  <h3 data-help="sla">{t('ops.sla.title')}</h3>
+  <small>{t('ops.sla.hint')}</small>
+  <div class="grid">
+    <label>{t('ops.sla.target')} <input value={slaProbe?.target ?? ''} placeholder="192.168.1.10" spellcheck="false" autocomplete="off" disabled={locked} onchange={(e) => slaTarget(e.currentTarget.value)} /></label>
+    <label>{t('ops.sla.interval')} <input type="number" min="1" max="300" value={slaProbe?.interval ?? 10} disabled={locked || !slaProbe} onchange={(e) => slaInterval(Number(e.currentTarget.value))} /></label>
+  </div>
+  {#if slaProbe && live?.sla}
+    {@const r = live.sla.find((x) => x.id === SLA_ID)}
+    {#if r}
+      <p class="clock" class:ok={r.up}>
+        <span><b>{r.up ? t('ops.sla.up') : t('ops.sla.down')}</b></span>
+        <span class="muted">{t('ops.sla.measure', { rtt: r.lastRtt !== undefined ? Math.round(r.lastRtt) : '–', jitter: r.jitter !== undefined ? Math.round(r.jitter) : '–', loss: Math.round(r.loss * 100) })}</span>
+      </p>
+    {:else}
+      <small class="muted">{t('ops.sla.none')}</small>
+    {/if}
+  {/if}
 {/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 

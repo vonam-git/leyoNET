@@ -76,6 +76,7 @@ import type {
   Dot1xSupplicant,
   MonitorSession,
   MonitorDirection,
+  SlaProbe,
   FlowExportConfig,
   MetricsServerConfig,
   AlertRule,
@@ -1060,6 +1061,36 @@ export function removeMonitorSession(t: Topology, id: string, session: number): 
   if (!device.ok) return device;
   const monitors = (device.value.monitors ?? []).filter((m) => m.id !== session);
   return ok(updateDevice(t, id, (dev) => (monitors.length ? { ...dev, monitors } : without(dev, 'monitors'))));
+}
+
+/** Höchstzahl IP-SLA-Proben je Gerät. */
+export const MAX_SLA_PROBES = 8;
+
+/** Geräte, die Verfügbarkeit messen können (IP SLA): Router und Firewall. */
+export function canSla(type: DeviceType): boolean {
+  return isRouterLike(type);
+}
+
+/** Verfügbarkeitsmessung (IP SLA) setzen: ICMP-Echo-Probe an ein Ziel mit Messintervall. */
+export function setSlaProbe(t: Topology, id: string, probe: SlaProbe): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canSla(device.type)) return fail('notARouter');
+  if (!Number.isInteger(probe.id) || probe.id < 1 || probe.id > 2147483647) return fail('invalidSession');
+  if (parseIp(probe.target) === null) return fail('invalidIp', { value: probe.target });
+  if (!Number.isFinite(probe.interval) || probe.interval < 1 || probe.interval > 300) return fail('invalidNetwork');
+  const others = (device.slaProbes ?? []).filter((p) => p.id !== probe.id);
+  if (!device.slaProbes?.some((p) => p.id === probe.id) && others.length >= MAX_SLA_PROBES) return fail('tooManyMonitors');
+  const slaProbes = [...others, { id: probe.id, target: probe.target, interval: probe.interval }].sort((a, b) => a.id - b.id);
+  return ok(updateDevice(t, id, (d) => ({ ...d, slaProbes })));
+}
+
+/** Eine IP-SLA-Probe entfernen. */
+export function removeSlaProbe(t: Topology, id: string, probe: number): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  const slaProbes = (device.slaProbes ?? []).filter((p) => p.id !== probe);
+  return ok(updateDevice(t, id, (d) => (slaProbes.length ? { ...d, slaProbes } : without(d, 'slaProbes'))));
 }
 
 /** RADIUS-Client (Authenticator) am Switch: Serveradresse und Geheimnis; leere Adresse schaltet aus. */

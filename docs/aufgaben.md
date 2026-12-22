@@ -80,6 +80,7 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `dot1x` (sim.) | `device` | sich das Endgerät per 802.1X am Switch-Port angemeldet hat (EAP über RADIUS) und der Port freigeschaltet ist |
 | `lldpNeighbor` (sim.) | `device`, `neighbor` | `device` (mit LLDP) `neighbor` als LLDP-Nachbarn in seiner Tabelle sieht (IEEE 802.1AB) |
 | `mirror` (sim.) | `device` (Switch), `source`, `analyzer` | der Analyse-Rechner `analyzer` am SPAN-Zielport von `device` die Rahmen von `source` mitschneidet (Port-Mirroring): `source` pingt ein drittes Gerät, der Unicast erscheint beim `analyzer` |
+| `slaOk` (sim.) | `device` (Router/Firewall), `target` | `device` per IP SLA eine ICMP-Echo-Probe auf die Adresse von `target` eingerichtet hat und das Ziel als erreichbar misst |
 | `groupLeases` (sim.) | `device` (Client-Gruppe), `min`? (Standard: alle) | so viele Mitglieder der Gruppe eine Adresse per DHCP haben |
 | `budget` | `max` (CHF) | die Richtpreise aller Geräte, Kabel und Module zusammen höchstens `max` ergeben |
 | `failover` (sim.) | `from`, `to`, `a`, `b`, `within`? (ms, Standard 5000), `url`? | der Ping (mit `url`: die Webseite) klappt, dann alle Kabel zwischen `a` und `b` ausfallen und es nach `within` ms wieder klappt (STP, RSTP, VRRP, ECMP, Load Balancer) |

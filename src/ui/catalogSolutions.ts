@@ -49,6 +49,7 @@ import {
   setLldp,
   setMonitorSource,
   setMonitorDestination,
+  setSlaProbe,
   cablesOf,
   otherEnd,
   setHostService,
@@ -401,6 +402,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     out = unwrap(setMonitorDestination(out, sw, 1, swPort('Analyse')));
     return out;
   },
+  'sla-ping': (t) => unwrap(setSlaProbe(t, byName(t, 'Router'), { id: 1, target: '192.168.10.30', interval: 5 })),
   dhcp: (t) => {
     t = unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.50.100', end: '192.168.50.120', leaseTime: 3600 }));
     for (const n of ['Notebook 1', 'Notebook 2', 'Notebook 3']) t = unwrap(configureHost(t, byName(t, n), { ip: '', mask: '', dhcp: true }));

@@ -251,6 +251,25 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'sla-ping',
+    stars: 3,
+    features: ['net.sla'],
+    build() {
+      const s = new Start()
+        .router('Router', 0, 0, ['192.168.10.1/24', '192.168.20.1/24'])
+        .add('server', 'Server', 220, 120)
+        .host('Server', '192.168.10.30', '255.255.255.0', '192.168.10.1')
+        .add('pc', 'PC 1', -220, 120)
+        .host('PC 1', '192.168.20.10', '255.255.255.0', '192.168.20.1')
+        .link('Router', 'Server')
+        .link('Router', 'PC 1');
+      return {
+        topology: s.topology,
+        tasks: task('slaPing', 3, [goal('slaPing', 1, { type: 'slaOk', device: 'Router', target: 'Server' })]),
+      };
+    },
+  },
+  {
     id: 'voip-qos',
     stars: 4,
     features: ['service.voip', 'net.qos', 'device.ipphone', 'net.poe'],

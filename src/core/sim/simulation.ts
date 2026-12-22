@@ -13,6 +13,7 @@ import type { ScanError, ScanRequest, ScanState } from './scan';
 import type { LeaseRecord } from './dhcp';
 import type { AccessTech, EthernetFrame } from './frames';
 import type { LldpNeighbor } from './lldp';
+import type { SlaResult } from './sla';
 import { ACCESS_PROFILES } from './access';
 import { isModemWan } from '../model/links';
 import type { DnsCacheEntry } from './dns';
@@ -128,6 +129,8 @@ export interface DeviceState {
   dot1x?: { port: number; mac: string; user?: string; authorized: boolean; vlan?: number }[];
   /** Switch/Router mit LLDP: die am Port gesehenen Nachbarn (IEEE 802.1AB). */
   lldp?: LldpNeighbor[];
+  /** Router/Firewall mit IP SLA: je Probe Verfügbarkeit, Laufzeit, Jitter und Verlust. */
+  sla?: SlaResult[];
   /** Client-Gruppe: Adressen der einzelnen Rechner. */
   group?: GroupMemberState[];
   /** Verwalteter Access Point: Beitritt zum Controller (CAPWAP), Funknetze und Clients. */

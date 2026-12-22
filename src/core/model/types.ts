@@ -469,6 +469,8 @@ export interface Device {
   lldp?: boolean;
   /** Nur Switch: Port-Mirroring (SPAN) – kopiert Rahmen von Quellports auf einen Zielport zum Mitschneiden. */
   monitors?: MonitorSession[];
+  /** Router/Firewall: Verfügbarkeitsmessung (IP SLA) – ICMP-Echo-Proben an Ziele. */
+  slaProbes?: SlaProbe[];
   /** PC, Notebook, Server: 802.1X-Supplicant mit Anmeldedaten für die Portanmeldung per EAP. */
   dot1x?: Dot1xSupplicant;
   /** Nur Rechner: Sicherungsjob, sichert die Daten der Dienste regelmässig auf einen Sicherungsserver. */
@@ -692,6 +694,16 @@ export interface RadiusClientConfig {
 export interface Dot1xSupplicant {
   user: string;
   pass: string;
+}
+
+/** Verfügbarkeitsmessung (IP SLA): eine wiederkehrende ICMP-Echo-Probe an ein Ziel. */
+export interface SlaProbe {
+  /** Probennummer (wie «ip sla 1 …»). */
+  id: number;
+  /** Zieladresse (IPv4), die regelmässig angepingt wird. */
+  target: string;
+  /** Messintervall in Sekunden. */
+  interval: number;
 }
 
 /** Richtung einer SPAN-Sitzung: empfangene (rx), gesendete (tx) oder beide Rahmen des Quellports. */

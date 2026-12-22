@@ -56,6 +56,8 @@ export type DemoCheck =
   | { kind: 'lldp'; device: string; neighbor: string }
   /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
   | { kind: 'mirror'; analyzer: string; source: string; target: string }
+  /** `device` misst `target` per IP SLA als erreichbar (ICMP-Echo-Probe antwortet). */
+  | { kind: 'sla'; device: string; target: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
@@ -664,6 +666,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: true, action: { at: 0, device: 'PC 1', command: 'ping 192.168.10.30' }, highlight: 'PC 1' },
       { highlight: 'Analyse', window: { device: 'Analyse', tab: 'analysis' } },
       { highlight: 'SW', window: { device: 'SW', tab: 'operations' } },
+    ] },
+  { id: 'sla', file: 'sla.json', topic: 'services', layers: [3], actions: [], check: { kind: 'sla', device: 'Router', target: 'Server' }, until: 14000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { sim: true, pause: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Server', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
     ] },
   { id: 'tftp', file: 'tftp.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'Router', tftp: { op: 'put', server: '192.168.10.30', file: 'Router-confg' } }], check: { kind: 'file', device: 'TFTP-Server', file: 'config' }, until: 8000,
     tour: [

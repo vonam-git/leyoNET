@@ -398,3 +398,13 @@ Auf einem Switch kopiert `monitor session` die Rahmen eines Quellports auf einen
 | Spiegelung als Endlosschleife oder Verstärker | Die Kopie geht **direkt** an den Zielport (`ctx.transmit`), nicht über die normale Weiterleitung – der Tx-Spiegel greift bei Kopien also nicht, keine Schleife. Höchstens **vier Sitzungen** je Switch (`MAX_MONITOR_SESSIONS`), je eine Kopie pro Rahmen; nichts wird gespeichert. Reine Client-Simulation, kein Server. |
 | Manipulierte Projektdatei (`monitors`) | Beim Einlesen geprüft: nur auf Switches (`isSwitchType`), Sitzungsnummer 1–66, Quell- und Zielport müssen existieren und sich unterscheiden, Richtung nur `rx`/`tx`/`both`, höchstens vier Sitzungen. Unvollständige Sitzungen (nur Quelle oder nur Ziel) spiegeln nichts. |
 | Mitlesen fremder Daten | SPAN kopiert nur Rahmen **innerhalb der Simulation** auf einen Port im selben Netz; es gibt keine echten Daten, keinen Serverweg und keinen Zugriff auf andere Sitzungen. |
+
+## Verfügbarkeit messen (IP SLA) (ab 1.22.0)
+
+Router und Firewalls schicken mit `ip sla` regelmässig einen ICMP-Echo an ein Ziel und messen Erreichbarkeit, Laufzeit, Jitter und Verlust (`sim/sla.ts`, `SlaAgent`).
+
+| Angriff | Abwehr |
+|---|---|
+| Proben als Dauerlast / Verstärker | Je Gerät höchstens **acht Proben** (`MAX_SLA_PROBES`), je Probe höchstens eine offene Messung, Intervall 1–300 s; der Agent schickt eine Anfrage je Intervall und räumt offene nach Zeitüberschreitung ab. Verlauf je Probe gekappt (`MAX_SLA_HISTORY`). Reine Client-Simulation, kein Server. |
+| Manipulierte Projektdatei (`slaProbes`) | Beim Einlesen geprüft: nur Router/Firewall (`canSla`), Probennummer ganzzahlig ≥ 1, Ziel eine gültige IPv4, Intervall 1–300 s, höchstens acht Proben. |
+| Verwechslung mit fremden ICMP-Antworten | Jede Probe nutzt eine eigene ICMP-Kennung (über dem Bereich von Ping/Traceroute); eine Antwort zählt nur, wenn Kennung **und** Sequenznummer zu einer offenen Messung passen. |

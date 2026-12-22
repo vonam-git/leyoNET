@@ -38,6 +38,8 @@ import {
   setMonitorSource,
   setMonitorDestination,
   removeMonitorSession,
+  setSlaProbe,
+  removeSlaProbe,
   setRadiusClient,
   setSyslog,
   setStpPriority,
@@ -107,6 +109,7 @@ import { formatAclRule, formatFirewallRule, parseRule } from './rules';
 import { TUNNEL_IFACE, numberedAclKind, type FirewallConfig } from '../model/security';
 import { ipv6Links } from '../sim/ip6';
 import { PING_MAX_COUNT } from '../sim/apps';
+import { SLA_FREQUENCY, type SlaResult } from '../sim/sla';
 import { apRunningConfig, parseOption43Hex, showApGroups, showApSummary, showCapwapClient, showClientSummary, showWlanSummary, wlcRunningConfig } from './wlc';
 import { assignApGroup, configureHost, removeApGroup, removeWlanProfile, setApGroup, setApMode, setWlanProfile } from '../model/topology';
 import type { WlanProfile, WlanProfileBand } from '../model/types';
@@ -1173,6 +1176,11 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> destination interface <iface>', help: 'SPAN destination port (analyser)', run: ({ device, env, args }) => monitorDest(env, device, args) },
   { modes: ['config'], types: SWITCHES, syntax: 'no monitor session <num>', help: 'Remove a SPAN session', run: ({ device, env, args }) => apply(removeMonitorSession(env.topology, device.id, Number(args[0]))) },
   { modes: EXEC, types: SWITCHES, syntax: 'show monitor', help: 'Port-mirroring (SPAN) sessions', run: ({ device }) => ok(showMonitor(device)) },
+  // --- Verfügbarkeit messen (IP SLA) ---------------------------------------
+  { modes: ['config'], types: ROUTERS, syntax: 'ip sla <num> icmp-echo <ip>', help: 'Availability probe: ping a target regularly', run: ({ device, env, args }) => apply(setSlaProbe(env.topology, device.id, { id: Number(args[0]), target: args[1]!, interval: device.slaProbes?.find((p) => p.id === Number(args[0]))?.interval ?? SLA_FREQUENCY.default })) },
+  { modes: ['config'], types: ROUTERS, syntax: 'ip sla <num> frequency <num>', help: 'Measurement interval of a probe (seconds)', run: ({ device, env, args }) => slaFrequency(env, device, args) },
+  { modes: ['config'], types: ROUTERS, syntax: 'no ip sla <num>', help: 'Remove an availability probe', run: ({ device, env, args }) => apply(removeSlaProbe(env.topology, device.id, Number(args[0]))) },
+  { modes: EXEC, types: ROUTERS, syntax: 'show ip sla', help: 'Availability probes (reachable, round-trip time, loss)', run: ({ device, env }) => ok(showSla(device, env)) },
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
@@ -1528,6 +1536,32 @@ function showMonitor(device: Device): string[] {
       `Source Ports     : ${s.source === undefined ? '–' : `${cliIfaceName(device, s.source)} (${dir[s.direction]})`}`,
       `Destination Port : ${s.destination === undefined ? '–' : cliIfaceName(device, s.destination)}`,
       '',
+    );
+  }
+  return out;
+}
+
+function slaFrequency(env: CliEnv, device: Device, args: string[]): Partial<CliOutput> {
+  const probe = device.slaProbes?.find((p) => p.id === Number(args[0]));
+  if (!probe) return ok([`% IP SLA ${args[0]} is not configured (use "ip sla <n> icmp-echo <ip>")`]);
+  return apply(setSlaProbe(env.topology, device.id, { id: probe.id, target: probe.target, interval: Number(args[1]) }));
+}
+
+function showSla(device: Device, env: CliEnv): string[] {
+  const probes = device.slaProbes ?? [];
+  if (!probes.length) return ['% No IP SLA operations configured'];
+  const live = (env.state as { sla?: SlaResult[] } | undefined)?.sla ?? [];
+  const out: string[] = [];
+  for (const probe of probes) {
+    const r = live.find((x) => x.id === probe.id);
+    out.push(
+      `IP SLA ${probe.id} (icmp-echo ${probe.target}, every ${probe.interval}s)`,
+      `  Reachable        : ${r ? (r.up ? 'yes' : 'no') : '–'}`,
+      `  Latest RTT (ms)  : ${r?.lastRtt !== undefined ? Math.round(r.lastRtt) : '–'}`,
+      `  Average RTT (ms) : ${r?.avgRtt !== undefined ? Math.round(r.avgRtt) : '–'}`,
+      `  Jitter (ms)      : ${r?.jitter !== undefined ? Math.round(r.jitter) : '–'}`,
+      `  Loss             : ${r ? `${Math.round(r.loss * 100)}%` : '–'}`,
+      `  Measurements     : ${r?.samples ?? 0}`,
     );
   }
   return out;

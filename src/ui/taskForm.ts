@@ -101,6 +101,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'source', kind: 'device' },
     { key: 'analyzer', kind: 'device' },
   ],
+  slaOk: [
+    { key: 'device', kind: 'device' },
+    { key: 'target', kind: 'device' },
+  ],
   configSaved: [{ key: 'device', kind: 'device' }],
   protected: [
     { key: 'device', kind: 'device' },

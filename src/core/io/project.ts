@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
@@ -648,6 +648,20 @@ function readDevice(v: unknown, path: string): Device {
       return { id: sid, ...(source !== undefined ? { source } : {}), direction: m.direction, ...(destination !== undefined ? { destination } : {}) };
     });
     if (list.length) device.monitors = list.slice(0, MAX_MONITOR_SESSIONS);
+  }
+  if (o.slaProbes !== undefined) {
+    if (!canSla(device.type)) throw new Invalid(`${path}.slaProbes`);
+    const probes = arr(o.slaProbes, `${path}.slaProbes`).map((raw, i): SlaProbe => {
+      const p = obj(raw, `${path}.slaProbes[${i}]`);
+      const pid = int(p.id, `${path}.slaProbes[${i}].id`);
+      if (pid < 1) throw new Invalid(`${path}.slaProbes[${i}].id`);
+      const target = text(p.target, `${path}.slaProbes[${i}].target`, 45);
+      if (parseIp(target) === null) throw new Invalid(`${path}.slaProbes[${i}].target`);
+      const interval = int(p.interval, `${path}.slaProbes[${i}].interval`);
+      if (interval < 1 || interval > 300) throw new Invalid(`${path}.slaProbes[${i}].interval`);
+      return { id: pid, target, interval };
+    });
+    if (probes.length) device.slaProbes = probes.slice(0, MAX_SLA_PROBES);
   }
   readOperations(o, device, path);
   if (o.stpMode !== undefined) {

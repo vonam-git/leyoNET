@@ -127,6 +127,12 @@ describe('Demo-Netze', () => {
         expect(sim.getPacketLog().some((e) => e.to.device === id(check.analyzer) && e.frame.src === srcMac && e.frame.dst === dstMac), 'kopierter Unicast beim Analyse-Rechner').toBe(true);
         break;
       }
+      case 'sla': {
+        const targetIp = topology.devices.find((d) => d.name === check.target)?.interfaces[0]?.ip?.split('/')[0];
+        const probe = sim.getDeviceState(id(check.device)).sla?.find((p) => p.target === targetIp);
+        expect(probe?.up, 'IP-SLA-Probe erreichbar').toBe(true);
+        break;
+      }
       case 'file':
         expect(stored.devices.find((d) => d.id === id(check.device))?.files?.filter((f) => f.kind === check.file).length ?? 0).toBeGreaterThan(0);
         break;

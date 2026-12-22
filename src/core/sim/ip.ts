@@ -26,6 +26,7 @@ import {
   LLDP_MAC,
 } from './frames';
 import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL } from './lldp';
+import { SlaAgent } from './sla';
 import { Vrrp } from './vrrp';
 import type { NodeContext, SimNode } from './simulation';
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
@@ -128,6 +129,8 @@ export class IpNode implements SimNode {
   /** LLDP-Nachbarn (nur mit `lldp`; IEEE 802.1AB). */
   #lldp = new LldpAgent();
   #lldpRunning = false;
+  /** Verfügbarkeitsmessung (nur mit `slaProbes`; IP SLA mit ICMP-Echo). */
+  protected readonly sla: SlaAgent;
 
   /**
    * Prüft die Firewall auch Pakete an das Gerät selbst? Endgeräte immer, die
@@ -155,6 +158,7 @@ export class IpNode implements SimNode {
     this.snmp = new SnmpAgent(management);
     this.flowExporter = new FlowExporter(management);
     this.tftp = new Tftp(management, deviceSeq(ctx.device()?.id ?? 'd0'));
+    this.sla = new SlaAgent(management);
     this.tftp.clockTime = () => (this.clock.synchronized() ? isoTime(this.clock.now()) : undefined);
     this.v6 = new Ip6Stack(
       {
@@ -302,7 +306,8 @@ export class IpNode implements SimNode {
     const device = this.ctx.device();
     const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
     const lldp = device?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
-    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}), ...(lldp.length ? { lldp } : {}) };
+    const sla = device?.slaProbes?.length ? this.sla.results() : [];
+    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}), ...(lldp.length ? { lldp } : {}), ...(sla.length ? { sla } : {}) };
   }
 
   /**
@@ -770,6 +775,7 @@ export class IpNode implements SimNode {
     this.clock.boot();
     if (this.ctx.device()?.snmp) this.snmp.boot();
     if (this.ctx.device()?.flowExport) this.flowExporter.boot();
+    if (this.ctx.device()?.slaProbes?.length) this.sla.boot();
     this.#startLldp();
   }
 
@@ -1410,6 +1416,7 @@ export class RouterNode extends ForwardingNode {
   protected override onIcmp(packet: Ipv4Packet) {
     this.#ping?.onIcmp(packet);
     this.#trace?.onIcmp(packet);
+    this.sla.onIcmp(packet);
   }
 
   protected override onIcmp6(packet: Ipv6Packet) {
