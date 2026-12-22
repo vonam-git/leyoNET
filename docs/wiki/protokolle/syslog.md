@@ -1,12 +1,12 @@
 ---
 titel: Syslog
-kurz: Geräte melden Ereignisse an einen zentralen Syslog-Server: Format nach RFC 5424, Versand über UDP 514. So lässt sich später nachweisen, was wann wo geschah.
+kurz: Geräte melden Ereignisse an einen zentralen Syslog-Server: Format nach RFC 5424, Versand über UDP 514, TCP 514 oder TLS 6514. So lässt sich später nachweisen, was wann wo geschah.
 reihenfolge: 76
 schicht: 7 (Anwendung)
 hilfe: [syslog]
 demos: [syslog]
 uebungen: [sec-syslog]
-normen: [RFC 5424, RFC 5426, RFC 5612, RFC 3339]
+normen: [RFC 5424, RFC 5426, RFC 6587, RFC 5425, RFC 5612, RFC 3339]
 protokolle: [Syslog]
 verwandt: [it-sicherheit, udp, ssh, ntp, snmp]
 stichworte: [Syslog, Schweregrad, Severity, Facility, PRI, Protokollierung, Logging, Nachweis, Repudiation, show logging]
@@ -51,11 +51,23 @@ Jede Meldung hat einen **Schweregrad** (Severity) von 0 bis 7, kleiner ist dring
 
 Zusammen mit der **Facility** (Quelle, z.B. Kernel oder lokale Anwendung) ergibt er den **PRI**-Wert am Anfang jeder Meldung: Facility × 8 + Schweregrad. Ein Server kann so z.B. nur Meldungen bis «Warning» aufbewahren.
 
+## Transport: UDP, TCP oder TLS
+
+Das Format (RFC 5424) bleibt gleich, nur der Weg zum Server ändert sich:
+
+| Transport | Port | Norm | Eigenschaft |
+|---|---|---|---|
+| UDP | 514 | RFC 5426 | einfach, aber ohne Bestätigung – ein verlorenes Paket fehlt |
+| TCP | 514 | RFC 6587 | bestätigt den Empfang; Meldung mit Längenpräfix («Octet-Framing») im Datenstrom |
+| TLS | 6514 | RFC 5425 | wie TCP, zusätzlich verschlüsselt – der Mitschnitt zeigt nur Chiffrat |
+
+Einstellen im Reiter «Schutz» bzw. unter Dienste → Syslog («Transport»), oder mit `logging transport udp|tcp|tls`.
+
 ## In leyoNET
 
-- **Syslog-Server:** Rechner → Erweitert … → Dienste → Syslog, «Syslog-Server» einschalten. Dort steht auch die Liste der Meldungen.
-- **Melden:** Router, Firewall und Switch (mit Verwaltungsadresse) im Reiter «Schutz» bzw. mit `logging host 192.168.10.50`; Rechner unter Dienste → Syslog.
+- **Syslog-Server:** Rechner → Erweitert … → Dienste → Syslog, «Syslog-Server» einschalten. Er nimmt UDP 514, TCP 514 und TLS 6514 an. Dort steht auch die durchsuchbare Liste der Meldungen samt strukturierten Daten.
+- **Melden:** Router, Firewall und Switch (mit Verwaltungsadresse) im Reiter «Schutz» bzw. mit `logging host 192.168.10.50`; Rechner unter Dienste → Syslog. Transport mit `logging transport …`.
 - Gemeldet werden SSH-Anmeldungen (`SSHLOGIN`, `SSHFAIL`), Port-Sicherheit (`PORTSEC`), DHCP-Snooping (`DHCPSNOOP`), IP Source Guard (`IPSG`), volle MAC-Tabelle (`MACFULL`) und die Warnungen des Wächters (`ARPSPOOF`, `SYNFLOOD`, `PORTSCAN`).
-- In der Paketliste: Filter `udp.port == 514`, die Hex-Ansicht zeigt den Text.
+- In der Paketliste: Filter `udp.port == 514` (UDP) oder `tcp.port == 514` (TCP); die Hex-Ansicht zeigt den Text. Über TLS (Port 6514) steht dort nur Chiffrat.
 
-> Syslog über UDP ist weder verschlüsselt noch bestätigt: Geht ein Paket verloren, fehlt die Meldung. Für heikle Netze gibt es Syslog über TLS (RFC 5425).
+> Syslog über UDP ist weder verschlüsselt noch bestätigt: Geht ein Paket verloren, fehlt die Meldung. TCP bestätigt den Empfang, TLS verschlüsselt zusätzlich – für heikle Netze die bessere Wahl.

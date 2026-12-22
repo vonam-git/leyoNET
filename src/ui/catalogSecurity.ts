@@ -245,6 +245,7 @@ export const SECURITY: CatalogEntry[] = [
       tasks: task('secDot1x', 4, [
         goal('secDot1x', 1, { type: 'ping', from: 'PC 1', to: '192.168.1.5' }),
         goal('secDot1x', 2, { type: 'noPing', from: 'PC 2', to: '192.168.1.5' }),
+        goal('secDot1x', 4, { type: 'dot1x', device: 'PC 1' }),
         goal('secDot1x', 3, stride('Spoofing')),
       ]),
     }),

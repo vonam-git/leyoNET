@@ -1,4 +1,4 @@
-import { SYSLOG_FACILITY, SYSLOG_PORT, type SyslogMessage } from './syslog';
+import { frameSyslog, SYSLOG_FACILITY, SYSLOG_PORT, SYSLOG_TLS_PORT, type SyslogMessage } from './syslog';
 import { DhcpServer, type DhcpHost } from './dhcp';
 import { poolScopeFor } from '../net/dhcp';
 import type { Device, StaticNat, Topology } from '../model/types';
@@ -23,7 +23,10 @@ import {
   type UdpDatagram,
   type VrrpPacket,
   VRRP_MULTICAST,
+  LLDP_MAC,
 } from './frames';
+import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL } from './lldp';
+import { SlaAgent } from './sla';
 import { Vrrp } from './vrrp';
 import type { NodeContext, SimNode } from './simulation';
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
@@ -33,7 +36,9 @@ import { BGP_PORT, IKE_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAS
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost } from './apps';
 import { SSH_PORT, startSshServer } from './ssh';
-import { TcpStack } from './tcp';
+import { startNetconfServer } from './netconf';
+import { NETCONF_PORT, RESTCONF_PORT } from '../net/netconf';
+import { TcpStack, type TcpConnection } from './tcp';
 import { PppLinks } from './ppp';
 import { Ospf } from './ospf';
 import { Rip } from './rip';
@@ -45,6 +50,11 @@ import { formatIp6, normalizeIp6, parseIp6 } from '../net/ipv6';
 import { asIpv4View } from './frames';
 import { DeviceClock, isoTime } from './clock';
 import { SnmpAgent } from './snmp';
+import { FlowExporter } from './flow';
+import { TelemetryAgent } from './telemetry';
+import { TELEMETRY_PORT } from '../net/telemetry';
+import { deviceMetricFamilies } from './metrics';
+import { ipv4Bytes } from './size';
 import { Tftp } from './tftp';
 import { NTP_PORT, SNMP_PORT } from './frames';
 export { asIpv4View };
@@ -119,6 +129,13 @@ export class IpNode implements SimNode {
   readonly snmp: SnmpAgent;
   /** TFTP: Client (Router, Switches) und Server (Rechner mit dem Dienst). */
   readonly tftp: Tftp;
+  /** Flussdaten-Exporter (nur aktiv mit `flowExport`; beobachtet weitergeleitete Pakete). */
+  readonly flowExporter: FlowExporter;
+  /** LLDP-Nachbarn (nur mit `lldp`; IEEE 802.1AB). */
+  #lldp = new LldpAgent();
+  #lldpRunning = false;
+  /** Verfügbarkeitsmessung (nur mit `slaProbes`; IP SLA mit ICMP-Echo). */
+  protected readonly sla: SlaAgent;
 
   /**
    * Prüft die Firewall auch Pakete an das Gerät selbst? Endgeräte immer, die
@@ -144,7 +161,9 @@ export class IpNode implements SimNode {
     };
     this.clock = new DeviceClock(management);
     this.snmp = new SnmpAgent(management);
+    this.flowExporter = new FlowExporter(management);
     this.tftp = new Tftp(management, deviceSeq(ctx.device()?.id ?? 'd0'));
+    this.sla = new SlaAgent(management);
     this.tftp.clockTime = () => (this.clock.synchronized() ? isoTime(this.clock.now()) : undefined);
     this.v6 = new Ip6Stack(
       {
@@ -198,7 +217,33 @@ export class IpNode implements SimNode {
     const message: SyslogMessage = { kind: 'syslog', facility: SYSLOG_FACILITY, severity, host: device.name, msgid, text, params, ...(time ? { time } : {}) };
     // Der Syslog-Server meldet sich selbst: direkt ablegen.
     if (this.isOwn(parseIp(target) ?? 0)) return this.ownSyslog(message);
-    this.sendIp(target, { kind: 'udp', srcPort: SYSLOG_PORT, dstPort: SYSLOG_PORT, payload: message });
+    const transport = device.syslogTransport ?? 'udp';
+    const tcp = transport === 'udp' ? undefined : this.tcpStack();
+    if (!tcp) {
+      this.sendIp(target, { kind: 'udp', srcPort: SYSLOG_PORT, dstPort: SYSLOG_PORT, payload: message });
+      return;
+    }
+    // Über TCP (RFC 6587) oder TLS (RFC 5425, Port 6514): eine stehende Verbindung, Octet-Framing.
+    const port = transport === 'tls' ? SYSLOG_TLS_PORT : SYSLOG_PORT;
+    const key = `${target}:${port}`;
+    if (!this.#syslogConn || this.#syslogKey !== key) {
+      this.#syslogConn?.close();
+      this.#syslogKey = key;
+      const drop = () => {
+        this.#syslogConn = undefined;
+        this.#syslogKey = '';
+      };
+      this.#syslogConn = tcp.connect(target, port, { onError: drop, onClose: drop, onEnd: drop }, transport === 'tls') ?? undefined;
+    }
+    this.#syslogConn?.write(frameSyslog(message));
+  }
+
+  #syslogConn: TcpConnection | undefined;
+  #syslogKey = '';
+
+  /** TCP-Stack des Geräts für Syslog über TCP/TLS; nur Geräte mit eigenem Stack (Rechner, Router). */
+  protected tcpStack(): TcpStack | undefined {
+    return undefined;
   }
 
   /** Eigene Meldung, wenn das Gerät selbst der Syslog-Server ist. */
@@ -291,7 +336,9 @@ export class IpNode implements SimNode {
     const firewall = this.firewall.state();
     const device = this.ctx.device();
     const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
-    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}) };
+    const lldp = device?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
+    const sla = device?.slaProbes?.length ? this.sla.results() : [];
+    return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}), ...(lldp.length ? { lldp } : {}), ...(sla.length ? { sla } : {}) };
   }
 
   /**
@@ -336,6 +383,10 @@ export class IpNode implements SimNode {
       if (frame.payload.kind === 'ppp') return this.onPpp(index, frame.payload);
       if (frame.l2 === 'ppp' && !this.serialOpen(index)) return;
       if (frame.payload.kind === 'ipv4') this.#onIp(index, frame.payload, '');
+      return;
+    }
+    if (frame.payload.kind === 'lldp') {
+      if (device?.lldp) this.#lldp.receive(index, frame.payload, this.ctx.now);
       return;
     }
     const mac = device && macOfIface(device, index);
@@ -637,6 +688,8 @@ export class IpNode implements SimNode {
     }
     // Firewall des Routers: weitergeleitete Pakete prüfen (nach DNAT, vor SNAT).
     if (!this.firewall.allows(packet, inIface.index)) return;
+    // Flussdaten: zugelassenes, weitergeleitetes Paket am Eingangs-Anschluss erfassen.
+    if (inIface.index >= 0 && this.ctx.device()?.flowExport) this.flowExporter.observe(inIface.index, packet, ipv4Bytes(packet));
     if (this.tunnelOut(inIface, { ...packet, ttl: packet.ttl - 1 })) return;
     if (this.vpnRoute({ ...packet, ttl: packet.ttl - 1 })) return;
     const dst = parseIp(packet.dst)!;
@@ -752,6 +805,41 @@ export class IpNode implements SimNode {
   protected bootManagement() {
     this.clock.boot();
     if (this.ctx.device()?.snmp) this.snmp.boot();
+    if (this.ctx.device()?.flowExport) this.flowExporter.boot();
+    if (this.ctx.device()?.slaProbes?.length) this.sla.boot();
+    this.#startLldp();
+  }
+
+  /**
+   * LLDP (IEEE 802.1AB): Mit `lldp run` stellt sich der Router alle 30 s an jedem verbundenen
+   * Anschluss vor (Chassis, Port, Name, Verwaltungsadresse, Fähigkeit «Router») und sammelt die
+   * Meldungen der Nachbarn in einer Tabelle (`show lldp neighbors`).
+   */
+  #startLldp() {
+    const device = this.ctx.device();
+    // Nur echte Router/Firewalls senden hier; Switches (auch der eingebettete SVI-Router eines
+    // L3-Switch) sprechen LLDP über den SwitchNode mit den passenden Fähigkeiten.
+    if (this.#lldpRunning || !device?.lldp || (device.type !== 'router' && device.type !== 'firewall')) return;
+    this.#lldpRunning = true;
+    const tick = () => {
+      const device = this.ctx.device();
+      if (!device?.lldp) {
+        this.#lldpRunning = false;
+        return;
+      }
+      const chassis = device.interfaces[0]?.mac;
+      const mgmt = device.interfaces.find((i) => i.ip)?.ip;
+      for (const iface of device.interfaces) {
+        if (iface.shutdown || !this.ctx.isConnected(iface.index)) continue;
+        this.ctx.transmit(iface.index, {
+          src: iface.mac,
+          dst: LLDP_MAC,
+          payload: { kind: 'lldp', chassis: chassis ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: LLDP_TTL, system: device.name, ...(mgmt ? { mgmt } : {}), caps: ['router'] },
+        });
+      }
+      this.ctx.schedule(LLDP_TX_INTERVAL, tick);
+    };
+    this.ctx.schedule(0, tick);
   }
 
   /** OSPF-Pakete (IP-Protokoll 89) für Router. */
@@ -1003,6 +1091,9 @@ export class PatTable {
 export class ForwardingNode extends IpNode {
   protected override readonly forwarding: boolean = true;
   readonly tcp: TcpStack;
+  protected override tcpStack(): TcpStack {
+    return this.tcp;
+  }
   readonly ospf: Ospf;
   readonly rip: Rip;
   readonly ospf6: Ospf6;
@@ -1010,6 +1101,8 @@ export class ForwardingNode extends IpNode {
   readonly bgp: Bgp;
   /** Redundantes Gateway (VRRP, RFC 9568). */
   readonly vrrp: Vrrp;
+  /** Streaming-Telemetrie (gNMI-vereinfacht): schickt den Zustand periodisch an den Collector. */
+  readonly telemetryAgent: TelemetryAgent;
   #version = 0;
   #cache: { device: Device | undefined; topology: Topology; version: number; routes: Route[] } | null = null;
 
@@ -1054,6 +1147,15 @@ export class ForwardingNode extends IpNode {
       sendFrame: (index, frame) => this.sendFrame(index, frame),
       syslog: (severity, msgid, text, params) => this.syslog(severity, msgid, text, params),
     });
+    this.telemetryAgent = new TelemetryAgent({
+      ctx,
+      tcp: this.tcp,
+      device: () => ctx.device(),
+      families: () => {
+        const d = ctx.device();
+        return d ? deviceMetricFamilies(d, ctx) : [];
+      },
+    });
   }
 
   protected override virtualMacFor(index: number, ip: string): string | undefined {
@@ -1097,6 +1199,7 @@ export class ForwardingNode extends IpNode {
     this.bgp.boot();
     this.v6.boot();
     this.vrrp.boot();
+    if (this.ctx.device()?.telemetry) this.telemetryAgent.boot();
   }
 
   /**
@@ -1181,7 +1284,8 @@ export class ForwardingNode extends IpNode {
   }
 
   protected override onTcp(packet: Ipv4Packet, segment: TcpSegment) {
-    if (segment.dstPort === BGP_PORT || segment.srcPort === BGP_PORT) this.tcp.receive(packet.src, packet.dst, segment);
+    // BGP (eingehend) sowie die Antworten des Telemetrie-Collectors (gNMI, Port 57400) an den eigenen Stack geben.
+    if (segment.dstPort === BGP_PORT || segment.srcPort === BGP_PORT || segment.srcPort === TELEMETRY_PORT || segment.dstPort === TELEMETRY_PORT) this.tcp.receive(packet.src, packet.dst, segment);
   }
 
   override state(): object {
@@ -1193,6 +1297,7 @@ export class ForwardingNode extends IpNode {
       ...(device?.ospf ? { ospf: this.ospf.state() } : {}),
       ...(device?.ospf6 ? { ospf6: this.ospf6.state() } : {}),
       ...(device?.bgp ? { bgp: this.bgp.peers() } : {}),
+      ...(this.ctx.device()?.telemetry ? { telemetry: this.telemetryAgent.state() } : {}),
     };
   }
 }
@@ -1263,6 +1368,7 @@ export class RouterNode extends ForwardingNode {
       seq,
     );
     startSshServer(this, ctx);
+    startNetconfServer(this, ctx);
     this.pools = this.#poolServer(ctx);
     this.ppp = new PppLinks(
       ctx,
@@ -1359,6 +1465,7 @@ export class RouterNode extends ForwardingNode {
   protected override onIcmp(packet: Ipv4Packet) {
     this.#ping?.onIcmp(packet);
     this.#trace?.onIcmp(packet);
+    this.sla.onIcmp(packet);
   }
 
   protected override onIcmp6(packet: Ipv6Packet) {
@@ -1367,9 +1474,10 @@ export class RouterNode extends ForwardingNode {
     if (view) this.#trace?.onIcmp(view);
   }
 
-  /** Verwaltung per SSH (Port 22) und BGP (179); alles andere an den Router selbst verwirft er still, wie Heimrouter. */
+  /** Verwaltung per SSH (22), NETCONF (830) und RESTCONF (443, nur wenn eingeschaltet) sowie BGP (179); alles andere an den Router selbst verwirft er still, wie Heimrouter. */
   protected override onTcp(packet: Ipv4Packet, segment: TcpSegment) {
-    if (segment.dstPort === SSH_PORT) this.tcp.receive(packet.src, packet.dst, segment);
+    // 443 (RESTCONF) nur weiterleiten, wenn der Dienst läuft – sonst bleibt der Port wie bei einem Heimrouter still gefiltert (keine HTTPS-Antwort von aussen).
+    if (segment.dstPort === SSH_PORT || segment.dstPort === NETCONF_PORT || (segment.dstPort === RESTCONF_PORT && this.ctx.device()?.restconf)) this.tcp.receive(packet.src, packet.dst, segment);
     else super.onTcp(packet, segment);
   }
 

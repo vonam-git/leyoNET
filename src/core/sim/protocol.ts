@@ -1,7 +1,7 @@
 import { asIpv4View, type EthernetFrame } from './frames';
 
 /** Bekannte TCP-Ports und ihr Anwendungsprotokoll. */
-export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP', 873: 'Backup' };
+export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP', 514: 'Syslog', 830: 'NETCONF', 873: 'Backup', 57400: 'gNMI' };
 
 const LINK_NAMES = { docsis: 'DOCSIS', gpon: 'GPON', dsl: 'DSL', pppoe: 'PPPoE', lte: 'LTE', wlan: '802.11' } as const;
 
@@ -39,6 +39,8 @@ export function protocolOf(frame: EthernetFrame): string {
     if (u.kind === 'rtp' && u.srtp) return 'SRTP';
     return u.kind.toUpperCase();
   }
+  // TLS-Datensegmente (z.B. Syslog über TLS) zeigen nur verschlüsselte Nutzdaten.
+  if (inner.tls && inner.data) return 'TLS';
   // TCP-Segmente mit Nutzdaten zählen zum Anwendungsprotokoll, reine Steuersegmente zu TCP.
   const app = TCP_APPS[inner.dstPort] ?? TCP_APPS[inner.srcPort];
   return inner.data && app ? app : 'TCP';

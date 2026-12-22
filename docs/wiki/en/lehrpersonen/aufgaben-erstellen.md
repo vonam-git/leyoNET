@@ -12,6 +12,12 @@ kurz: Put learning goals together in a form, let leyoNET suggest goals from a mo
 
 It is quicker with a **model solution**: build the finished network and choose “Suggest goals from this network” in the task editor. leyoNET creates goals for devices, addresses, gateways, DHCP, DNS, areas and connections. Delete what does not fit and weight the rest.
 
+## Handing learning objectives to learners
+
+At the bottom of the task/exam editor, **Copy objectives** turns the goals into a “what you need to be able to do” list, grouped by part (section), with points – as Markdown text on the clipboard (or as a `.md` file if the browser forbids it). Learners can use it to prepare and practise.
+
+The list deliberately contains **no solutions and no expected values**: only the goal *text* is taken, not the check block, the hint or the expected values. So it can be handed out even before an exam. Word the goal texts as objectives if they contain concrete values.
+
 With an **AI** (web version only, after signing in with the admin password): Tools → Tasks with AI creates instructions with all rules, the schema of the checks and the open task as an example. Paste the AI's reply (JSON in the format “leyonet-ki-aufgabe”) back; leyoNET builds the start network and the task from it and rejects anything faulty with the exact place. Check every AI task by solving it once yourself.
 
 ## Check blocks (selection)

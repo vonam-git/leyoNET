@@ -45,6 +45,17 @@ import {
   serializeProject,
   setDhcpPool,
   setDhcpServer,
+  setFlowExport,
+  setLldp,
+  setMonitorSource,
+  setMonitorDestination,
+  setSlaProbe,
+  cablesOf,
+  setCableLoss,
+  otherEnd,
+  setHostService,
+  setTelemetry,
+  setMgmtApi,
   setInterfaceAddress,
   setInterfaceNat,
   setInterfaceRelay,
@@ -380,6 +391,36 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(configureHost(t, byName(t, 'PC 1'), { ip: '192.168.1.10', mask: '24', gateway: '192.168.1.1' }));
     return unwrap(configureHost(t, byName(t, 'PC 2'), { ip: '192.168.2.10', mask: '24', gateway: '192.168.2.1' }));
   },
+  'flow-export': (t) => unwrap(setFlowExport(t, byName(t, 'Router'), { collector: '192.168.10.30', protocol: 'ipfix', idleTimeout: 5 })),
+  'metrics-exporter': (t) => unwrap(setHostService(t, byName(t, 'Server'), 'metricsExporter', true)),
+  'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
+  'span-mirror': (t) => {
+    const sw = byName(t, 'SW');
+    const swPort = (name: string) => {
+      const target = byName(t, name);
+      const cable = cablesOf(t, sw).find((c) => otherEnd(c, sw).device === target)!;
+      return otherEnd(cable, target).iface;
+    };
+    let out = unwrap(setMonitorSource(t, sw, 1, swPort('PC 1'), 'both'));
+    out = unwrap(setMonitorDestination(out, sw, 1, swPort('Analyse')));
+    return out;
+  },
+  'sla-ping': (t) => unwrap(setSlaProbe(t, byName(t, 'Router'), { id: 1, target: '192.168.10.30', interval: 5 })),
+  'telemetry-stream': (t) => unwrap(setTelemetry(t, byName(t, 'Router'), { collector: '192.168.10.30', interval: 5 })),
+  'netconf-api': (t) => unwrap(setMgmtApi(t, byName(t, 'Router'), 'netconf', true)),
+  // Fehlersuche: das defekte Kabel zum Server ersetzen (Störung entfernen).
+  'fault-cable': (t) => unwrap(setCableLoss(t, cablesOf(t, byName(t, 'Server'))[0]!.id, 0)),
+  // Fehlersuche: Spanning Tree auf allen Switches einschalten, damit die Schleife unterbrochen wird.
+  'fault-loop': (t) => {
+    for (const n of ['SW1', 'SW2', 'SW3']) t = unwrap(setStp(t, byName(t, n), true));
+    return t;
+  },
+  // Fehlersuche: falsches Standard-Gateway bei PC 1 korrigieren.
+  'fault-gateway': (t) => unwrap(configureHost(t, byName(t, 'PC 1'), { ip: '192.168.10.11', mask: '255.255.255.0', gateway: '192.168.10.1' })),
+  // Fehlersuche: DHCP-Bereich vergrössern, damit alle Geräte eine Adresse erhalten.
+  'fault-dhcp': (t) => unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.10.100', end: '192.168.10.199', leaseTime: 3600 })),
+  // Fehlersuche: den Port von PC 2 ins richtige VLAN 10 setzen.
+  'fault-vlan': (t) => unwrap(setPortVlan(t, byName(t, 'Switch'), 1, 10)),
   dhcp: (t) => {
     t = unwrap(setDhcpServer(t, byName(t, 'Server'), { start: '192.168.50.100', end: '192.168.50.120', leaseTime: 3600 }));
     for (const n of ['Notebook 1', 'Notebook 2', 'Notebook 3']) t = unwrap(configureHost(t, byName(t, n), { ip: '', mask: '', dhcp: true }));

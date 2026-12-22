@@ -1,11 +1,12 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { CHECK_TYPES, DEVICE_TYPES, readTasks, type Check, type TaskSet } from '../../core';
+  import { CHECK_TYPES, DEVICE_TYPES, learningObjectives, readTasks, type Check, type ObjectiveItem, type TaskSet } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
   import { CHECK_FIELDS, PROTOCOLS, emptyGoal, fromDraft, suggestedText, toDraft, type DraftError, type TaskDraft } from '../taskForm';
   import { suggestGoals } from '../suggest';
+  import { downloadText } from '../persist/files';
 
   /**
    * Für Lehrpersonen: Aufgabe im Formular oder als JSON bearbeiten. Mit
@@ -106,6 +107,37 @@
     const added = suggestGoals(editor.topology, draft.goals.map((g) => g.id));
     draft.goals.push(...added);
     editor.notify(t('taskForm.suggested', { n: added.length }));
+  }
+
+  let objectivesCopied = $state(false);
+
+  /** Lernziel-Liste als Markdown aus dem aktuellen Entwurf – nur Texte/Teile/Punkte, keine Sollwerte. */
+  function objectivesMarkdown(): string {
+    const withPoints = draft.grading || draft.goals.some((g) => g.points.trim() !== '');
+    const items: ObjectiveItem[] = draft.goals.map((g) => {
+      const n = Number(g.points);
+      const points = withPoints ? (g.points.trim() ? (Number.isFinite(n) ? n : 0) : 1) : undefined;
+      const section = g.section?.trim();
+      return { text: g.text, ...(section ? { section } : {}), ...(points !== undefined ? { points } : {}) };
+    });
+    return learningObjectives(draft.title, items, {
+      heading: t('objectives.heading'),
+      intro: t('objectives.intro'),
+      general: t('objectives.general'),
+      total: t('objectives.total'),
+      points: (nn) => t('tasks.points', { n: nn }),
+    });
+  }
+
+  async function copyObjectives() {
+    const md = objectivesMarkdown();
+    try {
+      await navigator.clipboard.writeText(md);
+      objectivesCopied = true;
+      setTimeout(() => (objectivesCopied = false), 2000);
+    } catch {
+      downloadText(t('objectives.fileName') + '.md', md, 'text/markdown');
+    }
   }
 
   function addGoal() {
@@ -256,6 +288,11 @@
   <div class="actions">
     <button class="primary" onclick={apply}>{t('config.apply')}</button>
     <button onclick={close}>{t('web.cancel')}</button>
+    {#if mode === 'form'}
+      <button class="objectives" onclick={copyObjectives} disabled={draft.goals.length === 0} title={t('objectives.hint')}>
+        <Icon name="clipboard" size="1.1em" inline /> {objectivesCopied ? t('objectives.copied') : t('objectives.copy')}
+      </button>
+    {/if}
     {#if editor.tasks}
       <button class="danger remove" onclick={remove}>{t('tasks.remove')}</button>
     {/if}

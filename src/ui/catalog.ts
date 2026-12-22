@@ -7,15 +7,20 @@
 import {
   addDevice,
   addStaticRoute,
+  cableAt,
   configureHost,
   connect,
   emptyTopology,
+  setCableLoss,
   setDhcpServer,
+  setStp,
   setPoe,
   setPortRate,
   setSipServer,
   setVoip,
   setDnsServerEnabled,
+  setHostService,
+  setCliConfig,
   setInterfaceAddress,
   setInterfaceCount,
   setInterfaceNat,
@@ -157,6 +162,270 @@ const ENTRIES: CatalogEntry[] = [
           goal('webDns', 2, { type: 'http', from: 'Notebook', url: 'http://10.1.1.80/index.html' }),
           goal('webDns', 3, { type: 'http', from: 'Notebook', url: 'http://www.schule.example/index.html' }),
         ]),
+      };
+    },
+  },
+  {
+    id: 'flow-export',
+    stars: 2,
+    features: ['net.flow'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -340, -90)
+        .add('pc', 'Collector', -340, 90)
+        .add('switch', 'Switch', -140, 0)
+        .router('Router', 60, 0, ['192.168.10.1/24', '192.168.20.1/24'])
+        .add('pc', 'Server', 300, 0)
+        .link('PC 1', 'Switch')
+        .link('Collector', 'Switch')
+        .link('Switch', 'Router')
+        .link('Router', 'Server')
+        .host('PC 1', '192.168.10.10', '24', '192.168.10.1')
+        .host('Collector', '192.168.10.30', '24', '192.168.10.1')
+        .host('Server', '192.168.20.10', '24', '192.168.20.1')
+        .apply((topology, id) => unwrap(setHostService(topology, id('Collector'), 'flowCollector', true)));
+      return {
+        topology: s.topology,
+        tasks: task('flowExport', 2, [goal('flowExport', 1, { type: 'packetSeen', protocol: 'flow', to: 'Collector' })]),
+      };
+    },
+  },
+  {
+    id: 'metrics-exporter',
+    stars: 2,
+    features: ['net.metrics'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -200, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('server', 'Server', 200, 0)
+        .link('PC 1', 'Switch')
+        .link('Server', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('Server', '192.168.10.20', '24');
+      return {
+        topology: s.topology,
+        tasks: task('metricsExporter', 2, [goal('metricsExporter', 1, { type: 'http', from: 'PC 1', url: 'http://192.168.10.20:9100/metrics' })]),
+      };
+    },
+  },
+  {
+    id: 'lldp-map',
+    stars: 2,
+    features: ['net.lldp'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW Büro', -300, 0)
+        .add('l3switch', 'SW Kern', -60, 0)
+        .router('Router', 180, 0, ['192.168.10.1/24'])
+        .add('pc', 'PC 1', -300, 150)
+        .link('SW Büro', 'SW Kern')
+        .link('SW Kern', 'Router')
+        .link('PC 1', 'SW Büro');
+      return {
+        topology: s.topology,
+        tasks: task('lldpMap', 2, [
+          goal('lldpMap', 1, { type: 'lldpNeighbor', device: 'SW Kern', neighbor: 'SW Büro' }),
+          goal('lldpMap', 2, { type: 'lldpNeighbor', device: 'SW Kern', neighbor: 'Router' }),
+          goal('lldpMap', 3, { type: 'lldpNeighbor', device: 'Router', neighbor: 'SW Kern' }),
+        ]),
+      };
+    },
+  },
+  {
+    id: 'span-mirror',
+    stars: 3,
+    features: ['net.span'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0)
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('server', 'Server', 220, 140)
+        .host('Server', '192.168.10.30', '255.255.255.0')
+        .add('pc', 'Analyse', 0, 160)
+        .host('Analyse', '192.168.10.40', '255.255.255.0')
+        .link('PC 1', 'SW')
+        .link('Server', 'SW')
+        .link('Analyse', 'SW');
+      return {
+        topology: s.topology,
+        tasks: task('spanMirror', 3, [goal('spanMirror', 1, { type: 'mirror', device: 'SW', source: 'PC 1', analyzer: 'Analyse' })]),
+      };
+    },
+  },
+  {
+    id: 'fault-cable',
+    stars: 2,
+    features: ['net.recable'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0)
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('server', 'Server', 220, 140)
+        .host('Server', '192.168.10.30', '255.255.255.0')
+        .link('PC 1', 'SW')
+        .link('Server', 'SW')
+        // Eingebaute Störung: Das Kabel zum Server ist defekt (90 % Paketverlust).
+        .apply((t, id) => unwrap(setCableLoss(t, cableAt(t, { device: id('Server'), iface: 0 })!.id, 90)));
+      return {
+        topology: s.topology,
+        tasks: task('faultCable', 2, [goal('faultCable', 1, { type: 'faultFixed', from: 'PC 1', to: 'Server' })]),
+      };
+    },
+  },
+  {
+    id: 'fault-loop',
+    stars: 3,
+    features: ['net.stp'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW1', -160, -120, { ports: 8 })
+        .add('switch', 'SW2', 160, -120, { ports: 8 })
+        .add('switch', 'SW3', 0, 140, { ports: 8 })
+        .add('pc', 'PC 1', -340, -120)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('pc', 'PC 2', 340, -120)
+        .host('PC 2', '192.168.10.12', '255.255.255.0')
+        // Ring aus drei Switches: ohne Spanning Tree entsteht ein Broadcast-Sturm.
+        .link('SW1', 'SW2')
+        .link('SW2', 'SW3')
+        .link('SW3', 'SW1')
+        .link('PC 1', 'SW1')
+        .link('PC 2', 'SW2');
+      return {
+        topology: s.topology,
+        tasks: task('faultLoop', 3, [
+          goal('faultLoop', 1, { type: 'noStorm' }),
+          goal('faultLoop', 2, { type: 'ping', from: 'PC 1', to: 'PC 2' }),
+        ]),
+      };
+    },
+  },
+  {
+    id: 'fault-gateway',
+    stars: 2,
+    build() {
+      const s = new Start()
+        .router('Router', 0, -120, ['192.168.10.1/24', '192.168.20.1/24'])
+        .add('pc', 'PC 1', -240, 120)
+        .add('server', 'Server', 240, 120)
+        .host('Server', '192.168.20.30', '255.255.255.0', '192.168.20.1')
+        .link('Router', 'PC 1')
+        .link('Router', 'Server')
+        // Eingebaute Störung: PC 1 hat ein falsches Standard-Gateway eingetragen.
+        .apply((t, id) => unwrap(configureHost(t, id('PC 1'), { ip: '192.168.10.11', mask: '255.255.255.0', gateway: '192.168.10.254' })));
+      return {
+        topology: s.topology,
+        tasks: task('faultGateway', 2, [goal('faultGateway', 1, { type: 'ping', from: 'PC 1', to: 'Server' })]),
+      };
+    },
+  },
+  {
+    id: 'fault-dhcp',
+    stars: 2,
+    features: ['device.clientgroup', 'service.dhcp'],
+    build() {
+      const s = new Start()
+        .add('server', 'Server', -300, -100)
+        .add('switch', 'Switch', 0, -100, { ports: 24, sfpSlots: 4 })
+        .add('clientgroup', 'Schulzimmer', 0, 140, { groupSize: 12 })
+        .link('Server', 'Switch')
+        .link('Schulzimmer', 'Switch')
+        .host('Server', '192.168.10.2', '24')
+        // Eingebaute Störung: Der DHCP-Bereich ist zu klein (nur 3 Adressen fuer 12 Geraete).
+        .apply((t, id) => unwrap(setDhcpServer(t, id('Server'), { start: '192.168.10.100', end: '192.168.10.102', leaseTime: 3600 })));
+      return {
+        topology: s.topology,
+        tasks: task('faultDhcp', 2, [goal('faultDhcp', 1, { type: 'groupLeases', device: 'Schulzimmer' })]),
+      };
+    },
+  },
+  {
+    id: 'fault-vlan',
+    stars: 2,
+    features: ['net.vlan'],
+    build() {
+      const s = new Start()
+        .add('switch', 'Switch', 0, -120, { ports: 8 })
+        .add('pc', 'PC 1', -200, 120)
+        .host('PC 1', '192.168.10.11', '255.255.255.0')
+        .add('pc', 'PC 2', 200, 120)
+        .host('PC 2', '192.168.10.12', '255.255.255.0')
+        .link('PC 1', 'Switch')
+        .link('PC 2', 'Switch')
+        // Eingebaute Störung: Beide PCs sollen im VLAN 10 sein, aber der Port von PC 2 steht auf VLAN 20.
+        .apply((t, id) => {
+          let next = unwrap(setPortVlan(t, id('Switch'), 0, 10));
+          next = unwrap(setPortVlan(next, id('Switch'), 1, 20));
+          return next;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('faultVlan', 2, [goal('faultVlan', 1, { type: 'ping', from: 'PC 1', to: 'PC 2' })]),
+      };
+    },
+  },
+  {
+    id: 'sla-ping',
+    stars: 3,
+    features: ['net.sla'],
+    build() {
+      const s = new Start()
+        .router('Router', 0, 0, ['192.168.10.1/24', '192.168.20.1/24'])
+        .add('server', 'Server', 220, 120)
+        .host('Server', '192.168.10.30', '255.255.255.0', '192.168.10.1')
+        .add('pc', 'PC 1', -220, 120)
+        .host('PC 1', '192.168.20.10', '255.255.255.0', '192.168.20.1')
+        .link('Router', 'Server')
+        .link('Router', 'PC 1');
+      return {
+        topology: s.topology,
+        tasks: task('slaPing', 3, [goal('slaPing', 1, { type: 'slaOk', device: 'Router', target: 'Server' })]),
+      };
+    },
+  },
+  {
+    id: 'telemetry-stream',
+    stars: 3,
+    features: ['net.telemetry'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0, { ports: 8 })
+        .router('Router', 0, -160, ['192.168.10.1/24'])
+        .add('server', 'Collector', 220, 140)
+        .host('Collector', '192.168.10.30', '255.255.255.0', '192.168.10.1')
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.10', '255.255.255.0', '192.168.10.1')
+        .link('Router', 'SW')
+        .link('Collector', 'SW')
+        .link('PC 1', 'SW')
+        // Der Collector-Dienst läuft schon; nur der Router muss noch streamen.
+        .apply((t, id) => unwrap(setHostService(t, id('Collector'), 'telemetryCollector', true)));
+      return {
+        topology: s.topology,
+        tasks: task('telemetryStream', 3, [goal('telemetryStream', 1, { type: 'telemetrySubscribed', device: 'Router', collector: 'Collector' })]),
+      };
+    },
+  },
+  {
+    id: 'netconf-api',
+    stars: 3,
+    features: ['net.netconf'],
+    build() {
+      const s = new Start()
+        .add('switch', 'SW', 0, 0, { ports: 8 })
+        .router('Router', 0, -160, ['192.168.10.1/24'])
+        .add('pc', 'PC 1', -220, 140)
+        .host('PC 1', '192.168.10.10', '255.255.255.0', '192.168.10.1')
+        .link('Router', 'SW')
+        .link('PC 1', 'SW')
+        // Ein Benutzer für die Anmeldung ist schon da; nur die API muss noch eingeschaltet werden.
+        .apply((t, id) => unwrap(setCliConfig(t, id('Router'), { ssh: true, users: [{ name: 'admin', password: 'secret' }] })));
+      return {
+        topology: s.topology,
+        tasks: task('netconfApi', 3, [goal('netconfApi', 1, { type: 'netconfEnabled', device: 'Router' })]),
       };
     },
   },

@@ -5,10 +5,11 @@ import { parseIp6 } from '../net/ipv6';
 import { parseDscp } from '../net/qos';
 import { parsePing } from './apps';
 import type { HostNode } from './host';
+import { netconfClient } from './netconf';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
 
 /**
  * Anschluss eines Endgeräts ab- oder einschalten, wie unter Windows oder Linux:
@@ -144,6 +145,12 @@ export function runCommand(host: HostNode, line: string) {
     case 'iperf3':
       iperf(host, args);
       return;
+    case 'netconf':
+      netconf(host, args, 'netconf');
+      return;
+    case 'restconf':
+      netconf(host, args, 'restconf');
+      return;
     case 'cls':
     case 'clear':
       ctx.clearConsole();
@@ -199,6 +206,27 @@ function scan(host: HostNode, args: string[]) {
  * Lastgenerator wie iperf3 im UDP-Modus: «iperf -c <Ziel> -u -b <Rate> [-t <Sekunden>] [--dscp <EF|46>]».
  * Rate mit k oder M (z.B. 1500k, 3M); Standard 10 Sekunden.
  */
+/**
+ * Modellbasierte Konfiguration per API aufrufen (NETCONF über SSH 830, RESTCONF über HTTPS):
+ * «netconf <Ziel> <Benutzer:Passwort> get-config» oder «… edit-config <Pfad> <Wert>».
+ */
+function netconf(host: HostNode, args: string[], protocol: 'netconf' | 'restconf') {
+  const ctx = host.ctx;
+  const usage = `cmd.usage.${protocol}`;
+  const [target, cred, op, ...rest] = args;
+  if (!target || !cred || !cred.includes(':') || !op) return ctx.print(usage);
+  const [user = '', password = ''] = cred.split(':');
+  if (op === 'get-config' || op === 'get') {
+    netconfClient(host, { protocol, target, user, password, op: 'get' });
+  } else if (op === 'edit-config' || op === 'edit' || op === 'set') {
+    const path = rest[0];
+    if (!path) return ctx.print(usage);
+    netconfClient(host, { protocol, target, user, password, op: 'edit', path, value: rest.slice(1).join(' ') });
+  } else {
+    ctx.print(usage);
+  }
+}
+
 function iperf(host: HostNode, args: string[]) {
   const ctx = host.ctx;
   const value = (flag: string) => {

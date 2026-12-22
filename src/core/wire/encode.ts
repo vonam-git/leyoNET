@@ -29,6 +29,7 @@ import {
   type SipMessage,
   type RtpPacket,
   type DataBlock,
+  type FlowExportMessage,
   type SyslogMessage,
   type NtpMessage,
   type SnmpMessage,
@@ -260,6 +261,22 @@ function data(m: DataBlock): Part {
   p.u32('data.seq', m.seq >>> 0);
   p.field('app.data', `${m.bytes} Bytes`, new Array(Math.max(0, m.bytes - 4)).fill(0x30 + (m.seq % 10)));
   p.close(7, 'iperf', 0);
+  return p;
+}
+
+/**
+ * Flussdaten-Export (NetFlow v9 RFC 3954 / IPFIX RFC 7011): Paket-Header (Version, Anzahl,
+ * Betriebszeit, Zeit, Sequenz, Quelle) und je Fluss ein Satz Felder (Quelle/Ziel, Ports,
+ * Protokoll, Pakete, Bytes). Als ein Datenblock mit beschreibendem Namen.
+ */
+function flow(m: FlowExportMessage): Part {
+  const p = new Part();
+  const header = [...u16(m.version), ...u16(m.records.length), ...u32(0), ...u32(0), ...u32(m.seq >>> 0), ...u32(0)];
+  const body: number[] = [];
+  for (const r of m.records) body.push(...ipBytes(r.src), ...ipBytes(r.dst), ...u16(r.srcPort), ...u16(r.dstPort), r.protocol & 0xff, 0, ...u32(r.packets >>> 0), ...u32(r.bytes >>> 0));
+  const name = m.version === 10 ? 'IPFIX' : 'NetFlow v9';
+  p.field('app.data', `${name}: ${m.records.length} ${m.records.length === 1 ? 'Fluss' : 'Flüsse'}`, [...header, ...body]);
+  p.close(7, name, 0);
   return p;
 }
 
@@ -648,6 +665,13 @@ function tcp(segment: TcpSegment, srcIp: string, dstIp: string, v6 = false): Par
 
 function appText(segment: TcpSegment, payload: number[]): Part {
   const p = new Part();
+  if (segment.tls) {
+    // Über TLS (z.B. Syslog, RFC 5425): auf der Leitung nur verschlüsselte Anwendungsdaten.
+    const bytes = payload.map((b, i) => (b * 167 + i * 59 + 123) & 0xff);
+    p.field('app.encrypted', `${bytes.length} Bytes`, bytes);
+    p.close(7, 'TLS', 0, { note: 'note.syslogTls' });
+    return p;
+  }
   const name = APP_NAMES[segment.dstPort] ?? APP_NAMES[segment.srcPort] ?? 'Data';
   const encrypted = name === 'SSH' && !segment.data.startsWith('SSH-');
   p.field(encrypted ? 'app.encrypted' : 'app.data', encrypted ? `${payload.length} Bytes` : (segment.data.split('\r\n')[0] ?? '').slice(0, 120), payload);
@@ -683,7 +707,7 @@ function udp(d: UdpDatagram, srcIp: string, dstIp: string, v6 = false): Part {
   const p = new Part();
   const m = d.payload;
   const inner =
-    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : rip(m);
+    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : m.kind === 'flow' ? flow(m) : rip(m);
   p.u16('udp.srcPort', d.srcPort, portName(d.srcPort));
   p.u16('udp.dstPort', d.dstPort, portName(d.dstPort));
   p.u16('udp.length', 8 + inner.length);

@@ -19,6 +19,8 @@ import {
   type Result,
   insertSfpModule,
   setSfpSlotCount,
+  setCableLength,
+  MAX_CABLE_LENGTH,
 } from './topology';
 import type { DeviceType, Topology } from './types';
 
@@ -30,6 +32,32 @@ function unwrap<T>(r: Result<T>): T {
 function add(t: Topology, type: DeviceType, name: string) {
   return unwrap(addDevice(t, type, name, { x: 0, y: 0 }));
 }
+
+describe('Kabellänge', () => {
+  function withCable() {
+    let t = emptyTopology();
+    t = add(t, 'pc', 'PC 1').topology;
+    t = add(t, 'switch', 'SW 1').topology;
+    t = unwrap(connect(t, 'd1', 'd2')).topology;
+    return { t, id: t.cables[0]!.id };
+  }
+
+  it('setzt und entfernt die Länge', () => {
+    const { t, id } = withCable();
+    const set = unwrap(setCableLength(t, id, 75));
+    expect(set.cables[0]!.length).toBe(75);
+    // 0 entfernt das Feld wieder.
+    expect(unwrap(setCableLength(set, id, 0)).cables[0]!.length).toBeUndefined();
+  });
+
+  it('rundet auf ganze Meter und lehnt Ungültiges ab', () => {
+    const { t, id } = withCable();
+    expect(unwrap(setCableLength(t, id, 12.6)).cables[0]!.length).toBe(13);
+    expect(setCableLength(t, id, -1)).toMatchObject({ ok: false, error: { code: 'invalidLength' } });
+    expect(setCableLength(t, id, MAX_CABLE_LENGTH + 1)).toMatchObject({ ok: false, error: { code: 'invalidLength' } });
+    expect(setCableLength(t, 'c999', 10)).toMatchObject({ ok: false, error: { code: 'unknownCable' } });
+  });
+});
 
 describe('Geräte', () => {
   it('vergibt fortlaufende IDs und Ports gemäss Gerätetyp', () => {

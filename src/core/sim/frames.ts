@@ -198,6 +198,27 @@ export interface DataBlock {
 }
 export const IPERF_PORT = 5201;
 
+/** Ein exportierter Fluss: 5-Tupel und Zähler (NetFlow v9 RFC 3954, IPFIX RFC 7011/7012). */
+export interface FlowExportRecord {
+  src: string;
+  dst: string;
+  srcPort: number;
+  dstPort: number;
+  /** IP-Protokollnummer (6 TCP, 17 UDP, 1 ICMP …). */
+  protocol: number;
+  packets: number;
+  bytes: number;
+}
+
+/** Flussdaten-Export: ein Exporter schickt zusammengefasste Flüsse an einen Collector. */
+export interface FlowExportMessage {
+  kind: 'flow';
+  /** 9 = NetFlow v9 (RFC 3954), 10 = IPFIX (RFC 7011). */
+  version: 9 | 10;
+  seq: number;
+  records: FlowExportRecord[];
+}
+
 /**
  * NTP Version 4 (RFC 5905), UDP 123: Der Client schickt seine Sendezeit (Mode 3), der Server
  * antwortet mit Empfangs- und Sendezeit (Mode 4). Aus den vier Zeitstempeln berechnet der Client
@@ -345,7 +366,7 @@ export interface RadiusMessage {
 }
 export const RADIUS_PORT = 1812;
 
-export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage;
+export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage | FlowExportMessage;
 
 export interface UdpDatagram {
   kind: 'udp';
@@ -368,6 +389,8 @@ export interface TcpSegment {
   ack: number;
   flags: TcpFlag[];
   data: string;
+  /** Datensegment einer TLS-Sitzung: der Mitschnitt zeigt nur Chiffrat (z.B. Syslog über TLS, RFC 5425). */
+  tls?: true;
 }
 
 /** Link-State-Advertisement eines Routers (OSPF Typ 1, Router-LSA), vereinfacht. */
@@ -553,12 +576,19 @@ export const LLDP_MAC = '01:80:C2:00:00:0E';
  * (Chassis, Port, Name) und meldet in der «Network Policy» das Voice-VLAN, die Priorität im
  * 802.1Q-Tag und den DSCP-Wert für Sprache.
  */
+/** Fähigkeiten eines Geräts in der LLDP «System Capabilities» (IEEE 802.1AB, Tabelle 8-4). */
+export type LldpCapability = 'bridge' | 'router' | 'station' | 'wlan' | 'phone';
+
 export interface LldpPdu {
   kind: 'lldp';
   chassis: string;
   port: string;
   ttl: number;
   system: string;
+  /** Verwaltungsadresse (Management Address TLV), z.B. die SVI- oder Anschlussadresse. */
+  mgmt?: string;
+  /** Fähigkeiten (System Capabilities TLV): Bridge, Router, Station … */
+  caps?: LldpCapability[];
   voice?: { vlan: number; priority: number; dscp: number };
 }
 

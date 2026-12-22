@@ -72,6 +72,8 @@ export class TcpConnection {
     readonly iss: number,
     public handlers: TcpHandlers,
     state: TcpState,
+    /** TLS-Sitzung: Datensegmente werden als verschlüsselt markiert (Mitschnitt zeigt Chiffrat). */
+    readonly secure = false,
   ) {
     this.state = state;
     this.#sndNxt = iss;
@@ -121,6 +123,7 @@ export class TcpConnection {
       ack: flags.includes('ACK') ? this.#rcvNxt : 0,
       flags,
       data,
+      ...(this.secure && data.length > 0 ? { tls: true as const } : {}),
     };
     const size = length(segment);
     this.#sndNxt += size;
@@ -267,14 +270,14 @@ export class TcpStack {
     this.#anyPort.push(accept);
   }
 
-  connect(remoteText: string, remotePort: number, handlers: TcpHandlers): TcpConnection | null {
+  connect(remoteText: string, remotePort: number, handlers: TcpHandlers, secure = false): TcpConnection | null {
     // IPv6 in Kurzform (RFC 5952), damit die Antworten zur Verbindung passen.
     const remoteIp = normalizeIp6(remoteText) ?? remoteText;
     const localIp = this.host.localIpFor(remoteIp);
     if (!localIp) return null;
     const port = this.#nextPort++;
     if (this.#nextPort > 65535) this.#nextPort = EPHEMERAL_PORT_START;
-    const conn = new TcpConnection(this, { ip: localIp, port }, { ip: remoteIp, port: remotePort }, this.#nextIss(), handlers, 'SYN_SENT');
+    const conn = new TcpConnection(this, { ip: localIp, port }, { ip: remoteIp, port: remotePort }, this.#nextIss(), handlers, 'SYN_SENT', secure);
     this.#connections.set(this.#key(conn.local.port, conn.remote), conn);
     conn.open();
     return conn;

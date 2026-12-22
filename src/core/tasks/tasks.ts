@@ -6,8 +6,8 @@
 import { attackEffect, attackLogged } from './attacks';
 import { matchesAddress } from '../model/security';
 import { ATTACK_KINDS, type AttackKind } from '../model/types';
-import { DEVICE_TYPES, isSwitchType } from '../model/devices';
-import { cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
+import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
+import { cableAt, cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
 import { costOf } from '../model/costs';
 import { poeReport } from '../model/poe';
@@ -36,6 +36,8 @@ export type Check =
   | { type: 'ping'; from: string; to: string }
   /** Gegenprobe: Der Ping darf NICHT ankommen (z.B. VLANs trennen). */
   | { type: 'noPing'; from: string; to: string }
+  /** Störung behoben: `to` ist von `from` erreichbar UND keine eingebauten Defekte (Kabel/Anschluss) mehr. */
+  | { type: 'faultFixed'; from: string; to: string }
   | { type: 'http'; from: string; url: string; status?: number }
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
@@ -69,6 +71,18 @@ export type Check =
   | { type: 'poePowered'; device: string }
   /** Verwalteter Access Point ist per CAPWAP beim WLAN-Controller beigetreten (Zustand Run). */
   | { type: 'apJoined'; device: string }
+  /** Endgerät hat sich per 802.1X am Switch-Port angemeldet (IEEE 802.1X, EAP über RADIUS); der Port ist freigeschaltet. */
+  | { type: 'dot1x'; device: string }
+  /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
+  | { type: 'lldpNeighbor'; device: string; neighbor: string }
+  /** Der Analyse-Rechner `analyzer` schneidet am SPAN-Zielport von `device` die Rahmen von `source` mit (Port-Mirroring). */
+  | { type: 'mirror'; device: string; source: string; analyzer: string }
+  /** `device` (Router mit IP SLA) misst `target` als erreichbar (ICMP-Echo-Probe antwortet). */
+  | { type: 'slaOk'; device: string; target: string }
+  /** `device` (Router/Firewall) streamt Telemetrie, die beim `collector` ankommt (gNMI-vereinfacht). */
+  | { type: 'telemetrySubscribed'; device: string; collector: string }
+  /** `device` (Router/Firewall) bietet modellbasierte Konfiguration per API (NETCONF oder RESTCONF). */
+  | { type: 'netconfEnabled'; device: string }
   /** Konfiguration gespeichert: startup-config gleich running-config. */
   | { type: 'configSaved'; device: string }
   /** Gerät ist gegen einen physischen Vorfall geschützt (USB-Sperre, Überspannungsschutz, Verschlüsselung oder abschliessbares Rack). */
@@ -162,6 +176,7 @@ export const CHECK_TYPES = [
   'gateway',
   'ping',
   'noPing',
+  'faultFixed',
   'http',
   'dhcpLease',
   'mail',
@@ -177,6 +192,12 @@ export const CHECK_TYPES = [
   'modemOnline',
   'poePowered',
   'apJoined',
+  'dot1x',
+  'lldpNeighbor',
+  'mirror',
+  'slaOk',
+  'telemetrySubscribed',
+  'netconfEnabled',
   'configSaved',
   'protected',
   'call',
@@ -475,6 +496,14 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const last = lines.filter((l) => l.code !== 'ping.summary' && !l.code.startsWith('dhcp.')).at(-1);
       return fail(id, 'pingFailed', { from: from.name, to: check.to, detail: last?.code ?? '' });
     }
+    case 'faultFixed': {
+      // Störung behoben heisst: kein defektes Kabel mehr (Kabeltausch) …
+      if (topology.cables.some((c) => (c.loss ?? 0) > 0)) return fail(id, 'faultRemains');
+      // … und kein defekter Anschluss mehr in Benutzung (Umstecken auf einen heilen Port zählt als behoben) …
+      if (topology.devices.some((d) => d.interfaces.some((i) => i.fault && cableAt(topology, { device: d.id, iface: i.index })))) return fail(id, 'faultRemains');
+      // … und das Ziel ist wieder erreichbar (gleiche Prüfung wie «ping»).
+      return evaluateGoal(topology, { id, text: '', check: { type: 'ping', from: check.from, to: check.to } });
+    }
     case 'noPing': {
       const from = need(check.from);
       if (!from) return missing(check.from);
@@ -707,6 +736,88 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const capwap = sim.getDeviceState(device.id).capwap;
       if (capwap?.phase === 'run' && capwap.connected) return { id, passed: true };
       return fail(id, capwap?.ip ? 'apNotJoined' : 'apNoAddress', { name: device.name });
+    }
+    case 'dot1x': {
+      const host = need(check.device);
+      if (!host) return missing(check.device);
+      if (!host.dot1x) return fail(id, 'notSupplicant', { name: host.name });
+      const cable = cablesOf(topology, host.id).find((c) => {
+        const far = topology.devices.find((d) => d.id === otherEnd(c, host.id).device);
+        return far && isSwitchType(far.type);
+      });
+      if (!cable) return fail(id, 'noSwitchPort', { name: host.name });
+      const end = otherEnd(cable, host.id);
+      const sw = topology.devices.find((d) => d.id === end.device)!;
+      if (!sw.interfaces[end.iface]?.dot1x) return fail(id, 'portNotProtected', { name: host.name, switch: sw.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const session = sim.getDeviceState(sw.id).dot1x?.find((s) => s.port === end.iface && s.authorized);
+      return session ? { id, passed: true } : fail(id, 'dot1xUnauthorized', { name: host.name, user: host.dot1x.user });
+    }
+    case 'lldpNeighbor': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!device.lldp) return fail(id, 'lldpOff', { name: device.name });
+      const neighbor = need(check.neighbor);
+      if (!neighbor) return missing(check.neighbor);
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const seen = sim.getDeviceState(device.id).lldp?.some((n) => n.system === neighbor.name);
+      return seen ? { id, passed: true } : fail(id, 'lldpNotSeen', { name: device.name, neighbor: neighbor.name });
+    }
+    case 'mirror': {
+      const sw = need(check.device);
+      if (!sw) return missing(check.device);
+      if (!isSwitchType(sw.type)) return fail(id, 'notASwitch', { name: sw.name });
+      const source = need(check.source);
+      if (!source) return missing(check.source);
+      const analyzer = need(check.analyzer);
+      if (!analyzer) return missing(check.analyzer);
+      if (!sw.monitors?.some((m) => m.source !== undefined && m.destination !== undefined)) return fail(id, 'noMirror', { name: sw.name });
+      // Verkehr erzeugen, den der Analyse-Rechner normalerweise nicht sähe: ein drittes Gerät mit fester
+      // IPv4 anpingen lassen (nicht den Analyse-Rechner selbst). Der Unicast wird nur per SPAN sichtbar.
+      const target = topology.devices.find((d) => d.id !== source.id && d.id !== analyzer.id && !!staticIpv4(d));
+      if (!target) return fail(id, 'mirrorNoTarget', { name: source.name });
+      const sim = bootedSimulation(topology);
+      sim.ping(source.id, staticIpv4(target)!);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const srcMac = source.interfaces[0]?.mac;
+      const dstMac = target.interfaces[0]?.mac;
+      const seen = sim.getPacketLog().some((e) => e.to.device === analyzer.id && e.frame.src === srcMac && e.frame.dst === dstMac);
+      return seen ? { id, passed: true } : fail(id, 'mirrorNotSeen', { name: analyzer.name, source: source.name });
+    }
+    case 'slaOk': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!isRouterLike(device.type)) return fail(id, 'notARouter', { name: device.name });
+      const targetDevice = need(check.target);
+      if (!targetDevice) return missing(check.target);
+      const address = staticIpv4(targetDevice);
+      if (!address) return fail(id, 'noAddress', { name: targetDevice.name });
+      if (!device.slaProbes?.some((p) => p.target === address)) return fail(id, 'noSlaProbe', { name: device.name, target: targetDevice.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const probe = sim.getDeviceState(device.id).sla?.find((p) => p.target === address);
+      return probe?.up ? { id, passed: true } : fail(id, 'slaDown', { name: device.name, target: targetDevice.name });
+    }
+    case 'telemetrySubscribed': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!isRouterLike(device.type)) return fail(id, 'notARouter', { name: device.name });
+      const collector = need(check.collector);
+      if (!collector) return missing(check.collector);
+      if (!device.telemetry) return fail(id, 'noTelemetry', { name: device.name });
+      if (!collector.telemetryCollector) return fail(id, 'notACollector', { name: collector.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const state = sim.getDeviceState(collector.id).telemetryCollector;
+      return state?.targets.some((entry) => entry.target === device.name) ? { id, passed: true } : fail(id, 'noTelemetryAt', { name: device.name, collector: collector.name });
+    }
+    case 'netconfEnabled': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!isRouterLike(device.type)) return fail(id, 'notARouter', { name: device.name });
+      return device.netconf || device.restconf ? { id, passed: true } : fail(id, 'noMgmtApi', { name: device.name });
     }
     case 'call': {
       const from = need(check.from);
@@ -1189,6 +1300,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         }
         case 'ping':
         case 'noPing':
+        case 'faultFixed':
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`) };
           break;
         case 'http': {
@@ -1264,6 +1376,22 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'configSaved':
         case 'poePowered':
         case 'apJoined':
+        case 'dot1x':
+          check = { type, device: str(c.device, `${cp}.device`) };
+          break;
+        case 'lldpNeighbor':
+          check = { type, device: str(c.device, `${cp}.device`), neighbor: str(c.neighbor, `${cp}.neighbor`) };
+          break;
+        case 'mirror':
+          check = { type, device: str(c.device, `${cp}.device`), source: str(c.source, `${cp}.source`), analyzer: str(c.analyzer, `${cp}.analyzer`) };
+          break;
+        case 'slaOk':
+          check = { type, device: str(c.device, `${cp}.device`), target: str(c.target, `${cp}.target`) };
+          break;
+        case 'telemetrySubscribed':
+          check = { type, device: str(c.device, `${cp}.device`), collector: str(c.collector, `${cp}.collector`) };
+          break;
+        case 'netconfEnabled':
           check = { type, device: str(c.device, `${cp}.device`) };
           break;
         case 'protected': {

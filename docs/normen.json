@@ -211,6 +211,18 @@
       "titel": "Version 2 of the Protocol Operations for the Simple Network Management Protocol (SNMP)",
       "verwendung": "SNMP: Get, GetNext, Response, Trap"
     },
+    "3954": {
+      "titel": "Cisco Systems NetFlow Services Export Version 9",
+      "verwendung": "Flussdaten-Export NetFlow v9 (Template-/Data-Records, UDP)"
+    },
+    "7011": {
+      "titel": "Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information",
+      "verwendung": "Flussdaten-Export IPFIX (UDP 4739)"
+    },
+    "7012": {
+      "titel": "Information Model for IP Flow Information Export (IPFIX)",
+      "verwendung": "IPFIX-Informationsmodell (Flussfelder)"
+    },
     "3417": {
       "titel": "Transport Mappings for the Simple Network Management Protocol (SNMP)",
       "verwendung": "SNMP über UDP 161 und 162"
@@ -218,6 +230,14 @@
     "3418": {
       "titel": "Management Information Base (MIB) for the Simple Network Management Protocol (SNMP)",
       "verwendung": "MIB-II system-Gruppe, Standard-Traps"
+    },
+    "2819": {
+      "titel": "Remote Network Monitoring Management Information Base",
+      "verwendung": "Schwellen und Ereignisse (RMON alarm-/event-Gruppe), normierte Grundlage der Kennzahl-Alarme"
+    },
+    "3877": {
+      "titel": "Alarm Management Information Base (MIB)",
+      "verwendung": "Alarm-Zustände (Alarm-MIB), normierte Grundlage der Kennzahl-Alarme"
     },
     "3515": {
       "titel": "The Session Initiation Protocol (SIP) Refer Method",
@@ -377,11 +397,31 @@
     },
     "5425": {
       "titel": "Transport Layer Security (TLS) Transport Mapping for Syslog",
-      "verwendung": "nur erwähnt: Syslog über TLS (nicht simuliert)"
+      "verwendung": "Syslog über TLS (Port 6514): Mitschnitt zeigt nur Chiffrat"
     },
     "5426": {
       "titel": "Transmission of Syslog Messages over UDP",
       "verwendung": "Syslog über UDP-Port 514"
+    },
+    "6587": {
+      "titel": "Transmission of Syslog Messages over TCP",
+      "verwendung": "Syslog über TCP (Port 514): Octet-Framing (MSG-LEN SP SYSLOG-MSG); auch für die Telemetrie-Rahmen über TCP verwendet"
+    },
+    "7950": {
+      "titel": "The YANG 1.1 Data Modeling Language",
+      "verwendung": "Vereinfachtes, lesbares Datenmodell (nach Art von OpenConfig) für Streaming-Telemetrie und die API-Konfiguration; Grundlage der Modellpfade (Zustand und Konfiguration)"
+    },
+    "6241": {
+      "titel": "Network Configuration Protocol (NETCONF)",
+      "verwendung": "Modellbasierte Konfiguration per API (vereinfacht): get-config liest die Konfiguration als Modellpfade, edit-config setzt ein schreibbares Blatt"
+    },
+    "6242": {
+      "titel": "Using the NETCONF Protocol over Secure Shell (SSH)",
+      "verwendung": "NETCONF als SSH-Subsystem auf Port 830; wie bei SSH Versionsaustausch im Klartext, danach verschleierte Nachrichten"
+    },
+    "8040": {
+      "titel": "RESTCONF Protocol",
+      "verwendung": "Modellbasierte Konfiguration per HTTPS (vereinfacht): GET/PUT auf /restconf/data; dasselbe YANG-Modell wie NETCONF, über TLS"
     },
     "5508": {
       "titel": "NAT Behavioral Requirements for ICMP",
@@ -830,6 +870,26 @@
       "bemerkung": "Link Layer Discovery Protocol for Media Endpoint Devices. OUI 00-12-BB, Subtyp 2 = Network Policy.",
       "geprueft": "2026-12-14",
       "titel": "Link Layer Discovery Protocol for Media Endpoint Devices"
+    },
+    {
+      "id": "IEEE 802.5",
+      "organisation": "IEEE",
+      "verwendung": "Differential Manchester als Leitungskodierung (Beispiel im Oszilloskop)",
+      "aktuell": "IEEE 802.5-1998",
+      "bemerkung": "Token Ring selbst simuliert leyoNET nicht; die Norm dient nur als Beleg für die Differential-Manchester-Kodierung in der Oszilloskop-Ansicht.",
+      "geprueft": "2026-12-22",
+      "titel": "Token Ring Access Method and Physical Layer Specifications",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
+    },
+    {
+      "id": "ITU-T G.703",
+      "organisation": "ITU-T",
+      "verwendung": "Bipolare Leitungskodierung AMI auf PDH-Schnittstellen (T1/E1); Beispiel im Oszilloskop",
+      "aktuell": "ITU-T G.703 (2016)",
+      "bemerkung": "PDH-Schnittstellen simuliert leyoNET nicht; die Norm dient nur als Beleg für die AMI-Kodierung in der Oszilloskop-Ansicht.",
+      "geprueft": "2026-12-22",
+      "titel": "Physical/electrical characteristics of hierarchical digital interfaces",
+      "link": "https://www.itu.int/rec/T-REC-G.703"
     }
   ]
 }

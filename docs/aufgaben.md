@@ -14,6 +14,10 @@ Ein vollständiges Beispiel liegt in [aufgaben/zwei-subnetze.json](aufgaben/zwei
 
 > Geräte werden in den Prüfungen über ihren **Namen** angesprochen (Gross-/Kleinschreibung egal). Schreibe in die Beschreibung, dass die Lernenden die vorgegebenen Namen nicht ändern sollen.
 
+## Lernziele weitergeben
+
+Unten im Aufgabeneditor erzeugt **Lernziele kopieren** aus den Zielen eine Liste «Was du können musst» (Markdown in der Zwischenablage, sonst als `.md`-Datei), nach Teilen (`section`) gegliedert, mit Punkten – zum Weitergeben an die Lernenden fürs Vorbereiten. Übernommen wird nur der Ziel-`text`, **nicht** der Prüfbaustein, der Tipp oder erwartete Werte; die Liste verrät also keine Lösung und lässt sich auch vor einer Prüfung verteilen.
+
 ## Aufbau
 
 ```json
@@ -63,6 +67,7 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `dhcpLease` (sim.) | `device`, `ip`?, `dns`? | das Gerät per DHCP eine Adresse erhält (optional genau diese, z.B. bei einer festen Zuweisung, und optional mit diesem DNS-Server) |
 | `mail` (sim.) | `from` (Gerät mit E-Mail-Konto), `to` (Adresse) | der Mailserver eine Nachricht an diese Adresse annimmt |
 | `noPing` (sim.) | `from`, `to` | **keine** Echo-Antwort ankommt (Netze getrennt) |
+| `faultFixed` (sim.) | `from`, `to` | `to` von `from` wieder erreichbar ist **und** keine eingebaute Störung mehr wirkt: kein defektes Kabel (`loss`, durch Tausch behoben) und kein defekter Anschluss (`fault`) mehr in Benutzung (Umstecken auf einen heilen Port zählt als behoben) – für Fehlersuche-Übungen |
 | `routeLearned` (sim.) | `device`, `network` (z.B. `"10.2.0.0/16"`), `protocol`? (`ospf`, `rip`, `bgp`) | der Router nach 25 s virtueller Zeit (Zeit für das Routingprotokoll) eine Route in dieses Netz kennt (optional: gelernt über dieses Protokoll) |
 | `configSaved` | `device` | die Konfiguration des Routers gespeichert ist und der laufenden entspricht (`copy running-config startup-config` bzw. `write memory`, danach keine Änderung mehr) |
 | `neighbors` (sim.) | `device`, `protocol` (`ospf` oder `bgp`), `min`? (Standard 1) | nach 25 s mindestens so viele OSPF-Nachbarn im Zustand *Full* bzw. BGP-Sitzungen *Established* bestehen |
@@ -73,6 +78,12 @@ Statische Prüfungen schauen nur auf das gebaute Netz. **Dynamische** Prüfungen
 | `call` (sim.) | `from` (IP-Telefon), `to` (Telefon, Rufnummer oder IP), `loadFrom`?, `loadTo`?, `loadKbps`?, `maxLoss`? (Standard 5) | ein Gespräch zustande kommt und höchstens `maxLoss` % Sprachpakete verliert, auf Wunsch während `loadFrom` mit `loadKbps` kbit/s an `loadTo` sendet (iperf) |
 | `poePowered` | `device` | das Gerät (IP-Telefon, Kamera, Access Point) per PoE Strom bekommt: PoE am Switch eingeschaltet, Klasse passt zum Typ, Budget reicht |
 | `apJoined` (sim.) | `device` | der Access Point im Betrieb «Controller» per CAPWAP beim WLAN-Controller beigetreten ist (Zustand Run) |
+| `dot1x` (sim.) | `device` | sich das Endgerät per 802.1X am Switch-Port angemeldet hat (EAP über RADIUS) und der Port freigeschaltet ist |
+| `lldpNeighbor` (sim.) | `device`, `neighbor` | `device` (mit LLDP) `neighbor` als LLDP-Nachbarn in seiner Tabelle sieht (IEEE 802.1AB) |
+| `mirror` (sim.) | `device` (Switch), `source`, `analyzer` | der Analyse-Rechner `analyzer` am SPAN-Zielport von `device` die Rahmen von `source` mitschneidet (Port-Mirroring): `source` pingt ein drittes Gerät, der Unicast erscheint beim `analyzer` |
+| `slaOk` (sim.) | `device` (Router/Firewall), `target` | `device` per IP SLA eine ICMP-Echo-Probe auf die Adresse von `target` eingerichtet hat und das Ziel als erreichbar misst |
+| `telemetrySubscribed` (sim.) | `device` (Router/Firewall), `collector` | `device` Streaming-Telemetrie (gNMI-vereinfacht) sendet, die beim `collector` (Dienst «Telemetrie-Collector») ankommt |
+| `netconfEnabled` (sim.) | `device` (Router/Firewall) | `device` modellbasierte Konfiguration per API bietet (NETCONF oder RESTCONF eingeschaltet) |
 | `groupLeases` (sim.) | `device` (Client-Gruppe), `min`? (Standard: alle) | so viele Mitglieder der Gruppe eine Adresse per DHCP haben |
 | `budget` | `max` (CHF) | die Richtpreise aller Geräte, Kabel und Module zusammen höchstens `max` ergeben |
 | `failover` (sim.) | `from`, `to`, `a`, `b`, `within`? (ms, Standard 5000), `url`? | der Ping (mit `url`: die Webseite) klappt, dann alle Kabel zwischen `a` und `b` ausfallen und es nach `within` ms wieder klappt (STP, RSTP, VRRP, ECMP, Load Balancer) |

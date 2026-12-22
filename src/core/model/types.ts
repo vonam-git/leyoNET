@@ -234,6 +234,8 @@ export interface NetInterface {
   ipSourceGuard?: boolean;
   /** Administrativ abgeschaltet («shutdown»): Link ist aus, nichts wird gesendet oder empfangen. */
   shutdown?: boolean;
+  /** Eingebaute Hardware-Störung an diesem Anschluss (für Fehlersuche-Übungen): CRC (Rahmen kaputt), Duplex-Fehler (Teilverlust) oder flackernder Link. */
+  fault?: PortFault;
   /** Nur Switch mit PoE: an diesem Anschluss kein Strom liefern («power inline never»). */
   poeOff?: boolean;
   /** Bandbreite in kbit/s, mit der der Port sendet (Engpass, z.B. WAN-Leitung); fehlt = unbegrenzt. */
@@ -268,6 +270,15 @@ export interface NetInterface {
  */
 export type SfpModule = '1G-SX' | '1G-LX' | '10G-SR' | '10G-LR';
 export const SFP_MODULES: readonly SfpModule[] = ['1G-SX', '1G-LX', '10G-SR', '10G-LR'];
+
+/**
+ * Eingebaute Hardware-Störung an einem Anschluss (Fehlersuche): «crc» = defektes Kabel/Buchse,
+ * Rahmen kommen kaputt an und werden verworfen (Totalausfall trotz «up»); «duplex» = Duplex-/
+ * Geschwindigkeits-Fehlanpassung, ein Teil der Rahmen geht verloren; «flap» = Link flackert
+ * (wiederholt up/down). Von Lehrpersonen gesetzt, von Lernenden zu finden und zu beheben.
+ */
+export type PortFault = 'crc' | 'duplex' | 'flap';
+export const PORT_FAULTS: readonly PortFault[] = ['crc', 'duplex', 'flap'];
 
 /**
  * Router: logisches Interface auf einem physischen Anschluss für ein VLAN
@@ -439,7 +450,9 @@ export interface Device {
   dhcpSnooping?: boolean;
   /** Router, Switch mit Verwaltungs-Interface, Firewall, Rechner: Meldungen per Syslog (RFC 5424 über UDP, RFC 5426) an diesen Server. */
   syslog?: string;
-  /** Nur Rechner: Syslog-Server, sammelt die Meldungen anderer Geräte (UDP 514). */
+  /** Transport der Syslog-Meldungen: fehlt = UDP 514 (RFC 5426); «tcp» = TCP 514 (RFC 6587); «tls» = TLS 6514 (RFC 5425). */
+  syslogTransport?: 'tcp' | 'tls';
+  /** Nur Rechner: Syslog-Server, sammelt die Meldungen anderer Geräte (UDP/TCP 514, TLS 6514). */
   syslogServer?: boolean;
   /** Zeitserver, bei dem das Gerät seine Uhr stellt (NTP, RFC 5905, UDP 123). */
   ntp?: string;
@@ -449,6 +462,22 @@ export interface Device {
   snmp?: SnmpAgentConfig;
   /** Nur Rechner: SNMP-Manager (Überwachung), fragt Geräte regelmässig ab und sammelt Traps (UDP 162). */
   snmpManager?: SnmpManagerConfig;
+  /** Router, L3-Switch, Firewall: Flussdaten-Export (NetFlow v9 RFC 3954 bzw. IPFIX RFC 7011) an einen Collector. */
+  flowExport?: FlowExportConfig;
+  /** Nur Rechner: Flussanalyse-Dienst (Collector), nimmt Flussdaten entgegen (IPFIX UDP 4739, NetFlow v9 UDP 2055). */
+  flowCollector?: boolean;
+  /** Nur Rechner: System-Exporter, stellt Kennzahlen im OpenMetrics-Textformat unter /metrics bereit (Pull-Modell). */
+  metricsExporter?: boolean;
+  /** Nur Rechner: Metrik-Server, holt periodisch /metrics von den eingetragenen Zielen (Pull). */
+  metricsServer?: MetricsServerConfig;
+  /** Router/Firewall: Streaming-Telemetrie (gNMI-vereinfacht), schickt den Zustand periodisch an einen Collector (Push, TCP/TLS 57400). */
+  telemetry?: TelemetryConfig;
+  /** Nur Rechner: Telemetrie-Collector, nimmt gestreamte Zustandsdaten der Geräte entgegen (TCP/TLS 57400). */
+  telemetryCollector?: boolean;
+  /** Router/Firewall: NETCONF-Dienst (RFC 6241, über SSH Port 830), modellbasierte Konfiguration per API. */
+  netconf?: boolean;
+  /** Router/Firewall: RESTCONF-Dienst (RFC 8040, über HTTPS), modellbasierte Konfiguration per API. */
+  restconf?: boolean;
   /** Nur Rechner: TFTP-Server (RFC 1350, UDP 69), z.B. für Sicherungen von Router-Konfigurationen. */
   tftpServer?: boolean;
   /** Nur Rechner: Sicherungsserver (Datensicherung), nimmt Sicherungen anderer Server an (TCP 873). */
@@ -457,6 +486,12 @@ export interface Device {
   radiusServer?: RadiusServerConfig;
   /** Nur Switch: RADIUS-Client (Authenticator) für die 802.1X-Portkontrolle (`Interface.dot1x`). */
   radius?: RadiusClientConfig;
+  /** Switch/L3-Switch/Router: LLDP eingeschaltet (IEEE 802.1AB) – stellt sich am Port vor und sammelt Nachbarn. */
+  lldp?: boolean;
+  /** Nur Switch: Port-Mirroring (SPAN) – kopiert Rahmen von Quellports auf einen Zielport zum Mitschneiden. */
+  monitors?: MonitorSession[];
+  /** Router/Firewall: Verfügbarkeitsmessung (IP SLA) – ICMP-Echo-Proben an Ziele. */
+  slaProbes?: SlaProbe[];
   /** PC, Notebook, Server: 802.1X-Supplicant mit Anmeldedaten für die Portanmeldung per EAP. */
   dot1x?: Dot1xSupplicant;
   /** Nur Rechner: Sicherungsjob, sichert die Daten der Dienste regelmässig auf einen Sicherungsserver. */
@@ -590,6 +625,75 @@ export interface SnmpAgentConfig {
   contact?: string;
 }
 
+/** Protokoll des Flussdaten-Exports: IPFIX (RFC 7011) oder NetFlow v9 (RFC 3954). */
+export type FlowProtocol = 'ipfix' | 'netflow9';
+
+/** Vergleich einer Alarmregel. */
+export type AlertOp = '>' | '>=' | '<' | '<=';
+
+/** Schweregrad eines Alarms. */
+export type AlertSeverity = 'info' | 'warning' | 'critical';
+
+/**
+ * Alarmregel auf einer Kennzahl: Trifft der Vergleich (Wert op Schwelle) für die Haltezeit `for`
+ * zu, geht der Alarm von «pending» auf «firing». Idee wie bei der normierten Schwellenüberwachung
+ * in SNMP RMON (RFC 2819) / Alarm-MIB (RFC 3877), hier auf den eingelesenen Metriken.
+ */
+export interface AlertRule {
+  /** Name der Regel (erscheint im Alarm). */
+  name: string;
+  /** Kennzahl, die beobachtet wird (z.B. `up`, `node_interface_up`). */
+  metric: string;
+  op: AlertOp;
+  threshold: number;
+  /** Haltezeit in Sekunden, die der Vergleich zutreffen muss, bevor der Alarm feuert (fehlt = 0). */
+  for?: number;
+  /** Schweregrad (fehlt = warning). */
+  severity?: AlertSeverity;
+}
+
+/** Metrik-Server: holt periodisch /metrics von den Zielen (Pull-Modell, OpenMetrics). */
+export interface MetricsServerConfig {
+  /** Adressen der Ziele (System-Exporter), die abgefragt werden. */
+  targets: string[];
+  /** Abfrage-Intervall in Sekunden (fehlt = 15). */
+  interval?: number;
+  /** Alarmregeln auf den eingelesenen Kennzahlen. */
+  rules?: AlertRule[];
+}
+
+/**
+ * Streaming-Telemetrie eines Geräts (Router/Firewall), gNMI-vereinfacht: Das Gerät schickt seinen
+ * Zustand (Modellpfade nach Art von OpenConfig) periodisch an den Collector (Push), statt ihn
+ * abzuwarten. Übertragung über TCP (Standard) oder TLS. Leere Pfadliste = alle Pfade abonnieren.
+ */
+export interface TelemetryConfig {
+  /** Collector (Telemetrie-Dienst auf einem Rechner), an den gestreamt wird. */
+  collector: string;
+  /** Sendeintervall in Sekunden (fehlt = 10). */
+  interval?: number;
+  /** Transport: TCP (Standard, unverschlüsselt) oder TLS (verschlüsselt). */
+  transport?: 'tcp' | 'tls';
+  /** Abonnierte Modellpfade (z.B. «/interfaces»); leer = alle. */
+  paths?: string[];
+}
+
+/**
+ * Flussdaten-Export eines Geräts (Router/L3-Switch/Firewall): Es fasst gesehene Pakete zu
+ * Flüssen zusammen (Schlüssel: Quelle, Ziel, Ports, Protokoll, Eingang) und schickt sie als
+ * NetFlow v9 (RFC 3954) bzw. IPFIX (RFC 7011) an einen Collector.
+ */
+export interface FlowExportConfig {
+  /** Collector (Flussanalyse-Dienst), an den die Flussdaten gehen. */
+  collector: string;
+  /** Protokoll: IPFIX (Standard, UDP 4739) oder NetFlow v9 (UDP 2055). */
+  protocol: FlowProtocol;
+  /** Aktives Timeout in Sekunden: laufende Flüsse werden spätestens so oft exportiert (fehlt = 60). */
+  activeTimeout?: number;
+  /** Inaktives Timeout in Sekunden: ruhende Flüsse gelten als beendet (fehlt = 15). */
+  idleTimeout?: number;
+}
+
 /** SNMP-Manager auf einem Rechner: fragt die Geräte in `targets` alle `interval` Sekunden ab. */
 export interface SnmpManagerConfig {
   community: string;
@@ -627,6 +731,35 @@ export interface RadiusClientConfig {
 export interface Dot1xSupplicant {
   user: string;
   pass: string;
+}
+
+/** Verfügbarkeitsmessung (IP SLA): eine wiederkehrende ICMP-Echo-Probe an ein Ziel. */
+export interface SlaProbe {
+  /** Probennummer (wie «ip sla 1 …»). */
+  id: number;
+  /** Zieladresse (IPv4), die regelmässig angepingt wird. */
+  target: string;
+  /** Messintervall in Sekunden. */
+  interval: number;
+}
+
+/** Richtung einer SPAN-Sitzung: empfangene (rx), gesendete (tx) oder beide Rahmen des Quellports. */
+export type MonitorDirection = 'rx' | 'tx' | 'both';
+
+/**
+ * Port-Mirroring (SPAN): kopiert die Rahmen des Quellports `source` auf den Zielport `destination`.
+ * Quelle und Ziel werden in Cisco mit getrennten Befehlen gesetzt; erst wenn beide da sind und sich
+ * unterscheiden, kopiert der Switch wirklich.
+ */
+export interface MonitorSession {
+  /** Sitzungsnummer (wie «monitor session 1 …»). */
+  id: number;
+  /** Quell-Anschluss (0-basiert), dessen Rahmen kopiert werden. */
+  source?: number;
+  /** Welche Rahmen kopiert werden (Standard: beide). */
+  direction: MonitorDirection;
+  /** Ziel-Anschluss (0-basiert), an dem der Analyse-Rechner mitschneidet. */
+  destination?: number;
 }
 
 /** Sicherungsjob: Daten der Dienste alle `interval` Minuten zum Sicherungsserver `server`. */
@@ -999,6 +1132,8 @@ export interface Cable {
   loss?: number;
   /** Medium; fehlt = Twisted-Pair-Kabel. */
   medium?: Medium;
+  /** Kabellänge in Metern (optional). Beeinflusst die Signal-Laufzeit und das Oszilloskop. */
+  length?: number;
 }
 
 /** Dokumentationsmodus: farbiger Bereich auf der Zeichenfläche, z.B. ein Subnetz oder ein Raum. */

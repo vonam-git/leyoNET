@@ -62,7 +62,7 @@
   {/if}
   <div class="group" role="radiogroup" aria-label={t('toolbar.tools')}>
     <button class="icon" role="radio" aria-checked={editor.tool === 'select'} onclick={() => editor.setTool('select')} title={tip('edit.select')} aria-label={t('menu.edit.select')}><Icon name="pointer" /></button>
-    <button class="icon" role="radio" aria-checked={editor.tool === 'cable'} disabled={!editor.editable} onclick={() => run('edit.cable')} title={tip('edit.cable')} aria-label={t('menu.edit.cable')}>
+    <button class="icon" role="radio" aria-checked={editor.tool === 'cable'} disabled={!editor.canCable} onclick={() => run('edit.cable')} title={tip('edit.cable')} aria-label={t('menu.edit.cable')}>
       <Icon name="cable" />
     </button>
     {#if shown('edit.area')}

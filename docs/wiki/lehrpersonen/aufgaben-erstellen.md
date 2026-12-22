@@ -14,6 +14,12 @@ verwandt: [uebungen-einsetzen, pruefungen]
 
 Schneller geht es mit einer **Musterlösung**: das fertige Netz bauen und im Aufgabeneditor «Ziele aus diesem Netz vorschlagen». leyoNET erzeugt Ziele für Geräte, Adressen, Gateways, DHCP, DNS, Bereiche und Verbindungen. Unpassendes streichen, den Rest gewichten.
 
+## Lernziele an die Lernenden weitergeben
+
+Unten im Aufgaben-/Prüfungseditor erzeugt **Lernziele kopieren** aus den Zielen eine Liste «Was du können musst», nach Teilen (section) gegliedert, mit Punkten – als Markdown-Text in der Zwischenablage (erlaubt der Browser das nicht, als `.md`-Datei). Die Lernenden können damit vorbereiten und üben.
+
+Bewusst enthält die Liste **keine Lösungen und keine Sollwerte**: Übernommen wird nur der Ziel-*Text*, nicht der Prüfbaustein, der Tipp oder die erwarteten Werte. So lässt sich die Liste auch vor einer Prüfung verteilen. Formuliere die Zieltexte lernzielgerecht, wenn sie konkrete Werte enthalten.
+
 Mit einer **KI** (nur in der Webversion nach der Anmeldung mit dem Admin-Passwort): Werkzeuge → Aufgaben mit KI erzeugt eine Anleitung mit allen Regeln, dem Schema der Prüfbausteine und der offenen Aufgabe als Beispiel. Die Antwort der KI (JSON im Format «leyonet-ki-aufgabe») wieder einfügen; leyoNET baut daraus Startnetz und Aufgabe und lehnt Fehlerhaftes mit genauer Stelle ab. Prüfen Sie jede KI-Aufgabe, indem Sie sie einmal selbst lösen.
 
 ## Prüfbausteine (Auswahl)

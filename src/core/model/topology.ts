@@ -22,6 +22,7 @@ import type {
   DocArea,
   Medium,
   ModemKind,
+  PortFault,
   SfpModule,
   TagColor,
   CliConfig,
@@ -74,7 +75,18 @@ import type {
   WlcConfig,
   RadiusServerConfig,
   Dot1xSupplicant,
+  MonitorSession,
+  MonitorDirection,
+  SlaProbe,
+  FlowExportConfig,
+  TelemetryConfig,
+  MetricsServerConfig,
+  AlertRule,
 } from './types';
+import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
+import { MAX_TELEMETRY_PATHS, TELEMETRY_INTERVAL } from '../net/telemetry';
+import { TELEMETRY_ROOTS } from '../net/yang';
+import { ALERT_FOR, ALERT_OPS, ALERT_SEVERITIES, MAX_ALERT_RULES, MAX_METRICS_TARGETS, METRIC_NAME_PATTERN, SCRAPE_INTERVAL } from '../net/metrics';
 import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
@@ -99,6 +111,7 @@ export type ErrorCode =
   | 'interfaceConnected'
   | 'interfaceInUse'
   | 'invalidLoss'
+  | 'invalidLength'
   | 'invalidPort'
   | 'duplicateForward'
   | 'notASwitch'
@@ -116,6 +129,9 @@ export type ErrorCode =
   | 'invalidPriority'
   | 'notAnEndpoint'
   | 'unknownInterface'
+  | 'invalidSession'
+  | 'tooManyMonitors'
+  | 'sameMonitorPort'
   | 'invalidIp'
   | 'invalidMask'
   | 'overlapsInterface'
@@ -210,6 +226,7 @@ export type ErrorCode =
   | 'cnameConflict'
   | 'cnameLoop'
   | 'noSfpModule'
+  | 'invalidFault'
   | 'notAnSfpSlot'
   | 'noFreeSfpSlot'
   | 'fiberNeedsSfp'
@@ -246,6 +263,7 @@ export type ErrorCode =
   | 'notManageable'
   | 'invalidCommunity'
   | 'invalidInterval'
+  | 'invalidAlertRule'
   | 'invalidFileName'
   | 'storageFull'
   | 'notAWlc'
@@ -258,7 +276,14 @@ export type ErrorCode =
   | 'unknownApGroup'
   | 'invalidGroupName'
   | 'duplicateGroup'
-  | 'deviceLocked';
+  | 'deviceLocked'
+  | 'notAFlowExporter'
+  | 'notATelemetrySource'
+  | 'invalidTelemetryPath'
+  | 'notAMgmtApi'
+  | 'unknownConfigPath'
+  | 'invalidConfigValue'
+  | 'invalidTimeout';
 
 /** Fehler tragen nur Code und Parameter; die Oberfläche übersetzt sie. */
 export interface TopologyError {
@@ -990,6 +1015,94 @@ export function setDot1x(t: Topology, id: string, iface: number, on: boolean): R
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, dot1x: true } : without(i, 'dot1x'))) })));
 }
 
+/** Geräte, die LLDP sprechen (IEEE 802.1AB): Switches und Router/Firewalls. */
+export function canLldp(type: DeviceType): boolean {
+  return type === 'switch' || type === 'l3switch' || type === 'router' || type === 'firewall';
+}
+
+/** LLDP (IEEE 802.1AB) am Switch/Router ein- oder ausschalten: stellt sich am Port vor und sammelt Nachbarn. */
+export function setLldp(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canLldp(device.type)) return fail('notASwitch');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, lldp: true } : without(d, 'lldp'))));
+}
+
+/** Höchstzahl SPAN-Sitzungen je Switch. */
+export const MAX_MONITOR_SESSIONS = 4;
+
+function validSessionId(session: number): boolean {
+  return Number.isInteger(session) && session >= 1 && session <= 66;
+}
+
+/** Eine SPAN-Sitzung ändern (anlegen, falls neu) und die Liste sauber zusammensetzen. */
+function putMonitor(t: Topology, id: string, d: Device, session: number, patch: Partial<MonitorSession>): Result<Topology> {
+  const others = (d.monitors ?? []).filter((m) => m.id !== session);
+  if (!d.monitors?.some((m) => m.id === session) && others.length >= MAX_MONITOR_SESSIONS) return fail('tooManyMonitors');
+  const prev = d.monitors?.find((m) => m.id === session);
+  const next: MonitorSession = { id: session, direction: 'both', ...prev, ...patch };
+  if (next.source !== undefined && next.source === next.destination) return fail('sameMonitorPort');
+  const monitors = [...others, next].sort((a, b) => a.id - b.id);
+  return ok(updateDevice(t, id, (dev) => ({ ...dev, monitors })));
+}
+
+/** SPAN-Quelle setzen: Welcher Port (und welche Richtung) überwacht wird. */
+export function setMonitorSource(t: Topology, id: string, session: number, source: number, direction: MonitorDirection): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!validSessionId(session)) return fail('invalidSession');
+  if (!device.value.interfaces.some((i) => i.index === source)) return fail('unknownInterface');
+  if (direction !== 'rx' && direction !== 'tx' && direction !== 'both') return fail('invalidSession');
+  return putMonitor(t, id, device.value, session, { source, direction });
+}
+
+/** SPAN-Ziel setzen: An welchem Port der Analyse-Rechner mitschneidet. */
+export function setMonitorDestination(t: Topology, id: string, session: number, destination: number): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!validSessionId(session)) return fail('invalidSession');
+  if (!device.value.interfaces.some((i) => i.index === destination)) return fail('unknownInterface');
+  return putMonitor(t, id, device.value, session, { destination });
+}
+
+/** Eine SPAN-Sitzung entfernen. */
+export function removeMonitorSession(t: Topology, id: string, session: number): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  const monitors = (device.value.monitors ?? []).filter((m) => m.id !== session);
+  return ok(updateDevice(t, id, (dev) => (monitors.length ? { ...dev, monitors } : without(dev, 'monitors'))));
+}
+
+/** Höchstzahl IP-SLA-Proben je Gerät. */
+export const MAX_SLA_PROBES = 8;
+
+/** Geräte, die Verfügbarkeit messen können (IP SLA): Router und Firewall. */
+export function canSla(type: DeviceType): boolean {
+  return isRouterLike(type);
+}
+
+/** Verfügbarkeitsmessung (IP SLA) setzen: ICMP-Echo-Probe an ein Ziel mit Messintervall. */
+export function setSlaProbe(t: Topology, id: string, probe: SlaProbe): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canSla(device.type)) return fail('notARouter');
+  if (!Number.isInteger(probe.id) || probe.id < 1 || probe.id > 2147483647) return fail('invalidSession');
+  if (parseIp(probe.target) === null) return fail('invalidIp', { value: probe.target });
+  if (!Number.isFinite(probe.interval) || probe.interval < 1 || probe.interval > 300) return fail('invalidNetwork');
+  const others = (device.slaProbes ?? []).filter((p) => p.id !== probe.id);
+  if (!device.slaProbes?.some((p) => p.id === probe.id) && others.length >= MAX_SLA_PROBES) return fail('tooManyMonitors');
+  const slaProbes = [...others, { id: probe.id, target: probe.target, interval: probe.interval }].sort((a, b) => a.id - b.id);
+  return ok(updateDevice(t, id, (d) => ({ ...d, slaProbes })));
+}
+
+/** Eine IP-SLA-Probe entfernen. */
+export function removeSlaProbe(t: Topology, id: string, probe: number): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  const slaProbes = (device.slaProbes ?? []).filter((p) => p.id !== probe);
+  return ok(updateDevice(t, id, (d) => (slaProbes.length ? { ...d, slaProbes } : without(d, 'slaProbes'))));
+}
+
 /** RADIUS-Client (Authenticator) am Switch: Serveradresse und Geheimnis; leere Adresse schaltet aus. */
 export function setRadiusClient(t: Topology, id: string, server: string, secret: string): Result<Topology> {
   const device = switchDevice(t, id);
@@ -1028,6 +1141,17 @@ export function setSyslog(t: Topology, id: string, target: string): Result<Topol
   if (!value) return ok(updateDevice(t, id, (d) => without(d, 'syslog')));
   if (parseIp(value) === null) return fail('invalidIp', { value });
   return ok(updateDevice(t, id, (d) => ({ ...d, syslog: value })));
+}
+
+/** Transport der Syslog-Meldungen: «udp» (Standard), «tcp» (RFC 6587) oder «tls» (RFC 5425, Port 6514). */
+export function setSyslogTransport(t: Topology, id: string, transport: 'udp' | 'tcp' | 'tls'): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canLog(device.type)) return fail('notSyslogCapable');
+  if (device.unmanaged) return fail('unmanagedSwitch');
+  // Standard UDP ohne Eintrag halten, damit bestehende Dateien unverändert bleiben.
+  if (transport === 'udp') return ok(updateDevice(t, id, (d) => without(d, 'syslogTransport')));
+  return ok(updateDevice(t, id, (d) => ({ ...d, syslogTransport: transport })));
 }
 
 /** Geräte mit VRRP (redundantes Gateway): Router, Firewall, Layer-3-Switch. */
@@ -1148,6 +1272,24 @@ export function setCableLoss(t: Topology, id: string, percent: number): Result<T
       if (c.id !== id) return c;
       const { loss: _l, ...rest } = c;
       return percent > 0 ? { ...rest, loss: percent } : rest;
+    }),
+  });
+}
+
+/** Grösste erlaubte Kabellänge in Metern. */
+export const MAX_CABLE_LENGTH = 100_000;
+
+/** Setzt die Kabellänge in Metern (0 = keine Angabe). Beeinflusst Laufzeit und Oszilloskop. */
+export function setCableLength(t: Topology, id: string, metres: number): Result<Topology> {
+  if (!getCable(t, id)) return fail('unknownCable');
+  if (!Number.isFinite(metres) || metres < 0 || metres > MAX_CABLE_LENGTH) return fail('invalidLength');
+  const length = Math.round(metres);
+  return ok({
+    ...t,
+    cables: t.cables.map((c) => {
+      if (c.id !== id) return c;
+      const { length: _len, ...rest } = c;
+      return length > 0 ? { ...rest, length } : rest;
     }),
   });
 }
@@ -2079,6 +2221,20 @@ export function setInterfaceShutdown(t: Topology, id: string, index: number, shu
     updatePort(t, id, index, (i) => {
       const { shutdown: _s, ...base } = i;
       return shutdown ? { ...base, shutdown: true } : base;
+    }),
+  );
+}
+
+/** Eingebaute Hardware-Störung an einem Anschluss setzen oder entfernen (Fehlersuche-Übungen). */
+export function setPortFault(t: Topology, id: string, index: number, fault: PortFault | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!device.interfaces[index]) return fail('unknownInterface');
+  if (fault !== null && fault !== 'crc' && fault !== 'duplex' && fault !== 'flap') return fail('invalidFault');
+  return ok(
+    updatePort(t, id, index, (i) => {
+      const { fault: _f, ...base } = i;
+      return fault ? { ...base, fault } : base;
     }),
   );
 }
@@ -3542,7 +3698,7 @@ export function setNtp(t: Topology, id: string, target: string): Result<Topology
 }
 
 /** Rechner-Dienst ein- oder ausschalten: Zeitserver, TFTP-Server oder Sicherungsserver. */
-export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer', on: boolean): Result<Topology> {
+export function setHostService(t: Topology, id: string, service: 'ntpServer' | 'tftpServer' | 'backupServer' | 'flowCollector' | 'metricsExporter' | 'telemetryCollector', on: boolean): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
   if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
@@ -3596,6 +3752,134 @@ export function checkSnmpManager(config: SnmpManagerConfig): Result<SnmpManagerC
   const interval = config.interval;
   if (interval !== undefined && !(Number.isInteger(interval) && interval >= SNMP_INTERVALS.min && interval <= SNMP_INTERVALS.max)) return { ok: false, error: { code: 'invalidInterval', params: SNMP_INTERVALS, field: 'interval' } };
   return ok({ community, targets, ...(interval !== undefined && interval !== 30 ? { interval } : {}) });
+}
+
+/** Geräte, die Flussdaten exportieren können (sehen IP-Flüsse): Router, Firewall, L3-Switch. */
+export const canFlowExport = (type: DeviceType): boolean => isRouterLike(type) || type === 'l3switch';
+
+/** Flussdaten-Export prüfen (Collector-Adresse, Protokoll, Timeouts). */
+/** Metrik-Server einrichten (null schaltet ihn aus). */
+export function setMetricsServer(t: Topology, id: string, config: MetricsServerConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type) || isAttacker(device)) return fail('notAComputer');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'metricsServer')));
+  const checked = checkMetricsServer(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, metricsServer: checked.value })));
+}
+
+export function checkMetricsServer(config: MetricsServerConfig): Result<MetricsServerConfig> {
+  if (config.targets.length > MAX_METRICS_TARGETS) return fail('tooMany', { max: MAX_METRICS_TARGETS });
+  const targets: string[] = [];
+  for (const raw of config.targets) {
+    const ip = parseIp(raw.trim());
+    if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw.trim() }, field: 'targets' } };
+    if (!targets.includes(formatIp(ip))) targets.push(formatIp(ip));
+  }
+  const interval = config.interval;
+  if (interval !== undefined && !(Number.isInteger(interval) && interval >= SCRAPE_INTERVAL.min && interval <= SCRAPE_INTERVAL.max)) return { ok: false, error: { code: 'invalidInterval', params: { min: SCRAPE_INTERVAL.min, max: SCRAPE_INTERVAL.max }, field: 'interval' } };
+  const rawRules = config.rules ?? [];
+  if (rawRules.length > MAX_ALERT_RULES) return fail('tooMany', { max: MAX_ALERT_RULES });
+  const rules: AlertRule[] = [];
+  for (const rule of rawRules) {
+    const name = rule.name.trim();
+    const metric = rule.metric.trim();
+    const badRule = (): Result<MetricsServerConfig> => ({ ok: false, error: { code: 'invalidAlertRule', params: { name: name || metric || '?' }, field: 'rules' } });
+    if (!name || name.length > 40 || !METRIC_NAME_PATTERN.test(metric)) return badRule();
+    if (!(ALERT_OPS as readonly string[]).includes(rule.op)) return badRule();
+    if (!Number.isFinite(rule.threshold)) return badRule();
+    if (rule.severity !== undefined && !(ALERT_SEVERITIES as readonly string[]).includes(rule.severity)) return badRule();
+    if (rule.for !== undefined && !(Number.isInteger(rule.for) && rule.for >= ALERT_FOR.min && rule.for <= ALERT_FOR.max)) return badRule();
+    rules.push({
+      name,
+      metric,
+      op: rule.op,
+      threshold: rule.threshold,
+      ...(rule.for !== undefined && rule.for !== ALERT_FOR.default ? { for: rule.for } : {}),
+      ...(rule.severity !== undefined && rule.severity !== 'warning' ? { severity: rule.severity } : {}),
+    });
+  }
+  return ok({ targets, ...(interval !== undefined && interval !== SCRAPE_INTERVAL.default ? { interval } : {}), ...(rules.length ? { rules } : {}) });
+}
+
+export function checkFlowExport(config: FlowExportConfig): Result<FlowExportConfig> {
+  const raw = (config.collector ?? '').trim();
+  const ip = parseIp(raw);
+  if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw }, field: 'collector' } };
+  if (!FLOW_PROTOCOLS.includes(config.protocol)) return fail('notAFlowExporter');
+  const a = config.activeTimeout;
+  if (a !== undefined && !(Number.isInteger(a) && a >= FLOW_ACTIVE_TIMEOUT.min && a <= FLOW_ACTIVE_TIMEOUT.max))
+    return { ok: false, error: { code: 'invalidTimeout', params: { min: FLOW_ACTIVE_TIMEOUT.min, max: FLOW_ACTIVE_TIMEOUT.max }, field: 'activeTimeout' } };
+  const i = config.idleTimeout;
+  if (i !== undefined && !(Number.isInteger(i) && i >= FLOW_IDLE_TIMEOUT.min && i <= FLOW_IDLE_TIMEOUT.max))
+    return { ok: false, error: { code: 'invalidTimeout', params: { min: FLOW_IDLE_TIMEOUT.min, max: FLOW_IDLE_TIMEOUT.max }, field: 'idleTimeout' } };
+  return ok({
+    collector: formatIp(ip),
+    protocol: config.protocol,
+    ...(a !== undefined && a !== FLOW_ACTIVE_TIMEOUT.default ? { activeTimeout: a } : {}),
+    ...(i !== undefined && i !== FLOW_IDLE_TIMEOUT.default ? { idleTimeout: i } : {}),
+  });
+}
+
+/** Flussdaten-Export einrichten (null schaltet ihn aus). */
+export function setFlowExport(t: Topology, id: string, config: FlowExportConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canFlowExport(device.type)) return fail('notAFlowExporter');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'flowExport')));
+  const checked = checkFlowExport(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, flowExport: checked.value })));
+}
+
+/** Geräte, die Streaming-Telemetrie senden können (Router/Firewall). */
+export const canTelemetry = (type: DeviceType): boolean => isRouterLike(type);
+
+/** Prüft und normalisiert eine Telemetrie-Konfiguration. */
+export function checkTelemetry(config: TelemetryConfig): Result<TelemetryConfig> {
+  const raw = (config.collector ?? '').trim();
+  const ip = parseIp(raw);
+  if (ip === null) return { ok: false, error: { code: 'invalidIp', params: { value: raw }, field: 'collector' } };
+  const n = config.interval;
+  if (n !== undefined && !(Number.isInteger(n) && n >= TELEMETRY_INTERVAL.min && n <= TELEMETRY_INTERVAL.max))
+    return { ok: false, error: { code: 'invalidTimeout', params: { min: TELEMETRY_INTERVAL.min, max: TELEMETRY_INTERVAL.max }, field: 'interval' } };
+  const transport = config.transport === 'tls' ? 'tls' : 'tcp';
+  let paths: string[] | undefined;
+  if (config.paths && config.paths.length) {
+    const cleaned = config.paths.map((p) => p.trim()).filter((p) => p.length);
+    if (cleaned.length > MAX_TELEMETRY_PATHS) return fail('invalidTelemetryPath');
+    for (const p of cleaned) if (!TELEMETRY_ROOTS.some((root) => p === root || p.startsWith(`${root}/`))) return { ok: false, error: { code: 'invalidTelemetryPath', params: { value: p }, field: 'paths' } };
+    if (cleaned.length) paths = [...new Set(cleaned)];
+  }
+  return ok({
+    collector: formatIp(ip),
+    ...(n !== undefined && n !== TELEMETRY_INTERVAL.default ? { interval: n } : {}),
+    ...(transport === 'tls' ? { transport } : {}),
+    ...(paths ? { paths } : {}),
+  });
+}
+
+/** Streaming-Telemetrie einrichten (null schaltet sie aus). */
+export function setTelemetry(t: Topology, id: string, config: TelemetryConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canTelemetry(device.type)) return fail('notATelemetrySource');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'telemetry')));
+  const checked = checkTelemetry(config);
+  if (!checked.ok) return checked;
+  return ok(updateDevice(t, id, (d) => ({ ...d, telemetry: checked.value })));
+}
+
+/** NETCONF/RESTCONF kann, wer auch Telemetrie kann (Router/Firewall). */
+export const canMgmtApi = canTelemetry;
+
+/** NETCONF- bzw. RESTCONF-Dienst (modellbasierte Konfiguration per API) ein- oder ausschalten. */
+export function setMgmtApi(t: Topology, id: string, which: 'netconf' | 'restconf', on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canMgmtApi(device.type)) return fail('notAMgmtApi');
+  return ok(updateDevice(t, id, (d) => (on ? { ...d, [which]: true } : without(d, which))));
 }
 
 /** Sicherungsjob einrichten (null schaltet ihn aus). */

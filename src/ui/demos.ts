@@ -49,6 +49,19 @@ export type DemoCheck =
   | { kind: 'ntp'; device: string }
   /** Der SNMP-Manager erreicht das überwachte Gerät. */
   | { kind: 'snmp'; device: string; target: string }
+  /** Der Flussdaten-Collector hat mindestens einen Fluss gesammelt. */
+  | { kind: 'flow'; device: string }
+  | { kind: 'metrics'; device: string; target: string }
+  /** Der Telemetrie-Collector `device` hat von mindestens einem Ziel Werte empfangen (gNMI-vereinfacht). */
+  | { kind: 'telemetry'; device: string }
+  /** Der Rechner `device` hat per NETCONF/RESTCONF eine Konfiguration erhalten (get-config). */
+  | { kind: 'netconf'; device: string }
+  /** Das Gerät sieht diesen Nachbarn in seiner LLDP-Tabelle (IEEE 802.1AB). */
+  | { kind: 'lldp'; device: string; neighbor: string }
+  /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
+  | { kind: 'mirror'; analyzer: string; source: string; target: string }
+  /** `device` misst `target` per IP SLA als erreichbar (ICMP-Echo-Probe antwortet). */
+  | { kind: 'sla'; device: string; target: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
@@ -629,6 +642,55 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
       { sim: true, pause: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
       { highlight: 'Router' },
+    ] },
+  { id: 'flow', file: 'flussdaten.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'PC 1', command: 'ping 192.168.2.11' }], check: { kind: 'flow', device: 'Collector' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Router 1', window: { device: 'Router 1', tab: 'operations' } },
+      { highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ping 192.168.2.11' }, highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { highlight: 'Router 1' },
+    ] },
+  { id: 'metrics', file: 'kennzahlen.json', topic: 'services', layers: [4, 7], actions: [], check: { kind: 'metrics', device: 'Metrik-Server', target: '192.168.10.10' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Web-Server', window: { device: 'Web-Server', tab: 'services' } },
+      { highlight: 'Metrik-Server', window: { device: 'Metrik-Server', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Metrik-Server', window: { device: 'Metrik-Server', tab: 'services' } },
+      { highlight: 'Web-Server' },
+    ] },
+  { id: 'telemetry', file: 'telemetrie.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'PC 1', command: 'ping 192.168.10.30' }], check: { kind: 'telemetry', device: 'Collector' }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Collector', window: { device: 'Collector', tab: 'services' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+    ] },
+  { id: 'netconf', file: 'netconf.json', topic: 'services', layers: [7], actions: [{ at: 2000, device: 'PC 1', command: 'netconf 192.168.10.1 admin:secret get-config' }, { at: 4000, device: 'PC 1', command: 'netconf 192.168.10.1 admin:secret edit-config /system/config/hostname Kern-R1' }], check: { kind: 'netconf', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'PC 1', window: { device: 'PC 1', tab: 'terminal' } },
+      { sim: true, pause: false, highlight: 'PC 1', window: { device: 'PC 1', tab: 'terminal' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+    ] },
+  { id: 'lldp', file: 'lldp.json', topic: 'services', layers: [2], actions: [], check: { kind: 'lldp', device: 'SW-Kern', neighbor: 'Router' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'SW-Kern', window: { device: 'SW-Kern', tab: 'operations' } },
+      { sim: true, pause: false, highlight: 'SW-Kern', window: { device: 'SW-Kern', tab: 'operations' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'SW-Links', window: { device: 'SW-Links', tab: 'operations' } },
+    ] },
+  { id: 'span', file: 'span.json', topic: 'services', layers: [2], actions: [{ at: 1500, device: 'PC 1', command: 'ping 192.168.10.30' }], check: { kind: 'mirror', analyzer: 'Analyse', source: 'PC 1', target: 'Server' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'SW', window: { device: 'SW', tab: 'operations' } },
+      { sim: true, pause: true, action: { at: 0, device: 'PC 1', command: 'ping 192.168.10.30' }, highlight: 'PC 1' },
+      { highlight: 'Analyse', window: { device: 'Analyse', tab: 'analysis' } },
+      { highlight: 'SW', window: { device: 'SW', tab: 'operations' } },
+    ] },
+  { id: 'sla', file: 'sla.json', topic: 'services', layers: [3], actions: [], check: { kind: 'sla', device: 'Router', target: 'Server' }, until: 14000,
+    tour: [
+      { sim: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { sim: true, pause: false, highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Server', window: { device: 'Router', tab: 'operations' } },
+      { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
     ] },
   { id: 'tftp', file: 'tftp.json', topic: 'services', layers: [4, 7], actions: [{ at: 1000, device: 'Router', tftp: { op: 'put', server: '192.168.10.30', file: 'Router-confg' } }], check: { kind: 'file', device: 'TFTP-Server', file: 'config' }, until: 8000,
     tour: [

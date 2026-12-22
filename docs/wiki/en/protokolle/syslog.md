@@ -1,6 +1,6 @@
 ---
 titel: Syslog
-kurz: Devices report events to a central syslog server: format following RFC 5424, transport over UDP 514. This makes it possible to prove later what happened when and where.
+kurz: Devices report events to a central syslog server: format following RFC 5424, transport over UDP 514, TCP 514 or TLS 6514. This makes it possible to prove later what happened when and where.
 stichworte: [syslog, severity, facility, PRI, logging, evidence, repudiation, show logging]
 ---
 ## Why a log?
@@ -43,11 +43,23 @@ Every message has a **severity** from 0 to 7, smaller is more urgent (RFC 5424, 
 
 Together with the **facility** (source, e.g. kernel or local application) it gives the **PRI** value at the start of every message: facility × 8 + severity. A server can, for example, keep only messages up to “warning”.
 
+## Transport: UDP, TCP or TLS
+
+The format (RFC 5424) stays the same, only the path to the server changes:
+
+| Transport | Port | Standard | Property |
+|---|---|---|---|
+| UDP | 514 | RFC 5426 | simple, but unacknowledged – a lost packet is missing |
+| TCP | 514 | RFC 6587 | acknowledges receipt; message with a length prefix (“octet framing”) in the stream |
+| TLS | 6514 | RFC 5425 | like TCP, additionally encrypted – a capture shows only ciphertext |
+
+Set it in the “Protection” tab or under Services → Syslog (“Transport”), or with `logging transport udp|tcp|tls`.
+
 ## In leyoNET
 
-- **Syslog server:** computer → Advanced … → Services → Syslog, switch on “Syslog server”. The list of messages is shown there too.
-- **Reporting:** routers, firewalls and switches (with a management address) in the “Protection” tab or with `logging host 192.168.10.50`; computers under Services → Syslog.
+- **Syslog server:** computer → Advanced … → Services → Syslog, switch on “Syslog server”. It accepts UDP 514, TCP 514 and TLS 6514. The searchable list of messages, with structured data, is shown there too.
+- **Reporting:** routers, firewalls and switches (with a management address) in the “Protection” tab or with `logging host 192.168.10.50`; computers under Services → Syslog. Transport with `logging transport …`.
 - Reported are SSH logins (`SSHLOGIN`, `SSHFAIL`), port security (`PORTSEC`), DHCP snooping (`DHCPSNOOP`), IP Source Guard (`IPSG`), full MAC table (`MACFULL`) and the guard's warnings (`ARPSPOOF`, `SYNFLOOD`, `PORTSCAN`).
-- In the packet list: filter `udp.port == 514`, the hex view shows the text.
+- In the packet list: filter `udp.port == 514` (UDP) or `tcp.port == 514` (TCP); the hex view shows the text. Over TLS (port 6514) it shows only ciphertext.
 
-> Syslog over UDP is neither encrypted nor acknowledged: if a packet is lost, the message is missing. For sensitive networks there is syslog over TLS (RFC 5425).
+> Syslog over UDP is neither encrypted nor acknowledged: if a packet is lost, the message is missing. TCP acknowledges receipt, TLS additionally encrypts – the better choice for sensitive networks.

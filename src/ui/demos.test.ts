@@ -39,7 +39,7 @@ function run(demo: Demo) {
   while (sim.now < demo.until && sim.runUntil(demo.until) > 0);
   // Was die Simulation ablegt (TFTP, Sicherungen), kommt wie in der App ins Projekt.
   const stored = sim.takePersisted().reduce((t, change) => change(t), topology);
-  return { sim, id, stored };
+  return { sim, id, stored, topology };
 }
 
 describe('Demo-Netze', () => {
@@ -64,9 +64,10 @@ describe('Demo-Netze', () => {
   });
 
   it.each(DEMOS.map((d) => [d.id, d] as const))('%s zeigt, was versprochen ist', (_name, demo) => {
-    const { sim, id, stored } = run(demo);
+    const { sim, id, stored, topology } = run(demo);
     const check = demo.check;
     const codes = (device: string) => sim.getDeviceState(id(device)).console.map((l) => l.code);
+    const macOf = (name: string) => topology.devices.find((d) => d.name === name)?.interfaces[0]?.mac;
     switch (check.kind) {
       case 'ping':
         expect(codes(check.device).filter((c) => c === 'ping.reply').length).toBeGreaterThanOrEqual(check.min ?? 3);
@@ -111,6 +112,33 @@ describe('Demo-Netze', () => {
       case 'snmp':
         expect(sim.getDeviceState(id(check.device)).snmpManager?.devices.find((d) => d.target === check.target)?.status).toBe('ok');
         break;
+      case 'flow':
+        expect(sim.getDeviceState(id(check.device)).flowCollector?.totalFlows ?? 0).toBeGreaterThan(0);
+        break;
+      case 'metrics':
+        expect(sim.getDeviceState(id(check.device)).metricsServer?.targets.find((x) => x.address === check.target)?.up).toBe(true);
+        break;
+      case 'telemetry':
+        expect(sim.getDeviceState(id(check.device)).telemetryCollector?.targets.length ?? 0).toBeGreaterThan(0);
+        break;
+      case 'netconf':
+        expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'netconf.config')).toBe(true);
+        break;
+      case 'lldp':
+        expect(sim.getDeviceState(id(check.device)).lldp?.some((n) => n.system === check.neighbor)).toBe(true);
+        break;
+      case 'mirror': {
+        const srcMac = macOf(check.source);
+        const dstMac = macOf(check.target);
+        expect(sim.getPacketLog().some((e) => e.to.device === id(check.analyzer) && e.frame.src === srcMac && e.frame.dst === dstMac), 'kopierter Unicast beim Analyse-Rechner').toBe(true);
+        break;
+      }
+      case 'sla': {
+        const targetIp = topology.devices.find((d) => d.name === check.target)?.interfaces[0]?.ip?.split('/')[0];
+        const probe = sim.getDeviceState(id(check.device)).sla?.find((p) => p.target === targetIp);
+        expect(probe?.up, 'IP-SLA-Probe erreichbar').toBe(true);
+        break;
+      }
       case 'file':
         expect(stored.devices.find((d) => d.id === id(check.device))?.files?.filter((f) => f.kind === check.file).length ?? 0).toBeGreaterThan(0);
         break;

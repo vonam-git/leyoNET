@@ -1,0 +1,103 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "router",
+        "name": "Router",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.10.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:01:01",
+            "ip": "192.168.20.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "slaProbes": [
+          {
+            "id": 1,
+            "target": "192.168.10.30",
+            "interval": 2
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "server",
+        "name": "Server",
+        "position": {
+          "x": 220,
+          "y": -80
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "192.168.10.30",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.10.1"
+      },
+      {
+        "id": "d3",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": -220,
+          "y": -80
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.20.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.20.1"
+      }
+    ],
+    "cables": [
+      {
+        "id": "c4",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c5",
+        "a": {
+          "device": "d1",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      }
+    ],
+    "nextId": 6
+  },
+  "configuration": {}
+}
+

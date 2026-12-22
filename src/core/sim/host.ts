@@ -14,9 +14,10 @@ import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
-import { ALERT_MSGID, MAX_SYSLOG, SYSLOG_PORT, SYSLOG_SEVERITY, type SyslogEntry, type SyslogMessage } from './syslog';
+import { ALERT_MSGID, MAX_SYSLOG, parseSyslog, SYSLOG_PORT, SYSLOG_SEVERITY, SYSLOG_TLS_PORT, type SyslogEntry, type SyslogMessage } from './syslog';
 import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
+import { MetricsScraper, MetricsServer, type MetricsServerState } from './metrics';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
 import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
 import { MailClient, MailServer, type MailClientState } from './mail';
@@ -24,9 +25,12 @@ import { AttackRun, type AttackState } from './attack';
 import { NetScan, type ScanState } from './scan';
 import type { NodeContext } from './simulation';
 import { SSH_PORT, SshClient, seal, unseal } from './ssh';
-import { TcpStack, type TcpState } from './tcp';
+import { TcpStack, type TcpState, type TcpHandlers } from './tcp';
 import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type VoicemailMessage, type TrunkState, type CdrEntry } from './voip';
 import { SnmpManager, type SnmpManagerState } from './snmp';
+import { FlowCollector } from './flow';
+import { feedTelemetry, TelemetryCollector } from './telemetry';
+import { TELEMETRY_PORT } from '../net/telemetry';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
 import type { SnmpAgentState } from './snmp';
@@ -141,6 +145,11 @@ export class HostNode extends IpNode {
   readonly iperf: Iperf;
   /** SNMP-Manager (nur mit eingerichtetem Dienst). */
   readonly snmpManager: SnmpManager;
+  /** Flussdaten-Collector (nur mit dem Dienst «Flussanalyse»). */
+  readonly flowCollector = new FlowCollector();
+  readonly telemetryCollector = new TelemetryCollector();
+  /** Metrik-Server (nur mit dem Dienst «Metrik-Server»). */
+  readonly metricsScraper: MetricsScraper;
   /** Datensicherung: Sicherungsjob und Sicherungsserver. */
   readonly backup: Backup;
   readonly scanner = new NetScan(this);
@@ -184,8 +193,14 @@ export class HostNode extends IpNode {
     this.tcp = new TcpStack(this, seq);
     this.browser = new HttpClient(this);
     new HttpServer(this);
+    new MetricsServer(this);
+    this.metricsScraper = new MetricsScraper(this);
     this.loadBalancer = new LoadBalancer(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
+    // Syslog über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514), falls der Dienst läuft.
+    this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());
+    this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe());
+    this.tcp.listen(TELEMETRY_PORT, () => this.#telemetryServe());
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {
@@ -331,6 +346,11 @@ export class HostNode extends IpNode {
       if (!this.snmpManager.receive(packet, datagram)) this.portUnreachable(packet, index);
       return;
     }
+    if (msg.kind === 'flow') {
+      if (this.ctx.device()?.flowCollector) this.flowCollector.receive(packet.src, msg);
+      else this.portUnreachable(packet, index);
+      return;
+    }
     if (msg.kind === 'syslog') {
       if (datagram.dstPort === SYSLOG_PORT && this.ctx.device()?.syslogServer) this.#storeSyslog(msg, packet.src);
       else this.portUnreachable(packet, index);
@@ -386,6 +406,52 @@ export class HostNode extends IpNode {
 
   #storeSyslog(msg: SyslogMessage, from: string) {
     if (this.ctx.device()?.syslogServer) this.#syslog = [...this.#syslog, { ...msg, from, received: this.ctx.now }].slice(-MAX_SYSLOG);
+  }
+
+  protected override tcpStack(): TcpStack {
+    return this.tcp;
+  }
+
+  /** Syslog-Server über TCP/TLS: Octet-Frames (RFC 6587) zusammensetzen und je Meldung ablegen. */
+  #syslogServe(): TcpHandlers | null {
+    if (!this.ctx.device()?.syslogServer) return null;
+    let buffer = '';
+    return {
+      onData: (conn, data) => {
+        // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
+        buffer = (buffer + data).slice(-8192);
+        for (;;) {
+          const sp = buffer.indexOf(' ');
+          if (sp <= 0) break;
+          if (sp > 6) {
+            buffer = '';
+            break;
+          }
+          const len = Number(buffer.slice(0, sp));
+          if (!Number.isInteger(len) || len <= 0 || len > 2048) {
+            buffer = '';
+            break;
+          }
+          if (buffer.length < sp + 1 + len) break;
+          const msg = parseSyslog(buffer.slice(sp + 1, sp + 1 + len));
+          buffer = buffer.slice(sp + 1 + len);
+          if (msg) this.#storeSyslog(msg, conn.remote.ip);
+        }
+      },
+    };
+  }
+
+  /** Telemetrie-Collector über TCP/TLS (gNMI-vereinfacht, Port 57400): Rahmen aus dem Strom sammeln. */
+  #telemetryServe(): TcpHandlers | null {
+    if (!this.ctx.device()?.telemetryCollector) return null;
+    let buffer = '';
+    return {
+      onData: (conn, data) => {
+        // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
+        buffer = (buffer + data).slice(-16384);
+        buffer = feedTelemetry(this.telemetryCollector, buffer, conn.remote.ip, this.ctx.now);
+      },
+    };
   }
 
   protected override ownSyslog(message: SyslogMessage) {
@@ -533,6 +599,7 @@ export class HostNode extends IpNode {
   #start() {
     this.bootManagement();
     this.snmpManager.boot();
+    this.metricsScraper.boot();
     this.backup.boot();
     this.attacker.boot();
     this.ensureDhcp();
@@ -790,6 +857,9 @@ export class HostNode extends IpNode {
       clock: this.clock.state(),
       ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}),
       ...(device?.snmpManager ? { snmpManager: this.snmpManager.state() } : {}),
+      ...(device?.flowCollector ? { flowCollector: this.flowCollector.state() } : {}),
+      ...(device?.telemetryCollector ? { telemetryCollector: this.telemetryCollector.state() } : {}),
+      ...(device?.metricsServer ? { metricsServer: this.metricsScraper.state() } : {}),
       ...(device?.backupJob ? { backup: this.backup.state() } : {}),
     };
   }

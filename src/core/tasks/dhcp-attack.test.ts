@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
-import { addDevice, configureHost, connect, emptyTopology, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setIpSourceGuard, setPortSecurity, setProtection, setSvi, setSyslog, setSyslogServer, cableAt } from '../model/topology';
+import { addDevice, configureHost, connect, emptyTopology, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setInterfaceAddress, setIpSourceGuard, setPortSecurity, setProtection, setSvi, setSyslog, setSyslogServer, setSyslogTransport, cableAt } from '../model/topology';
 import type { Result } from '../model/topology';
 import type { DeviceType, Topology } from '../model/types';
 import { Simulation } from '../sim/simulation';
 import { formatSyslog } from '../sim/syslog';
 import { dissect } from '../wire/encode';
+import { protocolOf } from '../sim/protocol';
 import { attackEffect, attackLogged, withAttacker } from './attacks';
 import { evaluateGoal, readTasks } from './tasks';
 
@@ -153,6 +154,40 @@ describe('Syslog (RFC 5424/5426) und Nachweis (Repudiation)', () => {
     const entry = sim.getPacketLog().find((e) => e.frame.payload.kind === 'ipv4' && e.frame.payload.payload.kind === 'udp' && e.frame.payload.payload.dstPort === 514)!;
     expect(entry).toBeDefined();
     expect(JSON.stringify(dissect(entry.frame))).toContain('leyonet@32473');
+  });
+
+  /** Baut das ARP-Spoofing-Szenario mit gewähltem Transport und liefert die laufende Simulation. */
+  const spoofWith = (transport: 'tcp' | 'tls') => {
+    let net = withServer(t);
+    net = u(configureHost(net, id['PC 1']!, { ip: '192.168.1.21', mask: '24', gateway: '192.168.1.1' }));
+    net = u(setProtection(net, id['PC 1']!, 'arpGuard', true));
+    net = u(setSyslog(net, id['PC 1']!, '192.168.1.10'));
+    net = u(setSyslogTransport(net, id['PC 1']!, transport));
+    const sim = new Simulation(withAttacker(net, 'arpSpoof')!.topology);
+    sim.runUntil(10_000);
+    sim.ping(id['PC 1']!, '192.168.1.1');
+    sim.runUntil(30_000);
+    return sim;
+  };
+  const received = (sim: Simulation) => (sim.getDeviceState(id['DHCP']!) as { syslog?: { msgid: string }[] }).syslog ?? [];
+
+  it('Syslog über TCP (RFC 6587, Port 514): der Server erhält die Meldung, der Mitschnitt zeigt den Klartext', () => {
+    const sim = spoofWith('tcp');
+    expect(received(sim).some((m) => ['ARPSPOOF', 'ARPCHANGE', 'ARPBLOCK'].includes(m.msgid))).toBe(true);
+    const entry = sim.getPacketLog().find((e) => e.frame.payload.kind === 'ipv4' && e.frame.payload.payload.kind === 'tcp' && e.frame.payload.payload.dstPort === 514 && e.frame.payload.payload.data.length > 0)!;
+    expect(entry).toBeDefined();
+    expect(protocolOf(entry.frame)).toBe('Syslog');
+    expect(JSON.stringify(dissect(entry.frame))).toContain('leyonet@32473');
+  });
+
+  it('Syslog über TLS (RFC 5425, Port 6514): der Server erhält die Meldung, der Mitschnitt zeigt nur Chiffrat', () => {
+    const sim = spoofWith('tls');
+    expect(received(sim).some((m) => ['ARPSPOOF', 'ARPCHANGE', 'ARPBLOCK'].includes(m.msgid))).toBe(true);
+    const entry = sim.getPacketLog().find((e) => e.frame.payload.kind === 'ipv4' && e.frame.payload.payload.kind === 'tcp' && e.frame.payload.payload.dstPort === 6514 && e.frame.payload.payload.data.length > 0)!;
+    expect(entry).toBeDefined();
+    expect(protocolOf(entry.frame)).toBe('TLS');
+    // Der Klartext (strukturierte Daten) darf im Mitschnitt nicht erscheinen.
+    expect(JSON.stringify(dissect(entry.frame))).not.toContain('leyonet@32473');
   });
 });
 

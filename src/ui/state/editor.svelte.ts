@@ -45,6 +45,7 @@ import {
   setDeviceColor,
   setDeviceLocked,
   setCableLoss,
+  setCableLength,
   setDhcpServer,
   setInterfaceAddress,
   setSfpSlotCount,
@@ -81,6 +82,7 @@ import {
   setCliConfig,
   setDeviceFloor,
   setInterfaceColor,
+  setPortFault,
   setInterfaceDescription,
   setInterfaceMac,
   setInterfaceShutdown,
@@ -147,6 +149,7 @@ import {
   setDeviceRack,
   setSfpModule,
   MAX_SNAPSHOTS,
+  type PortFault,
   type SfpModule,
   type CliConfig,
   type DocArea,
@@ -286,6 +289,11 @@ class Editor {
   /** Simulation läuft. */
   get acting() {
     return this.mode === 'simulation';
+  }
+
+  /** Kabel stecken/tauschen: immer im Entwurf, im Übungsmodus nur mit Funktionsschalter (Fehlersuche). */
+  get canCable() {
+    return this.editable || (this.acting && ui.has('net.recable'));
   }
 
   get canUndo() {
@@ -738,6 +746,11 @@ class Editor {
     this.#live(setCableLoss(this.topology, id, percent));
   }
 
+  setCableLength(id: string, metres: number) {
+    if (!this.editable && !this.acting) return;
+    this.#live(setCableLength(this.topology, id, metres));
+  }
+
   replugCable(id: string, end: 'a' | 'b', iface: number) {
     if (!this.editable) return;
     const next = this.#check(replugCable(this.topology, id, end, iface));
@@ -780,7 +793,9 @@ class Editor {
       this.selection = null;
       return;
     }
-    if (!this.editable || !selection) return;
+    if (!selection) return;
+    // Kabel darf auch im Übungsmodus (Fehlersuche) entfernt werden, Geräte nur im Entwurf.
+    if (selection.kind === 'cable' ? !this.canCable : !this.editable) return;
     const result =
       selection.kind === 'device' ? removeDevice(this.topology, selection.id) : removeCable(this.topology, selection.id);
     const next = this.#check(result);
@@ -988,6 +1003,10 @@ class Editor {
 
   setInterfaceColor(id: string, index: number, color: TagColor | null) {
     this.#edit(setInterfaceColor(this.topology, id, index, color));
+  }
+
+  setPortFault(id: string, index: number, fault: PortFault | null) {
+    this.#edit(setPortFault(this.topology, id, index, fault));
   }
 
   setInterfaceDescription(id: string, index: number, description: string) {
@@ -1393,7 +1412,8 @@ class Editor {
   }
 
   setTool(tool: Tool) {
-    if ((tool === 'cable' || tool === 'area') && !this.editable) return;
+    if (tool === 'area' && !this.editable) return;
+    if (tool === 'cable' && !this.canCable) return;
     this.tool = tool;
     this.#resetCable();
   }

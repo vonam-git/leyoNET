@@ -34,8 +34,15 @@ import {
   setIpSourceGuard,
   setPortSecurity,
   setDot1x,
+  setLldp,
+  setMonitorSource,
+  setMonitorDestination,
+  removeMonitorSession,
+  setSlaProbe,
+  removeSlaProbe,
   setRadiusClient,
   setSyslog,
+  setSyslogTransport,
   setStpPriority,
   setStpMode,
   setSubinterface,
@@ -94,12 +101,16 @@ import {
   removeVpnTunnel,
   setNtp,
   setSnmp,
+  setFlowExport,
 } from '../model/topology';
+import { FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT } from '../net/flow';
+import type { FlowExportConfig, MonitorDirection } from '../model/types';
 import { vrrpMac } from '../sim/frames';
 import { formatAclRule, formatFirewallRule, parseRule } from './rules';
 import { TUNNEL_IFACE, numberedAclKind, type FirewallConfig } from '../model/security';
 import { ipv6Links } from '../sim/ip6';
 import { PING_MAX_COUNT } from '../sim/apps';
+import { SLA_FREQUENCY, type SlaResult } from '../sim/sla';
 import { apRunningConfig, parseOption43Hex, showApGroups, showApSummary, showCapwapClient, showClientSummary, showWlanSummary, wlcRunningConfig } from './wlc';
 import { assignApGroup, configureHost, removeApGroup, removeWlanProfile, setApGroup, setApMode, setWlanProfile } from '../model/topology';
 import type { WlanProfile, WlanProfileBand } from '../model/types';
@@ -235,6 +246,8 @@ const SWITCHES: DeviceType[] = ['switch', 'l3switch'];
 /** Zugriffslisten (ACL): Switches und Router. */
 const ACL_TYPES: DeviceType[] = [...SWITCHES, 'router'];
 const L3: DeviceType[] = ['router', 'firewall', 'l3switch'];
+/** Geräte, die LLDP sprechen (IEEE 802.1AB). */
+const LLDP_TYPES: DeviceType[] = ['switch', 'l3switch', 'router', 'firewall'];
 const L3_AND_SWITCH: DeviceType[] = [...L3, 'switch'];
 const EXEC: CliMode[] = ['user', 'enable'];
 const ROUTER_MODES: CliMode[] = ['router-ospf', 'router-rip', 'router-bgp', 'router-ospf6', 'router-ripng'];
@@ -1152,9 +1165,29 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: SWITCHES, syntax: 'dot1x port-control force-authorized', help: 'Port always open (no 802.1X)', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, false)) },
   { modes: ['if'], types: SWITCHES, syntax: 'no dot1x port-control', help: 'No 802.1X on this port', run: (call) => forPorts(call, (t, p) => setDot1x(t, call.device.id, p, false)) },
   { modes: EXEC, types: SWITCHES, syntax: 'show authentication sessions', help: '802.1X sessions per port', run: ({ device, env }) => ok(showAuthSessions(device, env)) },
+  // --- LLDP (IEEE 802.1AB) --------------------------------------------------
+  { modes: ['config'], types: LLDP_TYPES, syntax: 'lldp run', help: 'Enable LLDP (IEEE 802.1AB)', run: ({ device, env }) => apply(setLldp(env.topology, device.id, true)) },
+  { modes: ['config'], types: LLDP_TYPES, syntax: 'no lldp run', help: 'Disable LLDP', run: ({ device, env }) => apply(setLldp(env.topology, device.id, false)) },
+  { modes: EXEC, types: LLDP_TYPES, syntax: 'show lldp neighbors', help: 'LLDP neighbours (device, port, capabilities)', run: ({ device, env }) => ok(showLldpNeighbors(device, env)) },
+  // --- Port-Mirroring (SPAN) -----------------------------------------------
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface>', help: 'SPAN source port (copy both directions)', run: ({ device, env, args }) => monitorSource(env, device, args, 'both') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface> rx', help: 'SPAN source, received frames only', run: ({ device, env, args }) => monitorSource(env, device, args, 'rx') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface> tx', help: 'SPAN source, sent frames only', run: ({ device, env, args }) => monitorSource(env, device, args, 'tx') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> source interface <iface> both', help: 'SPAN source, both directions', run: ({ device, env, args }) => monitorSource(env, device, args, 'both') },
+  { modes: ['config'], types: SWITCHES, syntax: 'monitor session <num> destination interface <iface>', help: 'SPAN destination port (analyser)', run: ({ device, env, args }) => monitorDest(env, device, args) },
+  { modes: ['config'], types: SWITCHES, syntax: 'no monitor session <num>', help: 'Remove a SPAN session', run: ({ device, env, args }) => apply(removeMonitorSession(env.topology, device.id, Number(args[0]))) },
+  { modes: EXEC, types: SWITCHES, syntax: 'show monitor', help: 'Port-mirroring (SPAN) sessions', run: ({ device }) => ok(showMonitor(device)) },
+  // --- Verfügbarkeit messen (IP SLA) ---------------------------------------
+  { modes: ['config'], types: ROUTERS, syntax: 'ip sla <num> icmp-echo <ip>', help: 'Availability probe: ping a target regularly', run: ({ device, env, args }) => apply(setSlaProbe(env.topology, device.id, { id: Number(args[0]), target: args[1]!, interval: device.slaProbes?.find((p) => p.id === Number(args[0]))?.interval ?? SLA_FREQUENCY.default })) },
+  { modes: ['config'], types: ROUTERS, syntax: 'ip sla <num> frequency <num>', help: 'Measurement interval of a probe (seconds)', run: ({ device, env, args }) => slaFrequency(env, device, args) },
+  { modes: ['config'], types: ROUTERS, syntax: 'no ip sla <num>', help: 'Remove an availability probe', run: ({ device, env, args }) => apply(removeSlaProbe(env.topology, device.id, Number(args[0]))) },
+  { modes: EXEC, types: ROUTERS, syntax: 'show ip sla', help: 'Availability probes (reachable, round-trip time, loss)', run: ({ device, env }) => ok(showSla(device, env)) },
   // --- Syslog --------------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging host <ip>', help: 'Send events to this syslog server (UDP 514)', run: ({ device, env, args }) => apply(setSyslog(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no logging host', help: 'Stop sending syslog messages', run: ({ device, env }) => apply(setSyslog(env.topology, device.id, '')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging transport udp', help: 'Send syslog over UDP 514 (RFC 5426, default)', run: ({ device, env }) => apply(setSyslogTransport(env.topology, device.id, 'udp')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging transport tcp', help: 'Send syslog over TCP 514 (RFC 6587)', run: ({ device, env }) => apply(setSyslogTransport(env.topology, device.id, 'tcp')) },
+  { modes: ['config'], types: L3_AND_SWITCH, syntax: 'logging transport tls', help: 'Send syslog over TLS 6514 (RFC 5425)', run: ({ device, env }) => apply(setSyslogTransport(env.topology, device.id, 'tls')) },
   // --- NTP (RFC 5905) ---------------------------------------------------------
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'ntp server <ip>', help: 'Set the clock from this time server (UDP 123)', run: ({ device, env, args }) => apply(setNtp(env.topology, device.id, args[0]!)) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no ntp server', help: 'Stop using a time server', run: ({ device, env }) => apply(setNtp(env.topology, device.id, '')) },
@@ -1179,6 +1212,14 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'snmp-server contact <text>', help: 'Who is responsible (sysContact)', run: (call) => snmpChange(call, { contact: call.args[0]! }) },
   { modes: ['config'], types: L3_AND_SWITCH, syntax: 'no snmp-server contact', help: 'Remove sysContact', run: (call) => snmpChange(call, { contact: '' }) },
   { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show snmp', help: 'SNMP agent: settings and counters', run: ({ device, env }) => ok(showSnmp(device, env)) },
+  // --- Flussdaten-Export (NetFlow v9 RFC 3954, IPFIX RFC 7011) ------------------
+  { modes: ['config'], types: L3, syntax: 'ip flow-export destination <ip>', help: 'Export flow data to this collector', run: (call) => flowChange(call, { collector: call.args[0]! }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export version 9', help: 'Use NetFlow v9 (udp 2055)', run: (call) => flowChange(call, { protocol: 'netflow9' }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export version ipfix', help: 'Use IPFIX (udp 4739)', run: (call) => flowChange(call, { protocol: 'ipfix' }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export active-timeout <num>', help: 'Export running flows at least this often (1-1800 seconds)', run: (call) => flowChange(call, { activeTimeout: Number(call.args[0]) }) },
+  { modes: ['config'], types: L3, syntax: 'ip flow-export idle-timeout <num>', help: 'Idle flows count as finished after this (1-600 seconds)', run: (call) => flowChange(call, { idleTimeout: Number(call.args[0]) }) },
+  { modes: ['config'], types: L3, syntax: 'no ip flow-export', help: 'Turn off flow export', run: ({ device, env }) => apply(setFlowExport(env.topology, device.id, null)) },
+  { modes: EXEC, types: L3, syntax: 'show flow exporter', help: 'Flow export settings', run: ({ device }) => ok(showFlowExporter(device)) },
   // --- Konfiguration per TFTP sichern und holen (RFC 1350) -----------------------
   { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy running-config <word>', help: 'Copy the running configuration to tftp://server/file', run: (call) => tftpPut(call, runningConfig(call.device).join('\n'), call.args[0]!) },
   { modes: ['enable'], types: L3_AND_SWITCH, syntax: 'copy startup-config <word>', help: 'Copy the saved configuration to tftp://server/file', run: (call) => (call.device.startupConfig ? tftpPut(call, call.device.startupConfig, call.args[0]!) : ok(['%Error opening nvram:/startup-config (No such file or directory)'])) },
@@ -1194,7 +1235,7 @@ const COMMANDS: Command[] = [
       return { topology: result.topology, lines: [`[OK - ${device.startupConfig.length} bytes]`, ...result.errors] };
     },
   },
-  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show logging', help: 'Syslog settings', run: ({ device }) => ok([device.syslog ? `Syslog logging: enabled\n    Logging to ${device.syslog} (udp port 514, RFC 5424)` : 'Syslog logging: disabled (logging host <ip>)']) },
+  { modes: EXEC, types: L3_AND_SWITCH, syntax: 'show logging', help: 'Syslog settings', run: ({ device }) => ok([device.syslog ? `Syslog logging: enabled\n    Logging to ${device.syslog} (${device.syslogTransport === 'tcp' ? 'tcp port 514, RFC 6587' : device.syslogTransport === 'tls' ? 'tls port 6514, RFC 5425' : 'udp port 514, RFC 5426'}, RFC 5424)` : 'Syslog logging: disabled (logging host <ip>)']) },
   // --- Zugriffslisten (Switches) ---------------------------------------------
   { modes: EXEC, types: ACL_TYPES, syntax: 'show access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
   { modes: EXEC, types: ACL_TYPES, syntax: 'show ip access-lists', help: 'Access lists with hit counters', run: ({ device, env }) => ok(showAccessLists(device, env)) },
@@ -1463,6 +1504,88 @@ function showAuthSessions(device: Device, env: CliEnv): string[] {
       const status = !s ? 'Unauthorized' : s.authorized ? `Authorized${s.vlan ? ` (VLAN ${s.vlan})` : ''}` : 'Rejected';
       return `${cliIfaceName(device, p.index).padEnd(15)}${(s?.mac ?? '-').padEnd(18)}${(s?.user ?? '-').padEnd(16)}${status}`;
     }),
+  ];
+}
+
+/** Kürzel der LLDP-Fähigkeiten (IEEE 802.1AB): B Bridge, R Router, W WLAN, S Station, T Telefon. */
+const LLDP_CAP_LETTER: Record<string, string> = { bridge: 'B', router: 'R', wlan: 'W', station: 'S', phone: 'T' };
+
+/** Physischen Port aus einem Anschlussnamen für SPAN auflösen (keine SVIs/Loopbacks). */
+function spanPort(device: Device, raw: string): number | null {
+  const ref = parseIfaceName(device, raw);
+  return ref && ref.kind === 'port' ? ref.port : null;
+}
+
+function monitorSource(env: CliEnv, device: Device, args: string[], direction: MonitorDirection): Partial<CliOutput> {
+  const port = spanPort(device, args[1]!);
+  if (port === null) return ok([`% Unknown interface: ${args[1]}`]);
+  return apply(setMonitorSource(env.topology, device.id, Number(args[0]), port, direction));
+}
+
+function monitorDest(env: CliEnv, device: Device, args: string[]): Partial<CliOutput> {
+  const port = spanPort(device, args[1]!);
+  if (port === null) return ok([`% Unknown interface: ${args[1]}`]);
+  return apply(setMonitorDestination(env.topology, device.id, Number(args[0]), port));
+}
+
+function showMonitor(device: Device): string[] {
+  const sessions = device.monitors ?? [];
+  if (!sessions.length) return ['% No monitor sessions configured'];
+  const dir: Record<MonitorDirection, string> = { rx: 'Rx Only', tx: 'Tx Only', both: 'Both' };
+  const out: string[] = [];
+  for (const s of sessions) {
+    out.push(
+      `Session ${s.id}`,
+      '---------',
+      `Source Ports     : ${s.source === undefined ? '–' : `${cliIfaceName(device, s.source)} (${dir[s.direction]})`}`,
+      `Destination Port : ${s.destination === undefined ? '–' : cliIfaceName(device, s.destination)}`,
+      '',
+    );
+  }
+  return out;
+}
+
+function slaFrequency(env: CliEnv, device: Device, args: string[]): Partial<CliOutput> {
+  const probe = device.slaProbes?.find((p) => p.id === Number(args[0]));
+  if (!probe) return ok([`% IP SLA ${args[0]} is not configured (use "ip sla <n> icmp-echo <ip>")`]);
+  return apply(setSlaProbe(env.topology, device.id, { id: probe.id, target: probe.target, interval: Number(args[1]) }));
+}
+
+function showSla(device: Device, env: CliEnv): string[] {
+  const probes = device.slaProbes ?? [];
+  if (!probes.length) return ['% No IP SLA operations configured'];
+  const live = (env.state as { sla?: SlaResult[] } | undefined)?.sla ?? [];
+  const out: string[] = [];
+  for (const probe of probes) {
+    const r = live.find((x) => x.id === probe.id);
+    out.push(
+      `IP SLA ${probe.id} (icmp-echo ${probe.target}, every ${probe.interval}s)`,
+      `  Reachable        : ${r ? (r.up ? 'yes' : 'no') : '–'}`,
+      `  Latest RTT (ms)  : ${r?.lastRtt !== undefined ? Math.round(r.lastRtt) : '–'}`,
+      `  Average RTT (ms) : ${r?.avgRtt !== undefined ? Math.round(r.avgRtt) : '–'}`,
+      `  Jitter (ms)      : ${r?.jitter !== undefined ? Math.round(r.jitter) : '–'}`,
+      `  Loss             : ${r ? `${Math.round(r.loss * 100)}%` : '–'}`,
+      `  Measurements     : ${r?.samples ?? 0}`,
+    );
+  }
+  return out;
+}
+
+function showLldpNeighbors(device: Device, env: CliEnv): string[] {
+  if (!device.lldp) return ['% LLDP is not enabled (use "lldp run")'];
+  const live = (env.state as { lldp?: { localPort: number; chassis: string; port: string; system: string; mgmt?: string; caps?: string[]; expires: number }[] } | undefined)?.lldp ?? [];
+  const now = env.now ?? 0;
+  const head = 'Device ID           Local Intf      Hold-time  Capability   Port ID';
+  if (!live.length) return [head, '', 'Total entries displayed: 0'];
+  return [
+    head,
+    ...live.map((n) => {
+      const hold = Math.max(0, Math.round((n.expires - now) / 1000));
+      const caps = (n.caps ?? []).map((c) => LLDP_CAP_LETTER[c] ?? '').join('');
+      return `${n.system.slice(0, 19).padEnd(20)}${cliIfaceName(device, n.localPort).padEnd(16)}${String(hold).padEnd(11)}${caps.padEnd(13)}${n.port}`;
+    }),
+    '',
+    `Total entries displayed: ${live.length}`,
   ];
 }
 
@@ -2187,6 +2310,26 @@ function showSnmp(device: Device, env: CliEnv): string[] {
   return lines;
 }
 
+function flowChange(call: Call, change: Partial<FlowExportConfig>): Partial<CliOutput> {
+  const next: FlowExportConfig = { collector: '', protocol: 'ipfix', ...(call.device.flowExport ?? {}), ...change };
+  if (!next.collector) return ok(['% Set a destination first: ip flow-export destination <ip>']);
+  if (!next.activeTimeout) delete next.activeTimeout;
+  if (!next.idleTimeout) delete next.idleTimeout;
+  return apply(setFlowExport(call.env.topology, call.device.id, next));
+}
+
+function showFlowExporter(device: Device): string[] {
+  const f = device.flowExport;
+  if (!f) return ['Flow export: disabled (ip flow-export destination <ip>)'];
+  return [
+    'Flow exporter',
+    `  Destination: ${f.collector} (udp ${FLOW_PORT[f.protocol]})`,
+    `  Version: ${f.protocol === 'ipfix' ? 'IPFIX (RFC 7011)' : 'NetFlow v9 (RFC 3954)'}`,
+    `  Active timeout: ${f.activeTimeout ?? FLOW_ACTIVE_TIMEOUT.default} s`,
+    `  Idle timeout: ${f.idleTimeout ?? FLOW_IDLE_TIMEOUT.default} s`,
+  ];
+}
+
 /** «tftp://10.0.0.5/R1-confg» → Server und Dateiname. */
 export function parseTftpUrl(url: string): { server: string; file: string } | null {
   const m = /^tftp:\/\/([^/\s]+)\/([^/\s]+)$/i.exec(url);
@@ -2834,12 +2977,18 @@ export function runningConfig(device: Device): string[] {
     else lines.push('!', `ip access-list ${acl.standard ? 'standard' : 'extended'} ${acl.name}`, ...acl.rules.map((r) => ` ${formatAclRule(r, acl.standard)}`));
   }
   if (device.syslog) lines.push(`logging host ${device.syslog}`);
+  if (device.syslog && device.syslogTransport) lines.push(`logging transport ${device.syslogTransport}`);
   if (device.ntp) lines.push(`ntp server ${device.ntp}`);
   if (device.snmp) {
     lines.push(`snmp-server community ${device.snmp.community} ro`);
     if (device.snmp.location) lines.push(`snmp-server location ${device.snmp.location}`);
     if (device.snmp.contact) lines.push(`snmp-server contact ${device.snmp.contact}`);
     if (device.snmp.trapHost) lines.push('snmp-server enable traps', `snmp-server host ${device.snmp.trapHost} version 2c ${device.snmp.community}`);
+  }
+  if (device.flowExport) {
+    lines.push(`ip flow-export destination ${device.flowExport.collector}`, `ip flow-export version ${device.flowExport.protocol === 'ipfix' ? 'ipfix' : '9'}`);
+    if (device.flowExport.activeTimeout) lines.push(`ip flow-export active-timeout ${device.flowExport.activeTimeout}`);
+    if (device.flowExport.idleTimeout) lines.push(`ip flow-export idle-timeout ${device.flowExport.idleTimeout}`);
   }
   if (device.vpn?.length && (device.type === 'router' || device.type === 'firewall')) {
     for (const v of device.vpn) lines.push(`crypto vpn ${quoteWord(v.name)} peer ${v.peer} local ${v.local} remote ${v.remote} key ${quoteWord(v.key)}`);

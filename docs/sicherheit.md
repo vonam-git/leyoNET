@@ -378,3 +378,69 @@ Für Prüfungen schaltet `?einbetten&schlank=1` eine schlanke Oberfläche; zudem
 | Gesperrte Datei-/Lade-Befehle werden über ein anderes Fenster/Kürzel doch ausgelöst | Gesperrt wird zentral über `visible()`; sowohl Menüs/Werkzeugleiste als auch `handleShortcut` lesen denselben Zustand (`embed.lean`), sodass Knopf **und** Tastenkürzel gleichzeitig entfallen. Netze lädt im schlanken Modus nur die Gastgeber-Seite über die bestehende, strenge `postMessage`-Schnittstelle (`parseProject`). |
 | Neue `postMessage`-Nachrichten (`markieren`, `nurLesen`, `ansicht`, Sperre) als Einfallstor | Jede Nachricht wird wie bisher geprüft (`leyonet` muss ein bekannter String sein). `markieren` wählt Geräte nur nach vorhandener `id` aus und setzt höchstens eine **Farbmarkierung** (gegen die feste Farbliste geprüft); `nurLesen` schaltet nur die eigene Bearbeitbarkeit um; `ansicht` passt den Bildausschnitt an; `gesperrt`/`locked` setzt das `locked`-Feld genannter Geräte. Alles bleibt im eigenen iframe, kein `eval`, kein Datei-/Netzwerkzugriff, keine Persistenz. Nicht-sensible Nutzlast, darum weiter `targetOrigin '*'`. |
 | Die Gerätesperre (`locked`) wird als harte Sicherheitsgrenze missverstanden | Die Sperre schützt ein vorgegebenes Startnetz **zentral** im Kern: fast alle Geräteänderungen laufen über `updateDevice`, das gesperrte Geräte unverändert lässt (nur Farbe/Sperre selbst gehen durch `force`), und `removeDevice` lehnt gesperrte Geräte ab (`deviceLocked`). Das verhindert versehentliches Umbauen zuverlässig, ist aber wie der schlanke Modus **keine** Manipulationssicherheit gegen die Entwicklerwerkzeuge – die eigentliche Prüfungsabschottung leistet die externe Plattform. Serverseitig entsteht keine neue Angriffsfläche (dasselbe Kern-Modul). |
+
+## LLDP-Nachbarn (ab 1.22.0)
+
+LLDP (IEEE 802.1AB) lässt sich auf Switches und Routern mit `lldp run` einschalten; jedes Gerät sendet alle 30 s an seinen Anschlüssen und sammelt die Nachbarn (`LldpAgent`, `sim/lldp.ts`).
+
+| Angriff | Abwehr |
+|---|---|
+| Unbegrenztes Wachstum der Nachbartabelle (Speicher) | Der Agent hält **höchstens einen Eintrag je lokalem Anschluss** (Map nach Portindex) und entfernt abgelaufene (TTL) sowie Einträge getrennter Ports. Die Anschlusszahl ist durch das Gerät begrenzt. Reine Client-Simulation, kein Server. |
+| LLDP als Verstärker/Leck über Switches hinweg | Die Meldung bleibt auf der Leitung (Ziel-MAC 01:80:C2:00:00:0E, Nearest Bridge): der Switch nimmt sie an und **leitet sie nie weiter** (`switch.ts`). Ein Gerät sieht nur seine direkten Nachbarn. Empfangen und Senden nur, wenn LLDP am Gerät eingeschaltet ist. |
+| Manipulierte Projektdatei (`lldp`-Feld, Nachbarnamen) | `lldp` wird beim Einlesen als Boolean geprüft und nur auf passenden Gerätetypen übernommen (`canLldp`). Angezeigte Werte (System-Name, Port) stammen aus Gerätenamen (längenbegrenzt) und werden in Svelte escaped bzw. als reiner Text in der Befehlszeile ausgegeben – keine Injection. |
+
+## Port-Mirroring (SPAN) (ab 1.22.0)
+
+Auf einem Switch kopiert `monitor session` die Rahmen eines Quellports auf einen Zielport (`sim/switch.ts`, `#mirror`), an dem ein Analyse-Rechner mitschneidet.
+
+| Angriff | Abwehr |
+|---|---|
+| Spiegelung als Endlosschleife oder Verstärker | Die Kopie geht **direkt** an den Zielport (`ctx.transmit`), nicht über die normale Weiterleitung – der Tx-Spiegel greift bei Kopien also nicht, keine Schleife. Höchstens **vier Sitzungen** je Switch (`MAX_MONITOR_SESSIONS`), je eine Kopie pro Rahmen; nichts wird gespeichert. Reine Client-Simulation, kein Server. |
+| Manipulierte Projektdatei (`monitors`) | Beim Einlesen geprüft: nur auf Switches (`isSwitchType`), Sitzungsnummer 1–66, Quell- und Zielport müssen existieren und sich unterscheiden, Richtung nur `rx`/`tx`/`both`, höchstens vier Sitzungen. Unvollständige Sitzungen (nur Quelle oder nur Ziel) spiegeln nichts. |
+| Mitlesen fremder Daten | SPAN kopiert nur Rahmen **innerhalb der Simulation** auf einen Port im selben Netz; es gibt keine echten Daten, keinen Serverweg und keinen Zugriff auf andere Sitzungen. |
+
+## Verfügbarkeit messen (IP SLA) (ab 1.22.0)
+
+Router und Firewalls schicken mit `ip sla` regelmässig einen ICMP-Echo an ein Ziel und messen Erreichbarkeit, Laufzeit, Jitter und Verlust (`sim/sla.ts`, `SlaAgent`).
+
+| Angriff | Abwehr |
+|---|---|
+| Proben als Dauerlast / Verstärker | Je Gerät höchstens **acht Proben** (`MAX_SLA_PROBES`), je Probe höchstens eine offene Messung, Intervall 1–300 s; der Agent schickt eine Anfrage je Intervall und räumt offene nach Zeitüberschreitung ab. Verlauf je Probe gekappt (`MAX_SLA_HISTORY`). Reine Client-Simulation, kein Server. |
+| Manipulierte Projektdatei (`slaProbes`) | Beim Einlesen geprüft: nur Router/Firewall (`canSla`), Probennummer ganzzahlig ≥ 1, Ziel eine gültige IPv4, Intervall 1–300 s, höchstens acht Proben. |
+| Verwechslung mit fremden ICMP-Antworten | Jede Probe nutzt eine eigene ICMP-Kennung (über dem Bereich von Ping/Traceroute); eine Antwort zählt nur, wenn Kennung **und** Sequenznummer zu einer offenen Messung passen. |
+
+## Syslog über TCP und TLS (ab 1.22.0)
+
+Der Syslog-Server nimmt Meldungen zusätzlich über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514) an; der Client hält dafür eine stehende Verbindung und rahmt jede Meldung mit einem Längenpräfix (Octet-Framing).
+
+| Angriff | Abwehr |
+|---|---|
+| Überlange/kaputte Frames, um den Server-Puffer aufzublähen | Der Empfänger (`host.ts#syslogServe`) begrenzt den Strompuffer (8 KiB), verwirft Frames mit unplausibler Länge (Präfix > 6 Ziffern oder Länge > 2048) und legt nur vollständige Frames ab; `MAX_SYSLOG` kappt die Liste. |
+| Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls` (`tcp.ts`), der Mitschnitt zeigt nur Chiffrat (`wire/encode.ts`), nie den RFC-5424-Text. Über TCP ohne TLS steht der Text bewusst im Klartext – wie in echt. |
+| Manipulierter Transport in der Projektdatei | Beim Einlesen nur `tcp`/`tls` erlaubt und nur zusammen mit einem Syslog-Ziel (`io/project.ts`); sonst UDP. |
+| Verbindungsflut des Clients | Eine Verbindung je Gerät (wird bei Abbruch neu aufgebaut); dieselbe MSGID höchstens einmal pro Sekunde; der Server zählt halb offene Verbindungen (`onBacklog`, SYN-Flood-Warnung) wie bei anderen Diensten. |
+
+## Streaming-Telemetrie (gNMI-vereinfacht, ab 1.22.0)
+
+Ein Router/eine Firewall sendet seinen Zustand (OpenConfig-Pfade nach Art von YANG, RFC 7950) periodisch an einen Collector (Push, TCP/TLS Port 57400). Der Collector (`host.ts#telemetryServe`) nimmt die gerahmten Meldungen entgegen; gesendet werden nur echte Werte aus der Simulation (`deviceMetricFamilies`).
+
+| Angriff | Abwehr |
+|---|---|
+| Überlange/kaputte Frames, um den Collector-Puffer aufzublähen | Der Strompuffer ist auf 16 KiB begrenzt; die Längenangabe wird geprüft (Präfix höchstens 6 Ziffern, Länge höchstens 64 KiB), unbrauchbare Angaben werden verworfen und neu aufgesetzt (`net/telemetry.ts#parseTelemetryFrames`). Ein Frame grösser als der Puffer wird nie vollständig – kein Wachstum. |
+| Gefälschte Quelladressen/viele Ziele, um die Speicher aufzublähen | Der Collector führt höchstens 64 Ziele und je Ziel höchstens 256 Werte; darüber hinaus werden neue verworfen (`sim/telemetry.ts`). |
+| Beliebiges JSON, um den Parser aus dem Tritt zu bringen | Das Einlesen ist in `try/catch` gekapselt; nur Meldungen mit `target`, `timestamp` und einer `samples`-Liste aus `{path, value}` werden übernommen, alles andere verworfen. |
+| Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls`, der Mitschnitt zeigt nur Chiffrat; über TCP ohne TLS steht die Meldung bewusst im Klartext (Protokollspalte «gNMI»). |
+| Manipulierte Telemetrie-Konfiguration in der Projektdatei | Beim Einlesen Collector-Adresse, Intervall, Transport (`tcp`/`tls`) und Pfade geprüft; Pfade müssen zu einem bekannten Modul-Anfang gehören, höchstens 16 Stück (`checkTelemetry`). Nur Router/Firewall dürfen senden, nur Rechner sind Collector. |
+
+## API-Konfiguration (NETCONF/RESTCONF, ab 1.22.0)
+
+Ein Router/eine Firewall bietet modellbasierte Konfiguration per API: NETCONF als SSH-Subsystem (Port 830) und RESTCONF über HTTPS (Port 443). `get-config` liest die Konfiguration als Modellpfade (dasselbe YANG-Modell wie die Telemetrie, RFC 7950), `edit-config` setzt ein schreibbares Blatt. Eine Änderung geht über `ctx.persist` denselben Weg wie eine per TFTP empfangene Datei und gilt wie jede andere Konfiguration (die Oberfläche übernimmt sie in den Entwurf).
+
+| Angriff | Abwehr |
+|---|---|
+| Konfiguration ohne Anmeldung ändern | Beide Dienste verlangen einen eingerichteten Benutzer mit Passwort (`cli.users`, wie SSH); ohne gültige Anmeldung wird abgewiesen (`DENIED` bzw. HTTP 401) und die Verbindung geschlossen. Jede Anmeldung und jede Änderung wird protokolliert (Syslog, `NETCONFLOGIN`/`NETCONFFAIL`). |
+| Beliebige Felder oder gefährliche Werte schreiben | Nur drei klar umrissene, schreibbare Blätter (Hostname, Anschluss-Beschreibung, Anschluss an/aus); unbekannte Pfade (`unknownConfigPath`) und falsche Werte (`invalidConfigValue`, u.a. Länge höchstens 128, Wahrheitswert nur `true`/`false`) werden abgewiesen. Die eigentliche Änderung läuft über die bestehenden Topologie-Operationen mit ihren eigenen Prüfungen. |
+| Überlange/kaputte Zeilen, um den Puffer aufzublähen | Zeilenweises Einlesen; RESTCONF beantwortet genau eine Anfrage je Verbindung und schliesst danach. NETCONF verwirft unlesbare (nicht entschlüsselbare) Zeilen still. |
+| Falsch als «verschlüsselt» getarnter Klartext | NETCONF läuft wie SSH verschleiert (seal/unseal), RESTCONF über TLS (ehrliches `tls`-Flag, im Mitschnitt nur Chiffrat). Die Protokollspalte zeigt «NETCONF» bzw. «HTTPS». |
+| Manipulierte Einstellung in der Projektdatei | Beim Einlesen nur ein Wahrheitswert erlaubt, und nur Router/Firewall dürfen die Dienste führen (`io/project.ts`, `canMgmtApi`). |
+| Dienst standardmässig offen | NETCONF und RESTCONF sind aus, bis sie eingeschaltet werden; eingehende Verbindungen zu 830/443 erreichen den Router nur, wenn der Dienst läuft (sonst RST). |

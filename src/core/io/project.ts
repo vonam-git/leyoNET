@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -6,7 +6,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL } from '../model/topology';
+import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
@@ -280,6 +280,11 @@ function readTopology(v: unknown): Topology {
       if (!(MEDIA as readonly unknown[]).includes(o.medium)) throw new Invalid(`${path}.medium`);
       if (o.medium !== 'tp') cable.medium = o.medium as Medium;
     }
+    if (o.length !== undefined) {
+      const length = num(o.length, `${path}.length`);
+      if (length < 0 || length > MAX_CABLE_LENGTH) throw new Invalid(`${path}.length`);
+      if (length > 0) cable.length = Math.round(length);
+    }
     return cable;
   });
 
@@ -433,6 +438,10 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (io.dot1x !== undefined && bool(io.dot1x, `${p}.dot1x`)) iface.dot1x = true;
     if (io.shutdown !== undefined && bool(io.shutdown, `${p}.shutdown`)) iface.shutdown = true;
+    if (io.fault !== undefined) {
+      if (io.fault !== 'crc' && io.fault !== 'duplex' && io.fault !== 'flap') throw new Invalid(`${p}.fault`);
+      iface.fault = io.fault;
+    }
     if (io.poeOff !== undefined && bool(io.poeOff, `${p}.poeOff`)) iface.poeOff = true;
     if (io.rate !== undefined) {
       const rate = int(io.rate, `${p}.rate`);
@@ -620,9 +629,47 @@ function readDevice(v: unknown, path: string): Device {
     if (parseIp(target) === null) throw new Invalid(`${path}.syslog`);
     device.syslog = target;
   }
+  if (o.syslogTransport !== undefined) {
+    if (o.syslogTransport !== 'tcp' && o.syslogTransport !== 'tls') throw new Invalid(`${path}.syslogTransport`);
+    if (device.syslog) device.syslogTransport = o.syslogTransport;
+  }
   if (o.syslogServer !== undefined) {
     if (typeof o.syslogServer !== 'boolean') throw new Invalid(`${path}.syslogServer`);
     if (o.syslogServer && canInstall(device.type)) device.syslogServer = true;
+  }
+  if (o.lldp !== undefined) {
+    if (typeof o.lldp !== 'boolean') throw new Invalid(`${path}.lldp`);
+    if (o.lldp && canLldp(device.type)) device.lldp = true;
+  }
+  if (o.monitors !== undefined) {
+    if (!isSwitchType(device.type)) throw new Invalid(`${path}.monitors`);
+    const has = (idx: number) => device.interfaces.some((f) => f.index === idx);
+    const list = arr(o.monitors, `${path}.monitors`).map((raw, i): MonitorSession => {
+      const m = obj(raw, `${path}.monitors[${i}]`);
+      const sid = int(m.id, `${path}.monitors[${i}].id`);
+      if (sid < 1 || sid > 66) throw new Invalid(`${path}.monitors[${i}].id`);
+      const source = m.source === undefined ? undefined : int(m.source, `${path}.monitors[${i}].source`);
+      const destination = m.destination === undefined ? undefined : int(m.destination, `${path}.monitors[${i}].destination`);
+      if (source !== undefined && destination !== undefined && source === destination) throw new Invalid(`${path}.monitors[${i}].destination`);
+      if ((source !== undefined && !has(source)) || (destination !== undefined && !has(destination))) throw new Invalid(`${path}.monitors[${i}]`);
+      if (m.direction !== 'rx' && m.direction !== 'tx' && m.direction !== 'both') throw new Invalid(`${path}.monitors[${i}].direction`);
+      return { id: sid, ...(source !== undefined ? { source } : {}), direction: m.direction, ...(destination !== undefined ? { destination } : {}) };
+    });
+    if (list.length) device.monitors = list.slice(0, MAX_MONITOR_SESSIONS);
+  }
+  if (o.slaProbes !== undefined) {
+    if (!canSla(device.type)) throw new Invalid(`${path}.slaProbes`);
+    const probes = arr(o.slaProbes, `${path}.slaProbes`).map((raw, i): SlaProbe => {
+      const p = obj(raw, `${path}.slaProbes[${i}]`);
+      const pid = int(p.id, `${path}.slaProbes[${i}].id`);
+      if (pid < 1) throw new Invalid(`${path}.slaProbes[${i}].id`);
+      const target = text(p.target, `${path}.slaProbes[${i}].target`, 45);
+      if (parseIp(target) === null) throw new Invalid(`${path}.slaProbes[${i}].target`);
+      const interval = int(p.interval, `${path}.slaProbes[${i}].interval`);
+      if (interval < 1 || interval > 300) throw new Invalid(`${path}.slaProbes[${i}].interval`);
+      return { id: pid, target, interval };
+    });
+    if (probes.length) device.slaProbes = probes.slice(0, MAX_SLA_PROBES);
   }
   readOperations(o, device, path);
   if (o.stpMode !== undefined) {
@@ -1385,6 +1432,72 @@ function readOperations(o: Record<string, unknown>, device: Device, path: string
     });
     if (!checked.ok) throw new Invalid(`${path}.snmpManager`);
     if (computer) device.snmpManager = checked.value;
+  }
+  if (o.flowExport !== undefined) {
+    const f = obj(o.flowExport, `${path}.flowExport`);
+    const checked = checkFlowExport({
+      collector: str(f.collector, `${path}.flowExport.collector`),
+      protocol: str(f.protocol, `${path}.flowExport.protocol`) as FlowProtocol,
+      ...(f.activeTimeout !== undefined ? { activeTimeout: int(f.activeTimeout, `${path}.flowExport.activeTimeout`) } : {}),
+      ...(f.idleTimeout !== undefined ? { idleTimeout: int(f.idleTimeout, `${path}.flowExport.idleTimeout`) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.flowExport`);
+    if (canFlowExport(device.type)) device.flowExport = checked.value;
+  }
+  if (o.flowCollector !== undefined) {
+    if (typeof o.flowCollector !== 'boolean') throw new Invalid(`${path}.flowCollector`);
+    if (o.flowCollector && computer) device.flowCollector = true;
+  }
+  if (o.metricsExporter !== undefined) {
+    if (typeof o.metricsExporter !== 'boolean') throw new Invalid(`${path}.metricsExporter`);
+    if (o.metricsExporter && computer) device.metricsExporter = true;
+  }
+  if (o.metricsServer !== undefined) {
+    const m = obj(o.metricsServer, `${path}.metricsServer`);
+    const checked = checkMetricsServer({
+      targets: arr(m.targets, `${path}.metricsServer.targets`).map((v, i) => str(v, `${path}.metricsServer.targets[${i}]`)),
+      ...(m.interval !== undefined ? { interval: int(m.interval, `${path}.metricsServer.interval`) } : {}),
+      ...(m.rules !== undefined
+        ? {
+            rules: arr(m.rules, `${path}.metricsServer.rules`).map((raw, i): AlertRule => {
+              const r = obj(raw, `${path}.metricsServer.rules[${i}]`);
+              return {
+                name: str(r.name, `${path}.metricsServer.rules[${i}].name`),
+                metric: str(r.metric, `${path}.metricsServer.rules[${i}].metric`),
+                op: str(r.op, `${path}.metricsServer.rules[${i}].op`) as AlertOp,
+                threshold: num(r.threshold, `${path}.metricsServer.rules[${i}].threshold`),
+                ...(r.for !== undefined ? { for: int(r.for, `${path}.metricsServer.rules[${i}].for`) } : {}),
+                ...(r.severity !== undefined ? { severity: str(r.severity, `${path}.metricsServer.rules[${i}].severity`) as AlertSeverity } : {}),
+              };
+            }),
+          }
+        : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.metricsServer`);
+    if (computer) device.metricsServer = checked.value;
+  }
+  if (o.telemetry !== undefined) {
+    const te = obj(o.telemetry, `${path}.telemetry`);
+    const checked = checkTelemetry({
+      collector: str(te.collector, `${path}.telemetry.collector`),
+      ...(te.interval !== undefined ? { interval: int(te.interval, `${path}.telemetry.interval`) } : {}),
+      ...(te.transport !== undefined ? { transport: str(te.transport, `${path}.telemetry.transport`) as 'tcp' | 'tls' } : {}),
+      ...(te.paths !== undefined ? { paths: arr(te.paths, `${path}.telemetry.paths`).map((v, i) => str(v, `${path}.telemetry.paths[${i}]`)) } : {}),
+    });
+    if (!checked.ok) throw new Invalid(`${path}.telemetry`);
+    if (canTelemetry(device.type)) device.telemetry = checked.value;
+  }
+  if (o.telemetryCollector !== undefined) {
+    if (typeof o.telemetryCollector !== 'boolean') throw new Invalid(`${path}.telemetryCollector`);
+    if (o.telemetryCollector && computer) device.telemetryCollector = true;
+  }
+  if (o.netconf !== undefined) {
+    if (typeof o.netconf !== 'boolean') throw new Invalid(`${path}.netconf`);
+    if (o.netconf && canTelemetry(device.type)) device.netconf = true;
+  }
+  if (o.restconf !== undefined) {
+    if (typeof o.restconf !== 'boolean') throw new Invalid(`${path}.restconf`);
+    if (o.restconf && canTelemetry(device.type)) device.restconf = true;
   }
   if (o.backupJob !== undefined) {
     const b = obj(o.backupJob, `${path}.backupJob`);
