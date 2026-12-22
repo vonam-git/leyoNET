@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitsOfBytes, defaultBitrate, defaultLineCode, encodeSignal, signalOfBytes } from './signal';
+import { bitsOfBytes, defaultBitrate, defaultLineCode, encodeSignal, LINE_CODES, signalOfBytes } from './signal';
 
 describe('bitsOfBytes', () => {
   it('liest Bytes höchstwertiges Bit zuerst', () => {
@@ -52,6 +52,37 @@ describe('signalOfBytes', () => {
   it('Manchester eines Bytes hat doppelt so viele Teilschritte wie Bits', () => {
     const w = signalOfBytes([0xa5], 'manchester');
     expect(w.levels).toHaveLength(16);
+  });
+});
+
+describe('weitere Leitungscodes', () => {
+  const bitsOf = (arr: number[]) => arr.map((b) => b === 1);
+
+  it('AMI: 0 = Ruhe, 1 = abwechselnd +/-', () => {
+    expect(encodeSignal(bitsOf([1, 0, 1, 1, 0, 1]), 'ami').levels).toEqual([1, 0, -1, 1, 0, -1]);
+  });
+
+  it('Differential Manchester: 1 ohne, 0 mit Wechsel am Anfang; immer Wechsel in der Mitte', () => {
+    expect(encodeSignal(bitsOf([1]), 'diffmanchester').levels).toEqual([1, -1]);
+    expect(encodeSignal(bitsOf([0]), 'diffmanchester').levels).toEqual([-1, 1]);
+    const w = encodeSignal(bitsOf([1, 0, 1]), 'diffmanchester');
+    expect(w.unitsPerBit).toBe(2);
+    expect(w.levels).toHaveLength(6);
+    expect(w.bits).toBe(3);
+  });
+
+  it('4B5B: je 4 Datenbits werden zu 5 Leitungsbits, danach MLT-3', () => {
+    // Ein Null-Byte = zwei Nibbles 0x0 → je 11110 = 10 Leitungsbits.
+    const w = signalOfBytes([0x00], '4b5b');
+    expect(w.unitsPerBit).toBe(1);
+    expect(w.bits).toBe(10);
+    expect(w.levels).toHaveLength(10);
+    // Erstes Nibble 0000 → 11110 → MLT-3: +1, 0, -1, 0, 0
+    expect(w.levels.slice(0, 5)).toEqual([1, 0, -1, 0, 0]);
+  });
+
+  it('alle Codes stehen in LINE_CODES', () => {
+    expect(LINE_CODES).toEqual(['nrz', 'nrzi', 'manchester', 'diffmanchester', 'mlt3', 'ami', '4b5b']);
   });
 });
 

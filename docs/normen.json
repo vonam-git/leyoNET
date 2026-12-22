@@ -850,6 +850,26 @@
       "bemerkung": "Link Layer Discovery Protocol for Media Endpoint Devices. OUI 00-12-BB, Subtyp 2 = Network Policy.",
       "geprueft": "2026-12-14",
       "titel": "Link Layer Discovery Protocol for Media Endpoint Devices"
+    },
+    {
+      "id": "IEEE 802.5",
+      "organisation": "IEEE",
+      "verwendung": "Differential Manchester als Leitungskodierung (Beispiel im Oszilloskop)",
+      "aktuell": "IEEE 802.5-1998",
+      "bemerkung": "Token Ring selbst simuliert leyoNET nicht; die Norm dient nur als Beleg für die Differential-Manchester-Kodierung in der Oszilloskop-Ansicht.",
+      "geprueft": "2026-12-22",
+      "titel": "Token Ring Access Method and Physical Layer Specifications",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
+    },
+    {
+      "id": "ITU-T G.703",
+      "organisation": "ITU-T",
+      "verwendung": "Bipolare Leitungskodierung AMI auf PDH-Schnittstellen (T1/E1); Beispiel im Oszilloskop",
+      "aktuell": "ITU-T G.703 (2016)",
+      "bemerkung": "PDH-Schnittstellen simuliert leyoNET nicht; die Norm dient nur als Beleg für die AMI-Kodierung in der Oszilloskop-Ansicht.",
+      "geprueft": "2026-12-22",
+      "titel": "Physical/electrical characteristics of hierarchical digital interfaces",
+      "link": "https://www.itu.int/rec/T-REC-G.703"
     }
   ]
 }

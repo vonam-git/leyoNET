@@ -4,24 +4,27 @@ kurz: How bits become a signal on the cable – NRZ, NRZI, Manchester (10BASE-T)
 reihenfolge: 7.5
 schicht: 1 (Physical)
 hilfe: [signal]
-normen: [IEEE 802.3]
+normen: [IEEE 802.3, IEEE 802.5, ITU-T G.703]
 verwandt: [medien, ethernet-mac, datenrate]
-stichworte: [line coding, signal, oscilloscope, NRZ, NRZI, Manchester, MLT-3, physical layer, preamble, SFD, self-clocking, 10BASE-T, 100BASE-TX, electronics]
+stichworte: [line coding, signal, oscilloscope, NRZ, NRZI, Manchester, Differential Manchester, MLT-3, AMI, 4B5B, physical layer, preamble, SFD, self-clocking, 10BASE-T, 100BASE-TX, electronics]
 ---
 ## From bits to voltage
 
 At the lowest layer data is not zeros and ones but a **signal** – a voltage that changes over time. The **line coding** defines how a bit appears as a level or a level change. Good codes let the receiver recover the **clock** (enough edges) and avoid a DC component.
 
-## Four schemes
+## The schemes
 
 | Code | Rule | Use |
 |---|---|---|
 | NRZ | 1 = high, 0 = low (one level per bit) | simple serial links |
 | NRZI | toggle on 1, hold on 0 | e.g. in 8b/10b chains |
 | Manchester | transition at mid-bit (1 = low→high, 0 = high→low) | 10BASE-T (IEEE 802.3 clause 14) |
+| Differential Manchester | always a transition at mid-bit, plus one at the start for a 0 | Token Ring (IEEE 802.5) |
 | MLT-3 | three levels −1/0/+1, step on each 1 | 100BASE-TX |
+| AMI | bipolar: 0 = idle, 1 = alternating +/− | T1/E1 (ITU-T G.703) |
+| 4B5B | 4 data bits → 5 line bits, then MLT-3 | 100BASE-TX (IEEE 802.3 clause 25) |
 
-**NRZ** is the simplest but loses the clock on long runs of equal bits (no edges). **Manchester** is **self-clocking** – there is an edge at every mid-bit – at the cost of twice the bandwidth. **MLT-3** shifts the energy to lower frequencies so that 100 Mbit/s fit over ordinary copper.
+**NRZ** is the simplest but loses the clock on long runs of equal bits (no edges). **Manchester** and **Differential Manchester** are **self-clocking** – there is an edge at every mid-bit – at the cost of twice the bandwidth. **AMI** avoids a DC component by alternating the polarity of the ones. **MLT-3** shifts the energy to lower frequencies so that 100 Mbit/s fit over ordinary copper. **4B5B** is a **block code**: it expands the data by 25 % (4 → 5 bits), guaranteeing enough edges and reserving control symbols; 100BASE-TX then sends the 4B5B bits with MLT-3. This is why the symbol rate (125 MBd) is higher than the data rate (100 Mbit/s).
 
 ## Preamble and SFD
 

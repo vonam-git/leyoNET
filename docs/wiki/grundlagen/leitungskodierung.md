@@ -4,24 +4,27 @@ kurz: Wie aus Bits ein Signal auf dem Kabel wird – NRZ, NRZI, Manchester (10BA
 reihenfolge: 7.5
 schicht: 1 (Bitübertragung)
 hilfe: [signal]
-normen: [IEEE 802.3]
+normen: [IEEE 802.3, IEEE 802.5, ITU-T G.703]
 verwandt: [medien, ethernet-mac, datenrate]
-stichworte: [Leitungskodierung, Signal, Oszilloskop, NRZ, NRZI, Manchester, MLT-3, Bitübertragung, Präambel, SFD, selbsttaktend, 10BASE-T, 100BASE-TX, Elektroniker]
+stichworte: [Leitungskodierung, Signal, Oszilloskop, NRZ, NRZI, Manchester, Differential Manchester, MLT-3, AMI, 4B5B, Bitübertragung, Präambel, SFD, selbsttaktend, 10BASE-T, 100BASE-TX, Elektroniker]
 ---
 ## Von Bits zu Spannung
 
 Auf der untersten Schicht sind Daten keine Nullen und Einsen, sondern ein **Signal** – eine Spannung, die sich über die Zeit ändert. Die **Leitungskodierung** legt fest, wie ein Bit als Pegel oder Pegelwechsel aussieht. Gute Codes sorgen dafür, dass der Empfänger den **Takt** zurückgewinnen kann (genug Flanken) und dass kein Gleichanteil entsteht.
 
-## Vier Verfahren
+## Die Verfahren
 
 | Code | Regel | Einsatz |
 |---|---|---|
 | NRZ | 1 = hoch, 0 = tief (ein Pegel je Bit) | einfache serielle Leitungen |
 | NRZI | Wechsel bei 1, halten bei 0 | u.a. in 8b/10b-Ketten |
 | Manchester | Wechsel in der Bitmitte (1 = tief→hoch, 0 = hoch→tief) | 10BASE-T (IEEE 802.3 Klausel 14) |
+| Differential Manchester | immer Wechsel in der Mitte, bei 0 zusätzlich am Anfang | Token Ring (IEEE 802.5) |
 | MLT-3 | drei Stufen −1/0/+1, Schritt bei jeder 1 | 100BASE-TX |
+| AMI | bipolar: 0 = Ruhe, 1 = abwechselnd +/− | T1/E1 (ITU-T G.703) |
+| 4B5B | je 4 Datenbits → 5 Leitungsbits, danach MLT-3 | 100BASE-TX (IEEE 802.3 Klausel 25) |
 
-**NRZ** ist am einfachsten, verliert aber bei vielen gleichen Bits den Takt (keine Flanken). **Manchester** ist **selbsttaktend** – in jeder Bitmitte liegt eine Flanke –, braucht dafür aber die doppelte Bandbreite. **MLT-3** verteilt die Energie auf tiefere Frequenzen, damit 100 Mbit/s über gewöhnliche Kupferkabel passen.
+**NRZ** ist am einfachsten, verliert aber bei vielen gleichen Bits den Takt (keine Flanken). **Manchester** und **Differential Manchester** sind **selbsttaktend** – in jeder Bitmitte liegt eine Flanke –, brauchen dafür aber die doppelte Bandbreite. **AMI** vermeidet einen Gleichanteil, indem sich die Polarität der Einsen abwechselt. **MLT-3** verteilt die Energie auf tiefere Frequenzen, damit 100 Mbit/s über gewöhnliche Kupferkabel passen. **4B5B** ist ein **Blockcode**: er bläht die Daten um 25 % auf (4 → 5 Bit), sorgt so für genug Flanken und reserviert Steuersymbole; 100BASE-TX schickt die 4B5B-Bits anschliessend mit MLT-3. Darum liegt die Symbolrate (125 MBd) über der Datenrate (100 Mbit/s).
 
 ## Präambel und SFD
 

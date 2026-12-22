@@ -10,12 +10,15 @@
  * - NRZ: ein Pegel je Bit (1 = hoch, 0 = tief). Grundform z.B. für synchrone serielle Leitungen.
  * - NRZI: Pegelwechsel bei einer 1, sonst halten (z.B. in 8b/10b-Ketten).
  * - Manchester: je Bit ein Wechsel in der Bitmitte (10BASE-T, IEEE 802.3 Klausel 14).
+ * - Differential Manchester: immer ein Wechsel in der Bitmitte, bei 0 zusätzlich am Bitanfang (IEEE 802.5).
  * - MLT-3: dreistufig (-1, 0, +1), schaltet bei jeder 1 eine Stufe weiter (100BASE-TX).
+ * - AMI: bipolar, 0 = Ruhe, 1 = abwechselnd +/- (ITU-T G.703, T1/E1).
+ * - 4B5B: Blockcode, je 4 Datenbits → 5 Leitungsbits, danach MLT-3 (100BASE-TX, IEEE 802.3 Klausel 25).
  */
 
 /** Unterstützte Leitungscodes. */
-export type LineCode = 'nrz' | 'nrzi' | 'manchester' | 'mlt3';
-export const LINE_CODES: readonly LineCode[] = ['nrz', 'nrzi', 'manchester', 'mlt3'];
+export type LineCode = 'nrz' | 'nrzi' | 'manchester' | 'diffmanchester' | 'mlt3' | 'ami' | '4b5b';
+export const LINE_CODES: readonly LineCode[] = ['nrz', 'nrzi', 'manchester', 'diffmanchester', 'mlt3', 'ami', '4b5b'];
 
 /** Erzeugte Kurvenform: Pegel in gleich langen Teilschritten (stückweise konstant). */
 export interface Waveform {
@@ -64,6 +67,19 @@ function manchester(bits: readonly boolean[]): number[] {
   return levels;
 }
 
+function diffManchester(bits: readonly boolean[]): number[] {
+  // IEEE 802.5: immer ein Wechsel in der Bitmitte; bei 0 zusätzlich ein Wechsel am Bitanfang, bei 1 nicht.
+  const levels: number[] = [];
+  let level = HIGH;
+  for (const bit of bits) {
+    if (!bit) level = -level; // 0: Wechsel am Anfang
+    levels.push(level);
+    level = -level; // immer Wechsel in der Mitte (Takt)
+    levels.push(level);
+  }
+  return levels;
+}
+
 function mlt3(bits: readonly boolean[]): number[] {
   // Dreistufig: Folge 0 → +1 → 0 → -1 → 0 …; bei einer 1 einen Schritt weiter, bei 0 halten.
   const cycle = [0, HIGH, 0, LOW];
@@ -74,14 +90,65 @@ function mlt3(bits: readonly boolean[]): number[] {
   });
 }
 
+function ami(bits: readonly boolean[]): number[] {
+  // Bipolar (ITU-T G.703): 0 = Ruhepegel, 1 = Puls mit abwechselnder Polarität (erste 1 = +).
+  let mark = LOW;
+  return bits.map((bit) => {
+    if (!bit) return 0;
+    mark = -mark;
+    return mark;
+  });
+}
+
+/**
+ * 4B5B-Tabelle der 16 Datensymbole (IEEE 802.3 Klausel 25 / Tabelle 25-1, auch FDDI).
+ * Standardisierte Zuordnung je 4-Bit-Nibble → 5 Leitungsbits; keine Steuersymbole.
+ */
+const CODE_4B5B = [
+  '11110', '01001', '10100', '10101', '01010', '01011', '01110', '01111',
+  '10010', '10011', '10110', '10111', '11010', '11011', '11100', '11101',
+];
+
+/** Datenbits in 4B5B-Leitungsbits umsetzen (je 4 Bit → 5 Bit; letzte Gruppe mit Nullen aufgefüllt). */
+function expand4b5b(bits: readonly boolean[]): boolean[] {
+  const out: boolean[] = [];
+  for (let i = 0; i < bits.length; i += 4) {
+    let nibble = 0;
+    for (let j = 0; j < 4; j++) nibble = (nibble << 1) | (bits[i + j] ? 1 : 0);
+    for (const ch of CODE_4B5B[nibble]!) out.push(ch === '1');
+  }
+  return out;
+}
+
+function levelsFor(bits: readonly boolean[], code: LineCode): number[] {
+  switch (code) {
+    case 'nrz':
+      return nrz(bits);
+    case 'nrzi':
+      return nrzi(bits);
+    case 'manchester':
+      return manchester(bits);
+    case 'diffmanchester':
+      return diffManchester(bits);
+    case 'mlt3':
+      return mlt3(bits);
+    case 'ami':
+      return ami(bits);
+    case '4b5b':
+      return mlt3(expand4b5b(bits)); // 100BASE-TX: 4B5B, dann MLT-3
+  }
+}
+
 /** Kurvenform für eine Bitfolge und einen Leitungscode erzeugen. */
 export function encodeSignal(bits: readonly boolean[], code: LineCode): Waveform {
-  const levels = code === 'nrz' ? nrz(bits) : code === 'nrzi' ? nrzi(bits) : code === 'manchester' ? manchester(bits) : mlt3(bits);
+  const levels = levelsFor(bits, code);
+  const unitsPerBit = code === 'manchester' || code === 'diffmanchester' ? 2 : 1;
   return {
     code,
     levels,
-    unitsPerBit: code === 'manchester' ? 2 : 1,
-    bits: bits.length,
+    unitsPerBit,
+    // Für 4B5B zählt bits die Leitungsbits (nach dem Blockcode), sonst die Eingangsbits.
+    bits: Math.floor(levels.length / unitsPerBit),
     low: levels.length ? Math.min(...levels) : LOW,
     high: levels.length ? Math.max(...levels) : HIGH,
   };
