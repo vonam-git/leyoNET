@@ -35,6 +35,35 @@ describe('analogTrace', () => {
     expect(zwischen(weich.samples)).toBe(true);
   });
 
+  it('verschiebt mit Jitter die Flanken (reproduzierbar)', () => {
+    const ohne = analogTrace(wave, { riseTime: 0.2, samplesPerUnit: 16, seed: 3 });
+    const mit = analogTrace(wave, { riseTime: 0.2, jitter: 0.4, samplesPerUnit: 16, seed: 3 });
+    const mit2 = analogTrace(wave, { riseTime: 0.2, jitter: 0.4, samplesPerUnit: 16, seed: 3 });
+    expect(mit.samples).not.toEqual(ohne.samples);
+    expect(mit.samples).toEqual(mit2.samples); // deterministisch
+    expect(mit.samples.length).toBe(ohne.samples.length);
+  });
+
+  it('überlagert mit Reflexion ein Echo', () => {
+    const ohne = analogTrace(wave, { samplesPerUnit: 16 });
+    const mit = analogTrace(wave, { reflection: 0.4, samplesPerUnit: 16 });
+    expect(mit.samples).not.toEqual(ohne.samples);
+    // Reflexion 0 lässt die Kurve unverändert.
+    expect(analogTrace(wave, { reflection: 0, samplesPerUnit: 16 }).samples).toEqual(ohne.samples);
+  });
+
+  it('nutzt für Reflexion keinen Zufall – das Rauschen bleibt gleich', () => {
+    const noiseOnly = analogTrace(wave, { noise: 0.1, seed: 5, samplesPerUnit: 8 });
+    const withEcho = analogTrace(wave, { noise: 0.1, reflection: 0.3, seed: 5, samplesPerUnit: 8 });
+    // Die Reflexion verbraucht keinen Zufall, also ist der Rauschanteil identisch:
+    // withEcho - noiseOnly = reines Echo (eine ruhige, nicht verrauschte Differenz).
+    const clean = analogTrace(wave, { reflection: 0.3, seed: 5, samplesPerUnit: 8 }).samples;
+    const cleanNo = analogTrace(wave, { seed: 5, samplesPerUnit: 8 }).samples;
+    for (let i = 0; i < withEcho.samples.length; i++) {
+      expect(withEcho.samples[i]! - noiseOnly.samples[i]!).toBeCloseTo(clean[i]! - cleanNo[i]!, 6);
+    }
+  });
+
   it('ist mit gleichem Startwert reproduzierbar, mit Rauschen aber verschieden', () => {
     const a = analogTrace(wave, { noise: 0.1, seed: 7 });
     const b = analogTrace(wave, { noise: 0.1, seed: 7 });
@@ -50,7 +79,7 @@ describe('analogTrace', () => {
 
 describe('analogFromLoss', () => {
   it('ist bei 0 % ideal', () => {
-    expect(analogFromLoss(0)).toEqual({ attenuation: 0, riseTime: 0, noise: 0 });
+    expect(analogFromLoss(0)).toEqual({ attenuation: 0, riseTime: 0, jitter: 0, reflection: 0, noise: 0 });
   });
 
   it('steigt mit dem Verlust', () => {

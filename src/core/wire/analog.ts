@@ -5,14 +5,17 @@
  * **abgetastete, verrauschte und verschliffene** Kurve, wie sie am realen Kabel ankommt –
  * **stark vereinfacht und didaktisch**, nicht als physikalisch exakte Leitungssimulation.
  *
- * Modelliert werden die drei dominanten Effekte:
+ * Modelliert werden die wichtigsten Effekte:
  * - **Dämpfung:** die Amplitude nimmt mit Länge/Verlust ab (Faktor auf den Pegel).
  * - **Bandbegrenzung (Anstiegszeit):** endliche Bandbreite rundet die Flanken ab. Modelliert als
  *   einpoliger Tiefpass (RC-Glied) – die klassische Ursache verschliffener Kanten auf Kupfer.
- * - **Rauschen:** additives, gleichverteiltes Rauschen (deterministisch über einen Startwert,
- *   damit die Ansicht ruhig bleibt und Tests reproduzierbar sind).
+ * - **Jitter:** die Flanken zittern zeitlich – jede Teilschritt-Grenze wird zufällig etwas früher
+ *   oder später gelegt (deterministisch, eigener Zufallsstrom).
+ * - **Reflexion:** ein gedämpftes, verzögertes Echo des Signals überlagert sich (Impedanzsprung).
+ * - **Rauschen:** additives, gleichverteiltes Rauschen.
  *
- * Jitter (Zeitzittern der Flanken) und Reflexionen sind bewusst noch nicht enthalten.
+ * Alles deterministisch über Startwerte, damit die Ansicht ruhig bleibt und Tests reproduzierbar
+ * sind. Jitter und Rauschen nutzen getrennte Zufallsströme, damit das eine das andere nicht ändert.
  */
 
 import type { Waveform } from './signal';
@@ -23,6 +26,10 @@ export interface AnalogOptions {
   attenuation?: number;
   /** Anstiegszeit 0…1: Flankenrundung als Bruchteil eines Teilschritts (0 = ideal scharf). */
   riseTime?: number;
+  /** Jitter 0…1: zeitliches Zittern der Flanken, als Bruchteil eines Teilschritts (max ~0.45). */
+  jitter?: number;
+  /** Reflexion 0…1: Stärke des verzögerten Echos (0 = keine). */
+  reflection?: number;
   /** Rauschen 0…1: Amplitude des additiven Rauschens, bezogen auf die volle Höhe. */
   noise?: number;
   /** Abtastpunkte je Teilschritt (Auflösung der Kurve). */
@@ -60,27 +67,53 @@ function seededRandom(seed: number): () => number {
 /**
  * Ideale Kurvenform mit Analog-Effekten abtasten. Reine Funktion: gleiche Eingaben ⇒ gleiche Ausgabe.
  */
+/** Maximale Flankenverschiebung durch Jitter, als Bruchteil eines Teilschritts (< 0.5, damit die Grenzen geordnet bleiben). */
+const MAX_JITTER = 0.45;
+/** Verzögerung des Echos in Teilschritten. */
+const REFLECTION_DELAY = 1.5;
+
 export function analogTrace(wave: Waveform, options: AnalogOptions = {}): AnalogTrace {
   const attenuation = clamp01(options.attenuation ?? 0);
   const riseTime = clamp01(options.riseTime ?? 0);
+  const jitter = clamp01(options.jitter ?? 0);
+  const reflection = clamp01(options.reflection ?? 0);
   const noise = clamp01(options.noise ?? 0);
   const spu = Math.max(1, Math.round(options.samplesPerUnit ?? DEFAULT_SAMPLES_PER_UNIT));
-  const rand = seededRandom(options.seed ?? 1);
+  const seed = options.seed ?? 1;
+  const jrand = seededRandom(seed ^ 0x9e3779b9); // eigener Strom für den Jitter
+  const nrand = seededRandom(seed); // eigener Strom für das Rauschen
 
   const gain = 1 - attenuation;
   // Zeitkonstante des Tiefpasses in Abtastpunkten; daraus der Glättungsfaktor alpha.
   const tau = riseTime * spu;
   const alpha = tau > 0 ? 1 - Math.exp(-1 / tau) : 1;
+  const n = wave.levels.length;
 
-  const samples: number[] = [];
-  let value = wave.levels.length ? wave.levels[0]! * gain : 0;
-  for (let u = 0; u < wave.levels.length; u++) {
+  // Jitter: jede Teilschritt-Grenze zufällig etwas verschieben (in Abtastpunkten).
+  const maxShift = jitter * MAX_JITTER * spu;
+  const boundary = (k: number) => k * spu + (maxShift > 0 && k > 0 && k < n ? (jrand() * 2 - 1) * maxShift : 0);
+  const shifts = maxShift > 0 ? Array.from({ length: n }, (_, k) => boundary(k)) : null;
+  const edgeAt = (k: number) => (shifts ? shifts[k]! : k * spu);
+
+  // Saubere, bandbegrenzte Kurve (ohne Reflexion und Rauschen).
+  const total = n * spu;
+  const clean: number[] = new Array(total);
+  let value = n ? wave.levels[0]! * gain : 0;
+  let u = 0;
+  for (let i = 0; i < total; i++) {
+    while (u + 1 < n && i >= edgeAt(u + 1)) u++; // Flanke (ggf. verschoben) erreicht
     const target = wave.levels[u]! * gain;
-    for (let s = 0; s < spu; s++) {
-      value += (target - value) * alpha; // einpoliger Tiefpass: Flanke läuft dem Ziel nach
-      const n = noise > 0 ? (rand() * 2 - 1) * noise : 0;
-      samples.push(value + n);
-    }
+    value += (target - value) * alpha; // einpoliger Tiefpass: Flanke läuft dem Ziel nach
+    clean[i] = value;
+  }
+
+  // Reflexion (verzögertes Echo) und Rauschen überlagern.
+  const delay = Math.max(1, Math.round(REFLECTION_DELAY * spu));
+  const samples: number[] = new Array(total);
+  for (let i = 0; i < total; i++) {
+    const echo = reflection > 0 && i - delay >= 0 ? reflection * clean[i - delay]! : 0;
+    const noiseValue = noise > 0 ? (nrand() * 2 - 1) * noise : 0;
+    samples[i] = clean[i]! + echo + noiseValue;
   }
   return { samples, samplesPerUnit: spu };
 }
@@ -95,6 +128,8 @@ export function analogFromLoss(loss: number): AnalogOptions {
   return {
     attenuation: Number((q * 0.7).toFixed(3)),
     riseTime: Number((q * 0.4).toFixed(3)),
+    jitter: Number((q * 0.3).toFixed(3)),
+    reflection: Number((q * 0.25).toFixed(3)),
     noise: Number((q * 0.15).toFixed(3)),
   };
 }

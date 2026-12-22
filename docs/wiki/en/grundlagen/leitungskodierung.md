@@ -39,10 +39,12 @@ In the basic mode the oscilloscope shows an **ideal, clean** trace. The **“Rea
 
 - **Attenuation:** The longer and worse the cable, the smaller the amplitude. Eventually the signal barely rises above the baseline.
 - **Rise time / bandwidth limiting:** A cable cannot switch arbitrarily fast. The sharp edges get **rounded** – here modelled as a one-pole low-pass (RC), the classic cause of smeared edges on copper.
-- **Noise:** Interference adds random jitter on top of the signal. With too much noise the receiver can no longer read the bits reliably.
+- **Jitter:** The edges do not arrive exactly on the clock but wobble slightly back and forth in time. With too much jitter the receiver samples at the wrong moment.
+- **Reflection:** At an impedance mismatch (a bad connector, an open end) part of the signal is thrown back and overlaps as a delayed echo.
+- **Noise:** Interference adds random fluctuation on top of the signal. With too much noise the receiver can no longer read the bits reliably.
 
 The ideal trace stays visible **dashed** for comparison; the **“From cable”** button takes the values from the configured cable loss. This makes it clear why length and data rate are limited and what good line codes are for.
 
 The **eye diagram** overlays many bit periods. A wide-open “eye” means the receiver can tell the bits apart clearly; the more attenuation and noise, the narrower the eye, until it closes and bit errors appear.
 
-Everything is **didactically simplified** and not a physically exact line simulation; **jitter** (timing jitter of the edges) and **reflections** are not yet included.
+Everything is **didactically simplified** and not a physically exact line simulation: the effects show the right relationships, but not the exact values of a specific cable.

@@ -31,6 +31,8 @@
   let realistic = $state(loss > 0);
   let atten = $state(preset.attenuation ?? 0.3);
   let rise = $state(preset.riseTime ?? 0.25);
+  let jit = $state(preset.jitter ?? 0);
+  let refl = $state(preset.reflection ?? 0);
   let noise = $state(preset.noise ?? 0.05);
   const SPU = 16;
 
@@ -40,6 +42,8 @@
     const p = analogFromLoss(loss);
     atten = p.attenuation ?? 0;
     rise = p.riseTime ?? 0;
+    jit = p.jitter ?? 0;
+    refl = p.reflection ?? 0;
     noise = p.noise ?? 0;
   }
 
@@ -95,7 +99,9 @@
 
   /** Abgetastete Analog-Kurve und ihr SVG-Pfad (nur im Modus «Realistisch»). */
   const trace = $derived(
-    realistic ? analogTrace(wave, { attenuation: atten, riseTime: rise, noise, samplesPerUnit: SPU, seed: 1 }) : null,
+    realistic
+      ? analogTrace(wave, { attenuation: atten, riseTime: rise, jitter: jit, reflection: refl, noise, samplesPerUnit: SPU, seed: 1 })
+      : null,
   );
   const analogPath = $derived.by(() => {
     if (!trace) return '';
@@ -203,6 +209,12 @@
       </label>
       <label>{t('scope.rise')}
         <input type="range" min="0" max="0.8" step="0.05" bind:value={rise} />
+      </label>
+      <label>{t('scope.jitter')}
+        <input type="range" min="0" max="1" step="0.05" bind:value={jit} />
+      </label>
+      <label>{t('scope.reflection')}
+        <input type="range" min="0" max="0.6" step="0.05" bind:value={refl} />
       </label>
       <label>{t('scope.noise')}
         <input type="range" min="0" max="0.3" step="0.01" bind:value={noise} />
