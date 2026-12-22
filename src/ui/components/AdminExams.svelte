@@ -9,7 +9,7 @@
   import { seatCardsHtml, type SheetSeat } from '../seatCards';
   import { examMessage, examSheetsPdf } from '../examSheetsPdf';
   import { examDossier } from '../examDossier';
-  import { parseExamKey, parseProject, parseSealed, unsealSubmission, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, MAX_EXAM_VARIANTS, type ParsedExamVariant, type Topology } from '../../core';
+  import { parseExamKey, parseProject, parseSealed, unsealSubmission, readTasks, fromExamExchange, toExamExchange, serializeExamKey, serializeProject, randomExamId, randomCode, emptyTopology, learningObjectives, pointsOf, MAX_EXAM_VARIANTS, type ObjectiveItem, type ParsedExamVariant, type TaskSet, type Topology } from '../../core';
   import { prepareExam, fileBase } from '../examFiles';
   import { buildAiPrompt } from '../examAi';
   import { examLink } from '../invite';
@@ -645,6 +645,45 @@
   }
 
   /**
+   * Lernziel-Liste der Prüfung («Was du können musst») als Markdown in die Zwischenablage (sonst
+   * .md-Datei), zum Weitergeben an die Lernenden. Quelle ist die Lernenden-Prüfungsdatei, die keine
+   * Prüfbausteine/Sollwerte enthält – übernommen werden nur Zieltexte, Teile und Punkte.
+   */
+  async function objectives() {
+    if (!open) return;
+    try {
+      const data = await call<{ title: string; label: string; learner: unknown }>('GET', `exams/${open.id}/dossier`);
+      const learner = parseProject(JSON.stringify(data.learner));
+      if (!learner.ok || !learner.tasks) throw new Error('tasks');
+      const md = objectivesMarkdown(learner.tasks, data.label || data.title);
+      try {
+        await navigator.clipboard.writeText(md);
+      } catch {
+        downloadText(t('objectives.fileName') + '.md', md, 'text/markdown');
+      }
+      notify('ok', t('objectives.copied'));
+    } catch {
+      notify('error', t('objectives.failed'));
+    }
+  }
+
+  function objectivesMarkdown(tasks: TaskSet, title: string): string {
+    const withPoints = !!tasks.grading || tasks.goals.some((g) => g.points !== undefined);
+    const items: ObjectiveItem[] = tasks.goals.map((g) => ({
+      text: g.text,
+      ...(g.section ? { section: g.section } : {}),
+      ...(withPoints ? { points: pointsOf(g) } : {}),
+    }));
+    return learningObjectives(title, items, {
+      heading: t('objectives.heading'),
+      intro: t('objectives.intro'),
+      general: t('objectives.general'),
+      total: t('objectives.total'),
+      points: (n) => t('tasks.points', { n }),
+    });
+  }
+
+  /**
    * Sicherung oder Archiv zurück auf den Server laden: als beendete Prüfung mit allen Abgaben, Schlüssel
    * und Nachkorrektur, z.B. für einen Rekurs oder um Resultate (wieder) freizugeben. Die Platz-Codes
    * sind neu; Lernende brauchen für das Resultat eine neue Platzkarte.
@@ -1150,6 +1189,7 @@
     <button onclick={importSealed} disabled={!open.started || importing} title={t('admin.exams.import.hint')}><Icon name="upload" size={16} />{t('admin.exams.import.button')}</button>
     <button onclick={archive} disabled={!open.started} title={t('admin.exams.archiveHint')}><Icon name="archive" size={16} />{t('admin.exams.archive')}</button>
     <button onclick={dossier} title={t('dossier.buttonHint')}><Icon name="download" size={16} />{t('dossier.button')}</button>
+    <button onclick={objectives} title={t('objectives.hint')}><Icon name="clipboard" size={16} />{t('objectives.copy')}</button>
     <button onclick={exportJson} title={t('admin.exams.json.exportHint')}><Icon name="download" size={16} />{t('admin.exams.json.export')}</button>
     {#if open.state === 'running'}<button class="danger push" onclick={() => act('end', undefined, t(open!.mode === 'window' ? 'admin.exams.confirmCloseWindow' : 'admin.exams.confirmEnd'))}>{open.mode === 'window' ? t('admin.exams.closeWindow') : t('admin.exams.end')}</button>{/if}
   </div>
