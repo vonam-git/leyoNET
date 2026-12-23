@@ -46,6 +46,7 @@ import {
   setDhcpPool,
   setDhcpServer,
   setFlowExport,
+  setFileShare,
   setLldp,
   setMonitorSource,
   setMonitorDestination,
@@ -393,6 +394,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   },
   'flow-export': (t) => unwrap(setFlowExport(t, byName(t, 'Router'), { collector: '192.168.10.30', protocol: 'ipfix', idleTimeout: 5 })),
   'metrics-exporter': (t) => unwrap(setHostService(t, byName(t, 'Server'), 'metricsExporter', true)),
+  'file-share': (t) => unwrap(setFileShare(t, byName(t, 'NAS'), { smb: true, shares: [{ name: 'projekte', files: ['konzept.txt', 'plan.pdf'] }] })),
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {
     const sw = byName(t, 'SW');

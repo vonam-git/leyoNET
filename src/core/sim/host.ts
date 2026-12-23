@@ -32,6 +32,7 @@ import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type Voicema
 import { SnmpManager, type SnmpManagerState } from './snmp';
 import { FlowCollector } from './flow';
 import { feedTelemetry, TelemetryCollector } from './telemetry';
+import { fileShareServe, SMB_PORT, NFS_PORT } from './fileshare';
 import { TELEMETRY_PORT } from '../net/telemetry';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
@@ -212,6 +213,9 @@ export class HostNode extends IpNode {
     this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());
     this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe());
     this.tcp.listen(TELEMETRY_PORT, () => this.#telemetryServe());
+    // Dateifreigabe (NAS oder Server): SMB (TCP 445) und NFS (TCP 2049), falls eingeschaltet.
+    this.tcp.listen(SMB_PORT, () => fileShareServe(this, 'smb'));
+    this.tcp.listen(NFS_PORT, () => fileShareServe(this, 'nfs'));
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {

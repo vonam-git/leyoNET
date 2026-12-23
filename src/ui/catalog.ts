@@ -210,6 +210,25 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'file-share',
+    stars: 2,
+    features: ['service.fileshare'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -200, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('nas', 'NAS', 200, 0)
+        .link('PC 1', 'Switch')
+        .link('NAS', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('NAS', '192.168.10.20', '24');
+      return {
+        topology: s.topology,
+        tasks: task('fileShare', 2, [goal('fileShare', 1, { type: 'shareMounted', from: 'PC 1', to: 'NAS', share: 'projekte' })]),
+      };
+    },
+  },
+  {
     id: 'lldp-map',
     stars: 2,
     features: ['net.lldp'],

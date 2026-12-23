@@ -6,10 +6,11 @@ import { parseDscp } from '../net/qos';
 import { parsePing } from './apps';
 import type { HostNode } from './host';
 import { netconfClient } from './netconf';
+import { fileShareClient } from './fileshare';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
 
 /**
  * Anschluss eines Endgeräts ab- oder einschalten, wie unter Windows oder Linux:
@@ -151,6 +152,12 @@ export function runCommand(host: HostNode, line: string) {
     case 'restconf':
       netconf(host, args, 'restconf');
       return;
+    case 'smb':
+      share(host, args, 'smb');
+      return;
+    case 'nfs':
+      share(host, args, 'nfs');
+      return;
     case 'cls':
     case 'clear':
       ctx.clearConsole();
@@ -210,6 +217,13 @@ function scan(host: HostNode, args: string[]) {
  * Modellbasierte Konfiguration per API aufrufen (NETCONF über SSH 830, RESTCONF über HTTPS):
  * «netconf <Ziel> <Benutzer:Passwort> get-config» oder «… edit-config <Pfad> <Wert>».
  */
+/** Eine Dateifreigabe auf einem NAS oder Server verbinden: «smb <ip|name> <freigabe>» bzw. «nfs …». */
+function share(host: HostNode, args: string[], protocol: 'smb' | 'nfs') {
+  const [target, shareName] = args;
+  if (!target || !shareName) return host.ctx.print(`cmd.usage.${protocol}`);
+  fileShareClient(host, { protocol, target, share: shareName });
+}
+
 function netconf(host: HostNode, args: string[], protocol: 'netconf' | 'restconf') {
   const ctx = host.ctx;
   const usage = `cmd.usage.${protocol}`;

@@ -53,6 +53,12 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'url', kind: 'text' },
     { key: 'status', kind: 'number', optional: true },
   ],
+  shareMounted: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'shareTo' },
+    { key: 'share', kind: 'text' },
+    { key: 'protocol', kind: 'text', optional: true },
+  ],
   dhcpLease: [
     { key: 'device', kind: 'device' },
     { key: 'ip', kind: 'text', optional: true, label: 'leaseIp' },

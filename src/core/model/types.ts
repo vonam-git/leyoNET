@@ -431,6 +431,8 @@ export interface Device {
   webServer?: WebServerConfig;
   /** Nur Server: Load Balancer, verteilt Verbindungen auf mehrere Server dahinter. */
   loadBalancer?: LoadBalancerConfig;
+  /** Nur NAS: Dateifreigabe über SMB und/oder NFS mit ihren Freigaben. */
+  fileShare?: FileShareConfig;
   /** Notebook als Angreifer (nur für Sicherheits-Szenarien in der Simulation). */
   attack?: AttackConfig;
   /** PC, Notebook, Server: ARP-Schutz (unverlangte ARP-Angaben werden ignoriert). */
@@ -1044,6 +1046,27 @@ export interface WebFile {
 
 export interface WebServerConfig {
   files: WebFile[];
+}
+
+/**
+ * Eine Freigabe (geteilter Ordner) auf dem NAS: Name und ein paar Beispiel-Dateien zur Anschauung.
+ * `readOnly` = nur lesen. Die Dateinamen dienen der Veranschaulichung, es wird kein echter Inhalt übertragen.
+ */
+export interface FileShare {
+  name: string;
+  files?: string[];
+  readOnly?: boolean;
+}
+
+/**
+ * Dateifreigabe eines NAS (Netzwerkspeicher), vereinfacht: SMB (TCP 445, Microsoft-Protokoll) und/oder
+ * NFS (TCP 2049, RFC 8881) lassen sich einzeln einschalten. Ein Client «verbindet» eine Freigabe und
+ * erhält die Liste der Dateien. Es werden keine echten Inhalte gespeichert oder übertragen.
+ */
+export interface FileShareConfig {
+  smb?: boolean;
+  nfs?: boolean;
+  shares: FileShare[];
 }
 
 /** Verteilverfahren des Load Balancers. */

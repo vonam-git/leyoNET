@@ -456,3 +456,14 @@ Ein einzelnes Gerät wählt sich über das Internet ins Firmennetz ein: entweder
 | Manipulierte VPN-Konfiguration in der Projektdatei | `parseProject` prüft beim Einlesen: Gateway nur auf Router/Firewall, Client nur auf einwahlfähigen Endgeräten (`canVpnClient`); Namen ≤ 40, Schlüssel/Passwörter 1–64 Zeichen, öffentliche Schlüssel ≤ 64, Adressen und Netze als gültige IPv4 (`checkRemoteVpnServer`, `checkVpnClient`, `checkWireguardServer`, `checkWireguardClient`), doppelte Peer-Schlüssel abgewiesen. Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
 | Rückverkehr an fremde Tunneladressen umleiten | Antwortverkehr an eine Tunneladresse fängt der Router vor der normalen Routensuche ab und schickt ihn nur an die bekannte Gegenstelle der Sitzung (`vpnRoute` → `raServer.route`/`wgServer.route`); virtuelle Adressen werden gezielt per `deliverToSelf` zugestellt, nicht ins LAN geroutet. |
 | Falsch als «verschlüsselt» getarnter Klartext | Der Mitschnitt zeigt ehrlich: IKE_AUTH und ESP tragen nur verwürfelte Nutzlast, WireGuard-Datenpakete zeigen «verschlüsselt (inneres IP-Paket)». Dass keine echte Kryptografie dahintersteht, steht in der Doku. |
+
+## Dateifreigabe (NAS/Server, SMB und NFS, ab 1.22.0)
+
+Ein NAS oder Server teilt Ordner über **SMB** (TCP 445) und/oder **NFS** (TCP 2049). Ein Client verbindet eine Freigabe und erhält die Liste der Dateinamen. Es werden **keine echten Datei-Inhalte** gespeichert oder übertragen (`sim/fileshare.ts`), die Freigabe ist reine Anschauung.
+
+| Angriff | Abwehr |
+|---|---|
+| Server lahmlegen (Strom aus Anfragen, überlange Zeilen) | Der Server liest je Verbindung eine kurze Zeile (`MOUNT <Name>`), der Puffer ist auf 512 Zeichen begrenzt; die Antwort ist klein (höchstens die Dateinamen der Freigabe). Keine Verstärkung, keine echten Dateizugriffe. |
+| Manipulierte Freigabe-Konfiguration in der Projektdatei | `parseProject` prüft beim Einlesen (`checkFileShare`): mindestens SMB oder NFS an, höchstens 16 Freigaben, Namen ≤ 40 Zeichen und eindeutig, höchstens 32 Dateinamen je Freigabe (≤ 64 Zeichen). Eine Dateifreigabe gibt es nur auf NAS und Servern (`canFileShare`), sonst ein Fehler statt einer Ausnahme. |
+| Dienst standardmässig offen | SMB und NFS sind aus, bis sie eingeschaltet werden; eine Verbindung zu 445/2049 erreicht das Gerät nur, wenn das jeweilige Protokoll läuft (sonst RST → der Client meldet «Freigabe nicht gefunden»). |
+| Vorgetäuschte Sicherheit | Die Freigabe ist bewusst vereinfacht (keine Rechte, keine Sperren, keine Verschlüsselung); Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) sagt das ausdrücklich. SMB ist ein offenes Microsoft-Protokoll ohne RFC, NFS folgt RFC 8881. |

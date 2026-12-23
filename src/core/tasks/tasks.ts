@@ -40,6 +40,8 @@ export type Check =
   /** Störung behoben: `to` ist von `from` erreichbar UND keine eingebauten Defekte (Kabel/Anschluss) mehr. */
   | { type: 'faultFixed'; from: string; to: string }
   | { type: 'http'; from: string; url: string; status?: number }
+  /** `from` verbindet die Freigabe `share` auf `to` (NAS/Server) über SMB (Standard) oder NFS. */
+  | { type: 'shareMounted'; from: string; to: string; share: string; protocol?: 'smb' | 'nfs' }
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
   | { type: 'mail'; from: string; to: string }
@@ -185,6 +187,7 @@ export const CHECK_TYPES = [
   'noPing',
   'faultFixed',
   'http',
+  'shareMounted',
   'dhcpLease',
   'mail',
   'port',
@@ -539,6 +542,19 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
         return { id, passed: true };
       }
       return fail(id, 'httpFailed', { url: check.url, detail: status ?? browser?.steps.at(-1)?.code ?? '' });
+    }
+    case 'shareMounted': {
+      const from = need(check.from);
+      if (!from) return missing(check.from);
+      const to = need(check.to);
+      const protocol = check.protocol ?? 'smb';
+      const sim = bootedSimulation(topology);
+      const address = to ? (staticIpv4(to) ?? sim.getDeviceState(to.id).address?.ip) : check.to;
+      if (!address) return fail(id, 'noAddress', { name: check.to });
+      sim.runCommand(from.id, `${protocol} ${address} ${check.share}`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const seen = sim.getDeviceState(from.id).console.some((l) => l.code === `${protocol}.listing`);
+      return seen ? { id, passed: true } : fail(id, 'shareNotMounted', { from: from.name, share: check.share, to: check.to });
     }
     case 'logged': {
       const result = attackLogged(topology, check.attack);
@@ -1338,6 +1354,12 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'http': {
           const status = optNum(c.status, `${cp}.status`);
           check = { type, from: str(c.from, `${cp}.from`), url: str(c.url, `${cp}.url`), ...(status !== undefined ? { status } : {}) };
+          break;
+        }
+        case 'shareMounted': {
+          const protocol = optStr(c.protocol, `${cp}.protocol`);
+          if (protocol !== undefined && protocol !== 'smb' && protocol !== 'nfs') invalid(`${cp}.protocol`);
+          check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`), share: str(c.share, `${cp}.share`), ...(protocol ? { protocol } : {}) };
           break;
         }
         case 'dhcpLease': {

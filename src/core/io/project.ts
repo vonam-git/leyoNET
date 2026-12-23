@@ -1,4 +1,4 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type WlanSecurity, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type FileShareConfig, type LbMethod, type WlcConfig, type WlanSecurity, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
 import { WLAN_SECURITY_MODES, checkWlanSecurity } from '../model/wlc';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
@@ -8,7 +8,7 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect, setFileShare } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel, type VpnUser } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -1379,6 +1379,24 @@ function readDevice(v: unknown, path: string): Device {
     const r = setLoadBalancer({ devices: [device], cables: [], nextId: 0 }, device.id, config);
     if (!r.ok || !r.value.devices[0]?.loadBalancer) throw new Invalid(`${path}.loadBalancer`);
     device.loadBalancer = r.value.devices[0].loadBalancer;
+  }
+  if (o.fileShare !== undefined) {
+    const fs = obj(o.fileShare, `${path}.fileShare`);
+    const config: FileShareConfig = {
+      ...(fs.smb === true ? { smb: true } : {}),
+      ...(fs.nfs === true ? { nfs: true } : {}),
+      shares: arr(fs.shares, `${path}.fileShare.shares`).map((raw, i) => {
+        const s = obj(raw, `${path}.fileShare.shares[${i}]`);
+        return {
+          name: str(s.name, `${path}.fileShare.shares[${i}].name`),
+          ...(s.files !== undefined ? { files: arr(s.files, `${path}.fileShare.shares[${i}].files`).map((f, j) => str(f, `${path}.fileShare.shares[${i}].files[${j}]`)) } : {}),
+          ...(s.readOnly === true ? { readOnly: true } : {}),
+        };
+      }),
+    };
+    const r = setFileShare({ devices: [device], cables: [], nextId: 0 }, device.id, config);
+    if (!r.ok || !r.value.devices[0]?.fileShare) throw new Invalid(`${path}.fileShare`);
+    device.fileShare = r.value.devices[0].fileShare;
   }
   // Unmanaged Switch: nur beim Layer-2-Switch; Verwaltungs-Einstellungen aus der Datei fallen weg.
   if (o.unmanaged !== undefined) {

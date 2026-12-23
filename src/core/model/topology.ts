@@ -11,7 +11,7 @@ import { macFor, normalizeMac } from './mac';
 import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
-import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
+import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   DhcpExcluded,
@@ -65,6 +65,7 @@ import type {
   StaticNat,
   VlanDef,
   VrrpGroup,
+  FileShareConfig,
   LoadBalancerConfig,
   LbBackend,
   SnmpAgentConfig,
@@ -161,6 +162,9 @@ export type ErrorCode =
   | 'routeNeedsTarget'
   | 'duplicateRoute'
   | 'duplicateUser'
+  | 'noShareProtocol'
+  | 'duplicateShare'
+  | 'fileShareUnsupported'
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
@@ -1265,6 +1269,22 @@ export function setLoadBalancer(t: Topology, id: string, config: LoadBalancerCon
   }
   const clean: LoadBalancerConfig = { port: config.port, method: config.method, backends, ...(config.healthCheck === false ? { healthCheck: false as const } : {}) };
   return ok(updateDevice(t, id, (d) => ({ ...d, loadBalancer: clean })));
+}
+
+/** Geräte, die eine Dateifreigabe (SMB/NFS) anbieten können: NAS und Server. */
+export function canFileShare(type: Device['type']): boolean {
+  return type === 'nas' || type === 'server';
+}
+
+/** Dateifreigabe (SMB/NFS) eines NAS oder Servers einrichten oder entfernen. */
+export function setFileShare(t: Topology, id: string, config: FileShareConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canFileShare(device.type)) return fail('fileShareUnsupported');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'fileShare')));
+  const checked = checkFileShare(config);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, fileShare: checked.value })));
 }
 
 /** Syslog-Server-Dienst auf einem Rechner ein- oder ausschalten. */

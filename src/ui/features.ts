@@ -63,6 +63,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('service.mail', 'services', 3),
   f('service.voip', 'services', 3),
   f('service.loadbalancer', 'services', 4),
+  f('service.fileshare', 'services', 2),
   f('service.backup', 'services', 3),
   f('service.tftp', 'services', 4),
   // Netzwerk
@@ -193,6 +194,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.stp) used.add('net.stp');
     if (d.vrrp?.length) used.add('net.vrrp');
     if (d.loadBalancer || d.variant === 'loadbalancer') used.add('service.loadbalancer');
+    if (d.fileShare) used.add('service.fileshare');
     if (d.poe || d.power === 'poe') used.add('net.poe');
     if (d.qos || d.interfaces.some((i) => i.rate)) used.add('net.qos');
     if (d.voip || d.sipServer) used.add('service.voip');

@@ -64,6 +64,7 @@ export type DemoCheck =
   | { kind: 'sla'; device: string; target: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
+  | { kind: 'fileshare'; device: string }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
   | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
 
@@ -713,6 +714,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: false, highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
       { sim: true, pause: false, highlight: 'Sicherungsserver', window: { device: 'Sicherungsserver', tab: 'services' } },
       { highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
+    ] },
+  { id: 'fileshare', file: 'fileshare.json', topic: 'services', layers: [4, 7], actions: [{ at: 2000, device: 'PC 1', command: 'smb 192.168.10.20 projekte' }], check: { kind: 'fileshare', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'NAS', window: { device: 'NAS', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'smb 192.168.10.20 projekte' }, highlight: 'PC 1' },
+      { highlight: 'NAS', window: { device: 'NAS', tab: 'services' } },
+      { highlight: 'PC 1' },
     ] },
 ];
 

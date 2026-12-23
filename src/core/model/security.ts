@@ -1,6 +1,7 @@
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, formatIp6, networkOf6, parseIp6 } from '../net/ipv6';
 import type { TopologyError } from './topology';
+import type { FileShare, FileShareConfig } from './types';
 
 /**
  * Firewall und VPN im Modell. Die Firewall ist ein Paketfilter mit Regeln,
@@ -341,6 +342,31 @@ export function checkWireguardClient(client: WireguardClient): Check<WireguardCl
   const allowed = network(client.allowed, 'allowed');
   if (!allowed.ok) return allowed;
   return { ok: true, value: { name, gateway: formatIp(gateway), privateKey: client.privateKey, peerKey, address: formatIp(address), allowed: allowed.value } };
+}
+
+export const MAX_SHARES = 16;
+export const MAX_SHARE_FILES = 32;
+
+/** Dateifreigabe eines NAS prüfen: mindestens SMB oder NFS an, Freigabenamen eindeutig, Längen/Mengen begrenzt. */
+export function checkFileShare(config: FileShareConfig): Check<FileShareConfig> {
+  if (!config.smb && !config.nfs) return bad('noShareProtocol', 'smb');
+  if (config.shares.length > MAX_SHARES) return bad('tooMany', 'shares', { max: MAX_SHARES });
+  const shares: FileShare[] = [];
+  for (const s of config.shares) {
+    const name = s.name.trim();
+    if (!name || name.length > 40) return bad('textTooLong', 'shares', { max: 40 });
+    if (shares.some((o) => o.name.toLowerCase() === name.toLowerCase())) return bad('duplicateShare', 'shares', { value: name });
+    const files: string[] = [];
+    for (const f of s.files ?? []) {
+      const file = f.trim();
+      if (!file) continue;
+      if (file.length > 64) return bad('textTooLong', 'shares', { max: 64 });
+      files.push(file);
+    }
+    if (files.length > MAX_SHARE_FILES) return bad('tooMany', 'shares', { max: MAX_SHARE_FILES });
+    shares.push({ name, ...(files.length ? { files } : {}), ...(s.readOnly ? { readOnly: true } : {}) });
+  }
+  return { ok: true, value: { ...(config.smb ? { smb: true } : {}), ...(config.nfs ? { nfs: true } : {}), shares } };
 }
 
 /** Einfacher, nicht kryptografischer Hash (FNV-1a, 32 Bit) für Schlüsselbeweise und Verwürfelung in der Simulation. */

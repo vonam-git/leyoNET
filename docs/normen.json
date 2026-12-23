@@ -423,6 +423,10 @@
       "titel": "RESTCONF Protocol",
       "verwendung": "Modellbasierte Konfiguration per HTTPS (vereinfacht): GET/PUT auf /restconf/data; dasselbe YANG-Modell wie NETCONF, über TLS"
     },
+    "8881": {
+      "titel": "Network File System (NFS) Version 4 Minor Version 1 Protocol",
+      "verwendung": "Dateifreigabe eines NAS über NFS (vereinfacht): Freigaben verbinden und Dateien auflisten (TCP 2049)"
+    },
     "5508": {
       "titel": "NAT Behavioral Requirements for ICMP",
       "verwendung": "NAT: ICMP-Echo-Kennung statt Port, Fehlermeldungen (Time Exceeded) samt eingebettetem Paket zurückübersetzen"
