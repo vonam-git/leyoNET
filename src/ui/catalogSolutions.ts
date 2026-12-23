@@ -92,6 +92,7 @@ import { readdressUe03, solveHolzer, solveUe03a1, solveUe04a1, solveUe04a2, solv
 import { SECURITY_ANSWERS, SECURITY_SOLUTIONS } from './catalogSecurity';
 import { IPV6_GK_SOLUTIONS } from './catalogIpv6';
 import { WLAN_GK_SOLUTIONS } from './catalogWlan';
+import { IPV4_GK_SOLUTIONS } from './catalogIpv4';
 import { TELEPHONY_ANSWERS, TELEPHONY_SOLUTIONS } from './catalogTelephony';
 import { verbundFaultSite } from './catalogVerbundFaults';
 
@@ -187,6 +188,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   ...SECURITY_SOLUTIONS,
   ...IPV6_GK_SOLUTIONS,
   ...WLAN_GK_SOLUTIONS,
+  ...IPV4_GK_SOLUTIONS,
   ...TELEPHONY_SOLUTIONS,
   'm117-ue03-a1': solveUe03a1,
   'm117-ue03-a2': (t) => readdressUe03(t, '24', ['PC03', 'PC05', 'PC06']),
