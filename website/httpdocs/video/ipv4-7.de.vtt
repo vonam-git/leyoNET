@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.139
+In der letzten Einheit geht es um NAT und einen Ausblick auf IPv6.
+
+00:00:10.139 --> 00:00:19.866
+Weil IPv4-Adressen knapp sind, nutzen fast alle Heim- und Firmennetze private Adressen nach RFC 1918.
+
+00:00:19.866 --> 00:00:30.274
+Diese Bereiche gibt es millionenfach gleich. Im Internet sind sie bewusst nicht geroutet.
+
+00:00:30.274 --> 00:00:37.992
+Der Router am Rand macht NAT. Er tauscht die private Quelladresse gegen seine eine öffentliche Adresse.
+
+00:00:37.992 --> 00:00:43.701
+Über die Portnummer merkt er sich, zu welchem internen Gerät die Antwort gehört.
+
+00:00:43.701 --> 00:00:52.433
+So teilen sich viele Geräte eine öffentliche Adresse. Das spart Adressen, erschwert aber Verbindungen von aussen.
+
+00:00:52.433 --> 00:00:58.408
+NAT ist ein kluger Notbehelf, aber kein echter Ausweg aus der Adressknappheit.
+
+00:00:58.408 --> 00:01:04.627
+Den bietet IPv6 mit genug Adressen für jedes Gerät, ganz ohne NAT.
+
+00:01:04.627 --> 00:01:12.929
+Heute laufen meist beide zugleich, als Dual Stack. Genau da setzt der IPv6-Grundkurs an.
+
+00:01:12.929 --> 00:01:21.391
+In der Übung schickt ein privater Rechner über den NAT-Router ein Paket nach draussen.
+
+00:01:21.391 --> 00:01:27.677
+Im Mitschnitt sieht man vor dem Router die private, dahinter die öffentliche Quelladresse.
+
+00:01:27.677 --> 00:01:31.250
+Private Adressen bleiben im eigenen Netz.
+
+00:01:31.250 --> 00:01:34.883
+NAT macht sie am Rand nach aussen sichtbar.
+
+00:01:34.883 --> 00:01:43.388
+Und der eigentliche Ausweg ist IPv6. Damit endet der IPv4-Grundkurs — viel Erfolg weiter.

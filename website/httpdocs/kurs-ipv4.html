@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPv4-Grundkurs online: Videos, Übungen, Labor – leyoNET</title>
+  <meta name="description" content="Kostenloser IPv4-Onlinekurs in sieben Einheiten: Adressen und Subnetze, ARP, ICMP und Routing, DHCP, DNS, NAT, mit Videos, Quiz und Lösungen.">
+  <link rel="canonical" href="https://leyonet.ch/kurs-ipv4.html">
+  <link rel="alternate" hreflang="de" href="https://leyonet.ch/kurs-ipv4.html">
+  <link rel="alternate" hreflang="en" href="https://leyonet.ch/en/kurs-ipv4.html">
+  <link rel="alternate" hreflang="x-default" href="https://leyonet.ch/kurs-ipv4.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leyonet.ch/kurs-ipv4.html">
+  <meta property="og:title" content="IPv4-Grundkurs online: Videos, Übungen, Labor – leyoNET">
+  <meta property="og:description" content="Kostenloser IPv4-Onlinekurs in sieben Einheiten: Adressen und Subnetze, ARP, ICMP und Routing, DHCP, DNS, NAT, mit Videos, Quiz und Lösungen.">
+  <meta property="og:image" content="https://leyonet.ch/img/og.png">
+  <meta property="og:locale" content="de_CH">
+  <meta property="og:site_name" content="leyoNET">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/site.css?v=1.24.0">
+  <script src="js/site.js?v=1.24.0" defer></script>
+  <script src="js/kurs.js?v=1.24.0" defer></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "IPv4-Grundkurs",
+  "description": "Kostenloser IPv4-Onlinekurs in sieben Einheiten: Adressen und Subnetze, ARP, ICMP und Routing, DHCP, DNS, NAT, mit Videos, Quiz und Lösungen.",
+  "url": "https://leyonet.ch/kurs-ipv4.html",
+  "inLanguage": "de",
+  "isAccessibleForFree": true,
+  "provider": {
+    "@type": "Organization",
+    "name": "leyoNET",
+    "url": "https://leyonet.ch/"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "courseWorkload": "PT10H30M"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "CHF",
+    "category": "Free"
+  }
+}
+  </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Adressen und Subnetze",
+    "description": "32 Bit, vier Oktette, Maske und Präfix",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-1.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-1.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M51S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – ARP – von der IP zur MAC",
+    "description": "Wie ein Rahmen im LAN den richtigen Empfänger findet",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-2.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-2.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M45S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – ICMP und Routing",
+    "description": "Ping, Gateway und der Weg über einen Router",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-3.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-3.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M44S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Statisches Routing",
+    "description": "Zwei Router, ein Transitnetz und statische Routen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-4.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-4.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M29S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – DHCP – Adressen automatisch",
+    "description": "Discover, Offer, Request, Ack und die Lease",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-5.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-5.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M35S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – DNS – Namen statt Zahlen",
+    "description": "A-Records, Resolver und der Weg zur Adresse",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-6.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-6.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M21S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – NAT und Dual-Stack-Ausblick",
+    "description": "Private Adressen, ein öffentliches Tor und der Weg zu IPv6",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-7.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-7.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M49S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
+</head>
+<body class="lern-page kurs-page">
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html" aria-label="leyoNET">
+        <svg viewBox="30 50 470 100" role="img" aria-hidden="true" class="logo">
+          <g stroke="#8a8f98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M48 66v50"/><path d="M140 85l18 25 22-25M158 110l-14 26"/>
+          </g>
+          <g fill="#8a8f98">
+            <circle cx="48" cy="66" r="5"/><circle cx="48" cy="116" r="5"/>
+            <circle cx="140" cy="85" r="5"/><circle cx="180" cy="85" r="5"/><circle cx="144" cy="136" r="5"/>
+            <text x="76" y="120" font-family="'Courier New', Courier, monospace" font-size="88">e</text>
+            <text x="188" y="120" font-family="'Courier New', Courier, monospace" font-size="88">o</text>
+          </g>
+          <text x="244" y="120" fill="currentColor" font-family="'Courier New', Courier, monospace" font-size="112" font-weight="700">NET</text>
+        </svg>
+      </a>
+      <nav aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="#einheit-1">Einheiten</a></li>
+          <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+          <li><a href="wiki/">Wiki</a></li>
+          <li><a href="index.html">Netzwerksimulator</a></li>
+        </ul>
+      </nav>
+      <a class="lang-switch" href="en/kurs-ipv4.html" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="theme-toggle" type="button" aria-label="Dunkles Design" aria-pressed="false" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <a class="btn btn-ink btn-small" href="https://app.leyonet.ch/">Starten</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <section class="kurs-hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1><span class="hero-kicker">Online-Kurs · kostenlos · ohne Konto</span> <span class="nowrap">IPv4-Grundkurs</span></h1>
+          <p class="lead">In sieben Einheiten von der IPv4-Adresse bis zum eigenen Netz mit mehreren Subnetzen, DHCP, DNS und NAT. Mit Videos, Theorie, Quiz, Übungen mit Lösungen und Laborarbeit in leyoNET.</p>
+          <div class="cta">
+            <a class="btn btn-ink" href="#einheit-1">Kurs starten</a>
+            <a class="btn btn-line" href="#ablauf">So funktioniert der Kurs</a>
+          </div>
+          <ul class="kurs-facts">
+            <li><b>7</b>Einheiten</li>
+            <li><b>7</b>Videos</li>
+            <li><b>7</b>Laborübungen</li>
+            <li><b>14</b>Lektionen</li>
+          </ul>
+        </div>
+        <figure class="kurs-hero-card" aria-hidden="true">
+          <p class="kurs-hero-badge">IPv4</p>
+          <p class="kurs-hero-big">192.168.10.0/24</p>
+          <p class="kurs-hero-sub">Adressen, Subnetze und die Dienste darunter.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ablauf" class="kurs-section">
+      <div class="wrap">
+        <h2>So funktioniert der Kurs</h2>
+        <p class="section-lead">IPv4 trägt bis heute den grössten Teil des Verkehrs in kleinen Netzen. Dieser Kurs baut das Fundament Schritt für Schritt auf. Jede Einheit folgt demselben Ablauf (AVIVA):</p>
+        <ol class="aviva">
+          <li><b>Ankommen</b>Worum es geht und was du danach kannst: die Lernziele der Einheit.</li>
+          <li><b>Vorwissen aktivieren</b>Ein kurzes Quiz mit sofortiger Rückmeldung.</li>
+          <li><b>Informieren</b>Ein kurzes Video und die Theorie zum Nachlesen.</li>
+          <li><b>Verarbeiten</b>Übungen mit Lösungen, dann die Laborarbeit in leyoNET.</li>
+          <li><b>Auswerten</b>Reflexionsfragen: Was ist klar, was noch nicht?</li>
+        </ol>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Das kannst du am Schluss</h3>
+            <ul>
+              <li>IPv4-Adressen und Subnetze (/24) lesen und vergeben</li>
+              <li>ARP, ICMP und Routing erklären und beobachten</li>
+              <li>DHCP und DNS einrichten</li>
+              <li>NAT verstehen und den Übergang zu IPv6 einordnen</li>
+              <li>ein IPv4-Netz mit mehreren Subnetzen planen und betreiben</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Für wen</h3>
+            <ul>
+              <li>Lernende Informatik ab dem 1. Lehrjahr</li>
+              <li>Studierende an HF und FH als Einstieg oder Repetition</li>
+              <li>Lehrpersonen, die IPv4 unterrichten</li>
+              <li>alle, die vor dem IPv6-Kurs die Grundlagen festigen wollen</li>
+            </ul>
+            <p style="margin:0.8rem 0 0">Du brauchst nur einen Browser. leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a>, ohne Konto.</p>
+          </div>
+          <div class="kurs-box">
+            <h3>Auf dem Stand der Normen</h3>
+            <ul>
+              <li>Private Adressen nach RFC 1918, Dokumentation nach RFC 5737</li>
+              <li>ARP nach RFC 826, ICMP nach RFC 792</li>
+              <li>DHCP nach RFC 2131, DNS nach RFC 1034/1035</li>
+              <li>NAT nach RFC 3022</li>
+            </ul>
+            <p style="margin:0.8rem 0 0;color:var(--muted);font-size:0.9rem">leyoNET prüft jede Woche automatisch, ob eine zitierte Norm abgelöst wurde.</p>
+          </div>
+        </div>
+        <ol class="kurs-map" aria-label="Die Einheiten">
+          <li><a href="#einheit-1"><span class="lern-no">1</span><b>Adressen und Subnetze</b><small>Video · Labor ★</small></a></li>
+          <li><a href="#einheit-2"><span class="lern-no">2</span><b>ARP – von der IP zur MAC</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-3"><span class="lern-no">3</span><b>ICMP und Routing</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-4"><span class="lern-no">4</span><b>Statisches Routing</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-5"><span class="lern-no">5</span><b>DHCP – Adressen automatisch</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-6"><span class="lern-no">6</span><b>DNS – Namen statt Zahlen</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-7"><span class="lern-no">7</span><b>NAT und Dual-Stack-Ausblick</b><small>Video · Labor ★★★</small></a></li>
+        </ol>
+      </div>
+    </section>
+
+    <nav class="kurs-nav" aria-label="Einheiten">
+      <ol class="wrap">
+        <li><a href="#einheit-1"><span>1</span> Adressen</a></li>
+        <li><a href="#einheit-2"><span>2</span> ARP</a></li>
+        <li><a href="#einheit-3"><span>3</span> Routing</a></li>
+        <li><a href="#einheit-4"><span>4</span> Routen</a></li>
+        <li><a href="#einheit-5"><span>5</span> DHCP</a></li>
+        <li><a href="#einheit-6"><span>6</span> DNS</a></li>
+        <li><a href="#einheit-7"><span>7</span> NAT</a></li>
+        <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+      </ol>
+    </nav>
+
+    <!-- ============================== Einheit 1 ============================== -->
+    <section id="einheit-1" class="kurs-unit" aria-labelledby="e1-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">1</span>
+          <p class="kicker">Einheit 1 von 7</p>
+          <h2 id="e1-titel">Adressen und Subnetze</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du liest eine IPv4-Adresse mit Maske (z.B. /24).</li>
+          <li>Du weisst, wie viele Hosts in ein /24 passen.</li>
+          <li>Du gibst zwei Geräten eine Adresse im selben Netz und testest mit ping.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welche Subnetzmaske gehört zu /24?</legend>
+                <label><input type="radio" name="e1q1"> 255.255.0.0</label>
+                <label><input type="radio" name="e1q1"> 255.255.255.0</label>
+                <label><input type="radio" name="e1q1"> 255.255.255.255</label>
+                <label><input type="radio" name="e1q1"> 255.0.0.0</label>
+                <p class="quiz-why" hidden><b></b>/24 sind 24 Netzbits: 255.255.255.0.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>255.255.255.0.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie viele Hosts kann man in einem /24 adressieren?</legend>
+                <label><input type="radio" name="e1q2"> 256</label>
+                <label><input type="radio" name="e1q2"> 254</label>
+                <label><input type="radio" name="e1q2"> 65534</label>
+                <label><input type="radio" name="e1q2"> 24</label>
+                <p class="quiz-why" hidden><b></b>256 Adressen minus Netz- und Broadcast-Adresse.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>254.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Wann erreichen sich zwei Geräte direkt (ohne Router)?</legend>
+                <label><input type="radio" name="e1q3"> immer</label>
+                <label><input type="radio" name="e1q3"> nie</label>
+                <label><input type="radio" name="e1q3"> wenn sie im selben Netz/Subnetz sind</label>
+                <label><input type="radio" name="e1q3"> nur mit DNS</label>
+                <p class="quiz-why" hidden><b></b>Im selben Subnetz genügt ARP + Ethernet.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Wenn sie im selben Subnetz sind.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-1.webp" aria-label="Video 1: Adressen und Subnetze">
+                <source src="video/ipv4-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-1.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-1.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Adressen und Subnetze <span class="lern-len">1:51</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Aufbau</button></li>
+                <li><button type="button" data-t="37"><span>0:37</span> Maske und Präfix</button></li>
+                <li><button type="button" data-t="66"><span>1:06</span> Im Simulator</button></li>
+                <li><button type="button" data-t="84"><span>1:24</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
+          <div class="kurs-theory">
+            <h4>Aufbau einer IPv4-Adresse</h4>
+            <p>Eine IPv4-Adresse hat 32 Bit, geschrieben als vier Zahlen 0–255, z.B. <code>192.168.10.10</code>. Die <b>Maske</b> (oder Präfixlänge wie <code>/24</code>) teilt sie in Netzteil und Geräteteil. Alle im selben Netz haben denselben Netzteil.</p>
+            <h4>Netz, Broadcast und Hosts</h4>
+            <p>In einem <code>/24</code> (255.255.255.0) gibt es 256 Adressen. Die erste ist die <b>Netzadresse</b>, die letzte die <b>Broadcast-Adresse</b> – beide sind reserviert. Es bleiben 254 für Geräte. Private Netze nutzen Bereiche aus RFC 1918 wie <code>192.168.0.0/16</code>.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Welche Adresse ist in <code>192.168.10.0/24</code> die Broadcast-Adresse?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p><code>192.168.10.255</code> – die letzte Adresse des Netzes.</p></div></details></li>
+            <li><p>Sind <code>192.168.10.10/24</code> und <code>192.168.11.10/24</code> im selben Netz?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Nein. Bei /24 zählt das dritte Byte zum Netz: 10 ≠ 11. Sie brauchen einen Router.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 1: Adressen und Subnetze»</p>
+              <p>Gib PC 1 und PC 2 eine Adresse im Netz 192.168.10.0/24 und teste mit ping.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-1">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-1.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum reserviert man in jedem Netz zwei Adressen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Die Netzadresse benennt das Netz selbst, die Broadcast-Adresse erreicht alle darin. Beide darf man keinem Gerät geben.</p></div></details></li>
+            <li><p>Was war neu, was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-2">Weiter: Einheit 2</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 2 ============================== -->
+    <section id="einheit-2" class="kurs-unit" aria-labelledby="e2-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">2</span>
+          <p class="kicker">Einheit 2 von 7</p>
+          <h2 id="e2-titel">ARP – von der IP zur MAC</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, was ARP macht.</li>
+          <li>Du weisst, dass der ARP-Request ein Broadcast ist.</li>
+          <li>Du beobachtest ARP vor dem ersten Ping.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="3"><legend>Was übersetzt eine IP-Adresse in eine MAC-Adresse?</legend>
+                <label><input type="radio" name="e2q1"> DNS</label>
+                <label><input type="radio" name="e2q1"> DHCP</label>
+                <label><input type="radio" name="e2q1"> ARP</label>
+                <label><input type="radio" name="e2q1"> NAT</label>
+                <p class="quiz-why" hidden><b></b>ARP findet zu einer IP die MAC.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>ARP.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie fragt ARP nach der MAC zu einer IP?</legend>
+                <label><input type="radio" name="e2q2"> per Unicast an den Router</label>
+                <label><input type="radio" name="e2q2"> per Broadcast an alle im LAN</label>
+                <label><input type="radio" name="e2q2"> über das Internet</label>
+                <label><input type="radio" name="e2q2"> per DNS</label>
+                <p class="quiz-why" hidden><b></b>Der Request geht an alle, nur der Richtige antwortet.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Per Broadcast an alle im LAN.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wann braucht ein PC ARP?</legend>
+                <label><input type="radio" name="e2q3"> nie</label>
+                <label><input type="radio" name="e2q3"> bevor er das erste Paket an eine IP im LAN schickt</label>
+                <label><input type="radio" name="e2q3"> nur beim Herunterfahren</label>
+                <label><input type="radio" name="e2q3"> nur für DNS</label>
+                <p class="quiz-why" hidden><b></b>Ohne Ziel-MAC kann kein Ethernet-Rahmen gebaut werden.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Vor dem ersten Paket an eine IP im LAN.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-2.webp" aria-label="Video 2: ARP – von der IP zur MAC">
+                <source src="video/ipv4-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-2.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-2.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>ARP – von der IP zur MAC <span class="lern-len">1:45</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Zwei Adressen</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Request und Reply</button></li>
+                <li><button type="button" data-t="60"><span>1:00</span> Im Mitschnitt</button></li>
+                <li><button type="button" data-t="76"><span>1:16</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
+          <div class="kurs-theory">
+            <h4>Warum ARP?</h4>
+            <p>Im LAN laufen die Rahmen über <b>MAC-Adressen</b>, nicht über IP. Will ein PC an <code>192.168.10.11</code> senden, braucht er zuerst deren MAC. Das <b>Address Resolution Protocol</b> (ARP) fragt danach.</p>
+            <h4>Request und Reply</h4>
+            <p>Der <b>ARP-Request</b> geht als <b>Broadcast</b> an alle im LAN: «Wer hat 192.168.10.11?» Nur dieses Gerät antwortet per <b>Unicast</b> mit seiner MAC. Danach steht der Eintrag im ARP-Cache, und der eigentliche Verkehr (z.B. ICMP/Ping) läuft. Im Mitschnitt siehst du zuerst ARP, dann ICMP.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Warum ist der ARP-Request ein Broadcast und nicht ein Unicast?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Der Absender kennt die MAC des Ziels ja noch nicht – er kann es nur erreichen, indem er alle fragt.</p></div></details></li>
+            <li><p>Was steht nach dem ersten Ping im ARP-Cache?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die Zuordnung IP → MAC der Gegenstelle, damit die nächsten Pakete ohne neuen ARP-Request gehen.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 2: ARP – von der IP zur MAC»</p>
+              <p>PC 1 ist eingerichtet, gib PC 2 eine Adresse im selben Netz und beobachte ARP und ICMP im Mitschnitt.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-2">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-2.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Was passiert, wenn niemand auf den ARP-Request antwortet?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Der PC findet keine MAC, das Paket geht nicht weg – meist, weil das Ziel ausgeschaltet ist oder eine falsche Adresse hat.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-3">Weiter: Einheit 3</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 3 ============================== -->
+    <section id="einheit-3" class="kurs-unit" aria-labelledby="e3-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">3</span>
+          <p class="kicker">Einheit 3 von 7</p>
+          <h2 id="e3-titel">ICMP und Routing</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du weisst, was ein Gerät braucht, um ein anderes Netz zu erreichen.</li>
+          <li>Du gibst einem Router an beiden Anschlüssen eine Adresse.</li>
+          <li>Du erreichst mit ping ein Gerät im anderen Subnetz.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was braucht ein Gerät, um ein anderes Netz zu erreichen?</legend>
+                <label><input type="radio" name="e3q1"> ein längeres Kabel</label>
+                <label><input type="radio" name="e3q1"> ein Standardgateway (Router)</label>
+                <label><input type="radio" name="e3q1"> eine zweite IP</label>
+                <label><input type="radio" name="e3q1"> einen Switch</label>
+                <p class="quiz-why" hidden><b></b>Das Gateway ist der Weg aus dem eigenen Netz.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Ein Standardgateway (Router).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was macht ICMP (z.B. beim Ping)?</legend>
+                <label><input type="radio" name="e3q2"> es vergibt Adressen</label>
+                <label><input type="radio" name="e3q2"> es meldet Erreichbarkeit und Fehler</label>
+                <label><input type="radio" name="e3q2"> es verschlüsselt</label>
+                <label><input type="radio" name="e3q2"> es benennt Netze</label>
+                <p class="quiz-why" hidden><b></b>Ping ist ICMP Echo Request/Reply; auch Fehler kommen per ICMP.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Es meldet Erreichbarkeit und Fehler.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Woher kennt ein Router die zwei direkt angeschlossenen Netze?</legend>
+                <label><input type="radio" name="e3q3"> aus dem Internet</label>
+                <label><input type="radio" name="e3q3"> von den Adressen seiner Anschlüsse</label>
+                <label><input type="radio" name="e3q3"> per DNS</label>
+                <label><input type="radio" name="e3q3"> gar nicht</label>
+                <p class="quiz-why" hidden><b></b>Sobald ein Anschluss eine Adresse hat, kennt der Router dieses Netz.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Von den Adressen seiner Anschlüsse.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-3.webp" aria-label="Video 3: ICMP und Routing">
+                <source src="video/ipv4-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-3.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-3.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>ICMP und Routing <span class="lern-len">1:44</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> ICMP und Ping</button></li>
+                <li><button type="button" data-t="34"><span>0:34</span> Gateway und Router</button></li>
+                <li><button type="button" data-t="67"><span>1:07</span> Im Simulator</button></li>
+                <li><button type="button" data-t="83"><span>1:23</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
+          <div class="kurs-theory">
+            <h4>Standardgateway</h4>
+            <p>Ein Gerät erreicht das eigene Subnetz direkt. Für alles andere schickt es die Pakete an sein <b>Standardgateway</b> – den Router. Der Router hat in jedem angeschlossenen Netz eine Adresse und leitet zwischen ihnen weiter.</p>
+            <h4>ICMP: Ping und Traceroute</h4>
+            <p><b>ICMP</b> meldet, ob ein Ziel erreichbar ist (Ping = Echo Request/Reply) und warum nicht (z.B. «Destination Unreachable», «Time Exceeded» bei TTL 0). Traceroute nutzt die TTL, um den Weg Schritt für Schritt zu zeigen.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Zwei Subnetze an einem Router. Ein PC erreicht den anderen nicht. Was prüfst du zuerst?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Haben beide PCs das richtige Standardgateway (die Router-Adresse im eigenen Netz) und hat der Router an beiden Anschlüssen eine Adresse?</p></div></details></li>
+            <li><p>Was sendet ein Router zurück, wenn die TTL eines Pakets 0 wird?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>ICMP «Time Exceeded». Darauf beruht traceroute.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 3: ICMP und Routing»</p>
+              <p>Gib dem Router an beiden Anschlüssen eine Adresse (192.168.10.1/24 und 192.168.20.1/24), dann erreicht PC Büro den PC Labor.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-3">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-3.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum darf man ICMP nicht pauschal sperren?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Ohne ICMP fehlen wichtige Fehlermeldungen (z.B. «zu gross», «nicht erreichbar») und die Fehlersuche wird schwer.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-4">Weiter: Einheit 4</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 4 ============================== -->
+    <section id="einheit-4" class="kurs-unit" aria-labelledby="e4-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">4</span>
+          <p class="kicker">Einheit 4 von 7</p>
+          <h2 id="e4-titel">Statisches Routing</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, warum ein Router nur seine direkten Netze kennt.</li>
+          <li>Du trägst eine statische Route ins ferne Netz ein.</li>
+          <li>Du verbindest zwei LANs über zwei Router.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="3"><legend>Warum erreicht ein Netz das ferne Netz zunächst nicht?</legend>
+                <label><input type="radio" name="e4q1"> falsches Kabel</label>
+                <label><input type="radio" name="e4q1"> es fehlt ein Switch</label>
+                <label><input type="radio" name="e4q1"> die Router kennen den Weg ins ferne Netz nicht</label>
+                <label><input type="radio" name="e4q1"> es fehlt DNS</label>
+                <p class="quiz-why" hidden><b></b>Ohne Route kennt der Router nur seine direkten Netze.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Die Router kennen den Weg nicht (Route fehlt).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was gibt man bei einer statischen Route an?</legend>
+                <label><input type="radio" name="e4q2"> nur das Zielnetz</label>
+                <label><input type="radio" name="e4q2"> Zielnetz, Maske und nächsten Sprung (Gateway)</label>
+                <label><input type="radio" name="e4q2"> nur eine MAC</label>
+                <label><input type="radio" name="e4q2"> einen Namen</label>
+                <p class="quiz-why" hidden><b></b>Die Route sagt: dieses Netz erreichst du über diesen Nachbarn.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Zielnetz, Maske und nächsten Sprung.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie viele Routen braucht es für Hin- und Rückweg zwischen zwei LANs?</legend>
+                <label><input type="radio" name="e4q3"> eine</label>
+                <label><input type="radio" name="e4q3"> je eine pro Router (Richtung)</label>
+                <label><input type="radio" name="e4q3"> keine</label>
+                <label><input type="radio" name="e4q3"> drei</label>
+                <p class="quiz-why" hidden><b></b>Jeder Router braucht den Weg ins jeweils ferne Netz.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Je eine pro Router.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-4.webp" aria-label="Video 4: Statisches Routing">
+                <source src="video/ipv4-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-4.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-4.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Statisches Routing <span class="lern-len">1:29</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Das Problem</button></li>
+                <li><button type="button" data-t="23"><span>0:23</span> Transitnetz und Route</button></li>
+                <li><button type="button" data-t="53"><span>0:53</span> Im Simulator</button></li>
+                <li><button type="button" data-t="69"><span>1:09</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
+          <div class="kurs-theory">
+            <h4>Ein Router kennt nur seine Nachbarschaft</h4>
+            <p>Ein Router kennt von selbst nur die Netze, die direkt an seinen Anschlüssen hängen. Hängt dazwischen ein zweiter Router, muss man ihm den Weg ins <b>ferne Netz</b> sagen – mit einer <b>statischen Route</b>: Zielnetz, Maske und der nächste Sprung (die Adresse des anderen Routers).</p>
+            <h4>Hin und zurück</h4>
+            <p>Verkehr braucht beide Richtungen. Darum trägt man an <b>jedem</b> Router eine Route ins jeweils ferne LAN ein. Fehlt der Rückweg, kommt die Antwort nicht an und der Ping scheitert trotz richtiger Hinroute.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Der Ping geht hin, aber keine Antwort kommt zurück. Woran liegt es oft?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Der Rückweg fehlt: Der ferne Router hat keine Route ins Ausgangsnetz. Beide Richtungen brauchen eine Route.</p></div></details></li>
+            <li><p>Über welchen nächsten Sprung trägt «Router West» die Route ins Netz Ost ein?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Über die Adresse von «Router Ost» auf der Verbindungsleitung (z.B. 172.16.0.2).</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 4: Statisches Routing»</p>
+              <p>Trage an beiden Routern eine statische Route ins ferne LAN ein, dann erreichen sich PC West und PC Ost.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-4">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-4.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum nimmt man in grossen Netzen dynamisches Routing (OSPF) statt vieler statischer Routen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Statische Routen muss man von Hand pflegen; bei vielen Netzen wird das unübersichtlich und fehleranfällig. OSPF verteilt die Wege automatisch.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-5">Weiter: Einheit 5</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 5 ============================== -->
+    <section id="einheit-5" class="kurs-unit" aria-labelledby="e5-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">5</span>
+          <p class="kicker">Einheit 5 von 7</p>
+          <h2 id="e5-titel">DHCP – Adressen automatisch</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, was ein DHCP-Server macht.</li>
+          <li>Du richtest einen Adressbereich ein.</li>
+          <li>Du beobachtest, wie ein PC per DHCP eine Adresse bekommt.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was macht ein DHCP-Server?</legend>
+                <label><input type="radio" name="e5q1"> er übersetzt Namen</label>
+                <label><input type="radio" name="e5q1"> er vergibt automatisch IP-Adressen</label>
+                <label><input type="radio" name="e5q1"> er routet Pakete</label>
+                <label><input type="radio" name="e5q1"> er filtert Ports</label>
+                <p class="quiz-why" hidden><b></b>DHCP verteilt Adresse, Maske, Gateway und DNS.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Er vergibt automatisch IP-Adressen.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>In welcher Reihenfolge läuft DHCP?</legend>
+                <label><input type="radio" name="e5q2"> Discover, Offer, Request, Ack</label>
+                <label><input type="radio" name="e5q2"> Request, Ack, Discover, Offer</label>
+                <label><input type="radio" name="e5q2"> Ping, Reply</label>
+                <label><input type="radio" name="e5q2"> Hello, Update</label>
+                <p class="quiz-why" hidden><b></b>DORA: Discover, Offer, Request, Acknowledge.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Discover, Offer, Request, Ack.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was gehört zu einem DHCP-Bereich dazu?</legend>
+                <label><input type="radio" name="e5q3"> nur Start und Ende</label>
+                <label><input type="radio" name="e5q3"> Start, Ende, Gateway und DNS</label>
+                <label><input type="radio" name="e5q3"> nur eine MAC</label>
+                <label><input type="radio" name="e5q3"> ein Passwort</label>
+                <p class="quiz-why" hidden><b></b>Der Client bekommt Adresse plus die wichtigen Zusatzangaben.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Start, Ende, Gateway und DNS.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-5.webp" aria-label="Video 5: DHCP – Adressen automatisch">
+                <source src="video/ipv4-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-5.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-5.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>DHCP – Adressen automatisch <span class="lern-len">1:35</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum DHCP</button></li>
+                <li><button type="button" data-t="18"><span>0:18</span> DORA</button></li>
+                <li><button type="button" data-t="43"><span>0:43</span> Was der Server vergibt</button></li>
+                <li><button type="button" data-t="58"><span>0:58</span> Im Simulator</button></li>
+                <li><button type="button" data-t="73"><span>1:13</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
+          <div class="kurs-theory">
+            <h4>Adressen von Hand oder automatisch</h4>
+            <p>Statt jedem Gerät die Adresse von Hand zu geben, übernimmt das ein <b>DHCP-Server</b>. Er verteilt aus einem festgelegten <b>Bereich</b> (z.B. 192.168.10.100–150) Adresse, Maske, <b>Gateway</b> und <b>DNS</b>. Der PC steht dazu auf «Adresse automatisch beziehen».</p>
+            <h4>DORA</h4>
+            <p>Der Ablauf heisst <b>DORA</b>: Der Client sucht (<b>Discover</b>), der Server bietet an (<b>Offer</b>), der Client nimmt an (<b>Request</b>), der Server bestätigt (<b>Ack</b>). Danach hat der Client für eine gewisse Zeit (Lease) seine Adresse.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Ein PC steht auf «automatisch», bekommt aber keine Adresse. Was fehlt oft?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Ein eingerichteter DHCP-Server mit einem Bereich im richtigen Netz, erreichbar vom PC.</p></div></details></li>
+            <li><p>Was ist der Vorteil von DHCP gegenüber festen Adressen?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Weniger Arbeit und weniger Fehler bei vielen Geräten; Adressen werden zentral verwaltet.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 5: DHCP – Adressen automatisch»</p>
+              <p>Richte am DHCP-Server einen Bereich 192.168.10.100–150 mit Gateway ein, dann bekommen beide PCs automatisch eine Adresse.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-5">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-5.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Wann gibt man einem Gerät trotzdem eine feste Adresse?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Für Server, Drucker oder den Router – Geräte, die man immer unter derselben Adresse erreichen will.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-6">Weiter: Einheit 6</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 6 ============================== -->
+    <section id="einheit-6" class="kurs-unit" aria-labelledby="e6-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">6</span>
+          <p class="kicker">Einheit 6 von 7</p>
+          <h2 id="e6-titel">DNS – Namen statt Zahlen</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, was DNS macht.</li>
+          <li>Du legst einen A-Eintrag an.</li>
+          <li>Du öffnest eine Webseite über ihren Namen.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="1"><legend>Was macht DNS?</legend>
+                <label><input type="radio" name="e6q1"> es übersetzt Namen in IP-Adressen</label>
+                <label><input type="radio" name="e6q1"> es vergibt IP-Adressen</label>
+                <label><input type="radio" name="e6q1"> es verschlüsselt den Verkehr</label>
+                <label><input type="radio" name="e6q1"> es verbindet zwei LANs</label>
+                <p class="quiz-why" hidden><b></b>DNS macht aus www.kurs.example eine IP.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Es übersetzt Namen in IP-Adressen.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welcher DNS-Eintrag verweist auf eine IPv4-Adresse?</legend>
+                <label><input type="radio" name="e6q2"> AAAA</label>
+                <label><input type="radio" name="e6q2"> A</label>
+                <label><input type="radio" name="e6q2"> MX</label>
+                <label><input type="radio" name="e6q2"> PTR</label>
+                <p class="quiz-why" hidden><b></b>Der A-Eintrag bildet einen Namen auf eine IPv4-Adresse ab.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der A-Eintrag.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was braucht der PC, damit die Namensauflösung klappt?</legend>
+                <label><input type="radio" name="e6q3"> nichts</label>
+                <label><input type="radio" name="e6q3"> einen eingetragenen DNS-Server</label>
+                <label><input type="radio" name="e6q3"> ein längeres Kabel</label>
+                <label><input type="radio" name="e6q3"> NAT</label>
+                <p class="quiz-why" hidden><b></b>Ohne DNS-Server kann der PC Namen nicht auflösen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Einen eingetragenen DNS-Server.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-6.webp" aria-label="Video 6: DNS – Namen statt Zahlen">
+                <source src="video/ipv4-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-6.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-6.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>DNS – Namen statt Zahlen <span class="lern-len">1:21</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum DNS</button></li>
+                <li><button type="button" data-t="21"><span>0:21</span> A-Record und Resolver</button></li>
+                <li><button type="button" data-t="46"><span>0:46</span> Im Simulator</button></li>
+                <li><button type="button" data-t="62"><span>1:02</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
+          <div class="kurs-theory">
+            <h4>Namen statt Zahlen</h4>
+            <p>Niemand merkt sich Adressen wie <code>192.168.10.80</code>. Das <b>Domain Name System</b> (DNS) übersetzt Namen (<code>www.kurs.example</code>) in IP-Adressen. Der <b>A-Eintrag</b> ordnet einem Namen eine IPv4-Adresse zu (für IPv6 der AAAA-Eintrag).</p>
+            <h4>Der Weg einer Anfrage</h4>
+            <p>Der PC hat einen <b>DNS-Server</b> eingetragen (oft per DHCP). Fragt er nach einem Namen, antwortet der Server mit der IP, und erst dann baut der Browser die Verbindung auf. Beispieldomänen enden auf <code>.example</code> (RFC 2606).</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Der PC öffnet http://192.168.10.80/ problemlos, aber nicht http://www.kurs.example/. Was fehlt?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Ein A-Eintrag www.kurs.example → 192.168.10.80 auf dem DNS-Server (und der DNS-Server beim PC eingetragen).</p></div></details></li>
+            <li><p>Warum nutzt man in Übungen nur .example-Domänen?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Diese Namen sind laut RFC 2606 für Beispiele reserviert und kollidieren nie mit echten Domänen.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 6: DNS – Namen statt Zahlen»</p>
+              <p>Trage am DNS-Server einen A-Eintrag www.kurs.example → 192.168.10.80 ein, dann öffnet der PC die Seite über den Namen.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-6">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-6.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Was passiert, wenn der DNS-Server ausfällt?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Namen lassen sich nicht mehr auflösen; über die IP-Adresse geht es weiter. Darum hat man oft einen zweiten DNS-Server.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-7">Weiter: Einheit 7</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 7 ============================== -->
+    <section id="einheit-7" class="kurs-unit" aria-labelledby="e7-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">7</span>
+          <p class="kicker">Einheit 7 von 7</p>
+          <h2 id="e7-titel">NAT und Dual-Stack-Ausblick</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, was NAT macht.</li>
+          <li>Du schaltest NAT am Router ein.</li>
+          <li>Du weisst, warum es neben IPv4 auch IPv6 gibt.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was macht NAT?</legend>
+                <label><input type="radio" name="e7q1"> es beschleunigt das Internet</label>
+                <label><input type="radio" name="e7q1"> es ersetzt die private Absenderadresse durch die öffentliche</label>
+                <label><input type="radio" name="e7q1"> es vergibt Adressen</label>
+                <label><input type="radio" name="e7q1"> es übersetzt Namen</label>
+                <p class="quiz-why" hidden><b></b>NAT verbirgt viele private Adressen hinter einer öffentlichen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Es ersetzt die private Absenderadresse durch die öffentliche.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Warum reicht IPv4 langfristig nicht?</legend>
+                <label><input type="radio" name="e7q2"> zu langsam</label>
+                <label><input type="radio" name="e7q2"> zu unsicher</label>
+                <label><input type="radio" name="e7q2"> die Adressen gehen aus – darum gibt es IPv6</label>
+                <label><input type="radio" name="e7q2"> kein NAT möglich</label>
+                <p class="quiz-why" hidden><b></b>IPv4 hat nur rund 4 Milliarden Adressen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Die Adressen gehen aus – darum gibt es IPv6.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was ist Dual Stack?</legend>
+                <label><input type="radio" name="e7q3"> zwei Router</label>
+                <label><input type="radio" name="e7q3"> IPv4 und IPv6 gleichzeitig auf einem Gerät</label>
+                <label><input type="radio" name="e7q3"> zwei Kabel</label>
+                <label><input type="radio" name="e7q3"> zwei DNS-Server</label>
+                <p class="quiz-why" hidden><b></b>Dual Stack lässt beide Protokolle nebeneinander laufen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>IPv4 und IPv6 gleichzeitig auf einem Gerät.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-7">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-7.webp" aria-label="Video 7: NAT und Dual-Stack-Ausblick">
+                <source src="video/ipv4-7.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-7.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-7.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>NAT und Dual-Stack-Ausblick <span class="lern-len">1:49</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Private Adressen</button></li>
+                <li><button type="button" data-t="30"><span>0:30</span> Was NAT macht</button></li>
+                <li><button type="button" data-t="52"><span>0:52</span> Ausblick IPv6</button></li>
+                <li><button type="button" data-t="72"><span>1:12</span> Im Simulator</button></li>
+                <li><button type="button" data-t="87"><span>1:27</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 7 -->
+          <div class="kurs-theory">
+            <h4>Adressmangel und NAT</h4>
+            <p>IPv4 hat nur rund 4 Milliarden Adressen – zu wenige. Die <b>Network Address Translation</b> (NAT) verbirgt viele private Adressen (RFC 1918) hinter einer öffentlichen: Der Router ersetzt die private Absenderadresse durch seine öffentliche. So teilen sich alle Geräte im Heimnetz eine Adresse nach aussen.</p>
+            <h4>Weg zu IPv6</h4>
+            <p>NAT ist eine Notlösung: Geräte hinter NAT sind von aussen nicht direkt erreichbar. Die eigentliche Antwort ist <b>IPv6</b> mit praktisch unbegrenzt vielen Adressen. Meist laufen IPv4 und IPv6 eine Zeit lang zusammen (<b>Dual Stack</b>). Mehr dazu im <a class="link" href="kurs-ipv6.html">IPv6-Grundkurs</a>.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Warum ist ein Gerät hinter NAT von aussen nicht direkt erreichbar?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Es hat nur eine private Adresse; von aussen sieht man nur die öffentliche des Routers. Erst eine Portweiterleitung macht einen Dienst erreichbar.</p></div></details></li>
+            <li><p>Was ist der Vorteil von IPv6 gegenüber NAT?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Jedes Gerät bekommt wieder eine eigene, weltweit eindeutige Adresse – ohne die Umschreiberei von NAT.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «IPv4 GK 7: NAT und Dual-Stack-Ausblick»</p>
+              <p>Schalte am Router am Internet-Anschluss NAT ein, dann erreicht der PC den Webserver im Internet und tritt nach aussen als 203.0.113.1 auf.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=ipv4-gk-7">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_ipv4-gk-7.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <p>Hake ab, was du dir zutraust. Nichts davon wird gespeichert oder übermittelt.</p>
+          <ul class="check-list">
+            <li><label><input type="checkbox"> Ich kann eine IPv4-Adresse und ihre Subnetzmaske lesen.</label></li>
+            <li><label><input type="checkbox"> Ich kann ARP, ICMP und Routing erklären.</label></li>
+            <li><label><input type="checkbox"> Ich kann DHCP und DNS einrichten.</label></li>
+            <li><label><input type="checkbox"> Ich kann NAT erklären und weiss, warum es IPv6 gibt.</label></li>
+            <li><label><input type="checkbox"> Ich kann ein Netz mit mehreren Subnetzen aufbauen.</label></li>
+          </ul>
+          <ol class="uebungen">
+            <li><p>Was nimmst du aus dem Kurs mit?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Vielleicht: ein kleines Netz mit Subnetzen, DHCP und DNS selbst aufbauen – und als Nächstes den IPv6-Kurs machen.</p></div></details></li>
+            <li><p>Wie gut haben dir Videos, Theorie, Übungen und Labor geholfen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Rückmeldungen gern über die Kontaktseite im Impressum.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-line" href="#einheit-1">Zurück zum Anfang</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Lehrpersonen ============================== -->
+    <section id="lehrpersonen" class="kurs-section alt" aria-labelledby="lp-titel">
+      <div class="wrap">
+        <h2 id="lp-titel">Für Lehrpersonen: den Kurs durchführen</h2>
+        <p class="section-lead">Der Kurs eignet sich für sieben Kursabende zu je zwei Lektionen (vor Ort, online oder hybrid) und genauso für das Selbststudium.</p>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Was es braucht</h3>
+            <ul>
+              <li>Einen Browser pro Person, sonst nichts: leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a> oder offline als <a class="link" href="index.html#download">eine Datei</a>.</li>
+              <li>Mit einer <a class="link" href="wiki/webversion.html">Klasse in der Webversion</a> sehen Sie die Netze aller Lernenden live.</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Material</h3>
+            <ul>
+              <li>7 Laborübungen im Katalog, Reiter <b>IPv4 GK</b>, mit automatischer Prüfung</li>
+              <li>Arbeitsblätter als PDF: <a class="link" href="schulung.html#arbeitsblaetter">alle Arbeitsblätter</a></li>
+              <li>Hintergrund im Wiki: <a class="link" href="wiki/ipv4-grundkurs.html">IPv4-Grundkurs</a></li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Leistungsnachweis</h3>
+            <ul>
+              <li>Die Laborarbeit der letzten Einheit eignet sich als Produktabnahme.</li>
+              <li>Mit «Abgaben auswerten …» in leyoNET erhalten Sie die erfüllten Lernziele aller Projektdateien als Tabelle.</li>
+              <li>Eigene Aufgaben erstellen Sie unter «Werkzeuge → Aufgabe erstellen».</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="kurs-section kurs-support" aria-labelledby="support-titel">
+      <div class="wrap">
+        <div class="kurs-support-box">
+          <div>
+            <h2 id="support-titel">Unterstütze leyoNET</h2>
+            <p>Der Kurs, die Videos, die Arbeitsblätter und leyoNET selbst sind kostenlos, ohne Werbung und ohne Konto. Wer die Arbeit unterstützen möchte, kann das freiwillig über Patreon tun.</p>
+          </div>
+          <p class="cta"><a class="btn btn-ink" href="https://patreon.com/leyonet">Auf Patreon unterstützen</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>leyoNET ist ein Projekt der Brüder Mark und Mika, entwickelt mit Hilfe von KI. Die Stimme in den Videos ist computererzeugt.</p>
+      <ul>
+        <li><a href="index.html">leyoNET</a></li>
+        <li><a href="wiki/">Wiki</a></li>
+        <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
+        <li><a href="impressum.html#kontakt">Kontakt</a></li>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

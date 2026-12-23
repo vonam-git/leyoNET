@@ -71,6 +71,9 @@ import {
   setSvi,
   setWifiClient,
   setWlan,
+  setBluetooth,
+  setBle,
+  pairBluetooth,
   setSipServer,
   setVoip,
   setInterfaceCount,
@@ -88,6 +91,9 @@ import { M145_ANSWERS, solveFaults, solveLag, solveMgmt, solveUe02, solveUe03, s
 import { readdressUe03, solveHolzer, solveUe03a1, solveUe04a1, solveUe04a2, solveUe05, solveWatch1, solveWatch2 } from './catalogM117';
 import { SECURITY_ANSWERS, SECURITY_SOLUTIONS } from './catalogSecurity';
 import { IPV6_GK_SOLUTIONS } from './catalogIpv6';
+import { WLAN_GK_SOLUTIONS } from './catalogWlan';
+import { IPV4_GK_SOLUTIONS } from './catalogIpv4';
+import { ELEKTRONIK_GK_SOLUTIONS } from './catalogElektronik';
 import { TELEPHONY_ANSWERS, TELEPHONY_SOLUTIONS } from './catalogTelephony';
 import { verbundFaultSite } from './catalogVerbundFaults';
 
@@ -182,6 +188,9 @@ function solveCase(c: CaseStudy): (t: Topology) => Topology {
 export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   ...SECURITY_SOLUTIONS,
   ...IPV6_GK_SOLUTIONS,
+  ...WLAN_GK_SOLUTIONS,
+  ...IPV4_GK_SOLUTIONS,
+  ...ELEKTRONIK_GK_SOLUTIONS,
   ...TELEPHONY_SOLUTIONS,
   'm117-ue03-a1': solveUe03a1,
   'm117-ue03-a2': (t) => readdressUe03(t, '24', ['PC03', 'PC05', 'PC06']),
@@ -481,6 +490,42 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setWlan(t, byName(t, 'Access Point'), { ssid: 'Schule', security: 'wpa2-enterprise', radius: '172.16.0.1', band: '5', channel: 36 }));
     // Das Notebook meldet sich mit der 802.1X-Kennung an, die der RADIUS-Server kennt.
     return unwrap(setWifiClient(t, byName(t, 'Lehrer-Notebook'), { ssid: 'Schule', user: 'lehrer', password: 'Schule-2026' }));
+  },
+  'bluetooth-pair': (t) => {
+    // Bluetooth an beiden Geräten einschalten und sie mit demselben Code koppeln.
+    t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));
+    t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
+    return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
+  },
+  'wlan-mesh': (t) => {
+    // An allen drei Access Points den Mesh-Betrieb einschalten (gleiches WLAN behalten).
+    for (const name of ['AP Erdgeschoss', 'AP Treppe', 'AP Dachstock']) {
+      t = unwrap(setWlan(t, byName(t, name), { ssid: 'Schule', password: 'geheim123', band: '5', channel: 36, mesh: true }));
+    }
+    return t;
+  },
+  'bluetooth-datei': (t) => {
+    // Gleiche Vorbereitung wie beim Koppeln: einschalten und koppeln, dann kann die Datei fliessen.
+    t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));
+    t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
+    return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
+  },
+  'bluetooth-druck': (t) => {
+    // Bluetooth am Notebook und am Drucker einschalten und koppeln, dann kann gedruckt werden.
+    t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));
+    t = unwrap(setBluetooth(t, byName(t, 'Drucker'), { on: true }));
+    return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Drucker'), '0000'));
+  },
+  'bluetooth-piconet': (t) => {
+    // Bluetooth überall einschalten und das Notebook (Master) mit jedem Slave koppeln.
+    for (const name of ['Notebook', 'Smartphone', 'Drucker', 'Tablet']) t = unwrap(setBluetooth(t, byName(t, name), { on: true }));
+    for (const slave of ['Smartphone', 'Drucker', 'Tablet']) t = unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, slave), '0000'));
+    return t;
+  },
+  'ble-sensor': (t) => {
+    // Bluetooth LE am Sensor und am Smartphone einschalten – ohne Pairing. Dann kann die Zentrale lesen.
+    t = unwrap(setBle(t, byName(t, 'Sensor'), { on: true }));
+    return unwrap(setBle(t, byName(t, 'Smartphone'), { on: true }));
   },
   vlans: (t) => {
     const sw = byName(t, 'Switch');

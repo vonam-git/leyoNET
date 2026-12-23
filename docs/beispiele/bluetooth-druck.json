@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "notebook",
+        "name": "Notebook",
+        "position": {
+          "x": 320,
+          "y": 240
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.4.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "bluetooth": {
+          "on": true,
+          "name": "Notebook",
+          "bonded": [
+            "02:00:00:00:02:00"
+          ]
+        }
+      },
+      {
+        "id": "d2",
+        "type": "printer",
+        "name": "Drucker",
+        "position": {
+          "x": 460,
+          "y": 240
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          }
+        ],
+        "bluetooth": {
+          "on": true,
+          "name": "Drucker",
+          "bonded": [
+            "02:00:00:00:01:00"
+          ]
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c3",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        },
+        "medium": "bluetooth"
+      }
+    ],
+    "nextId": 4
+  },
+  "configuration": {}
+}
+

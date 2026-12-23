@@ -149,6 +149,11 @@
       "max": 3000,
       "beschreibung": "Fernseher oder Bildschirm am Netz"
     },
+    "sensor": {
+      "min": 10,
+      "max": 100,
+      "beschreibung": "BLE-Sensor (Temperatur, Batterie)"
+    },
     "poePort.af": {
       "min": 4,
       "max": 20,
@@ -223,6 +228,16 @@
       "min": 0,
       "max": 0,
       "beschreibung": "Funk, keine Kosten"
+    },
+    "cable.bluetooth": {
+      "min": 0,
+      "max": 0,
+      "beschreibung": "Bluetooth, keine Kosten"
+    },
+    "cable.ble": {
+      "min": 0,
+      "max": 0,
+      "beschreibung": "Bluetooth LE, keine Kosten"
     },
     "cable.serial": {
       "min": 40,

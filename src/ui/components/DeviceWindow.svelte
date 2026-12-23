@@ -1,6 +1,6 @@
 <script lang="ts">
   import ResizeGrip from './ResizeGrip.svelte';
-  import { DEVICE_SPECS, canInstall, canLog, canLldp, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, canVpnClient, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
+  import { DEVICE_SPECS, canInstall, canLog, canLldp, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, canVpnClient, routingModeOf, canHostServices, canUseWifi, canBluetooth, canBle, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
   import { dialogs, type DeviceWindowState } from '../state/dialogs.svelte';
@@ -46,6 +46,8 @@
   import SyslogConfig from './SyslogConfig.svelte';
   import OperationsConfig from './OperationsConfig.svelte';
   import WifiClientForm from './WifiClientForm.svelte';
+  import BluetoothForm from './BluetoothForm.svelte';
+  import BleForm from './BleForm.svelte';
   import VpnConfig from './VpnConfig.svelte';
   import RemoteVpnConfig from './RemoteVpnConfig.svelte';
   import VpnClientConfig from './VpnClientConfig.svelte';
@@ -82,7 +84,7 @@
   );
   const position = $derived(device ? order.findIndex((d) => d.id === device.id) : -1);
 
-  type TabId = 'general' | 'addresses' | 'ports' | 'routing' | 'nat' | 'relay' | 'dhcp' | 'switching' | 'wlan' | 'mail' | 'services' | 'modem' | 'group' | 'state' | 'firewall' | 'acl' | 'vrf' | 'vpn' | 'poe' | 'qos' | 'voip' | 'security' | 'redundancy' | 'operations' | 'wlans' | 'aps' | 'clients';
+  type TabId = 'general' | 'addresses' | 'ports' | 'routing' | 'nat' | 'relay' | 'dhcp' | 'switching' | 'wlan' | 'bluetooth' | 'ble' | 'mail' | 'services' | 'modem' | 'group' | 'state' | 'firewall' | 'acl' | 'vrf' | 'vpn' | 'poe' | 'qos' | 'voip' | 'security' | 'redundancy' | 'operations' | 'wlans' | 'aps' | 'clients';
 
   const tabs = $derived.by((): TabId[] => {
     if (!device) return [];
@@ -117,6 +119,8 @@
     if (d.type === 'ipphone' || (canHostServices(d.type) && (ui.has('service.voip') || d.sipServer))) list.push('voip');
     if ((canSupplyPoe(d.type) && (ui.has('net.poe') || d.poe)) || (canBePowered(d.type) && (ui.has('net.poe') || needsPoe(d)))) list.push('poe');
     if (d.type === 'accesspoint' || (role === 'endpoint' && canUseWifi(d) && ui.has('medium.wireless'))) list.push('wlan');
+    if (canBluetooth(d.type) && (ui.has('medium.bluetooth') || d.bluetooth)) list.push('bluetooth');
+    if (canBle(d.type) && (ui.has('medium.ble') || d.ble)) list.push('ble');
     if (role === 'endpoint' && ui.has('service.mail') && d.type !== 'clientgroup' && d.type !== 'ipphone' && d.type !== 'camera') list.push('mail');
     if (canHostServices(d.type)) list.push('services');
     if (d.type === 'modem' || d.type === 'cpe') list.push('modem');
@@ -131,7 +135,7 @@
     return wanted && tabs.includes(wanted) ? wanted : (tabs[0] ?? 'general');
   });
 
-  const HELP: Partial<Record<TabId, string>> = { routing: 'routing', nat: 'nat', relay: 'dhcp', dhcp: 'dhcp', wlan: 'wlan', wlans: 'wlc', aps: 'wlc', clients: 'wlc', mail: 'mail', switching: 'vlan', services: 'dhcp', firewall: 'firewall', acl: 'acl', vrf: 'vrf', vpn: 'vpn', poe: 'poe', qos: 'qos', voip: 'voip', security: 'l2security', redundancy: 'vrrp', operations: 'ntp' };
+  const HELP: Partial<Record<TabId, string>> = { routing: 'routing', nat: 'nat', relay: 'dhcp', dhcp: 'dhcp', wlan: 'wlan', bluetooth: 'bluetooth', ble: 'ble', wlans: 'wlc', aps: 'wlc', clients: 'wlc', mail: 'mail', switching: 'vlan', services: 'dhcp', firewall: 'firewall', acl: 'acl', vrf: 'vrf', vpn: 'vpn', poe: 'poe', qos: 'qos', voip: 'voip', security: 'l2security', redundancy: 'vrrp', operations: 'ntp' };
 
   // Gerät gelöscht oder Projekt gewechselt: schliessen.
   $effect(() => {
@@ -377,6 +381,10 @@
           <PoeConfig {device} />
         {:else if tab === 'wlan'}
           {#if device.type === 'accesspoint'}<WlanConfig {device} />{:else}<h3>{t('wifi.title')}</h3><WifiClientForm {device} />{/if}
+        {:else if tab === 'bluetooth'}
+          <BluetoothForm {device} />
+        {:else if tab === 'ble'}
+          <BleForm {device} />
         {:else if tab === 'mail'}
           <h3>{t('mailAccount.title')}</h3>
           <MailAccountForm {device} />

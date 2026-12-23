@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:11.593
+The third unit solves two problems at once: missing transitions and a DC offset.
+
+00:00:11.593 --> 00:00:20.404
+Long runs of equal bits are tricky: few transitions for the clock, and a DC offset strains the line.
+
+00:00:20.404 --> 00:00:26.426
+4B5B is a block code: every four data bits are sent as five bits.
+
+00:00:26.426 --> 00:00:33.308
+Only five-bit patterns with enough transitions are used. So the clock stays recognisable.
+
+00:00:33.308 --> 00:00:40.687
+AMI tackles it differently: a one is alternately positive and negative, a zero is zero.
+
+00:00:40.687 --> 00:00:47.369
+That cancels the DC offset on average. The line stays at zero.
+
+00:00:47.369 --> 00:00:55.461
+Real networks combine such methods. Fast Ethernet uses 4B5B, classic Ethernet Manchester.
+
+00:00:55.461 --> 00:01:01.129
+That is written in the IEEE 802.3 standard. The goal always stays the same.
+
+00:01:01.129 --> 00:01:06.843
+Enough transitions for the clock and no DC offset on the line.
+
+00:01:06.843 --> 00:01:16.032
+In the exercise you compare the codes on leyoSCOPE and watch transitions and the average.
+
+00:01:16.032 --> 00:01:19.555
+Long runs of equal bits are the problem.
+
+00:01:19.555 --> 00:01:22.578
+4B5B ensures enough transitions.
+
+00:01:22.578 --> 00:01:29.062
+And AMI keeps the line at zero on average. On to the eye diagram.

@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.051 --> 00:00:09.687
+In der sechsten Einheit geht es um DNS, das Domain Name System.
+
+00:00:09.687 --> 00:00:14.039
+Menschen merken sich Namen, das Netz braucht Zahlen.
+
+00:00:14.039 --> 00:00:21.039
+DNS ist das Telefonbuch des Netzes: Es übersetzt einen Namen in eine IP-Adresse.
+
+00:00:21.039 --> 00:00:26.028
+Der Client fragt seinen DNS-Server nach der Adresse zu einem Namen.
+
+00:00:26.028 --> 00:00:33.837
+Der Server schaut im A-Record nach. Ein A-Record verbindet einen Namen mit einer IPv4-Adresse.
+
+00:00:33.837 --> 00:00:39.144
+Er antwortet mit der Adresse, und erst dann baut der Client die Verbindung auf.
+
+00:00:39.144 --> 00:00:46.812
+Welchen DNS-Server ein Gerät nutzt, erfährt es übrigens oft aus DHCP, aus der letzten Einheit.
+
+00:00:46.812 --> 00:00:55.413
+In der Übung trägt man am DNS-Server einen A-Record ein und ruft den Namen vom Client auf.
+
+00:00:55.413 --> 00:01:02.240
+Im Mitschnitt sieht man erst die DNS-Frage und -Antwort, dann die Verbindung zur Adresse.
+
+00:01:02.240 --> 00:01:06.434
+DNS übersetzt Namen in Adressen.
+
+00:01:06.434 --> 00:01:09.504
+Der A-Record ist der Eintrag dazu.
+
+00:01:09.504 --> 00:01:15.481
+Und erst nach der Auflösung folgt die Verbindung. Zum Schluss: NAT.

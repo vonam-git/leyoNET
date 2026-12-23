@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { parseInterfaceCommand, setInterfaceShutdown, type Device } from '../../core';
+  import { parseInterfaceCommand, parseRadioCommand, setInterfaceShutdown, type Device } from '../../core';
   import { editor } from '../state/editor.svelte';
   import { t } from '../../i18n';
   import { simStore } from '../state/sim.svelte';
@@ -94,6 +94,20 @@
     if (iface && !('error' in iface) && !editor.viewOnly) {
       const result = setInterfaceShutdown(editor.topology, device.id, iface.index, !iface.up);
       if (result.ok) editor.applyConfig(result.value);
+    }
+    // Bluetooth/BLE ein-/ausschalten oder koppeln ändert die Konfiguration des Geräts (wie im Fenster «BLE»).
+    const radio = parseRadioCommand(command);
+    if (radio && !editor.viewOnly) {
+      const d = editor.topology.devices.find((x) => x.id === device.id);
+      if (radio.kind === 'bluetooth' && (radio.action === 'on' || radio.action === 'off')) {
+        editor.setBluetooth(device.id, { on: radio.action === 'on', name: d?.bluetooth?.name, pin: d?.bluetooth?.pin, bonded: d?.bluetooth?.bonded });
+      } else if (radio.kind === 'ble') {
+        editor.setBle(device.id, { on: radio.action === 'on', name: d?.ble?.name });
+      } else if (radio.action === 'pair' || radio.action === 'unpair') {
+        const peer = editor.topology.devices.find((x) => x.name.toLowerCase() === radio.peer.toLowerCase());
+        if (peer && radio.action === 'pair') editor.pairBluetooth(device.id, peer.id, d?.bluetooth?.pin ?? '0000');
+        if (peer && radio.action === 'unpair') editor.unpairBluetooth(device.id, peer.id);
+      }
     }
     simStore.runCommand(device.id, command);
   }

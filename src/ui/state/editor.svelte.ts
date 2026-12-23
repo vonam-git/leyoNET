@@ -143,6 +143,10 @@ import {
   setTrunkAllowed,
   setTrunkNative,
   setWifiClient,
+  setBluetooth,
+  setBle,
+  pairBluetooth,
+  unpairBluetooth,
   setWlan,
   setApMode,
   setWlanProfile,
@@ -170,6 +174,8 @@ import {
   type TagColor,
   type WifiClient,
   type WlanConfig,
+  type BluetoothConfig,
+  type BleConfig,
   addStaticNat,
   applyRoaming,
   removeStaticNat,
@@ -1134,6 +1140,22 @@ class Editor {
 
   setWifiClient(id: string, client: WifiClient | null): TopologyError | null {
     return this.#applyForm(setWifiClient(this.topology, id, client));
+  }
+
+  setBluetooth(id: string, config: BluetoothConfig | null): TopologyError | null {
+    return this.#applyForm(setBluetooth(this.topology, id, config));
+  }
+
+  setBle(id: string, config: BleConfig | null): TopologyError | null {
+    return this.#applyForm(setBle(this.topology, id, config));
+  }
+
+  pairBluetooth(idA: string, idB: string, pin: string): TopologyError | null {
+    return this.#applyForm(pairBluetooth(this.topology, idA, idB, pin));
+  }
+
+  unpairBluetooth(idA: string, idB: string): TopologyError | null {
+    return this.#applyForm(unpairBluetooth(this.topology, idA, idB));
   }
 
   setSubinterface(id: string, parent: number, vlan: number, ip: string, mask: string): TopologyError | null {

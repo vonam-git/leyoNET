@@ -120,8 +120,8 @@
     position: fixed;
     display: flex;
     flex-direction: column;
-    width: min(680px, calc(100vw - 32px));
-    height: min(560px, calc(100vh - 80px));
+    width: min(840px, calc(100vw - 32px));
+    height: min(720px, calc(100vh - 72px));
     min-width: 460px;
     min-height: 360px;
     background: var(--panel, #161a22);

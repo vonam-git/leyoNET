@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:11.458
+In der zweiten Einheit geht es um Leitungscodes: wie man Bits in eine Signalform übersetzt.
+
+00:00:11.458 --> 00:00:19.551
+Bei NRZ steht ein hoher Pegel für eins und ein tiefer für null. Einfach, aber ohne eingebauten Takt.
+
+00:00:19.551 --> 00:00:28.360
+Bei NRZI zählt nicht der Pegel, sondern der Wechsel: Eine Eins kehrt den Pegel um, eine Null lässt ihn stehen.
+
+00:00:28.360 --> 00:00:36.049
+Manchester legt in jede Bitmitte einen Pegelwechsel. Damit steckt der Takt im Signal selbst.
+
+00:00:36.049 --> 00:00:44.002
+Kommen viele gleiche Bits, bleibt der NRZ-Pegel lange konstant. Der Empfänger kann sich verzählen.
+
+00:00:44.002 --> 00:00:51.238
+Ein selbsttaktender Code hat regelmässige Wechsel. Daran stellt der Empfänger seine Uhr.
+
+00:00:51.238 --> 00:00:58.594
+Manchester ist dadurch robust, braucht aber die doppelte Symbolrate für dieselben Daten.
+
+00:00:58.594 --> 00:01:07.007
+In der Übung wählt man am leyoSCOPE den Leitungscode und sieht die Form sofort.
+
+00:01:07.007 --> 00:01:12.832
+Dieselbe Bitfolge sieht als NRZ ganz anders aus als in Manchester.
+
+00:01:12.832 --> 00:01:16.641
+NRZ bildet den Pegel direkt aufs Bit ab.
+
+00:01:16.641 --> 00:01:20.165
+NRZI nutzt den Wechsel für die Eins.
+
+00:01:20.165 --> 00:01:27.074
+Und Manchester trägt den Takt im Signal. Weiter mit Kodierung und Selbsttaktung.

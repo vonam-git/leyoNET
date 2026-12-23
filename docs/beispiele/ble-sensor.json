@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "smartphone",
+        "name": "Smartphone",
+        "position": {
+          "x": 320,
+          "y": 240
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00"
+          }
+        ],
+        "ble": {
+          "on": true,
+          "name": "Smartphone"
+        }
+      },
+      {
+        "id": "d2",
+        "type": "sensor",
+        "name": "Sensor",
+        "position": {
+          "x": 420,
+          "y": 240
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          }
+        ],
+        "ble": {
+          "on": true,
+          "name": "Sensor"
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c3",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        },
+        "medium": "ble"
+      }
+    ],
+    "nextId": 4
+  },
+  "configuration": {}
+}

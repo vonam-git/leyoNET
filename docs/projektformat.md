@@ -82,7 +82,7 @@ Jeder Anschluss hat `index`, `mac` und – wenn adressiert – `ip` und `mask`. 
 
 ### WLAN
 
-`wlan` (Funknetz eines Access Points inkl. Sicherheitsmodus, Gast-Isolation, Mesh), `wifi` (Funknetz, mit dem sich ein Endgerät verbindet), `wlc` (Profile und AP-Gruppen eines WLAN-Controllers).
+`wlan` (Funknetz eines Access Points inkl. Sicherheitsmodus, Gast-Isolation, Mesh), `wifi` (Funknetz, mit dem sich ein Endgerät verbindet), `wlc` (Profile und AP-Gruppen eines WLAN-Controllers), `bluetooth` (Nahbereichsfunk: ein/aus, Name, Kopplungscode, gekoppelte Adressen; Smartphone, Notebook, PC, Drucker).
 
 ### VPN
 

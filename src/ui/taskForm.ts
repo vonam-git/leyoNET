@@ -36,6 +36,12 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'device', kind: 'device' },
     { key: 'gateway', kind: 'text', optional: true },
   ],
+  cable: [
+    { key: 'a', kind: 'device' },
+    { key: 'b', kind: 'device' },
+    { key: 'length', kind: 'number', optional: true },
+    { key: 'loss', kind: 'number', optional: true },
+  ],
   ping: [
     { key: 'from', kind: 'device' },
     { key: 'to', kind: 'device', label: 'pingTo' },
@@ -77,6 +83,26 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   mail: [
     { key: 'from', kind: 'device', label: 'mailFrom' },
     { key: 'to', kind: 'text', label: 'mailTo' },
+  ],
+  btFile: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'pingTo' },
+  ],
+  btPrint: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'pingTo' },
+  ],
+  bleRead: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'pingTo' },
+  ],
+  btPiconet: [
+    { key: 'device', kind: 'device' },
+    { key: 'min', kind: 'number', optional: true },
+  ],
+  meshReach: [
+    { key: 'device', kind: 'device' },
+    { key: 'max', kind: 'number', optional: true },
   ],
   port: [
     { key: 'from', kind: 'device' },

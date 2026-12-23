@@ -12,7 +12,65 @@ import { ocspClient } from './pki';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'bluetooth', 'ble', 'cls', 'help'] as const;
+
+/**
+ * Bluetooth über die Befehlszeile: «bluetooth send <Gerät> <Datei>» schickt eine Datei an ein
+ * gekoppeltes Gerät in Reichweite (OBEX). Der Gerätename darf mehrere Wörter haben, die Datei ist
+ * das letzte Wort.
+ */
+function bluetooth(host: HostNode, args: string[]) {
+  const ctx = host.ctx;
+  const sub = args[0]?.toLowerCase();
+  if (sub === 'send' || sub === 'print') {
+    const rest = args.slice(1);
+    if (rest.length < 2) return ctx.print('cmd.usage.bluetooth');
+    const item = rest[rest.length - 1]!;
+    const peer = rest.slice(0, -1).join(' ');
+    if (sub === 'print') host.bluetoothPrint(peer, item);
+    else host.bluetoothSend(peer, item);
+    return;
+  }
+  if (sub === 'list') return host.bluetoothList();
+  // on/off/pair/unpair werden von der Oberfläche angewandt (parseRadioCommand); hier nur die Meldung.
+  if (sub === 'on') return ctx.print('bt.cli.on');
+  if (sub === 'off') return ctx.print('bt.cli.off');
+  if ((sub === 'pair' || sub === 'unpair') && args.length > 1) return ctx.print(sub === 'pair' ? 'bt.cli.paired' : 'bt.cli.unpaired', { peer: args.slice(1).join(' ') });
+  ctx.print('cmd.usage.bluetooth');
+}
+
+/** BLE über die Befehlszeile: «ble read <Sensor>» liest Temperatur/Batterie, «ble notify <Sensor>» abonniert, «ble list» zeigt Sensoren. */
+function ble(host: HostNode, args: string[]) {
+  const ctx = host.ctx;
+  const sub = args[0]?.toLowerCase();
+  const peer = args.slice(1).join(' ');
+  if (sub === 'read' && peer) return host.bleRead(peer);
+  if ((sub === 'notify' || sub === 'subscribe') && peer) return host.bleNotify(peer);
+  if (sub === 'list') return host.bleList();
+  // on/off werden von der Oberfläche angewandt (parseRadioCommand); hier nur die Meldung.
+  if (sub === 'on') return ctx.print('ble.cli.on');
+  if (sub === 'off') return ctx.print('ble.cli.off');
+  ctx.print('cmd.usage.ble');
+}
+
+/**
+ * Erkennt Konfigurationsbefehle für Bluetooth/BLE an der Konsole (wie parseInterfaceCommand):
+ * «bluetooth on|off», «bluetooth pair|unpair <Gerät>», «ble on|off». Die Oberfläche wendet sie
+ * auf die Topologie an (setBluetooth/pairBluetooth/setBle), die Simulation meldet nur.
+ */
+export function parseRadioCommand(line: string):
+  | { kind: 'bluetooth' | 'ble'; action: 'on' | 'off' }
+  | { kind: 'bluetooth'; action: 'pair' | 'unpair'; peer: string }
+  | null {
+  const words = line.trim().replace(/"/g, ' ').split(/\s+/).filter(Boolean);
+  const head = words[0]?.toLowerCase();
+  if (head !== 'bluetooth' && head !== 'bt' && head !== 'ble') return null;
+  const kind = head === 'ble' ? 'ble' : 'bluetooth';
+  const sub = words[1]?.toLowerCase();
+  if (sub === 'on' || sub === 'off') return { kind, action: sub };
+  if (kind === 'bluetooth' && (sub === 'pair' || sub === 'unpair') && words.length > 2) return { kind: 'bluetooth', action: sub, peer: words.slice(2).join(' ') };
+  return null;
+}
 
 /**
  * Anschluss eines Endgeräts ab- oder einschalten, wie unter Windows oder Linux:
@@ -175,6 +233,13 @@ export function runCommand(host: HostNode, line: string) {
       ocspClient(host, { target, serial });
       return;
     }
+    case 'bluetooth':
+    case 'bt':
+      bluetooth(host, args);
+      return;
+    case 'ble':
+      ble(host, args);
+      return;
     case 'cls':
     case 'clear':
       ctx.clearConsole();

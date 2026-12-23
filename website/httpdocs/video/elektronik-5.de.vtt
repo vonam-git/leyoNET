@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:10.525
+In der fünften Einheit schauen wir, was ein echtes Kabel mit dem Signal macht.
+
+00:00:10.525 --> 00:00:17.769
+Je länger das Kabel, desto stärker die Dämpfung. Vpp wird kleiner, das Signal schwächer.
+
+00:00:17.769 --> 00:00:25.436
+Dazu kommt die Laufzeit: Das Signal braucht Zeit über die Länge. Mehr Länge, mehr Verzögerung.
+
+00:00:25.436 --> 00:00:32.458
+Am Ende des Kabels zählt der Abschluss. Passt er nicht, wird ein Teil zurückgeworfen.
+
+00:00:32.458 --> 00:00:40.432
+Diese Reflexion läuft zurück und überlagert das Signal. Im Augendiagramm schliesst sie das Auge.
+
+00:00:40.432 --> 00:00:47.006
+In leyoNET haben Kabel eine Länge und eine Dämpfung, die man einstellen kann.
+
+00:00:47.006 --> 00:00:54.289
+In der Übung stellst du die Länge und die Dämpfung am Kabel ein.
+
+00:00:54.289 --> 00:01:00.338
+Am leyoSCOPE siehst du sofort, wie Vpp sinkt und das Auge enger wird.
+
+00:01:00.338 --> 00:01:03.191
+Länge dämpft das Signal.
+
+00:01:03.191 --> 00:01:06.043
+Und sie verzögert es.
+
+00:01:06.043 --> 00:01:13.988
+Ein schlechter Abschluss wirft Reflexionen zurück. Zum Schluss beurteilst du selbst ein Signal.

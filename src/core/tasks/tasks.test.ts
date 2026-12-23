@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
 import { Simulation } from '../sim/simulation';
 import { NetBuilder, unwrap } from '../sim/testing';
-import { configureHost, connect, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi, setWifiClient, setWlan, setWlanProfile } from '../model/topology';
+import { cablesOf, configureHost, connect, setCableLength, setCableLoss, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi, setWifiClient, setWlan, setWlanProfile } from '../model/topology';
 import { evaluateGoal, evaluateTasks, type TaskSet } from './tasks';
 
 const load = (name: string) => {
@@ -104,6 +104,21 @@ describe('Prüfbausteine', () => {
     expect(evaluateGoal(t, goal({ type: 'mail', from: 'Notebook', to: 'ben@schule.example' })).passed).toBe(true);
     expect(evaluateGoal(t, goal({ type: 'mail', from: 'Notebook', to: 'niemand@schule.example' })).passed).toBe(false);
     expect(evaluateGoal(t, goal({ type: 'ping', from: 'Server', to: 'Notebook' })).passed).toBe(true);
+  });
+
+  it('prüft Kabel: Länge und Dämpfung (Elektronik-Kurs)', () => {
+    const net = new NetBuilder();
+    const a = net.host('PC A', '192.168.0.1');
+    const b = net.host('PC B', '192.168.0.2');
+    net.link(a, b);
+    const t0 = net.topology;
+    expect(evaluateGoal(t0, goal({ type: 'cable', a: 'PC A', b: 'PC B', length: 100 })).reason?.code).toBe('cableShort');
+    expect(evaluateGoal(t0, goal({ type: 'cable', a: 'PC A', b: 'PC B', loss: 40 })).reason?.code).toBe('cableLoss');
+    const cid = cablesOf(t0, a)[0]!.id;
+    const t1 = unwrap(setCableLength(unwrap(setCableLoss(t0, cid, 50)), cid, 200));
+    expect(evaluateGoal(t1, goal({ type: 'cable', a: 'PC A', b: 'PC B', length: 100 })).passed).toBe(true);
+    expect(evaluateGoal(t1, goal({ type: 'cable', a: 'PC A', b: 'PC B', loss: 40 })).passed).toBe(true);
+    expect(evaluateGoal(t0, goal({ type: 'cable', a: 'PC A', b: 'Fehlt' })).reason?.code).toBe('deviceMissing');
   });
 
   it('prüft die 802.1X-Anmeldung: Supplicant, geschützter Port, richtiges Passwort', () => {

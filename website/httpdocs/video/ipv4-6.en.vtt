@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.051 --> 00:00:09.687
+The sixth unit is about DNS, the Domain Name System.
+
+00:00:09.687 --> 00:00:14.039
+People remember names, the network needs numbers.
+
+00:00:14.039 --> 00:00:21.039
+DNS is the phone book of the network: it translates a name into an IP address.
+
+00:00:21.039 --> 00:00:26.028
+The client asks its DNS server for the address of a name.
+
+00:00:26.028 --> 00:00:33.837
+The server looks in the A record. An A record links a name to an IPv4 address.
+
+00:00:33.837 --> 00:00:39.144
+It answers with the address, and only then does the client open the connection.
+
+00:00:39.144 --> 00:00:46.812
+Which DNS server a device uses, by the way, often comes from DHCP, from the last unit.
+
+00:00:46.812 --> 00:00:55.413
+In the exercise you add an A record on the DNS server and call the name from the client.
+
+00:00:55.413 --> 00:01:02.240
+In the capture you first see the DNS question and answer, then the connection to the address.
+
+00:01:02.240 --> 00:01:06.434
+DNS translates names into addresses.
+
+00:01:06.434 --> 00:01:09.504
+The A record is the entry for it.
+
+00:01:09.504 --> 00:01:15.481
+And only after resolution comes the connection. Finally: NAT.

@@ -1028,6 +1028,22 @@ function readDevice(v: unknown, path: string): Device {
     if (w.password !== undefined) device.wifi.password = text(w.password, `${p}.password`, 63);
     if (w.user !== undefined) device.wifi.user = text(w.user, `${p}.user`, 32);
   }
+  if (o.bluetooth !== undefined) {
+    const p = `${path}.bluetooth`;
+    const w = obj(o.bluetooth, p);
+    device.bluetooth = {};
+    if (w.on !== undefined && bool(w.on, `${p}.on`)) device.bluetooth.on = true;
+    if (w.name !== undefined) device.bluetooth.name = text(w.name, `${p}.name`, 40);
+    if (w.pin !== undefined) device.bluetooth.pin = text(w.pin, `${p}.pin`, 16);
+    if (w.bonded !== undefined) device.bluetooth.bonded = arr(w.bonded, `${p}.bonded`).map((x, i) => str(x, `${p}.bonded[${i}]`));
+  }
+  if (o.ble !== undefined) {
+    const p = `${path}.ble`;
+    const w = obj(o.ble, p);
+    device.ble = {};
+    if (w.on !== undefined && bool(w.on, `${p}.on`)) device.ble.on = true;
+    if (w.name !== undefined) device.ble.name = text(w.name, `${p}.name`, 40);
+  }
   if (o.floor !== undefined) {
     device.floor = int(o.floor, `${path}.floor`);
     if (device.floor < 0) throw new Invalid(`${path}.floor`);

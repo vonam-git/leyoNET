@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "Server",
+        "position": {
+          "x": 120,
+          "y": 60
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.1.10",
+            "mask": "255.255.255.0"
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": 260,
+          "y": 60
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d3",
+        "type": "accesspoint",
+        "name": "AP Erdgeschoss",
+        "position": {
+          "x": 400,
+          "y": 60
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:03:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:03:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:03:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:03:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:03:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:03:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:03:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:03:08"
+          }
+        ],
+        "wlan": {
+          "ssid": "Schule",
+          "band": "5",
+          "channel": 36,
+          "password": "geheim123",
+          "mesh": true
+        }
+      },
+      {
+        "id": "d4",
+        "type": "accesspoint",
+        "name": "AP Treppe",
+        "position": {
+          "x": 400,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:04:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:04:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:04:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:04:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:04:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:04:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:04:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:04:08"
+          }
+        ],
+        "wlan": {
+          "ssid": "Schule",
+          "band": "5",
+          "channel": 36,
+          "password": "geheim123",
+          "mesh": true
+        }
+      },
+      {
+        "id": "d5",
+        "type": "accesspoint",
+        "name": "AP Dachstock",
+        "position": {
+          "x": 400,
+          "y": 460
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:05:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:05:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:05:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:05:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:05:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:05:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:05:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:05:08"
+          }
+        ],
+        "wlan": {
+          "ssid": "Schule",
+          "band": "5",
+          "channel": 36,
+          "password": "geheim123",
+          "mesh": true
+        }
+      },
+      {
+        "id": "d6",
+        "type": "notebook",
+        "name": "Notebook",
+        "position": {
+          "x": 540,
+          "y": 460
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00",
+            "ip": "192.168.1.20",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "wifi": {
+          "ssid": "Schule",
+          "password": "geheim123"
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c7",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d2",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d3",
+          "iface": 1
+        },
+        "b": {
+          "device": "d4",
+          "iface": 1
+        },
+        "medium": "wireless"
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d4",
+          "iface": 2
+        },
+        "b": {
+          "device": "d5",
+          "iface": 1
+        },
+        "medium": "wireless"
+      },
+      {
+        "id": "c11",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d5",
+          "iface": 2
+        },
+        "medium": "wireless"
+      }
+    ],
+    "nextId": 12
+  },
+  "configuration": {}
+}
+

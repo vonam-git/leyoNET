@@ -44,6 +44,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('device.printer', 'devices', 2),
   f('device.smartphone', 'devices', 2),
   f('device.display', 'devices', 3),
+  f('device.sensor', 'devices', 3),
   f('device.accesspoint', 'devices', 2),
   f('device.internet', 'devices', 2),
   f('device.clientgroup', 'devices', 3),
@@ -56,6 +57,8 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('medium.wireless', 'media', 2),
   f('medium.access', 'media', 3),
   f('medium.serial', 'media', 4),
+  f('medium.bluetooth', 'media', 3),
+  f('medium.ble', 'media', 3),
   // Dienste
   f('service.dhcp', 'services', 1),
   f('service.dns', 'services', 2),
@@ -190,6 +193,8 @@ export function usedFeatures(t: Topology): string[] {
     if (d.usbLocked || d.surgeProtection || d.diskEncrypted) used.add('tool.physical');
     if (d.radiusServer || d.radius || d.dot1x || d.interfaces.some((i) => i.dot1x)) used.add('net.dot1x');
     if (d.lldp) used.add('net.lldp');
+    if (d.bluetooth) used.add('medium.bluetooth');
+    if (d.ble) used.add('medium.ble');
     if (d.monitors?.length) used.add('net.span');
     if (d.slaProbes?.length) used.add('net.sla');
     if (d.telemetry || d.telemetryCollector) used.add('net.telemetry');

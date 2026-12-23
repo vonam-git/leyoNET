@@ -55,7 +55,7 @@ export const LINK_DELAY = 1;
  * (Interleaving bei DSL, Funkstrecke bei LTE, Zeitschlitze bei DOCSIS).
  * Die Werte sind gerundete typische Laufzeiten, damit Traceroute sie zeigt.
  */
-export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15 };
+export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15, bluetooth: 3, ble: 3 };
 /** Zusätzliche Laufzeit je Meter Kabellänge (ms/m); nur wirksam, wenn eine Länge gesetzt ist. */
 export const LENGTH_DELAY_PER_M = 0.01;
 /** Teilverlust (%) bei einer Duplex-Fehlanpassung (späte Kollisionen auf der Halbduplex-Seite). */
@@ -294,7 +294,7 @@ export class Simulation {
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob || device.metricsServer);
       const teamed = device.interfaces.some((i) => i.channel);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.vpnClient && !device.wgClient && !device.lldp && !operations && !teamed) continue;
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.vpnClient && !device.wgClient && !device.lldp && !device.bluetooth?.on && !device.ble?.on && !operations && !teamed) continue;
       this.#node(device.id)?.boot?.();
     }
   }

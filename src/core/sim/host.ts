@@ -446,8 +446,165 @@ export class HostNode extends IpNode {
   #lacpRunning = false;
 
   boot() {
+    this.#bluetoothStart();
+    this.#bleStart();
     if (this.#wirelessPeer() && !this.#wlan) this.wlanConnect(false, () => this.#start());
     else this.#start();
+  }
+
+  /** Aktive, gekoppelte Bluetooth-Verbindungen dieses Geräts in Reichweite. */
+  #bluetoothLinks(): { port: number; src: string; peer: Device; peerMac: string }[] {
+    const device = this.ctx.device();
+    if (!device?.bluetooth?.on) return [];
+    const topology = this.ctx.topology();
+    const links: { port: number; src: string; peer: Device; peerMac: string }[] = [];
+    for (const iface of device.interfaces) {
+      const cable = cableAt(topology, { device: device.id, iface: iface.index });
+      if (!cable || cable.medium !== 'bluetooth' || !this.ctx.isConnected(iface.index)) continue;
+      const end = otherEnd(cable, device.id);
+      const peer = getDevice(topology, end.device);
+      const peerMac = peer?.interfaces[end.iface]?.mac;
+      if (peer && peerMac) links.push({ port: iface.index, src: iface.mac, peer, peerMac });
+    }
+    return links;
+  }
+
+  /** Eine Folge von Bluetooth-Steuermeldungen über einen Anschluss senden (für Mitschnitt). */
+  #bluetoothEmit(port: number, src: string, peerMac: string, steps: { message: string; fields?: Record<string, string> }[]) {
+    steps.forEach((step, i) => {
+      this.ctx.schedule(i + 1, () => {
+        if (!this.ctx.isConnected(port)) return;
+        this.ctx.transmit(port, { src, dst: peerMac, payload: { kind: 'link', tech: 'bluetooth', message: step.message, ...(step.fields ? { fields: step.fields } : {}) } });
+      });
+    });
+  }
+
+  /**
+   * Bluetooth-Verbindungsaufbau sichtbar machen: Der Initiator (kleinere Geräte-Nummer) baut zu jedem
+   * gekoppelten Nachbarn in Reichweite die Verbindung auf (Paging, Connection Request, Authentisierung
+   * mit dem Link Key, Connection Complete) – als Steuermeldungen im Mitschnitt (Filter «bluetooth»).
+   */
+  #bluetoothStart() {
+    const device = this.ctx.device();
+    if (!device) return;
+    for (const link of this.#bluetoothLinks()) {
+      // Nur der Initiator baut auf, damit der Ablauf nicht doppelt läuft.
+      if (deviceSeq(device.id) > deviceSeq(link.peer.id)) continue;
+      this.#bluetoothEmit(link.port, link.src, link.peerMac, [
+        { message: 'Paging', fields: { bd_addr: link.peerMac } },
+        { message: 'Connection Request' },
+        { message: 'Authentication (Link Key)' },
+        { message: 'Connection Complete', fields: { status: 'success' } },
+      ]);
+    }
+  }
+
+  /**
+   * Datei an ein gekoppeltes Gerät senden (Bluetooth OBEX Object Push, vereinfacht). Im Mitschnitt
+   * erscheinen OBEX Connect, OBEX Put (Name, Grösse) und OBEX Success.
+   */
+  bluetoothSend(peerName: string, file: string, sizeKb = 256) {
+    const link = this.#bluetoothLinks().find((l) => l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('bt.send.noPeer', { peer: peerName });
+    this.#bluetoothEmit(link.port, link.src, link.peerMac, [
+      { message: 'OBEX Connect' },
+      { message: 'OBEX Put', fields: { name: file, length: `${sizeKb} KB` } },
+      { message: 'OBEX Success' },
+    ]);
+    this.ctx.schedule(4, () => this.ctx.print('bt.send.done', { file, peer: link.peer.name }));
+  }
+
+  /**
+   * Ein Dokument an einen gekoppelten Bluetooth-Drucker schicken (Basic Printing Profile, vereinfacht).
+   * Im Mitschnitt erscheinen OBEX Connect, Print Job (Dokument) und Job Complete.
+   */
+  bluetoothPrint(peerName: string, doc = 'dokument.pdf') {
+    const link = this.#bluetoothLinks().find((l) => l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('bt.print.noPeer', { peer: peerName });
+    if (link.peer.type !== 'printer') return this.ctx.print('bt.print.notPrinter', { peer: link.peer.name });
+    this.#bluetoothEmit(link.port, link.src, link.peerMac, [
+      { message: 'OBEX Connect', fields: { service: 'BPP' } },
+      { message: 'Print Job', fields: { document: doc } },
+      { message: 'Job Complete', fields: { status: 'success' } },
+    ]);
+    this.ctx.schedule(4, () => this.ctx.print('bt.print.done', { doc, peer: link.peer.name }));
+  }
+
+  // --- Bluetooth Low Energy (GATT) --------------------------------------------
+  /** Aktive BLE-Verbindungen dieses Geräts (Sensor ↔ Zentrale). */
+  #bleLinks(): { port: number; src: string; peer: Device; peerMac: string }[] {
+    const device = this.ctx.device();
+    if (!device?.ble?.on) return [];
+    const topology = this.ctx.topology();
+    const links: { port: number; src: string; peer: Device; peerMac: string }[] = [];
+    for (const iface of device.interfaces) {
+      const cable = cableAt(topology, { device: device.id, iface: iface.index });
+      if (!cable || cable.medium !== 'ble' || !this.ctx.isConnected(iface.index)) continue;
+      const end = otherEnd(cable, device.id);
+      const peer = getDevice(topology, end.device);
+      const peerMac = peer?.interfaces[end.iface]?.mac;
+      if (peer && peerMac) links.push({ port: iface.index, src: iface.mac, peer, peerMac });
+    }
+    return links;
+  }
+
+  #bleEmit(port: number, src: string, peerMac: string, message: string, fields?: Record<string, string>) {
+    if (!this.ctx.isConnected(port)) return;
+    this.ctx.transmit(port, { src, dst: peerMac, payload: { kind: 'link', tech: 'ble', message, ...(fields ? { fields } : {}) } });
+  }
+
+  /**
+   * BLE beim Einschalten: Ein Sensor (Peripheriegerät) sendet Advertising und – einmal verbunden –
+   * periodische Benachrichtigungen (Notify). Eine Zentrale verbindet sich und liest die GATT-Werte.
+   */
+  #bleStart() {
+    const device = this.ctx.device();
+    if (!device?.ble?.on) return;
+    const links = this.#bleLinks();
+    if (device.type === 'sensor') {
+      const name = device.ble.name || device.name;
+      for (const link of links) {
+        this.ctx.schedule(1, () => this.#bleEmit(link.port, link.src, link.peerMac, 'ADV_IND', { name, services: 'Temperature, Battery' }));
+        // Benachrichtigungen (Notify): die Temperatur ändert sich und wird gepusht.
+        [2500, 4500, 6500].forEach((at, i) => this.ctx.schedule(at, () => this.#bleEmit(link.port, link.src, link.peerMac, 'ATT Notification', { characteristic: 'Temperature', value: `${(21.5 + i * 0.1).toFixed(1)} °C` })));
+      }
+      return;
+    }
+    for (const link of links) {
+      if (link.peer.type !== 'sensor') continue;
+      ['Connect Request', 'ATT Read (Temperature)', 'ATT Read (Battery)'].forEach((m, i) => this.ctx.schedule(i + 2, () => this.#bleEmit(link.port, link.src, link.peerMac, m)));
+      this.ctx.schedule(5, () => this.ctx.print('ble.reading', { sensor: link.peer.ble?.name || link.peer.name, temperature: '21.5 °C', battery: '87 %' }));
+    }
+  }
+
+  /** «bluetooth list»: gekoppelte Gegenstellen in Reichweite auflisten. */
+  bluetoothList() {
+    const peers = this.#bluetoothLinks().map((l) => l.peer.name);
+    if (!peers.length) return this.ctx.print('bt.list.empty');
+    this.ctx.print('bt.list', { peers: peers.join(', ') });
+  }
+
+  /** «ble list»: verbundene BLE-Sensoren auflisten. */
+  bleList() {
+    const peers = this.#bleLinks().filter((l) => l.peer.type === 'sensor').map((l) => l.peer.ble?.name || l.peer.name);
+    if (!peers.length) return this.ctx.print('ble.list.empty');
+    this.ctx.print('ble.list', { peers: peers.join(', ') });
+  }
+
+  /** BLE-Sensor von der Zentrale lesen (GATT Read Temperatur + Batterie). */
+  bleRead(peerName: string) {
+    const link = this.#bleLinks().find((l) => l.peer.type === 'sensor' && l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('ble.noSensor', { sensor: peerName });
+    ['ATT Read (Temperature)', 'ATT Read (Battery)'].forEach((m, i) => this.ctx.schedule(i + 1, () => this.#bleEmit(link.port, link.src, link.peerMac, m)));
+    this.ctx.schedule(3, () => this.ctx.print('ble.reading', { sensor: link.peer.ble?.name || link.peer.name, temperature: '21.5 °C', battery: '87 %' }));
+  }
+
+  /** Benachrichtigungen eines BLE-Sensors abonnieren (ATT Write auf das CCCD). */
+  bleNotify(peerName: string) {
+    const link = this.#bleLinks().find((l) => l.peer.type === 'sensor' && l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('ble.noSensor', { sensor: peerName });
+    this.ctx.schedule(1, () => this.#bleEmit(link.port, link.src, link.peerMac, 'ATT Write (CCCD notify)'));
+    this.ctx.schedule(2, () => this.ctx.print('ble.notify.on', { sensor: link.peer.ble?.name || link.peer.name }));
   }
 
   #storeSyslog(msg: SyslogMessage, from: string) {

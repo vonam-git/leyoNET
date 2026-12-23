@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:11.122
+Willkommen zum IPv4-Grundkurs. In der ersten Einheit geht es um die Adresse selbst.
+
+00:00:11.122 --> 00:00:22.094
+Eine IPv4-Adresse hat 32 Bit. Man schreibt sie als vier Oktette, jedes von 0 bis 255, getrennt durch Punkte.
+
+00:00:22.094 --> 00:00:27.874
+Jedes Oktett sind acht Bit. Vier mal acht ergibt die 32 Bit.
+
+00:00:27.874 --> 00:00:37.224
+Das sind rund 4,3 Milliarden Adressen. Viel zu wenig für heute, darum kommen später private Bereiche und NAT.
+
+00:00:37.224 --> 00:00:44.789
+Welcher Teil ist Netz, welcher Host? Das sagt die Maske, geschrieben als Präfixlänge mit Schrägstrich.
+
+00:00:44.789 --> 00:00:51.004
+Schrägstrich 24 heisst: die ersten 24 Bit sind das Netz.
+
+00:00:51.004 --> 00:00:57.219
+Die restlichen 8 Bit sind der Host. Damit lassen sich die Geräte im Netz unterscheiden.
+
+00:00:57.219 --> 00:01:06.755
+Host-Bits alle null ist die Netzadresse, alle eins der Broadcast. Dazwischen bleiben 254 nutzbare Adressen.
+
+00:01:06.755 --> 00:01:16.136
+In der Übung bekommen die Rechner Adresse, Maske und Gateway aus demselben Netz.
+
+00:01:16.136 --> 00:01:24.453
+Gehören zwei Geräte zum selben Netz, erreichen sie sich direkt. Gehören sie zu verschiedenen, braucht es einen Router.
+
+00:01:24.453 --> 00:01:26.476
+Fassen wir zusammen.
+
+00:01:26.476 --> 00:01:30.225
+32 Bit als vier Oktette.
+
+00:01:30.225 --> 00:01:33.542
+Die Maske trennt Netz und Host.
+
+00:01:33.542 --> 00:01:37.174
+Netzadresse und Broadcast bleiben frei.
+
+00:01:37.174 --> 00:01:44.510
+Und: gleiches Netz direkt, anderes Netz über den Router. Damit weiter zu ARP.

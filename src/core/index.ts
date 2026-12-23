@@ -51,7 +51,7 @@ export type { AddressState } from './sim/host';
 export { rateCall, RTP_PORT, DEFAULT_CALL_SECONDS, type CallState, type CallStats, type CallQuality, type VoipState, type VoicemailMessage, type CdrEntry, type CdrRoute, type CdrResult, MAX_CDR, cdrCsv, TRACE_PACKETS } from './sim/voip';
 export { CODECS, CODEC_IDS, DEFAULT_CODECS, codecByPt, eModel, ipKbps, type Codec, type CodecInfo } from './net/emodel';
 export type { LeaseRecord } from './sim/dhcp';
-export { COMMANDS, parseInterfaceCommand } from './sim/commands';
+export { COMMANDS, parseInterfaceCommand, parseRadioCommand } from './sim/commands';
 export { parsePing, PING_MAX_COUNT, type PingOptions } from './sim/apps';
 export { hopsFromTtl, parsePorts, parseTargets, serviceName, SCAN_DEFAULT_PORTS, SCAN_DEFAULT_UDP_PORTS, SCAN_MAX_HOSTS, type PortState, type ScanError, type ScanHost, type ScanPort, type ScanRequest, type ScanState } from './sim/scan';
 export { MAC_TTL, type MacEntry, type StpState } from './sim/switch';
@@ -82,5 +82,6 @@ export { TRAP_OID, type SnmpAgentState, type SnmpManagerState, type MonitoredDev
 export type { BackupState } from './sim/backup';
 export type { TftpResult } from './sim/tftp';
 export * from './model/wlc';
+export * from './model/mesh';
 export { CAPWAP_TIMERS, type CapwapApState, type WlcApState, type WlcClientState, type WlcState, type WtpPhase } from './sim/capwap';
 export * from './sim/wlc-report';

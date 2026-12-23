@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:11.593
+In der dritten Einheit lösen wir zwei Probleme auf einmal: fehlende Wechsel und Gleichanteil.
+
+00:00:11.593 --> 00:00:20.404
+Lange Folgen gleicher Bits sind heikel: wenig Wechsel für den Takt, und ein Gleichanteil belastet die Leitung.
+
+00:00:20.404 --> 00:00:26.426
+4B5B ist ein Blockcode: Je vier Datenbits werden als fünf Bit gesendet.
+
+00:00:26.426 --> 00:00:33.308
+Man wählt nur Fünfer-Muster mit genug Wechseln. So bleibt der Takt immer erkennbar.
+
+00:00:33.308 --> 00:00:40.687
+AMI geht das anders an: Eine Eins ist abwechselnd positiv und negativ, eine Null ist null.
+
+00:00:40.687 --> 00:00:47.369
+Dadurch hebt sich der Gleichanteil im Mittel auf. Die Leitung bleibt bei null.
+
+00:00:47.369 --> 00:00:55.461
+Reale Netze kombinieren solche Verfahren. Fast Ethernet nutzt 4B5B, klassisches Ethernet Manchester.
+
+00:00:55.461 --> 00:01:01.129
+Das steht so in der Norm IEEE 802.3. Das Ziel bleibt immer gleich.
+
+00:01:01.129 --> 00:01:06.843
+Genug Wechsel für den Takt und kein Gleichanteil auf der Leitung.
+
+00:01:06.843 --> 00:01:16.032
+In der Übung vergleicht man am leyoSCOPE die Codes und achtet auf Wechsel und Mittelwert.
+
+00:01:16.032 --> 00:01:19.555
+Lange gleiche Bits sind das Problem.
+
+00:01:19.555 --> 00:01:22.578
+4B5B sorgt für genug Wechsel.
+
+00:01:22.578 --> 00:01:29.062
+Und AMI hält die Leitung im Mittel bei null. Weiter mit dem Augendiagramm.

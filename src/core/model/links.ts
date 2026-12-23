@@ -1,5 +1,5 @@
 import { isPowered } from './poe';
-import { cableAt, getDevice } from './topology';
+import { cableAt, canBle, canBluetooth, getDevice } from './topology';
 import type { Cable, Device, Endpoint, Medium, ModemKind, Topology } from './types';
 import { servedWlans, wlanSecurity, isPersonalWlan, isEnterpriseWlan } from './wlc';
 
@@ -17,6 +17,11 @@ export type LinkDownReason =
   | 'outOfRange'
   | 'meshDisabled'
   | 'wirelessUnsupported'
+  | 'btUnsupported'
+  | 'btOff'
+  | 'btNotPaired'
+  | 'bleUnsupported'
+  | 'bleOff'
   | 'noSfp'
   | 'sfpMismatch'
   | 'wrongPort'
@@ -39,6 +44,8 @@ export const WIFI_RANGE = 700;
 export const FLOOR_PENALTY = 35;
 /** Unter dieser Signalqualität kommt keine Verbindung zustande. */
 export const MIN_SIGNAL = 15;
+/** Reichweite von Bluetooth (Klasse 2, rund 10 m) – deutlich kürzer als WLAN. */
+export const BT_RANGE = 150;
 
 /** Access Points: Anschluss 0 ist die Kabelbuchse (LAN), alle anderen sind Funkverbindungen. */
 export function isRadioPort(device: Device, iface: number): boolean {
@@ -140,6 +147,45 @@ function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
   return { up: true, signal };
 }
 
+/** Bluetooth-Adresse (BD_ADDR) eines Geräts = seine Basis-MAC (Anschluss 0). */
+export function bluetoothAddress(device: Device): string | undefined {
+  return device.interfaces[0]?.mac;
+}
+
+/** Sind zwei Geräte gegenseitig gekoppelt (gebondet)? */
+export function bluetoothBonded(a: Device, b: Device): boolean {
+  const addrA = bluetoothAddress(a);
+  const addrB = bluetoothAddress(b);
+  if (!addrA || !addrB) return false;
+  return !!a.bluetooth?.bonded?.includes(addrB) && !!b.bluetooth?.bonded?.includes(addrA);
+}
+
+/** Bluetooth-Signal (0–100 %), kürzere Reichweite als WLAN. */
+export function bluetoothSignal(a: Device, b: Device): number {
+  const distance = Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y);
+  const floors = Math.abs((a.floor ?? 0) - (b.floor ?? 0));
+  const signal = 100 - (distance / BT_RANGE) * (100 - MIN_SIGNAL) - floors * FLOOR_PENALTY;
+  return Math.max(0, Math.min(100, Math.round(signal)));
+}
+
+function bluetoothStatus(a: Device, b: Device): LinkStatus {
+  if (!canBluetooth(a.type) || !canBluetooth(b.type)) return { up: false, reason: 'btUnsupported' };
+  if (!a.bluetooth?.on || !b.bluetooth?.on) return { up: false, reason: 'btOff' };
+  const signal = bluetoothSignal(a, b);
+  if (!bluetoothBonded(a, b)) return { up: false, reason: 'btNotPaired', signal };
+  if (signal < MIN_SIGNAL) return { up: false, reason: 'outOfRange', signal };
+  return { up: true, signal };
+}
+
+/** Bluetooth Low Energy: aktiv, wenn beide eingeschaltet, eine Seite Sensor ist und in Reichweite. Kein Pairing nötig. */
+function bleStatus(a: Device, b: Device): LinkStatus {
+  if (!canBle(a.type) || !canBle(b.type)) return { up: false, reason: 'bleUnsupported' };
+  if (!a.ble?.on || !b.ble?.on) return { up: false, reason: 'bleOff' };
+  const signal = bluetoothSignal(a, b);
+  if (signal < MIN_SIGNAL) return { up: false, reason: 'outOfRange', signal };
+  return { up: true, signal };
+}
+
 export function linkStatus(t: Topology, cable: Cable): LinkStatus {
   const a = getDevice(t, cable.a.device);
   const b = getDevice(t, cable.b.device);
@@ -183,6 +229,8 @@ export function linkStatus(t: Topology, cable: Cable): LinkStatus {
     if (ia.sfp !== ib.sfp) return { up: false, reason: 'sfpMismatch' };
     return { up: true };
   }
+  if (medium === 'bluetooth') return bluetoothStatus(a, b);
+  if (medium === 'ble') return bleStatus(a, b);
   if (ia?.sfpSlot || ib?.sfpSlot) return { up: false, reason: 'wrongPort' };
   if (medium === 'wireless') return wirelessStatus(t, a, b);
   return { up: true };

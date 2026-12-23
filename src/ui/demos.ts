@@ -67,6 +67,14 @@ export type DemoCheck =
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   | { kind: 'fileshare'; device: string }
+  /** Das Gerät hat per Bluetooth eine Datei verschickt (OBEX). */
+  | { kind: 'btSend'; device: string }
+  /** Das Gerät hat auf einem Bluetooth-Drucker gedruckt (BPP). */
+  | { kind: 'btPrint'; device: string }
+  | { kind: 'bleRead'; device: string }
+  | { kind: 'mesh'; device: string; hops: number }
+  /** Das Gerät ist Master eines Piconets mit mindestens `min` aktiven Bluetooth-Verbindungen. */
+  | { kind: 'piconet'; device: string; min: number }
   /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
   | { kind: 'securedns'; device: string }
   /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
@@ -353,6 +361,38 @@ export const DEMOS: readonly Demo[] = [
     ] },
   { id: 'ppp', file: 'seriell-ppp.json', topic: 'access', layers: [1, 2], actions: [{ at: 1500, device: 'PC Zürich', command: 'ping 192.168.2.10' }], check: { kind: 'ping', device: 'PC Zürich' }, until: 10_000 },
   { id: 'wlan', file: 'wlan-mesh.json', topic: 'access', layers: [1, 2], actions: [{ at: 600, device: 'Notebook OG', command: 'ping 192.168.50.5' }], check: { kind: 'ping', device: 'Notebook OG' }, until: 10_000 },
+  { id: 'bluetooth', file: 'bluetooth.json', topic: 'access', layers: [1, 2], actions: [{ at: 1500, device: 'Notebook', command: 'ping 192.168.4.11' }], check: { kind: 'ping', device: 'Notebook' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { sim: false, highlight: 'Smartphone', window: { device: 'Smartphone', tab: 'bluetooth' } },
+    ] },
+  { id: 'bluetoothFile', file: 'bluetooth.json', topic: 'access', layers: [1, 2], actions: [{ at: 2000, device: 'Notebook', command: 'bluetooth send Smartphone bericht.pdf' }], check: { kind: 'btSend', device: 'Notebook' }, until: 9000,
+    tour: [
+      { sim: true, pause: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { highlight: 'Smartphone' },
+    ] },
+  { id: 'bluetoothPrint', file: 'bluetooth-druck.json', topic: 'access', layers: [1, 2], actions: [{ at: 2000, device: 'Notebook', command: 'bluetooth print Drucker rechnung.pdf' }], check: { kind: 'btPrint', device: 'Notebook' }, until: 9000,
+    tour: [
+      { sim: true, pause: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { highlight: 'Drucker' },
+    ] },
+  { id: 'bluetoothPiconet', file: 'bluetooth-piconet.json', topic: 'access', layers: [1, 2], actions: [], check: { kind: 'piconet', device: 'Notebook', min: 3 }, until: 6000,
+    tour: [
+      { sim: true, pause: true, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { highlight: 'Smartphone' },
+      { highlight: 'Tablet' },
+    ] },
+  { id: 'ble', file: 'ble-sensor.json', topic: 'access', layers: [1, 2], actions: [{ at: 2000, device: 'Smartphone', command: 'ble read Sensor' }], check: { kind: 'bleRead', device: 'Smartphone' }, until: 9000,
+    tour: [
+      { sim: true, pause: false, highlight: 'Smartphone', window: { device: 'Smartphone', tab: 'ble' } },
+      { highlight: 'Sensor' },
+    ] },
+  { id: 'mesh', file: 'mesh-wlan.json', topic: 'access', layers: [1, 2], actions: [{ at: 4000, device: 'Notebook', command: 'ping 192.168.1.10' }], check: { kind: 'mesh', device: 'AP Dachstock', hops: 2 }, until: 12_000,
+    tour: [
+      { highlight: 'AP Erdgeschoss', window: { device: 'AP Erdgeschoss', tab: 'wlan' } },
+      { highlight: 'AP Dachstock', window: { device: 'AP Dachstock', tab: 'wlan' } },
+      { sim: true, pause: false, highlight: 'Notebook' },
+    ] },
   { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
     tour: [
       { sim: false, highlight: 'WLC', window: { device: 'WLC', tab: 'wlans' } },

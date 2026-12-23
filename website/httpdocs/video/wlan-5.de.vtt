@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:11.594
+In der fünften Einheit spannen wir ein WLAN über mehrere Stockwerke, auch ohne Kabel überall.
+
+00:00:11.594 --> 00:00:19.048
+In einem alten Haus liegt nicht überall ein Netzwerkkabel. Trotzdem soll überall WLAN sein.
+
+00:00:19.048 --> 00:00:25.879
+Genau dafür gibt es Mesh. Nur ein Access Point hängt am Kabel, der Wurzelknoten.
+
+00:00:25.879 --> 00:00:31.473
+Die übrigen Access Points verbinden sich drahtlos mit der Wurzel.
+
+00:00:31.473 --> 00:00:38.575
+Diese Funkverbindung zwischen den Access Points nennt man Backhaul, also das Rückgrat.
+
+00:00:38.575 --> 00:00:46.465
+Ist die Wurzel zu weit weg, läuft es über einen Zwischen-Access-Point, also über mehrere Sprünge.
+
+00:00:46.465 --> 00:00:53.536
+Im WLAN-Reiter jedes Access Points sieht man den Pfad zur Wurzel, Sprung für Sprung.
+
+00:00:53.536 --> 00:01:03.224
+In der Übung hängt nur die Wurzel am Switch. Die anderen Access Points bauen das Mesh selbst auf.
+
+00:01:03.224 --> 00:01:09.981
+Ein Gerät im obersten Stock erreicht das Netz über zwei Sprünge bis zur Wurzel.
+
+00:01:09.981 --> 00:01:13.218
+Mesh hilft, wo kein Kabel liegt.
+
+00:01:13.218 --> 00:01:17.455
+Nur die Wurzel hängt am Draht, der Rest funkt.
+
+00:01:17.455 --> 00:01:24.451
+Und das geht über mehrere Sprünge. Zum Schluss baust du selbst ein sicheres WLAN.

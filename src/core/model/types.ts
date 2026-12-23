@@ -20,6 +20,7 @@ export type DeviceType =
   | 'printer'
   | 'smartphone'
   | 'display'
+  | 'sensor'
   | 'clientgroup'
   | 'switch'
   | 'l3switch'
@@ -35,10 +36,12 @@ export type DeviceType =
  * Übertragungsmedium einer Verbindung.
  * tp: Twisted-Pair (RJ45), fiber: Glasfaser, wireless: WLAN,
  * serial: serielle WAN-Leitung zwischen Routern, coax: Koaxialkabel (Kabelnetz/DOCSIS),
- * dsl: Telefon-Kupferleitung (ADSL/VDSL), cellular: Mobilfunk (LTE/5G).
+ * dsl: Telefon-Kupferleitung (ADSL/VDSL), cellular: Mobilfunk (LTE/5G),
+ * bluetooth: Nahbereichsfunk zwischen gekoppelten Geräten (IEEE 802.15.1 «klassisch»),
+ * ble: Bluetooth Low Energy – stromsparender Funk zwischen einem BLE-Gerät (Sensor) und einer Zentrale.
  */
-export type Medium = 'tp' | 'fiber' | 'wireless' | 'serial' | 'coax' | 'dsl' | 'cellular';
-export const MEDIA: readonly Medium[] = ['tp', 'fiber', 'wireless', 'serial', 'coax', 'dsl', 'cellular'];
+export type Medium = 'tp' | 'fiber' | 'wireless' | 'serial' | 'coax' | 'dsl' | 'cellular' | 'bluetooth' | 'ble';
+export const MEDIA: readonly Medium[] = ['tp', 'fiber', 'wireless', 'serial', 'coax', 'dsl', 'cellular', 'bluetooth', 'ble'];
 
 /** Zugangstechnik eines Modems; bestimmt das Medium des WAN-Anschlusses und die Simulation. */
 /** «ipv4»: nur IPv4, «dual»: IPv4 und IPv6 (Dual Stack), «ipv6»: nur IPv6. */
@@ -565,6 +568,10 @@ export interface Device {
   wlan?: WlanConfig;
   /** Endgeräte: Funknetz, mit dem sie sich verbinden. */
   wifi?: WifiClient;
+  /** Smartphone, Notebook, PC, Drucker: Bluetooth (Nahbereichsfunk, IEEE 802.15.1 «klassisch»). */
+  bluetooth?: BluetoothConfig;
+  /** Sensor, Smartphone, Notebook, PC: Bluetooth Low Energy (GATT). */
+  ble?: BleConfig;
   /** Nur WLAN-Controller: WLAN-Profile, AP-Gruppen und Zuordnungen. */
   wlc?: WlcConfig;
   /** Stockwerk (Index in `Topology.floors`); fehlt = Stockwerk 0. */
@@ -998,6 +1005,30 @@ export interface WifiClient {
   password?: string;
   /** Enterprise: Benutzername der 802.1X-Anmeldung (EAP-Identität). */
   user?: string;
+}
+
+/**
+ * Bluetooth eines Geräts (Nahbereichsfunk, IEEE 802.15.1 «klassisch»). Zwei Geräte reden nur
+ * miteinander, wenn sie zuvor **gekoppelt** (gebondet) wurden; die Kopplung bindet die Adressen
+ * gegenseitig. Reichweite deutlich kürzer als WLAN (Klasse 2, rund 10 m).
+ */
+export interface BluetoothConfig {
+  /** Eingeschaltet: Gerät sendet/empfängt und ist für die Suche (Inquiry) sichtbar. */
+  on?: boolean;
+  /** Angezeigter Gerätename bei der Suche; fehlt = Gerätename. */
+  name?: string;
+  /** Kopplungscode (PIN/Passkey) für das Pairing; fehlt = «0000». Nur Simulation, Klartext. */
+  pin?: string;
+  /** Gekoppelte Gegenstellen: deren Bluetooth-Adressen (BD_ADDR = Basis-MAC). */
+  bonded?: string[];
+}
+
+/** Bluetooth Low Energy (BLE). Ein Sensor ist Peripheriegerät (advertised GATT-Dienste), Smartphone/Notebook/PC sind Zentrale. */
+export interface BleConfig {
+  /** Eingeschaltet: Peripheriegerät sendet Advertising; Zentrale verbindet und liest GATT. */
+  on?: boolean;
+  /** Angezeigter Gerätename im Advertising; fehlt = Gerätename. */
+  name?: string;
 }
 
 export interface CliUser {

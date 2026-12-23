@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:11.122
+Welcome to the IPv4 basics course. The first unit is about the address itself.
+
+00:00:11.122 --> 00:00:22.094
+An IPv4 address has 32 bits. It is written as four octets, each from 0 to 255, separated by dots.
+
+00:00:22.094 --> 00:00:27.874
+Each octet is eight bits. Four times eight makes the 32 bits.
+
+00:00:27.874 --> 00:00:37.224
+That is about 4.3 billion addresses. Far too few today, so private ranges and NAT come later.
+
+00:00:37.224 --> 00:00:44.789
+Which part is network, which is host? The mask says so, written as a prefix length with a slash.
+
+00:00:44.789 --> 00:00:51.004
+Slash 24 means the first 24 bits are the network.
+
+00:00:51.004 --> 00:00:57.219
+The remaining 8 bits are the host. They tell the devices in the network apart.
+
+00:00:57.219 --> 00:01:06.755
+All host bits zero is the network address, all ones the broadcast. In between, 254 usable addresses remain.
+
+00:01:06.755 --> 00:01:16.136
+In the exercise the computers get address, mask and gateway from the same network.
+
+00:01:16.136 --> 00:01:24.453
+If two devices are in the same network they reach each other directly. If not, a router is needed.
+
+00:01:24.453 --> 00:01:26.476
+Let us sum up.
+
+00:01:26.476 --> 00:01:30.225
+Thirty-two bits as four octets.
+
+00:01:30.225 --> 00:01:33.542
+The mask separates network and host.
+
+00:01:33.542 --> 00:01:37.174
+Network address and broadcast stay reserved.
+
+00:01:37.174 --> 00:01:44.510
+And: same network directly, other network via the router. On to ARP.

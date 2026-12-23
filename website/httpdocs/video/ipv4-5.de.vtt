@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.942
+In der fünften Einheit holt sich ein Rechner seine Adresse von selbst, per DHCP.
+
+00:00:10.942 --> 00:00:18.160
+Adressen von Hand zu vergeben ist mühsam und fehleranfällig. DHCP übernimmt das.
+
+00:00:18.160 --> 00:00:22.229
+Der Ablauf heisst DORA, nach vier Schritten.
+
+00:00:22.229 --> 00:00:28.093
+Discover: Der Client fragt per Broadcast, weil er selbst noch keine Adresse hat.
+
+00:00:28.093 --> 00:00:32.525
+Offer: Ein Server bietet eine freie Adresse an.
+
+00:00:32.525 --> 00:00:37.522
+Request: Der Client bestätigt, dass er genau diese nimmt.
+
+00:00:37.522 --> 00:00:43.938
+Acknowledge: Der Server bestätigt endgültig, mit einer Laufzeit, der Lease.
+
+00:00:43.938 --> 00:00:50.211
+Der Server vergibt nicht nur die Adresse, sondern gleich Gateway und DNS-Server dazu.
+
+00:00:50.211 --> 00:00:58.647
+Am Server stellt man dafür einen Adresspool ein, mit Startadresse, Endadresse, Gateway und DNS.
+
+00:00:58.647 --> 00:01:07.548
+In der Übung steht der Server mit Pool bereit, der Client ist auf DHCP gestellt.
+
+00:01:07.548 --> 00:01:13.275
+Im Mitschnitt laufen die vier DORA-Pakete, danach hat der Client seine Lease.
+
+00:01:13.275 --> 00:01:16.097
+DORA in vier Schritten.
+
+00:01:16.097 --> 00:01:22.008
+DHCP liefert Adresse, Gateway, DNS und Laufzeit.
+
+00:01:22.008 --> 00:01:29.273
+Und Discover ist Broadcast, weil der Client noch keine Adresse hat. Weiter mit DNS.

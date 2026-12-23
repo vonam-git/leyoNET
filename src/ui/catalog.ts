@@ -61,6 +61,9 @@ import { LINKS } from './catalogLinks';
 import { OFFICE } from './catalogOffice';
 import { M129_CASES } from './catalogM129Cases';
 import { IPV6_GK } from './catalogIpv6';
+import { WLAN_GK } from './catalogWlan';
+import { IPV4_GK } from './catalogIpv4';
+import { ELEKTRONIK_GK } from './catalogElektronik';
 import { TELEPHONY } from './catalogTelephony';
 import { VERBUND_HUB_IP, VERBUND_HUB_NAME } from './verbundTemplate';
 import { VERBUND_FAULT_ENTRIES } from './catalogVerbundFaults';
@@ -742,6 +745,145 @@ const ENTRIES: CatalogEntry[] = [
           goal('wlanEnterprise', 2, { type: 'wlanJoined', device: 'Lehrer-Notebook', ssid: 'Schule' }),
           goal('wlanEnterprise', 3, { type: 'ping', from: 'Lehrer-Notebook', to: 'RADIUS-Server' }),
         ]),
+      };
+    },
+  },
+  {
+    id: 'wlan-mesh',
+    stars: 3,
+    features: ['medium.wireless', 'net.wlanMesh'],
+    build() {
+      const s = new Start()
+        .add('pc', 'Server', -340, 0)
+        .add('switch', 'Switch', -120, 0)
+        .add('accesspoint', 'AP Erdgeschoss', 100, 0)
+        .add('accesspoint', 'AP Treppe', 100, 200)
+        .add('accesspoint', 'AP Dachstock', 100, 400)
+        .add('notebook', 'Notebook', 320, 400)
+        .link('Server', 'Switch')
+        .link('AP Erdgeschoss', 'Switch')
+        .link('AP Erdgeschoss', 'AP Treppe', 'wireless')
+        .link('AP Treppe', 'AP Dachstock', 'wireless')
+        .link('Notebook', 'AP Dachstock', 'wireless')
+        .host('Server', '192.168.1.10', '24')
+        .apply((topology, id) => {
+          let t = topology;
+          // Ausgangslage: Alle APs strahlen dasselbe WLAN aus, aber der Mesh-Betrieb ist noch aus.
+          for (const name of ['AP Erdgeschoss', 'AP Treppe', 'AP Dachstock']) {
+            t = unwrap(setWlan(t, id(name), { ssid: 'Schule', password: 'geheim123', band: '5', channel: 36 }));
+          }
+          t = unwrap(setWifiClient(t, id('Notebook'), { ssid: 'Schule', password: 'geheim123' }));
+          return unwrap(configureHost(t, id('Notebook'), { ip: '192.168.1.20', mask: '24' }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('wlanMesh', 3, [
+          goal('wlanMesh', 1, { type: 'meshReach', device: 'AP Dachstock', max: 2 }),
+          goal('wlanMesh', 2, { type: 'ping', from: 'Notebook', to: 'Server' }),
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bluetooth-pair',
+    stars: 2,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', -60, 0)
+        .add('smartphone', 'Smartphone', 60, 0)
+        .link('Notebook', 'Smartphone', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth ist an beiden Geräten aus, sie sind nicht gekoppelt.
+          let t = unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+          t = unwrap(configureHost(t, id('Smartphone'), { ip: '192.168.4.11', mask: '24' }));
+          return t;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothPair', 2, [goal('bluetoothPair', 1, { type: 'ping', from: 'Notebook', to: 'Smartphone' })]),
+      };
+    },
+  },
+  {
+    id: 'bluetooth-datei',
+    stars: 2,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', -60, 0)
+        .add('smartphone', 'Smartphone', 60, 0)
+        .link('Notebook', 'Smartphone', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth ist an beiden Geräten aus, sie sind nicht gekoppelt.
+          let t = unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+          t = unwrap(configureHost(t, id('Smartphone'), { ip: '192.168.4.11', mask: '24' }));
+          return t;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothFile', 2, [goal('bluetoothFile', 1, { type: 'btFile', from: 'Notebook', to: 'Smartphone' })]),
+      };
+    },
+  },
+  {
+    id: 'bluetooth-druck',
+    stars: 2,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', -60, 0)
+        .add('printer', 'Drucker', 60, 0)
+        .link('Notebook', 'Drucker', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth ist an beiden Geräten aus, sie sind nicht gekoppelt.
+          return unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothPrint', 2, [goal('bluetoothPrint', 1, { type: 'btPrint', from: 'Notebook', to: 'Drucker' })]),
+      };
+    },
+  },
+  {
+    id: 'bluetooth-piconet',
+    stars: 3,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', 0, 0, { ports: 3 })
+        .add('smartphone', 'Smartphone', -90, -40)
+        .add('printer', 'Drucker', 90, -40)
+        .add('smartphone', 'Tablet', 0, 70)
+        .link('Notebook', 'Smartphone', 'bluetooth')
+        .link('Notebook', 'Drucker', 'bluetooth')
+        .link('Notebook', 'Tablet', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth überall aus, nichts gekoppelt. Das Notebook hat drei Anschlüsse.
+          return unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothPiconet', 3, [goal('bluetoothPiconet', 1, { type: 'btPiconet', device: 'Notebook', min: 3 })]),
+      };
+    },
+  },
+  {
+    id: 'ble-sensor',
+    stars: 2,
+    features: ['medium.ble'],
+    build() {
+      const s = new Start()
+        .add('smartphone', 'Smartphone', -60, 0)
+        .add('sensor', 'Sensor', 60, 0)
+        .link('Smartphone', 'Sensor', 'ble')
+        .apply((topology) => {
+          // Ausgangslage: Bluetooth LE ist an beiden Geräten aus.
+          return topology;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bleRead', 2, [goal('bleRead', 1, { type: 'bleRead', from: 'Smartphone', to: 'Sensor' })]),
       };
     },
   },
@@ -1682,6 +1824,9 @@ const ENTRIES: CatalogEntry[] = [
   ...M129,
   ...M129_CASES,
   ...IPV6_GK,
+  ...WLAN_GK,
+  ...IPV4_GK,
+  ...ELEKTRONIK_GK,
   ...TELEPHONY,
   ...M145,
 ];

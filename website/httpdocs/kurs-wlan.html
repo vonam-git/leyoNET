@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WLAN-Grundkurs online: Videos, Übungen, Labor – leyoNET</title>
+  <meta name="description" content="Kostenloser WLAN-Onlinekurs in sechs Einheiten: SSID und Beitritt, WPA2/WPA3, Enterprise mit RADIUS, Roaming und Mesh, mit Videos, Quiz und Lösungen.">
+  <link rel="canonical" href="https://leyonet.ch/kurs-wlan.html">
+  <link rel="alternate" hreflang="de" href="https://leyonet.ch/kurs-wlan.html">
+  <link rel="alternate" hreflang="en" href="https://leyonet.ch/en/kurs-wlan.html">
+  <link rel="alternate" hreflang="x-default" href="https://leyonet.ch/kurs-wlan.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leyonet.ch/kurs-wlan.html">
+  <meta property="og:title" content="WLAN-Grundkurs online: Videos, Übungen, Labor – leyoNET">
+  <meta property="og:description" content="Kostenloser WLAN-Onlinekurs in sechs Einheiten: SSID und Beitritt, WPA2/WPA3, Enterprise mit RADIUS, Roaming und Mesh, mit Videos, Quiz und Lösungen.">
+  <meta property="og:image" content="https://leyonet.ch/img/og.png">
+  <meta property="og:locale" content="de_CH">
+  <meta property="og:site_name" content="leyoNET">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/site.css?v=1.24.0">
+  <script src="js/site.js?v=1.24.0" defer></script>
+  <script src="js/kurs.js?v=1.24.0" defer></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "WLAN-Grundkurs",
+  "description": "Kostenloser WLAN-Onlinekurs in sechs Einheiten: SSID und Beitritt, WPA2/WPA3, Enterprise mit RADIUS, Roaming und Mesh, mit Videos, Quiz und Lösungen.",
+  "url": "https://leyonet.ch/kurs-wlan.html",
+  "inLanguage": "de",
+  "isAccessibleForFree": true,
+  "provider": {
+    "@type": "Organization",
+    "name": "leyoNET",
+    "url": "https://leyonet.ch/"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "courseWorkload": "PT9H"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "CHF",
+    "category": "Free"
+  }
+}
+  </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – SSID und Beitritt",
+    "description": "Wie sich ein Gerät mit WPA2 am Funknetz anmeldet",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-1.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-1.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M39S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Sicherheit: WPA2, WPA3 und Gäste",
+    "description": "Verfahren vergleichen und Gäste isolieren",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-2.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-2.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M25S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Enterprise mit RADIUS",
+    "description": "Jede Person meldet sich einzeln an — 802.1X und EAP",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-3.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-3.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M37S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Mehrere Access Points und Roaming",
+    "description": "Eine SSID, viele Zellen, nahtloser Wechsel",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-4.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-4.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M27S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Mesh über mehrere Stockwerke",
+    "description": "Access Points funken zum Wurzelknoten, auch über mehrere Sprünge",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-5.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-5.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M30S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Laborarbeit: Mein sicheres WLAN",
+    "description": "Alles aus den Einheiten 1 bis 5 in einem Netz",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-6.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-6.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M12S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
+</head>
+<body class="lern-page kurs-page">
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html" aria-label="leyoNET">
+        <svg viewBox="30 50 470 100" role="img" aria-hidden="true" class="logo">
+          <g stroke="#8a8f98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M48 66v50"/><path d="M140 85l18 25 22-25M158 110l-14 26"/>
+          </g>
+          <g fill="#8a8f98">
+            <circle cx="48" cy="66" r="5"/><circle cx="48" cy="116" r="5"/>
+            <circle cx="140" cy="85" r="5"/><circle cx="180" cy="85" r="5"/><circle cx="144" cy="136" r="5"/>
+            <text x="76" y="120" font-family="'Courier New', Courier, monospace" font-size="88">e</text>
+            <text x="188" y="120" font-family="'Courier New', Courier, monospace" font-size="88">o</text>
+          </g>
+          <text x="244" y="120" fill="currentColor" font-family="'Courier New', Courier, monospace" font-size="112" font-weight="700">NET</text>
+        </svg>
+      </a>
+      <nav aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="#einheit-1">Einheiten</a></li>
+          <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+          <li><a href="wiki/">Wiki</a></li>
+          <li><a href="index.html">Netzwerksimulator</a></li>
+        </ul>
+      </nav>
+      <a class="lang-switch" href="en/kurs-wlan.html" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="theme-toggle" type="button" aria-label="Dunkles Design" aria-pressed="false" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <a class="btn btn-ink btn-small" href="https://app.leyonet.ch/">Starten</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <section class="kurs-hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1><span class="hero-kicker">Online-Kurs · kostenlos · ohne Konto</span> <span class="nowrap">WLAN-Grundkurs</span></h1>
+          <p class="lead">In sechs Einheiten von der ersten Anmeldung am WLAN bis zum eigenen, sicheren Funknetz über mehrere Access Points und Stockwerke. Mit Videos, Theorie, Quiz, Übungen mit Lösungen und Laborarbeit in leyoNET.</p>
+          <div class="cta">
+            <a class="btn btn-ink" href="#einheit-1">Kurs starten</a>
+            <a class="btn btn-line" href="#ablauf">So funktioniert der Kurs</a>
+          </div>
+          <ul class="kurs-facts">
+            <li><b>6</b>Einheiten</li>
+            <li><b>6</b>Videos</li>
+            <li><b>6</b>Laborübungen</li>
+            <li><b>12</b>Lektionen</li>
+          </ul>
+        </div>
+        <figure class="kurs-hero-card" aria-hidden="true">
+          <p class="kurs-hero-badge">WLAN</p>
+          <p class="kurs-hero-big">SSID · WPA3</p>
+          <p class="kurs-hero-sub">Ein Funknetz, sicher und über mehrere Räume.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ablauf" class="kurs-section">
+      <div class="wrap">
+        <h2>So funktioniert der Kurs</h2>
+        <p class="section-lead">Fast jedes Gerät hängt heute im WLAN – und fast jede zweite Sicherheitslücke in kleinen Netzen beginnt dort. Dieser Kurs macht die ganze Thematik praktisch greifbar. Jede Einheit folgt demselben Ablauf (AVIVA):</p>
+        <ol class="aviva">
+          <li><b>Ankommen</b>Worum es geht und was du danach kannst: die Lernziele der Einheit.</li>
+          <li><b>Vorwissen aktivieren</b>Ein kurzes Quiz mit sofortiger Rückmeldung.</li>
+          <li><b>Informieren</b>Ein kurzes Video und die Theorie zum Nachlesen.</li>
+          <li><b>Verarbeiten</b>Übungen mit Lösungen, dann die Laborarbeit in leyoNET.</li>
+          <li><b>Auswerten</b>Reflexionsfragen: Was ist klar, was noch nicht?</li>
+        </ol>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Das kannst du am Schluss</h3>
+            <ul>
+              <li>ein WLAN mit SSID planen und ein Gerät sicher anmelden</li>
+              <li>WPA2, WPA3 und ein Gästenetz unterscheiden und einrichten</li>
+              <li>eine Enterprise-Anmeldung mit RADIUS (802.1X) erklären</li>
+              <li>mehrere Access Points mit gleichem SSID und Roaming betreiben</li>
+              <li>ein Mesh über mehrere Stockwerke aufbauen</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Für wen</h3>
+            <ul>
+              <li>Lernende Informatik ab dem 1. Lehrjahr</li>
+              <li>Studierende an HF und FH als Einstieg oder Repetition</li>
+              <li>Lehrpersonen, die WLAN unterrichten</li>
+              <li>Fachleute aus der Praxis zum Auffrischen</li>
+            </ul>
+            <p style="margin:0.8rem 0 0">Du brauchst nur einen Browser. leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a>, ohne Konto.</p>
+          </div>
+          <div class="kurs-box">
+            <h3>Auf dem Stand der Normen</h3>
+            <ul>
+              <li>WLAN nach IEEE 802.11</li>
+              <li>Sicherung WPA2/WPA3 nach IEEE 802.11i</li>
+              <li>Enterprise-Anmeldung nach IEEE 802.1X</li>
+            </ul>
+            <p style="margin:0.8rem 0 0;color:var(--muted);font-size:0.9rem">leyoNET prüft jede Woche automatisch, ob eine zitierte Norm abgelöst wurde.</p>
+          </div>
+        </div>
+        <ol class="kurs-map" aria-label="Die Einheiten">
+          <li><a href="#einheit-1"><span class="lern-no">1</span><b>SSID und Beitritt (WPA2)</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-2"><span class="lern-no">2</span><b>Sicherheit – WPA2, WPA3 und Gäste</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-3"><span class="lern-no">3</span><b>Enterprise mit RADIUS (802.1X)</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-4"><span class="lern-no">4</span><b>Mehrere Access Points und Roaming</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-5"><span class="lern-no">5</span><b>Mesh über mehrere Stockwerke</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-6"><span class="lern-no">6</span><b>Laborarbeit: Mein sicheres WLAN</b><small>Video · Labor ★★★★</small></a></li>
+        </ol>
+      </div>
+    </section>
+
+    <nav class="kurs-nav" aria-label="Einheiten">
+      <ol class="wrap">
+        <li><a href="#einheit-1"><span>1</span> SSID</a></li>
+        <li><a href="#einheit-2"><span>2</span> Sicherheit</a></li>
+        <li><a href="#einheit-3"><span>3</span> Enterprise</a></li>
+        <li><a href="#einheit-4"><span>4</span> Roaming</a></li>
+        <li><a href="#einheit-5"><span>5</span> Mesh</a></li>
+        <li><a href="#einheit-6"><span>6</span> Labor</a></li>
+        <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+      </ol>
+    </nav>
+
+    <!-- ============================== Einheit 1 ============================== -->
+    <section id="einheit-1" class="kurs-unit" aria-labelledby="e1-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">1</span>
+          <p class="kicker">Einheit 1 von 6</p>
+          <h2 id="e1-titel">SSID und Beitritt (WPA2)</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du weisst, was eine SSID ist und wie ein Access Point sie bekanntgibt.</li>
+          <li>Du meldest ein Gerät mit WPA2-Passwort am WLAN an.</li>
+          <li>Du beobachtest Authentication, Association und den 4-Way-Handshake.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was gibt ein Access Point regelmässig bekannt?</legend>
+                <label><input type="radio" name="e1q1"> seine IP-Adresse</label>
+                <label><input type="radio" name="e1q1"> seine SSID (den Netznamen) im Beacon</label>
+                <label><input type="radio" name="e1q1"> sein Passwort</label>
+                <label><input type="radio" name="e1q1"> seine MAC-Tabelle</label>
+                <p class="quiz-why" hidden><b></b>Der Beacon trägt die SSID, damit Geräte das Netz finden.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Die SSID im Beacon.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Wozu dient das WPA2-Passwort?</legend>
+                <label><input type="radio" name="e1q2"> es vergibt IP-Adressen</label>
+                <label><input type="radio" name="e1q2"> es benennt das Netz</label>
+                <label><input type="radio" name="e1q2"> es sichert den Beitritt und verschlüsselt die Funkstrecke</label>
+                <label><input type="radio" name="e1q2"> es routet Pakete</label>
+                <p class="quiz-why" hidden><b></b>Aus dem Passwort entsteht der Schlüssel für die Verschlüsselung.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Es sichert den Beitritt und verschlüsselt die Funkstrecke.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie heisst der Austausch, der nach der Anmeldung die Schlüssel festlegt?</legend>
+                <label><input type="radio" name="e1q3"> 3-Way-Handshake</label>
+                <label><input type="radio" name="e1q3"> 4-Way-Handshake</label>
+                <label><input type="radio" name="e1q3"> DHCP</label>
+                <label><input type="radio" name="e1q3"> ARP</label>
+                <p class="quiz-why" hidden><b></b>WPA2/WPA3 nutzt den 4-Way-Handshake.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der 4-Way-Handshake.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/wlan-1.webp" aria-label="Video 1: SSID und Beitritt">
+                <source src="video/wlan-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/wlan-1.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/wlan-1.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>SSID und Beitritt <span class="lern-len">1:39</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Was ist ein WLAN</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Der Beitritt</button></li>
+                <li><button type="button" data-t="59"><span>0:59</span> Im Simulator</button></li>
+                <li><button type="button" data-t="76"><span>1:16</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
+          <div class="kurs-theory">
+            <h4>SSID, Beacon und Beitritt</h4>
+            <p>Ein Access Point (AP) sendet regelmässig <b>Beacons</b> mit dem Netznamen, der <b>SSID</b>. Ein Gerät sucht die SSID, meldet sich an (Authentication), verbindet sich (Association) und tauscht dann im <b>4-Way-Handshake</b> die Schlüssel aus.</p>
+            <p>Erst danach fliessen Daten verschlüsselt. In leyoNET siehst du diese Schritte im Mitschnitt.</p>
+            <h4>WPA2 mit Passwort (PSK)</h4>
+            <p>Im Heim- und Kleinnetz nutzt man WPA2 mit einem gemeinsamen Passwort (Pre-Shared Key). Alle, die das Passwort kennen, können beitreten. Das genügt für kleine Netze, hat aber Grenzen (Einheit 3).</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Zwei Geräte sollen ins selbe WLAN. Was brauchen beide?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die gleiche SSID und das richtige WPA2-Passwort. Danach läuft der Beitritt automatisch.</p></div></details></li>
+            <li><p>Warum reicht es nicht, nur die SSID zu kennen?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die SSID ist öffentlich (im Beacon). Ohne das Passwort scheitert der 4-Way-Handshake und es gibt keine Verbindung.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «WLAN GK 1: SSID und Beitritt (WPA2)»</p>
+              <p>Gib dem Access Point eine SSID und ein WPA2-Passwort und melde ein Notebook an. «Prüfen» zeigt, was schon stimmt.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=wlan-gk-1">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_wlan-gk-1.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Erkläre einer Laiin in zwei Sätzen, was die SSID und was das Passwort ist.</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Zum Beispiel: «Die SSID ist der Name des Funknetzes, den du in der Liste siehst. Das Passwort beweist, dass du hinein darfst, und verschlüsselt die Verbindung.»</p></div></details></li>
+            <li><p>Was war heute neu, was ist noch unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Notiere die offenen Punkte. Das Quiz der nächsten Einheit beginnt damit.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-2">Weiter: Einheit 2</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 2 ============================== -->
+    <section id="einheit-2" class="kurs-unit" aria-labelledby="e2-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">2</span>
+          <p class="kicker">Einheit 2 von 6</p>
+          <h2 id="e2-titel">Sicherheit – WPA2, WPA3 und Gäste</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du unterscheidest offenes Netz, WEP, WPA2 und WPA3.</li>
+          <li>Du weisst, warum WPA3 (SAE) besser ist als WPA2 (PSK).</li>
+          <li>Du richtest ein getrenntes Gästenetz ein.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="4"><legend>Welches Verfahren ist heute das sicherste für WLAN?</legend>
+                <label><input type="radio" name="e2q1"> offen (ohne Passwort)</label>
+                <label><input type="radio" name="e2q1"> WEP</label>
+                <label><input type="radio" name="e2q1"> WPA2</label>
+                <label><input type="radio" name="e2q1"> WPA3</label>
+                <p class="quiz-why" hidden><b></b>WPA3 nutzt SAE und schützt auch schwache Passwörter besser.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>WPA3.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Warum ist ein offenes WLAN gefährlich?</legend>
+                <label><input type="radio" name="e2q2"> es ist zu langsam</label>
+                <label><input type="radio" name="e2q2"> jeder in Reichweite kann mitlesen</label>
+                <label><input type="radio" name="e2q2"> es vergibt keine IP</label>
+                <label><input type="radio" name="e2q2"> es hat keinen Namen</label>
+                <p class="quiz-why" hidden><b></b>Ohne Verschlüsselung liegt der Verkehr offen in der Luft.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Jeder in Reichweite kann mitlesen.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wozu dient ein getrenntes Gästenetz?</legend>
+                <label><input type="radio" name="e2q3"> schnelleres Internet</label>
+                <label><input type="radio" name="e2q3"> Gäste kommen ins Internet, aber nicht ans interne Netz</label>
+                <label><input type="radio" name="e2q3"> mehr Reichweite</label>
+                <label><input type="radio" name="e2q3"> es spart Strom</label>
+                <p class="quiz-why" hidden><b></b>Gäste-Isolation trennt Besucher vom internen Netz.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Gäste kommen ins Internet, aber nicht ans interne Netz.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/wlan-2.webp" aria-label="Video 2: Sicherheit: WPA2, WPA3 und Gäste">
+                <source src="video/wlan-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/wlan-2.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/wlan-2.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Sicherheit: WPA2, WPA3 und Gäste <span class="lern-len">1:25</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Offen, WPA2, WPA3</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Gastnetz</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> Im Simulator</button></li>
+                <li><button type="button" data-t="66"><span>1:06</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
+          <div class="kurs-theory">
+            <h4>Von offen bis WPA3</h4>
+            <p>Ein <b>offenes</b> Netz überträgt alles unverschlüsselt – jeder in Reichweite liest mit. <b>WEP</b> ist uralt und in Minuten geknackt. <b>WPA2</b> mit Passwort ist der heutige Mindeststandard, <b>WPA3</b> der aktuelle: Es ersetzt den Passwort-Handshake (PSK) durch <b>SAE</b> und macht Angriffe auf schwache Passwörter viel schwerer.</p>
+            <h4>Gästenetz</h4>
+            <p>Ein Gästenetz ist eine eigene SSID, die nur ins Internet führt, nicht ins interne Netz (Gäste-Isolation). So kommen Besucher online, ohne an Drucker, NAS oder andere Geräte zu gelangen.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Dein altes WLAN nutzt noch WEP. Was tust du?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Auf WPA2 oder besser WPA3 umstellen und ein starkes Passwort setzen. WEP gilt als gebrochen.</p></div></details></li>
+            <li><p>Warum ein eigenes Gästenetz statt das Hauptpasswort weiterzugeben?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Gäste bleiben vom internen Netz getrennt, und man muss das Hauptpasswort nicht ändern, wenn ein Gast geht.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «WLAN GK 2: Sicherheit – WPA2, WPA3 und Gäste»</p>
+              <p>Stelle den Access Point von WPA2 auf WPA3 um und richte zusätzlich ein Gästenetz ein.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=wlan-gk-2">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_wlan-gk-2.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum reicht ein starkes Passwort allein nicht immer?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Bei WPA2 kann ein Angreifer den Handshake mitschneiden und offline raten. WPA3/SAE verhindert das. Darum zählt auch das Verfahren, nicht nur das Passwort.</p></div></details></li>
+            <li><p>Was nimmst du für dein eigenes WLAN mit?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Vielleicht: zu Hause WPA3 aktivieren und ein Gästenetz einrichten.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-3">Weiter: Einheit 3</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 3 ============================== -->
+    <section id="einheit-3" class="kurs-unit" aria-labelledby="e3-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">3</span>
+          <p class="kicker">Einheit 3 von 6</p>
+          <h2 id="e3-titel">Enterprise mit RADIUS (802.1X)</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du unterscheidest WPA2-Personal (ein Passwort für alle) von Enterprise (persönliche Anmeldung).</li>
+          <li>Du weisst, welche Rolle der RADIUS-Server spielt.</li>
+          <li>Du richtest eine 802.1X-Anmeldung ein.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was ist der Vorteil von Enterprise gegenüber einem gemeinsamen Passwort?</legend>
+                <label><input type="radio" name="e3q1"> es ist schneller</label>
+                <label><input type="radio" name="e3q1"> jede Person meldet sich persönlich an, einzeln sperrbar</label>
+                <label><input type="radio" name="e3q1"> es braucht kein Passwort</label>
+                <label><input type="radio" name="e3q1"> mehr Reichweite</label>
+                <p class="quiz-why" hidden><b></b>Persönliche Konten lassen sich einzeln entziehen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Persönliche Anmeldung, einzeln sperrbar.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wer prüft bei 802.1X die Anmeldedaten?</legend>
+                <label><input type="radio" name="e3q2"> der Access Point selbst</label>
+                <label><input type="radio" name="e3q2"> der RADIUS-Server</label>
+                <label><input type="radio" name="e3q2"> der DHCP-Server</label>
+                <label><input type="radio" name="e3q2"> das Endgerät</label>
+                <p class="quiz-why" hidden><b></b>Der AP leitet die Anmeldung an den RADIUS-Server weiter.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der RADIUS-Server.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie heisst der Standard für die portbasierte Anmeldung?</legend>
+                <label><input type="radio" name="e3q3"> IEEE 802.3</label>
+                <label><input type="radio" name="e3q3"> IEEE 802.1X</label>
+                <label><input type="radio" name="e3q3"> IEEE 802.11s</label>
+                <label><input type="radio" name="e3q3"> RFC 2131</label>
+                <p class="quiz-why" hidden><b></b>802.1X regelt die Anmeldung vor dem Netzzugang.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>IEEE 802.1X.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/wlan-3.webp" aria-label="Video 3: Enterprise mit RADIUS">
+                <source src="video/wlan-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/wlan-3.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/wlan-3.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Enterprise mit RADIUS <span class="lern-len">1:37</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum Enterprise</button></li>
+                <li><button type="button" data-t="27"><span>0:27</span> Drei Rollen, 802.1X</button></li>
+                <li><button type="button" data-t="59"><span>0:59</span> Im Simulator</button></li>
+                <li><button type="button" data-t="75"><span>1:15</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
+          <div class="kurs-theory">
+            <h4>Personal gegen Enterprise</h4>
+            <p><b>WPA2/WPA3-Personal</b> nutzt ein Passwort für alle. Geht eine Person, müsste man es für alle ändern. <b>Enterprise</b> gibt jeder Person ein eigenes Konto (Benutzername und Passwort oder Zertifikat). Das ist einzeln sperrbar und nachvollziehbar.</p>
+            <h4>RADIUS und 802.1X</h4>
+            <p>Bei <b>802.1X</b> lässt der Access Point ein Gerät erst ins Netz, wenn ein <b>RADIUS-Server</b> die Anmeldung bestätigt. Der AP ist nur der Vermittler, der Server prüft. So trennt man Netzzugang und Benutzerverwaltung.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>In einer Firma gehen und kommen oft Mitarbeitende. Personal oder Enterprise?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Enterprise: Jede Person hat ein eigenes Konto, das man beim Austritt einzeln sperrt, ohne das WLAN für alle zu ändern.</p></div></details></li>
+            <li><p>Welche drei Rollen gibt es bei 802.1X?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Supplicant (Gerät), Authenticator (Access Point) und Authentication Server (RADIUS).</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «WLAN GK 3: Enterprise mit RADIUS (802.1X)»</p>
+              <p>Richte den Access Point auf Enterprise (802.1X) ein und verbinde ihn mit einem RADIUS-Server, dann melde ein Notebook persönlich an.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=wlan-gk-3">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_wlan-gk-3.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum ist Enterprise in Schulen und Firmen üblich?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Viele Personen, Wechsel, Nachvollziehbarkeit: persönliche Konten lassen sich verwalten und einzeln sperren.</p></div></details></li>
+            <li><p>Was ist noch unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Notiere es fürs nächste Quiz.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-4">Weiter: Einheit 4</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 4 ============================== -->
+    <section id="einheit-4" class="kurs-unit" aria-labelledby="e4-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">4</span>
+          <p class="kicker">Einheit 4 von 6</p>
+          <h2 id="e4-titel">Mehrere Access Points und Roaming</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du betreibst mehrere APs mit gleicher SSID.</li>
+          <li>Du weisst, wie ein Gerät beim Verschieben den AP wechselt (Roaming).</li>
+          <li>Du beobachtest Reassociation und Gratuitous ARP.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was müssen mehrere APs für nahtloses Roaming teilen?</legend>
+                <label><input type="radio" name="e4q1"> dieselbe IP-Adresse</label>
+                <label><input type="radio" name="e4q1"> dieselbe SSID (und Sicherung)</label>
+                <label><input type="radio" name="e4q1"> denselben Standort</label>
+                <label><input type="radio" name="e4q1"> dasselbe Kabel</label>
+                <p class="quiz-why" hidden><b></b>Gleiche SSID lässt das Gerät zwischen APs wechseln.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Dieselbe SSID.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wann wechselt ein Gerät den Access Point?</legend>
+                <label><input type="radio" name="e4q2"> nie</label>
+                <label><input type="radio" name="e4q2"> wenn ein anderer AP deutlich besser empfangen wird</label>
+                <label><input type="radio" name="e4q2"> jede Minute</label>
+                <label><input type="radio" name="e4q2"> nur beim Neustart</label>
+                <p class="quiz-why" hidden><b></b>Beim Verschieben wird ein näherer AP stärker – das Gerät wechselt.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Wenn ein anderer AP deutlich besser ist.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Was meldet dem Switch nach dem Wechsel den neuen Weg?</legend>
+                <label><input type="radio" name="e4q3"> Gratuitous ARP</label>
+                <label><input type="radio" name="e4q3"> DHCP</label>
+                <label><input type="radio" name="e4q3"> ein Beacon</label>
+                <label><input type="radio" name="e4q3"> nichts</label>
+                <p class="quiz-why" hidden><b></b>Ein Gratuitous ARP aktualisiert die MAC-Tabelle.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Gratuitous ARP.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/wlan-4.webp" aria-label="Video 4: Mehrere Access Points und Roaming">
+                <source src="video/wlan-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/wlan-4.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/wlan-4.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Mehrere Access Points und Roaming <span class="lern-len">1:27</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum mehrere</button></li>
+                <li><button type="button" data-t="24"><span>0:24</span> Roaming</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> Im Simulator</button></li>
+                <li><button type="button" data-t="67"><span>1:07</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
+          <div class="kurs-theory">
+            <h4>Ein Netz, mehrere APs</h4>
+            <p>Ein grosser Raum oder mehrere Stockwerke brauchen mehrere Access Points. Haben alle <b>dieselbe SSID und Sicherung</b>, erscheint das für Geräte als ein einziges WLAN. Das Gerät entscheidet selbst, an welchem AP es hängt – meist am stärksten empfangenen.</p>
+            <h4>Roaming</h4>
+            <p>Bewegt sich eine Person, wird ein näherer AP stärker. Das Gerät meldet sich dort an (Reassociation). Ein <b>Gratuitous ARP</b> sagt dem Switch, dass die MAC-Adresse jetzt an einem anderen Port hängt, damit Pakete den neuen Weg finden. In leyoNET kannst du Geräte verschieben und das beobachten.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Zwei APs, gleiches SSID. Eine Person geht von Raum A nach B. Was passiert?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>In der Mitte wird AP B stärker, das Gerät wechselt per Reassociation zu B; ein Gratuitous ARP lenkt den Verkehr um. Die Verbindung bleibt.</p></div></details></li>
+            <li><p>Warum müssen beide APs dasselbe Passwort/dieselbe Sicherung haben?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Sonst müsste sich das Gerät am zweiten AP neu und anders anmelden – kein nahtloses Roaming.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «WLAN GK 4: Mehrere Access Points und Roaming»</p>
+              <p>Stelle zwei Access Points mit gleicher SSID auf, verschiebe ein Notebook und beobachte den Wechsel.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=wlan-gk-4">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_wlan-gk-4.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum spürt man guten Roaming kaum?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Der Wechsel dauert Millisekunden und die Verbindung (IP, Sitzung) bleibt bestehen – ein Videoanruf läuft weiter.</p></div></details></li>
+            <li><p>Was ist noch offen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-5">Weiter: Einheit 5</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 5 ============================== -->
+    <section id="einheit-5" class="kurs-unit" aria-labelledby="e5-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">5</span>
+          <p class="kicker">Einheit 5 von 6</p>
+          <h2 id="e5-titel">Mesh über mehrere Stockwerke</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erklärst, was ein WLAN-Mesh ist (drahtloser Backhaul).</li>
+          <li>Du unterscheidest Wurzel-AP (am Kabel) und Mesh-Knoten.</li>
+          <li>Du baust ein Mesh, in dem ein Gerät mehrere Sprünge zur Wurzel hat.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was verbindet die Access Points in einem Mesh?</legend>
+                <label><input type="radio" name="e5q1"> ein Kabel zwischen allen</label>
+                <label><input type="radio" name="e5q1"> eine drahtlose Funkstrecke (Backhaul)</label>
+                <label><input type="radio" name="e5q1"> das Stromnetz</label>
+                <label><input type="radio" name="e5q1"> Bluetooth</label>
+                <p class="quiz-why" hidden><b></b>Mesh-APs reichen den Verkehr per Funk weiter.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Eine drahtlose Funkstrecke (Backhaul).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="3"><legend>Welcher AP hängt am Kabel?</legend>
+                <label><input type="radio" name="e5q2"> jeder</label>
+                <label><input type="radio" name="e5q2"> keiner</label>
+                <label><input type="radio" name="e5q2"> der Wurzel-AP</label>
+                <label><input type="radio" name="e5q2"> der letzte</label>
+                <p class="quiz-why" hidden><b></b>Der Wurzel-AP ist per Kabel ans restliche Netz angebunden.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der Wurzel-AP.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was bedeutet ein Mesh-Knoten mit «2 Sprüngen zur Wurzel»?</legend>
+                <label><input type="radio" name="e5q3"> er ist defekt</label>
+                <label><input type="radio" name="e5q3"> der Verkehr läuft über zwei Mesh-Strecken bis zum Kabel</label>
+                <label><input type="radio" name="e5q3"> er hat zwei SSIDs</label>
+                <label><input type="radio" name="e5q3"> er ist zwei Meter entfernt</label>
+                <p class="quiz-why" hidden><b></b>Jeder Sprung ist eine Funkstrecke zum nächsten AP Richtung Wurzel.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der Verkehr läuft über zwei Mesh-Strecken bis zum Kabel.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/wlan-5.webp" aria-label="Video 5: Mesh über mehrere Stockwerke">
+                <source src="video/wlan-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/wlan-5.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/wlan-5.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Mesh über mehrere Stockwerke <span class="lern-len">1:30</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum Mesh</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Backhaul und Pfad</button></li>
+                <li><button type="button" data-t="53"><span>0:53</span> Im Simulator</button></li>
+                <li><button type="button" data-t="69"><span>1:09</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
+          <div class="kurs-theory">
+            <h4>Was ein Mesh ist</h4>
+            <p>Nicht jeder Access Point lässt sich verkabeln. Im <b>Mesh</b> ist nur der <b>Wurzel-AP</b> am Kabel; die anderen binden sich <b>drahtlos</b> an einen Nachbar-AP an (Backhaul) und reichen den Verkehr weiter – über mehrere Stockwerke.</p>
+            <h4>Pfad zur Wurzel</h4>
+            <p>Jeder Mesh-AP hat eine Anzahl <b>Sprünge</b> zur Wurzel. Je mehr Sprünge, desto länger der Funkweg und desto weniger Durchsatz. In leyoNET zeigt der WLAN-Reiter jedes Access Points die Sprünge bis zur Wurzel.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Warum nicht beliebig viele Mesh-Sprünge hintereinander?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Jeder Sprung kostet Durchsatz und Reichweite. Zu viele Sprünge machen das Netz langsam; besser mehr verkabelte Wurzel-APs.</p></div></details></li>
+            <li><p>Was passiert, wenn der Wurzel-AP ausfällt?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die Mesh-Knoten verlieren den Weg zum Kabelnetz. Darum ist die Anbindung des Wurzel-APs besonders wichtig.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «WLAN GK 5: Mesh über mehrere Stockwerke»</p>
+              <p>Baue ein Mesh mit drei Access Points über mehrere Stockwerke, sodass ein Gerät die Wurzel über mehrere Sprünge erreicht.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=wlan-gk-5">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_wlan-gk-5.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Wann lohnt sich ein Mesh, wann besser Kabel?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Mesh, wo Kabel schwer zu verlegen sind (Altbau, Zwischenstockwerke). Wo Kabel möglich ist, gibt es mehr Durchsatz und Stabilität.</p></div></details></li>
+            <li><p>Was ist noch unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-6">Weiter: Einheit 6</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 6 ============================== -->
+    <section id="einheit-6" class="kurs-unit" aria-labelledby="e6-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">6</span>
+          <p class="kicker">Einheit 6 von 6</p>
+          <h2 id="e6-titel">Laborarbeit: Mein sicheres WLAN</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du planst und baust ein ganzes WLAN mit WPA3.</li>
+          <li>Du meldest Notebook und Smartphone sicher an.</li>
+          <li>Du überprüfst Verbindung und Sicherung.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="3"><legend>Welche Sicherung wählst du für ein neues WLAN?</legend>
+                <label><input type="radio" name="e6q1"> offen</label>
+                <label><input type="radio" name="e6q1"> WEP</label>
+                <label><input type="radio" name="e6q1"> WPA3 (oder mindestens WPA2)</label>
+                <label><input type="radio" name="e6q1"> keine</label>
+                <p class="quiz-why" hidden><b></b>WPA3 ist der aktuelle Stand.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>WPA3 (oder mindestens WPA2).</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was prüfst du, wenn ein Gerät nicht verbindet?</legend>
+                <label><input type="radio" name="e6q2"> die Kabelfarbe</label>
+                <label><input type="radio" name="e6q2"> SSID, Passwort und Reichweite</label>
+                <label><input type="radio" name="e6q2"> die Uhrzeit</label>
+                <label><input type="radio" name="e6q2"> die Zimmerfarbe</label>
+                <p class="quiz-why" hidden><b></b>Meist stimmt eine dieser drei Angaben nicht.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>SSID, Passwort und Reichweite.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Woran erkennst du im Mitschnitt eine erfolgreiche Anmeldung?</legend>
+                <label><input type="radio" name="e6q3"> an einem Ping</label>
+                <label><input type="radio" name="e6q3"> am abgeschlossenen 4-Way-Handshake</label>
+                <label><input type="radio" name="e6q3"> an einer E-Mail</label>
+                <label><input type="radio" name="e6q3"> gar nicht</label>
+                <p class="quiz-why" hidden><b></b>Nach dem 4-Way-Handshake sind die Schlüssel gesetzt.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Am abgeschlossenen 4-Way-Handshake.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/wlan-6.webp" aria-label="Video 6: Laborarbeit: Mein sicheres WLAN">
+                <source src="video/wlan-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/wlan-6.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/wlan-6.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Laborarbeit: Mein sicheres WLAN <span class="lern-len">1:12</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Die Aufgabe</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Selbst prüfen</button></li>
+                <li><button type="button" data-t="48"><span>0:48</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
+          <div class="kurs-theory">
+            <h4>Alles zusammen</h4>
+            <p>In dieser Laborarbeit baust du ein vollständiges WLAN: Access Point mit SSID und <b>WPA3</b>, ein Notebook und ein Smartphone melden sich an. Du nutzt alles aus den Einheiten 1 bis 5.</p>
+            <h4>Prüfen und Fehler suchen</h4>
+            <p>Verbindet ein Gerät nicht, prüfe SSID, Passwort und Reichweite. Der Mitschnitt zeigt, wie weit die Anmeldung kam. «Prüfen» im Aufgabenfenster zeigt die erfüllten Lernziele.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Welche Schritte planst du der Reihe nach?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>SSID festlegen, WPA3 mit starkem Passwort setzen, Geräte anmelden, Verbindung testen, bei Bedarf Gästenetz ergänzen.</p></div></details></li>
+            <li><p>Wie zeigst du, dass das WLAN sicher ist?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die Sicherung steht auf WPA3, nicht offen oder WEP; der Mitschnitt zeigt den 4-Way-Handshake statt Klartext.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «WLAN GK 6: Laborarbeit: Mein sicheres WLAN»</p>
+              <p>Baue ein sicheres WLAN mit WPA3 und melde Notebook und Smartphone an. «Prüfen» zeigt, was schon stimmt.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=wlan-gk-6">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_wlan-gk-6.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <p>Hake ab, was du dir zutraust. Nichts davon wird gespeichert oder übermittelt.</p>
+          <ul class="check-list">
+            <li><label><input type="checkbox"> Ich kann ein WLAN mit SSID planen und ein Gerät sicher anmelden.</label></li>
+            <li><label><input type="checkbox"> Ich unterscheide WPA2, WPA3 und ein Gästenetz.</label></li>
+            <li><label><input type="checkbox"> Ich kann eine Enterprise-Anmeldung mit RADIUS erklären.</label></li>
+            <li><label><input type="checkbox"> Ich kann mehrere Access Points mit Roaming betreiben.</label></li>
+            <li><label><input type="checkbox"> Ich kann ein Mesh über mehrere Stockwerke aufbauen.</label></li>
+          </ul>
+          <ol class="uebungen">
+            <li><p>Was nimmst du aus dem Kurs in den Alltag mit?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Vielleicht: das eigene WLAN auf WPA3 umstellen, ein Gästenetz einrichten und bei Funklöchern einen zweiten AP oder ein Mesh ergänzen.</p></div></details></li>
+            <li><p>Wie gut haben dir Videos, Theorie, Übungen und Labor geholfen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Rückmeldungen gern über die Kontaktseite im Impressum.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-line" href="#einheit-1">Zurück zum Anfang</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Lehrpersonen ============================== -->
+    <section id="lehrpersonen" class="kurs-section alt" aria-labelledby="lp-titel">
+      <div class="wrap">
+        <h2 id="lp-titel">Für Lehrpersonen: den Kurs durchführen</h2>
+        <p class="section-lead">Der Kurs eignet sich für sechs Kursabende zu je zwei Lektionen (vor Ort, online oder hybrid) und genauso für das Selbststudium.</p>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Was es braucht</h3>
+            <ul>
+              <li>Einen Browser pro Person, sonst nichts: leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a> oder offline als <a class="link" href="index.html#download">eine Datei</a>.</li>
+              <li>Mit einer <a class="link" href="wiki/webversion.html">Klasse in der Webversion</a> sehen Sie die Netze aller Lernenden live.</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Material</h3>
+            <ul>
+              <li>6 Laborübungen im Katalog, Reiter <b>WLAN GK</b>, mit automatischer Prüfung</li>
+              <li>Arbeitsblätter als PDF: <a class="link" href="schulung.html#arbeitsblaetter">alle Arbeitsblätter</a></li>
+              <li>Hintergrund im Wiki: <a class="link" href="wiki/wlan-grundkurs.html">WLAN-Grundkurs</a></li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Leistungsnachweis</h3>
+            <ul>
+              <li>Die Laborarbeit der letzten Einheit eignet sich als Produktabnahme.</li>
+              <li>Mit «Abgaben auswerten …» in leyoNET erhalten Sie die erfüllten Lernziele aller Projektdateien als Tabelle.</li>
+              <li>Eigene Aufgaben erstellen Sie unter «Werkzeuge → Aufgabe erstellen».</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="kurs-section kurs-support" aria-labelledby="support-titel">
+      <div class="wrap">
+        <div class="kurs-support-box">
+          <div>
+            <h2 id="support-titel">Unterstütze leyoNET</h2>
+            <p>Der Kurs, die Videos, die Arbeitsblätter und leyoNET selbst sind kostenlos, ohne Werbung und ohne Konto. Wer die Arbeit unterstützen möchte, kann das freiwillig über Patreon tun.</p>
+          </div>
+          <p class="cta"><a class="btn btn-ink" href="https://patreon.com/leyonet">Auf Patreon unterstützen</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>leyoNET ist ein Projekt der Brüder Mark und Mika, entwickelt mit Hilfe von KI. Die Stimme in den Videos ist computererzeugt.</p>
+      <ul>
+        <li><a href="index.html">leyoNET</a></li>
+        <li><a href="wiki/">Wiki</a></li>
+        <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
+        <li><a href="impressum.html#kontakt">Kontakt</a></li>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

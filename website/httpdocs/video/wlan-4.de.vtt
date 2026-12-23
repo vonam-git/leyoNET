@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:09.379
+In der vierten Einheit decken wir ein ganzes Haus mit WLAN ab.
+
+00:00:09.379 --> 00:00:16.904
+Ein einzelner Access Point hat nur begrenzte Reichweite. Für mehr Fläche braucht es mehrere.
+
+00:00:16.904 --> 00:00:24.243
+Alle bekommen dieselbe SSID. Für das Gerät sieht es aus wie ein einziges, grosses Netz.
+
+00:00:24.243 --> 00:00:31.267
+Geht man durchs Haus, misst das Gerät ständig, welcher Access Point am stärksten ist.
+
+00:00:31.267 --> 00:00:38.219
+Wird ein anderer deutlich besser, wechselt das Gerät dorthin. Das nennt man Roaming.
+
+00:00:38.219 --> 00:00:43.672
+Weil SSID und Passwort gleich sind, fällt der Wechsel kaum auf.
+
+00:00:43.672 --> 00:00:51.815
+Benachbarte Zellen legt man auf verschiedene Kanäle, etwa 1, 6 und 11, damit sie sich nicht stören.
+
+00:00:51.815 --> 00:00:59.952
+In der Übung stehen zwei Access Points mit derselben SSID an einem Switch.
+
+00:00:59.952 --> 00:01:07.354
+Das Notebook verbindet sich mit dem näheren und bleibt auch beim Wechsel im selben Netz.
+
+00:01:07.354 --> 00:01:11.020
+Mehr Fläche heisst mehr Access Points.
+
+00:01:11.020 --> 00:01:15.400
+Gleiche SSID, und das Gerät nimmt den stärksten.
+
+00:01:15.400 --> 00:01:20.538
+Roaming macht den Wechsel nahtlos. Weiter mit dem Mesh.

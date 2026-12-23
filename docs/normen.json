@@ -887,6 +887,19 @@
       "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program"
     },
     {
+      "id": "IEEE 802.15",
+      "organisation": "IEEE",
+      "verwendung": "Bluetooth «klassisch» (BR/EDR): Nahbereichsfunk zwischen gekoppelten Geräten, Pairing, Piconet",
+      "aktuell": "IEEE 802.15.1-2005 (Bluetooth BR/EDR; zurückgezogen, gepflegt von der Bluetooth SIG als Bluetooth Core)",
+      "bemerkung": "leyoNET bildet nur das Prinzip ab (Kopplung, Reichweite, direkter Funk). «Bluetooth» ist eine Marke der Bluetooth SIG; leyoNET nutzt kein Logo. Aktuelle Technik steht in der Bluetooth Core Specification.",
+      "geprueft": "2026-12-23",
+      "titel": "Low-Rate Wireless Networks / Wireless Personal Area Networks (WPAN) – 802.15.1 Bluetooth BR/EDR",
+      "link": "https://ieeexplore.ieee.org/Xplorehelp/subscriptions-and-open-access/ieee-get-program",
+      "auch": [
+        "IEEE 802.15.1"
+      ]
+    },
+    {
       "id": "ANSI/TIA-1057",
       "auch": [
         "TIA-1057",

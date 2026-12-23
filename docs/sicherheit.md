@@ -506,3 +506,36 @@ Ein Server arbeitet als Zertifizierungsstelle (CA), stellt Zertifikate aus und w
 | Manipulierte Zertifikate/CA in der Projektdatei | `parseProject` prüft jedes Zertifikat (`readCertificate`): Betreff/Aussteller/Seriennummer 1–60 Zeichen, gültige Datumsangaben (JJJJ-MM-TT). Eine CA gibt es nur auf Servern (`canCa`), höchstens 16 ausgestellte Zertifikate und 16 vertraute CAs; ein Server-Zertifikat nur auf Rechnern. Falsche Werte ergeben einen Fehler statt einer Ausnahme. |
 | Vorgetäuschte Sicherheit | Der Mitschnitt und die Doku sagen offen, dass es keine echten Schlüssel/Signaturen, keine ASN.1-Kodierung und kein echtes OCSP über HTTP gibt. Die Prüfung der Kette (`verifyChain`) ist bewusst sichtbar: Name, Gültigkeit, Aussteller, Trust Store – damit Lernende verstehen, worauf Vertrauen beruht. |
 | Falsches Vertrauen | Ohne passenden Trust-Store-Eintrag gilt ein Zertifikat als `untrusted`; ein widerrufenes gibt OCSP als `revoked` zurück. Der Schleifen-/Selbstbezug entsteht nicht, weil OCSP ein eigener, einfacher Dienst ohne Weiterleitung ist. |
+
+## Bluetooth (IEEE 802.15.1, ab 1.23.0)
+
+Bluetooth («klassisch») ist Nahbereichsfunk zwischen zwei gekoppelten Geräten (Smartphone, Notebook, PC, Drucker), ohne Access Point. Ein-/Ausschalten, Name und Kopplungscode stehen im Feld `bluetooth` (`setBluetooth`); die Kopplung (`pairBluetooth`) bindet die Bluetooth-Adressen gegenseitig in `bonded`. Eine Bluetooth-Leitung ist nur aktiv, wenn beide eingeschaltet, gekoppelt und in kurzer Reichweite sind (`bluetoothStatus` in `model/links.ts`). Reine Client-Simulation, kein Server.
+
+| Angriff | Abwehr |
+|---|---|
+| Kopplung ohne Berechtigung (fremdes Gerät bondet sich an) | `pairBluetooth` verlangt auf **beiden** Seiten denselben Kopplungscode und dass Bluetooth eingeschaltet ist; sonst `bluetoothPinMismatch`/`bluetoothOff`. Die Kopplung ist beidseitig (`bonded` auf beiden), ein Gerät kann sich nicht einseitig anhängen. |
+| Manipulierte Projektdatei (`bluetooth`-Feld, Adressen) | `parseProject` prüft `bluetooth` streng: `on` als Boolean, `name` ≤ 40 und `pin` ≤ 16 Zeichen, `bonded` als Liste von Zeichenketten; übernommen nur auf Bluetooth-fähigen Typen (`canBluetooth`). Falsche Werte ergeben einen Fehler statt einer Ausnahme. Namen werden in Svelte escaped. |
+| Bluetooth-Leitung an fremde Gerätetypen | `connect`/`checkMedium` lehnt eine Bluetooth-Leitung ab, wenn eine Seite kein Bluetooth kann (`bluetoothUnsupported`); das Internet nimmt sie nicht an (`portAccepts`). |
+| Vorgetäuschte Sicherheit | Doku und Wiki sagen offen, dass es kein echtes Frequenzsprung-Verfahren (FHSS) und keine Nutzdaten-Verschlüsselung gibt – nur das Prinzip (Kopplung, Reichweite, direkter Funk). «Bluetooth» ist eine Marke der Bluetooth SIG; es wird kein Logo verwendet. |
+| Dateiversand/Drucken (OBEX/BPP) als Angriffsweg | «bluetooth send» (`host.bluetoothSend`) und «bluetooth print» (`host.bluetoothPrint`, nur auf Drucker, sonst `bt.print.notPrinter`) senden nur, wenn eine gekoppelte Leitung in Reichweite besteht; andernfalls `bt.send.noPeer`/`bt.print.noPeer`. Es wird kein echter Dateiinhalt übertragen oder gespeichert – nur Name und Grösse als Anzeige im Mitschnitt (OBEX Connect/Put/Success bzw. Print Job/Job Complete). Rein simulationsintern, kein Server, kein Zugriff aufs Dateisystem. |
+
+## Bluetooth Low Energy (BLE, ab 1.24.0)
+
+BLE ist der stromsparende Teil von Bluetooth: ein Sensor (Peripheriegerät) sendet Advertising und bietet GATT-Dienste (Temperatur, Batterie), eine Zentrale (Smartphone, Notebook, PC) liest. Ein-/Ausschalten und Name stehen im Feld `ble` (`setBle`); eine BLE-Leitung ist nur aktiv, wenn beide eingeschaltet und in Reichweite sind (`bleStatus` in `model/links.ts`). Kein Pairing, kein Server.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Manipulierte Projektdatei (`ble`-Feld) | `parseProject` prüft `ble` streng: `on` als Boolean, `name` ≤ 40 Zeichen; übernommen nur auf BLE-fähigen Typen (`canBle`: Sensor, Smartphone, Notebook, PC). Falsche Werte ergeben einen Fehler statt einer Ausnahme; Namen werden in Svelte escaped. |
+| BLE-Leitung an fremde/unpassende Gerätetypen | `connect`/`checkMedium` verlangt genau ein Peripheriegerät (Sensor) und eine Zentrale (`bleUnsupported`/`bleNeedsPeripheral`); zwei Sensoren oder zwei Zentralen werden abgelehnt, ebenso Kabel an einem Sensor (`portAccepts` lässt am Sensor nur `ble` zu). |
+| GATT-Lesen (`ble read`/`notify`) als Angriffsweg | `host.bleRead`/`host.bleNotify` liefern nur, wenn eine aktive BLE-Leitung zu einem Sensor in Reichweite besteht; sonst `ble.noSensor`. Die Messwerte sind fest und simulationsintern – kein Dateizugriff, keine echten Sensordaten, kein Server. |
+| Vorgetäuschte Sicherheit | Doku und Wiki sagen offen, dass BLE hier ohne Verschlüsselung und mit festen Messwerten nur das Prinzip (Advertising, GATT, Notify) abbildet. |
+
+## Kurse: Prüfbaustein «cable» (ab 1.24.0)
+
+Für den Elektronik-Grundkurs (leyoSCOPE) prüft der Baustein `cable` {a, b, length?, loss?}, ob das Kabel zwischen zwei Geräten mindestens eine bestimmte Länge (Meter) bzw. Dämpfung (Prozent) hat. Reine Leseprüfung auf der unveränderlichen Topologie; keine Serverbeteiligung.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Manipulierte Aufgabendatei (`cable`-Felder) | `parseProject` prüft die Felder streng: `a`/`b` als Gerätenamen (`str`), `length`/`loss` als Zahl (`optNum`); fehlt eines oder hat es den falschen Typ, ergibt das einen Fehler statt einer Ausnahme. |
+| Verweis auf ein fehlendes Gerät oder Kabel | Der Evaluator meldet `deviceMissing` bzw. `cableMissing` und liefert ein sauberes Ergebnis, statt zu werfen. |
+| Kein ausführbarer Code | Wie alle Prüfbausteine ist `cable` fest definiert; Aufgabendateien enthalten nur Daten, keinen Code. |

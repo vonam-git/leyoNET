@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.640
+The second unit is about ARP, the Address Resolution Protocol.
+
+00:00:10.640 --> 00:00:16.850
+Every packet carries two addresses. The IP says where it goes overall.
+
+00:00:16.850 --> 00:00:24.429
+The MAC address is fixed in the network card and says which card in the local network the frame goes to.
+
+00:00:24.429 --> 00:00:31.380
+The computer knows the target IP but not the MAC. ARP closes exactly that gap.
+
+00:00:31.380 --> 00:00:37.400
+ARP asks the whole local network by broadcast: who has this IP?
+
+00:00:37.400 --> 00:00:42.939
+All devices listen, but only the one with the matching IP reacts.
+
+00:00:42.939 --> 00:00:48.101
+It sends an ARP reply straight back, with its MAC address.
+
+00:00:48.101 --> 00:00:54.929
+Both sides remember the pair of IP and MAC in the ARP cache, for a few minutes.
+
+00:00:54.929 --> 00:01:00.647
+From then on the frames go straight to the right card, without asking again.
+
+00:01:00.647 --> 00:01:09.528
+In the exercise a ping triggers the first ARP exchange.
+
+00:01:09.528 --> 00:01:16.370
+In the capture you first see request and reply, then the actual data packets.
+
+00:01:16.370 --> 00:01:25.258
+In short: IP says where, MAC says which card.
+
+00:01:25.258 --> 00:01:33.741
+ARP asks by broadcast, the right one answers by unicast.
+
+00:01:33.741 --> 00:01:38.873
+And the cache saves the question for the next packet. On to routing.

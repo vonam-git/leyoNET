@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:11.178
+In the fourth unit we judge the quality of a signal with the eye diagram.
+
+00:00:11.178 --> 00:00:16.559
+For that you overlay many short sections of the signal.
+
+00:00:16.559 --> 00:00:21.083
+A pattern appears that looks like an eye.
+
+00:00:21.083 --> 00:00:26.821
+If the eye is wide open, the receiver separates zero and one reliably.
+
+00:00:26.821 --> 00:00:33.434
+If it is nearly closed, zero and one blur together, and errors occur.
+
+00:00:33.434 --> 00:00:42.028
+Two things close the eye. Jitter means the changes arrive with timing wobble, the eye gets narrower.
+
+00:00:42.028 --> 00:00:47.266
+Noise means the levels fluctuate, the eye gets flatter.
+
+00:00:47.266 --> 00:00:54.195
+Long cables and poor codes close the eye. That is why the measurement is worth it.
+
+00:00:54.195 --> 00:01:03.689
+In the exercise leyoSCOPE switches to the eye diagram. You judge how open the eye is.
+
+00:01:03.689 --> 00:01:08.004
+The eye diagram overlays many bits.
+
+00:01:08.004 --> 00:01:11.820
+An open eye means a clean signal.
+
+00:01:11.820 --> 00:01:17.212
+Jitter and noise close it. On to the cable itself.

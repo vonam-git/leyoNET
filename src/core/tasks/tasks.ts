@@ -9,6 +9,7 @@ import { ATTACK_KINDS, type AttackKind } from '../model/types';
 import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
 import { cableAt, cablesOf, otherEnd, pkiToday, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
+import { meshNodeOf } from '../model/mesh';
 import { costOf } from '../model/costs';
 import { poeReport } from '../model/poe';
 import { configSaved } from '../cli/cli';
@@ -35,6 +36,8 @@ export type Check =
   | { type: 'sameNetwork'; devices: string[] }
   | { type: 'differentNetworks'; devices: string[] }
   | { type: 'gateway'; device: string; gateway?: string }
+  /** Das Kabel zwischen zwei Geräten hat mindestens diese Länge (Meter) bzw. Dämpfung (Prozent) – für den Elektronik-Kurs (leyoSCOPE). */
+  | { type: 'cable'; a: string; b: string; length?: number; loss?: number }
   | { type: 'ping'; from: string; to: string }
   /** Gegenprobe: Der Ping darf NICHT ankommen (z.B. VLANs trennen). */
   | { type: 'noPing'; from: string; to: string }
@@ -48,6 +51,14 @@ export type Check =
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
   | { type: 'mail'; from: string; to: string }
+  /** `from` schickt `to` per Bluetooth eine Datei (OBEX); setzt richtige Kopplung und Reichweite voraus. */
+  | { type: 'btFile'; from: string; to: string }
+  /** `from` druckt auf dem gekoppelten Bluetooth-Drucker `to` (BPP). */
+  | { type: 'btPrint'; from: string; to: string }
+  | { type: 'bleRead'; from: string; to: string }
+  | { type: 'meshReach'; device: string; max?: number }
+  /** `device` ist Master eines Piconets: mindestens `min` (Standard 2) aktive Bluetooth-Verbindungen. */
+  | { type: 'btPiconet'; device: string; min?: number }
   /** TCP-Port von `to`, gesehen von `from`: offen (Standard), geschlossen, gefiltert oder «blocked» (nicht offen). */
   | { type: 'port'; from: string; to: string; port: number; state?: PortCheckState }
   /** Das Netz widersteht diesem Angriff (virtueller Angreifer, siehe attacks.ts). */
@@ -188,6 +199,7 @@ export const CHECK_TYPES = [
   'sameNetwork',
   'differentNetworks',
   'gateway',
+  'cable',
   'ping',
   'noPing',
   'faultFixed',
@@ -197,6 +209,11 @@ export const CHECK_TYPES = [
   'certIssued',
   'dhcpLease',
   'mail',
+  'btFile',
+  'btPrint',
+  'bleRead',
+  'meshReach',
+  'btPiconet',
   'port',
   'resist',
   'logged',
@@ -496,6 +513,17 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       }
       return { id, passed: true };
     }
+    case 'cable': {
+      const a = need(check.a);
+      if (!a) return missing(check.a);
+      const b = need(check.b);
+      if (!b) return missing(check.b);
+      const cable = cablesOf(topology, a.id).find((c) => c.a.device === b.id || c.b.device === b.id);
+      if (!cable) return fail(id, 'cableMissing', { a: a.name, b: b.name });
+      if (check.length !== undefined && (cable.length ?? 0) < check.length) return fail(id, 'cableShort', { expected: check.length, actual: cable.length ?? 0 });
+      if (check.loss !== undefined && (cable.loss ?? 0) < check.loss) return fail(id, 'cableLoss', { expected: check.loss, actual: cable.loss ?? 0 });
+      return { id, passed: true };
+    }
     case 'ping': {
       const from = need(check.from);
       if (!from) return missing(check.from);
@@ -626,6 +654,53 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const sent = sim.getDeviceState(from.id).mail?.sent.at(-1);
       return sent?.ok ? { id, passed: true } : fail(id, 'mailFailed', { from: from.name, to: check.to });
+    }
+    case 'btFile': {
+      const from = need(check.from);
+      const to = need(check.to);
+      if (!from) return missing(check.from);
+      if (!to) return missing(check.to);
+      const sim = bootedSimulation(topology);
+      sim.runCommand(from.id, `bluetooth send ${to.name} pruefung.pdf`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'bt.send.done');
+      return done ? { id, passed: true } : fail(id, 'btFileFailed', { from: from.name, to: to.name });
+    }
+    case 'btPrint': {
+      const from = need(check.from);
+      const to = need(check.to);
+      if (!from) return missing(check.from);
+      if (!to) return missing(check.to);
+      const sim = bootedSimulation(topology);
+      sim.runCommand(from.id, `bluetooth print ${to.name} pruefung.pdf`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'bt.print.done');
+      return done ? { id, passed: true } : fail(id, 'btPrintFailed', { from: from.name, to: to.name });
+    }
+    case 'bleRead': {
+      const from = need(check.from);
+      const to = need(check.to);
+      if (!from) return missing(check.from);
+      if (!to) return missing(check.to);
+      const sim = bootedSimulation(topology);
+      sim.runCommand(from.id, `ble read ${to.name}`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'ble.reading');
+      return done ? { id, passed: true } : fail(id, 'bleReadFailed', { from: from.name, to: to.name });
+    }
+    case 'btPiconet': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const min = check.min ?? 2;
+      const links = cablesOf(topology, device.id).filter((c) => mediumOf(c) === 'bluetooth' && linkStatus(topology, c).up).length;
+      return links >= min ? { id, passed: true } : fail(id, 'piconetTooSmall', { name: device.name, min: String(min) });
+    }
+    case 'meshReach': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const node = meshNodeOf(topology, device.id);
+      const ok2 = node && node.hops !== null && (check.max === undefined || node.hops <= check.max);
+      return ok2 ? { id, passed: true } : fail(id, 'meshNoPath', { name: device.name });
     }
     case 'packetSeen': {
       // Prüft, was die Lernenden selbst in der Simulation ausgelöst haben.
@@ -1384,6 +1459,12 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           check = { type, device: str(c.device, `${cp}.device`), ...(gateway ? { gateway } : {}) };
           break;
         }
+        case 'cable': {
+          const length = optNum(c.length, `${cp}.length`);
+          const loss = optNum(c.loss, `${cp}.loss`);
+          check = { type, a: str(c.a, `${cp}.a`), b: str(c.b, `${cp}.b`), ...(length !== undefined ? { length } : {}), ...(loss !== undefined ? { loss } : {}) };
+          break;
+        }
         case 'ping':
         case 'noPing':
         case 'faultFixed':
@@ -1429,8 +1510,21 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         }
         case 'mail':
+        case 'btFile':
+        case 'btPrint':
+        case 'bleRead':
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`) };
           break;
+        case 'btPiconet': {
+          const min = optNum(c.min, `${cp}.min`);
+          check = { type, device: str(c.device, `${cp}.device`), ...(min !== undefined ? { min } : {}) };
+          break;
+        }
+        case 'meshReach': {
+          const max = optNum(c.max, `${cp}.max`);
+          check = { type, device: str(c.device, `${cp}.device`), ...(max !== undefined ? { max } : {}) };
+          break;
+        }
         case 'packetSeen': {
           const from = optStr(c.from, `${cp}.from`);
           const to = optStr(c.to, `${cp}.to`);
