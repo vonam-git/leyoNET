@@ -419,6 +419,7 @@ Der Syslog-Server nimmt Meldungen zusätzlich über TCP (RFC 6587, Port 514) und
 | Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls` (`tcp.ts`), der Mitschnitt zeigt nur Chiffrat (`wire/encode.ts`), nie den RFC-5424-Text. Über TCP ohne TLS steht der Text bewusst im Klartext – wie in echt. |
 | Manipulierter Transport in der Projektdatei | Beim Einlesen nur `tcp`/`tls` erlaubt und nur zusammen mit einem Syslog-Ziel (`io/project.ts`); sonst UDP. |
 | Verbindungsflut des Clients | Eine Verbindung je Gerät (wird bei Abbruch neu aufgebaut); dieselbe MSGID höchstens einmal pro Sekunde; der Server zählt halb offene Verbindungen (`onBacklog`, SYN-Flood-Warnung) wie bei anderen Diensten. |
+| Untergeschobener Syslog-Server (falsches Zertifikat) | Zeigt der Server über TLS ein Zertifikat vor, prüft der Client es mit `verifyServerCert` (Vertrauen, Gültigkeit, Widerruf per OCSP) und meldet das Ergebnis (`syslog.secure` bzw. `syslog.cert.*`). Weil Syslog ein **einseitiger Strom** ist (keine Antwort, kein «erst prüfen, dann senden»), läuft der Strom bewusst **opportunistisch** weiter – die Meldung ist der Lerneffekt, nicht ein harter Abbruch. Test `src/core/sim/syslog-cert.test.ts`. |
 
 ## Streaming-Telemetrie (gNMI-vereinfacht, ab 1.22.0)
 
@@ -430,6 +431,7 @@ Ein Router/eine Firewall sendet seinen Zustand (OpenConfig-Pfade nach Art von YA
 | Gefälschte Quelladressen/viele Ziele, um die Speicher aufzublähen | Der Collector führt höchstens 64 Ziele und je Ziel höchstens 256 Werte; darüber hinaus werden neue verworfen (`sim/telemetry.ts`). |
 | Beliebiges JSON, um den Parser aus dem Tritt zu bringen | Das Einlesen ist in `try/catch` gekapselt; nur Meldungen mit `target`, `timestamp` und einer `samples`-Liste aus `{path, value}` werden übernommen, alles andere verworfen. |
 | Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls`, der Mitschnitt zeigt nur Chiffrat; über TCP ohne TLS steht die Meldung bewusst im Klartext (Protokollspalte «gNMI»). |
+| Untergeschobener Collector (falsches Zertifikat) | Wie bei Syslog: Zeigt der Collector über TLS ein Zertifikat vor, prüft der Agent es (`verifyServerCert`) und meldet `telemetry.secure` bzw. `telemetry.cert.*`; der Push-Strom läuft opportunistisch weiter (einseitig). |
 | Manipulierte Telemetrie-Konfiguration in der Projektdatei | Beim Einlesen Collector-Adresse, Intervall, Transport (`tcp`/`tls`) und Pfade geprüft; Pfade müssen zu einem bekannten Modul-Anfang gehören, höchstens 16 Stück (`checkTelemetry`). Nur Router/Firewall dürfen senden, nur Rechner sind Collector. |
 
 ## API-Konfiguration (NETCONF/RESTCONF, ab 1.22.0)

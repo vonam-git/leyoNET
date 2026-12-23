@@ -214,8 +214,8 @@ export class HostNode extends IpNode {
     new ReverseProxy(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
     // Syslog über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514), falls der Dienst läuft.
-    this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());
-    this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe());
+    this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe(false));
+    this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe(true));
     this.tcp.listen(TELEMETRY_PORT, () => this.#telemetryServe());
     // Dateifreigabe (NAS oder Server): SMB (TCP 445) und NFS (TCP 2049), falls eingeschaltet.
     this.tcp.listen(SMB_PORT, () => fileShareServe(this, 'smb'));
@@ -456,10 +456,13 @@ export class HostNode extends IpNode {
   }
 
   /** Syslog-Server über TCP/TLS: Octet-Frames (RFC 6587) zusammensetzen und je Meldung ablegen. */
-  #syslogServe(): TcpHandlers | null {
-    if (!this.ctx.device()?.syslogServer) return null;
+  #syslogServe(secure: boolean): TcpHandlers | null {
+    const device = this.ctx.device();
+    if (!device?.syslogServer) return null;
     let buffer = '';
     return {
+      // Über TLS zeigt der Server – falls installiert – sein Zertifikat vor (der Client prüft es und meldet).
+      onOpen: secure && device.serverCert ? (conn) => conn.write(`CERT ${JSON.stringify(device.serverCert)}\n`) : undefined,
       onData: (conn, data) => {
         // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
         buffer = (buffer + data).slice(-8192);
@@ -486,9 +489,12 @@ export class HostNode extends IpNode {
 
   /** Telemetrie-Collector über TCP/TLS (gNMI-vereinfacht, Port 57400): Rahmen aus dem Strom sammeln. */
   #telemetryServe(): TcpHandlers | null {
-    if (!this.ctx.device()?.telemetryCollector) return null;
+    const device = this.ctx.device();
+    if (!device?.telemetryCollector) return null;
     let buffer = '';
     return {
+      // Hat der Collector ein Zertifikat, zeigt er es beim Öffnen vor; ein TLS-Agent prüft und meldet.
+      onOpen: device.serverCert ? (conn) => conn.write(`CERT ${JSON.stringify(device.serverCert)}\n`) : undefined,
       onData: (conn, data) => {
         // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
         buffer = (buffer + data).slice(-16384);

@@ -17,6 +17,7 @@ import {
   telemetryUpdates,
   type TelemetryUpdate,
 } from '../net/telemetry';
+import { verifyServerCert } from './pki';
 import type { NodeContext } from './simulation';
 import type { TcpConnection, TcpStack } from './tcp';
 
@@ -49,6 +50,8 @@ export class TelemetryAgent {
   #lastSent = -Infinity;
   #sent = 0;
   #booted = false;
+  #certChecked = false;
+  #certBuffer = '';
 
   constructor(private readonly host: TelemetryHost) {}
 
@@ -82,11 +85,33 @@ export class TelemetryAgent {
     if (!this.#conn || this.#key !== key) {
       this.#conn?.close();
       this.#key = key;
-      this.#conn = this.host.tcp.connect(cfg.collector, TELEMETRY_PORT, { onError: () => this.#drop(), onClose: () => this.#drop(), onEnd: () => this.#drop() }, transport === 'tls') ?? undefined;
+      this.#certChecked = false;
+      this.#certBuffer = '';
+      // Über TLS prüft der Agent ein vorgezeigtes Collector-Zertifikat und meldet das Ergebnis
+      // (der Strom läuft opportunistisch weiter – Telemetrie ist einseitig).
+      const onData = transport === 'tls' ? (_c: TcpConnection, data: string) => this.#checkCert(cfg.collector, data) : undefined;
+      this.#conn = this.host.tcp.connect(cfg.collector, TELEMETRY_PORT, { onData, onError: () => this.#drop(), onClose: () => this.#drop(), onEnd: () => this.#drop() }, transport === 'tls') ?? undefined;
     }
     const update: TelemetryUpdate = { target: device.name, timestamp: Math.floor(this.host.ctx.now), samples };
     this.#conn?.write(frameTelemetry(update));
     this.#sent += 1;
+  }
+
+  /** Erste Zeile der TLS-Verbindung auf ein Collector-Zertifikat prüfen und das Ergebnis melden. */
+  #checkCert(collector: string, data: string): void {
+    if (this.#certChecked) return;
+    this.#certBuffer += data;
+    const nl = this.#certBuffer.indexOf('\n');
+    if (nl < 0) return;
+    const firstLine = this.#certBuffer.slice(0, nl);
+    this.#certBuffer = '';
+    this.#certChecked = true;
+    if (!firstLine.startsWith('CERT ')) return;
+    const certHost = { ctx: this.host.ctx, tcp: this.host.tcp, resolver: { resolveAddress: (_n: string, cb: (r: { ok: boolean; ip?: string }) => void) => cb({ ok: false }) } };
+    verifyServerCert(certHost, firstLine, null, (result) => {
+      if (result.ok) this.host.ctx.print('telemetry.secure', { server: collector, subject: result.cert.subject });
+      else this.host.ctx.print(`telemetry.cert.${result.reason}`, { server: collector });
+    });
   }
 
   #drop(): void {

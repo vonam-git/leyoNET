@@ -39,6 +39,7 @@ import { SSH_PORT, startSshServer } from './ssh';
 import { startNetconfServer } from './netconf';
 import { NETCONF_PORT, RESTCONF_PORT } from '../net/netconf';
 import { TcpStack, type TcpConnection } from './tcp';
+import { verifyServerCert } from './pki';
 import { PppLinks } from './ppp';
 import { Ospf } from './ospf';
 import { Rip } from './rip';
@@ -231,17 +232,40 @@ export class IpNode implements SimNode {
     if (!this.#syslogConn || this.#syslogKey !== key) {
       this.#syslogConn?.close();
       this.#syslogKey = key;
+      this.#syslogCertChecked = false;
       const drop = () => {
         this.#syslogConn = undefined;
         this.#syslogKey = '';
       };
-      this.#syslogConn = tcp.connect(target, port, { onError: drop, onClose: drop, onEnd: drop }, transport === 'tls') ?? undefined;
+      // Über TLS prüft der Client ein vorgezeigtes Server-Zertifikat und meldet das Ergebnis (der
+      // Strom läuft opportunistisch weiter – Syslog ist einseitig, kein «erst prüfen, dann senden»).
+      const onData = transport === 'tls' ? (_c: TcpConnection, data: string) => this.#checkSyslogCert(target, tcp, data) : undefined;
+      this.#syslogConn = tcp.connect(target, port, { onData, onError: drop, onClose: drop, onEnd: drop }, transport === 'tls') ?? undefined;
     }
     this.#syslogConn?.write(frameSyslog(message));
   }
 
   #syslogConn: TcpConnection | undefined;
   #syslogKey = '';
+  #syslogCertChecked = false;
+  #syslogCertBuffer = '';
+
+  /** Erste Zeile der TLS-Verbindung auf ein Server-Zertifikat prüfen und das Ergebnis melden. */
+  #checkSyslogCert(target: string, tcp: TcpStack, data: string) {
+    if (this.#syslogCertChecked) return;
+    this.#syslogCertBuffer += data;
+    const nl = this.#syslogCertBuffer.indexOf('\n');
+    if (nl < 0) return;
+    const firstLine = this.#syslogCertBuffer.slice(0, nl);
+    this.#syslogCertBuffer = '';
+    this.#syslogCertChecked = true;
+    if (!firstLine.startsWith('CERT ')) return; // Server ohne Zertifikat: opportunistisch, keine Meldung.
+    const certHost = { ctx: this.ctx, tcp, resolver: { resolveAddress: (_n: string, cb: (r: { ok: boolean; ip?: string }) => void) => cb({ ok: false }) } };
+    verifyServerCert(certHost, firstLine, null, (result) => {
+      if (result.ok) this.ctx.print('syslog.secure', { server: target, subject: result.cert.subject });
+      else this.ctx.print(`syslog.cert.${result.reason}`, { server: target });
+    });
+  }
 
   /** TCP-Stack des Geräts für Syslog über TCP/TLS; nur Geräte mit eigenem Stack (Rechner, Router). */
   protected tcpStack(): TcpStack | undefined {
