@@ -1,6 +1,6 @@
 {
-  "version": "1.22.0",
-  "date": "2026-12-23T11:35:07.224Z",
+  "version": "1.23.0",
+  "date": "2026-12-23T11:46:59.562Z",
   "checks": [
     {
       "id": "privacy.noExternal",
