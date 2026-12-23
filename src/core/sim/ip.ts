@@ -61,6 +61,7 @@ export { asIpv4View };
 import { AclCounters, Firewall } from './firewall';
 import { cliIfaceName } from '../cli/names';
 import { Vpn, type VpnState } from './vpn';
+import { RaVpnServer } from './ravpn';
 import { matchesAddress } from '../model/security';
 
 export const ARP_TIMEOUT = 1000;
@@ -645,6 +646,16 @@ export class IpNode implements SimNode {
     return false;
   }
 
+  /** Remote-Access-VPN-Client: eigenes Paket durch den Tunnel schicken; true = erledigt. */
+  protected raClientSend(_dst: string, _payload: Ipv4Packet['payload'], _options: SendOptions): boolean {
+    return false;
+  }
+
+  /** Aus einem Tunnel ausgepacktes Paket dem eigenen Stack zustellen (unabhängig von der Zieladresse). */
+  protected deliverToSelf(packet: Ipv4Packet) {
+    this.#deliver(packet, false, -1);
+  }
+
   /** ESP-Pakete (IP-Protokoll 50) für Router mit VPN. */
   protected onEsp(_packet: Ipv4Packet, _esp: EspPacket) {}
 
@@ -894,6 +905,9 @@ export class IpNode implements SimNode {
       if (this.guardsSelf()) this.firewall.track(packet);
       return packet;
     };
+
+    // Remote-Access-VPN-Client: eigenes Paket ins erreichbare Netz geht durch den Tunnel.
+    if (!this.isOwn(dst) && this.raClientSend(dstText, payload, options)) return;
 
     if (this.forwarding && !this.isOwn(dst) && this.vpnSend(dstText, build)) return;
 
@@ -1315,6 +1329,7 @@ export class RouterNode extends ForwardingNode {
 
   /** Site-to-Site-VPN (IPsec). */
   readonly vpn: Vpn;
+  readonly raServer: RaVpnServer;
 
   /** DHCP-Server aus den Pools («ip dhcp pool»). */
   readonly pools: DhcpServer;
@@ -1367,6 +1382,12 @@ export class RouterNode extends ForwardingNode {
       },
       seq,
     );
+    this.raServer = new RaVpnServer(
+      { ctx, device: () => ctx.device(), sendIp: (dst, payload, options) => this.sendIp(dst, payload, options) },
+      seq,
+      (packet, via) => this.injectIpv4(packet, via),
+      (network) => this.interfaces().map((i) => formatIp(i.ip)).find((ip) => matchesAddress(network, ip)),
+    );
     startSshServer(this, ctx);
     startNetconfServer(this, ctx);
     this.pools = this.#poolServer(ctx);
@@ -1402,7 +1423,8 @@ export class RouterNode extends ForwardingNode {
   }
 
   protected override vpnRoute(packet: Ipv4Packet): boolean {
-    return this.vpn.route(packet);
+    // Antwortverkehr an einen eingewählten Remote-Access-Client zuerst, dann Site-to-Site.
+    return this.raServer.route(packet) || this.vpn.route(packet);
   }
 
   /** Eigene Pakete ins entfernte Netz: Absender ist die Router-Adresse im eigenen VPN-Netz. */
@@ -1415,6 +1437,7 @@ export class RouterNode extends ForwardingNode {
   }
 
   protected override onEsp(packet: Ipv4Packet, esp: EspPacket) {
+    if (this.raServer.onEsp(packet, esp)) return;
     this.vpn.onEsp(packet, esp);
   }
 
@@ -1585,8 +1608,9 @@ export class RouterNode extends ForwardingNode {
 
   override state(): object {
     const vpn = this.vpn.state();
+    const raServer = this.raServer.state();
     const leases = this.pools.leases();
-    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}) };
+    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}), ...(raServer ? { raServer } : {}) };
   }
 
   /**
@@ -1597,7 +1621,12 @@ export class RouterNode extends ForwardingNode {
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     const msg = datagram.payload;
     if (msg.kind === 'rip') return super.onUdp(packet, datagram, index, srcMac);
-    if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) return this.vpn.onIke(packet, msg);
+    if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) {
+      // Site-to-Site hat einen konfigurierten Peer; sonst ist es eine Remote-Access-Einwahl.
+      if (this.ctx.device()?.vpn?.some((t) => t.peer === packet.src)) return this.vpn.onIke(packet, msg);
+      if (this.ctx.device()?.vpnServer) return this.raServer.onIke(packet, msg);
+      return this.vpn.onIke(packet, msg);
+    }
     if (msg.kind !== 'dhcp' || datagram.dstPort !== DHCP_SERVER_PORT) return;
     const fromClient = msg.op === 'discover' || msg.op === 'request' || msg.op === 'release';
     if (fromClient) {

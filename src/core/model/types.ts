@@ -52,8 +52,8 @@ export interface StaticRoute6 {
   iface?: number;
 }
 
-import type { AccessList, FirewallConfig, VpnTunnel } from './security';
-export type { FirewallConfig, FirewallRule, FirewallAction, FirewallProtocol, VpnTunnel } from './security';
+import type { AccessList, FirewallConfig, RemoteVpnServer, VpnClient, VpnTunnel } from './security';
+export type { FirewallConfig, FirewallRule, FirewallAction, FirewallProtocol, VpnTunnel, RemoteVpnServer, VpnClient, VpnUser } from './security';
 
 export type RoutingMode = 'auto' | 'static' | 'dynamic';
 export const ROUTING_MODES: readonly RoutingMode[] = ['auto', 'static', 'dynamic'];
@@ -582,6 +582,10 @@ export interface Device {
   acls?: AccessList[];
   /** Nur Router: IPsec-Tunnel zu anderen Standorten (Site-to-Site-VPN). */
   vpn?: VpnTunnel[];
+  /** Nur Router: Remote-Access-VPN-Gateway (einzelne Geräte wählen sich ein, IKEv2/EAP). */
+  vpnServer?: RemoteVpnServer;
+  /** Endgerät: Remote-Access-VPN-Client (wählt sich bei einem Gateway ein). */
+  vpnClient?: VpnClient;
   /** Nur Internet (Provider): öffentliche Adresse, hinter der CGNAT-Kunden erscheinen. */
   cgnatAddress?: string;
   /**

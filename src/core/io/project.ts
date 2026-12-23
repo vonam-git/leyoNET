@@ -10,7 +10,7 @@ import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
 import type { Codec } from '../net/emodel';
-import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
+import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel, type VpnUser } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
 import { logicalInterfaces, sviId, vrfOfIface } from '../net/routing';
@@ -1131,6 +1131,25 @@ function readDevice(v: unknown, path: string): Device {
       tunnels.push(checked.value);
     });
     if (tunnels.length) device.vpn = tunnels;
+  }
+  if (o.vpnServer !== undefined) {
+    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.vpnServer`);
+    const p = `${path}.vpnServer`;
+    const v = obj(o.vpnServer, p);
+    const users: VpnUser[] = arr(v.users ?? [], `${p}.users`).map((raw, i) => {
+      const u = obj(raw, `${p}.users[${i}]`);
+      return { user: str(u.user, `${p}.users[${i}].user`), pass: str(u.pass, `${p}.users[${i}].pass`) };
+    });
+    const checked = checkRemoteVpnServer({ name: str(v.name, `${p}.name`), pool: str(v.pool, `${p}.pool`), network: str(v.network, `${p}.network`), users });
+    if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? ''}`);
+    device.vpnServer = checked.value;
+  }
+  if (o.vpnClient !== undefined) {
+    const p = `${path}.vpnClient`;
+    const v = obj(o.vpnClient, p);
+    const checked = checkVpnClient({ name: str(v.name, `${p}.name`), gateway: str(v.gateway, `${p}.gateway`), user: str(v.user, `${p}.user`), pass: str(v.pass, `${p}.pass`) });
+    if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? ''}`);
+    device.vpnClient = checked.value;
   }
   if (o.ipv6Auto !== undefined && bool(o.ipv6Auto, `${path}.ipv6Auto`)) device.ipv6Auto = true;
   if (o.gateway6 !== undefined) device.gateway6 = ip6(o.gateway6, `${path}.gateway6`);

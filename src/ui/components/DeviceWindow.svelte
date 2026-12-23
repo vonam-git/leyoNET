@@ -1,6 +1,6 @@
 <script lang="ts">
   import ResizeGrip from './ResizeGrip.svelte';
-  import { DEVICE_SPECS, canInstall, canLog, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
+  import { DEVICE_SPECS, canInstall, canLog, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, canVpnClient, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
   import { dialogs, type DeviceWindowState } from '../state/dialogs.svelte';
@@ -47,6 +47,8 @@
   import OperationsConfig from './OperationsConfig.svelte';
   import WifiClientForm from './WifiClientForm.svelte';
   import VpnConfig from './VpnConfig.svelte';
+  import RemoteVpnConfig from './RemoteVpnConfig.svelte';
+  import VpnClientConfig from './VpnClientConfig.svelte';
   import VrrpConfig from './VrrpConfig.svelte';
   import WlanConfig from './WlanConfig.svelte';
   import WlcConfig from './WlcConfig.svelte';
@@ -97,7 +99,7 @@
     if (canFirewall(d.type) && (ui.has('net.firewall') || d.type === 'firewall')) list.push('firewall');
     if (canAccessList(d.type) && ui.has('net.acl')) list.push('acl');
     if (canVrf(d.type) && ui.has('net.vrf')) list.push('vrf');
-    if (isRouterLike(d.type) && ui.has('net.vpn')) list.push('vpn');
+    if ((isRouterLike(d.type) || canVpnClient(d.type)) && ui.has('net.vpn')) list.push('vpn');
     if (canVrrp(d.type) && (ui.has('net.vrrp') || d.vrrp?.length)) list.push('redundancy');
     if (isSwitchType(d.type)) list.push('switching');
     // Port-Schutz am Switch und Syslog an Netzgeräten.
@@ -341,7 +343,12 @@
         {:else if tab === 'vrf'}
           <VrfConfig {device} />
         {:else if tab === 'vpn'}
-          <VpnConfig {device} />
+          {#if isRouterLike(device.type)}
+            <VpnConfig {device} />
+            <RemoteVpnConfig {device} />
+          {:else}
+            <VpnClientConfig {device} />
+          {/if}
         {:else if tab === 'redundancy'}
           <VrrpConfig {device} />
         {:else if tab === 'relay'}

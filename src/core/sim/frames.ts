@@ -123,6 +123,10 @@ export interface IkeMessage {
   /** Traffic Selectors: eigenes und entferntes Netz. */
   tsi?: string;
   tsr?: string;
+  /** Remote-Access (IKEv2/EAP): EAP-Identität des einwählenden Clients. */
+  eapUser?: string;
+  /** Remote-Access: Adresse, die der Gateway dem Client zuweist (Configuration Payload, RFC 7296). */
+  assignedIp?: string;
   /** Fehler der Gegenseite. */
   notify?: 'AUTHENTICATION_FAILED' | 'TS_UNACCEPTABLE';
 }

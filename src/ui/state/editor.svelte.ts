@@ -97,8 +97,12 @@ import {
   type FirewallRule,
   addVpnTunnel,
   removeVpnTunnel,
+  setVpnServer,
+  setVpnClient,
   type FirewallConfig,
   type VpnTunnel,
+  type RemoteVpnServer,
+  type VpnClient,
   setInterfaceIpv6,
   setInterfaceDhcp6,
   setInterfaceDns6,
@@ -1168,6 +1172,14 @@ class Editor {
 
   removeVpnTunnel(id: string, index: number) {
     this.#edit(removeVpnTunnel(this.topology, id, index));
+  }
+
+  setVpnServer(id: string, server: RemoteVpnServer | null): TopologyError | null {
+    return this.#applyForm(setVpnServer(this.topology, id, server));
+  }
+
+  setVpnClient(id: string, client: VpnClient | null): TopologyError | null {
+    return this.#applyForm(setVpnClient(this.topology, id, client));
   }
 
   // --- IPv6 ---------------------------------------------------------------------

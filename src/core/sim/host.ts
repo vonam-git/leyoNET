@@ -15,11 +15,12 @@ import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
 import { ALERT_MSGID, MAX_SYSLOG, parseSyslog, SYSLOG_PORT, SYSLOG_SEVERITY, SYSLOG_TLS_PORT, type SyslogEntry, type SyslogMessage } from './syslog';
-import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
+import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IKE_PORT, IPERF_PORT, type CapwapMessage, type EspPacket, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
 import { MetricsScraper, MetricsServer, type MetricsServerState } from './metrics';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
-import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
+import { IpNode, asIpv4View, type ArpEntry, type SendError, type SendOptions } from './ip';
+import { RaVpnClient, type RaClientState } from './ravpn';
 import { MailClient, MailServer, type MailClientState } from './mail';
 import { AttackRun, type AttackState } from './attack';
 import { NetScan, type ScanState } from './scan';
@@ -59,6 +60,7 @@ export interface HostState {
   firewall?: FirewallState;
   ipv6?: Ip6State;
   address: AddressState;
+  raClient?: RaClientState;
   dhcpLeases?: LeaseRecord[];
   /** Syslog-Server: empfangene Meldungen. */
   syslog?: SyslogEntry[];
@@ -145,6 +147,7 @@ export class HostNode extends IpNode {
   readonly mailServer: MailServer;
   readonly mail: MailClient;
   readonly ssh: SshClient;
+  readonly raClient: RaVpnClient;
   readonly phone: SipPhone;
   readonly pbx: SipServer;
   readonly iperf: Iperf;
@@ -226,6 +229,7 @@ export class HostNode extends IpNode {
     this.snmpManager = new SnmpManager(management, seq);
     this.backup = new Backup({ ctx, tcp: this.tcp, device: () => ctx.device(), clock: () => ({ time: this.clock.now(), synchronized: this.clock.synchronized() }) });
     this.ssh = new SshClient(this.tcp, ctx, (name, done) => this.resolver.resolveAddress(name, (r) => done(r.ok ? r.ip : null)));
+    this.raClient = new RaVpnClient({ ctx, device: () => ctx.device(), sendIp: (dst, payload, options) => this.sendIp(dst, payload, options) }, seq, (packet) => this.deliverToSelf(packet));
   }
 
   /** Im DHCP-Modus gelten Adresse, Gateway und DNS aus der Lease (oder gar keine). */
@@ -318,6 +322,7 @@ export class HostNode extends IpNode {
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     const msg = datagram.payload;
     if (this.scanner.onUdp(packet, datagram)) return;
+    if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) return this.raClient.onIke(packet, msg);
     if (msg.kind === 'capwap') {
       if (this.capwapHandler && datagram.dstPort === CAPWAP_CONTROL_PORT) this.capwapHandler(packet, msg);
       else if (packet.dst !== '255.255.255.255') this.portUnreachable(packet, index);
@@ -400,6 +405,16 @@ export class HostNode extends IpNode {
   /** DNS über IPv6 (Anfragen an den eigenen Server und Antworten an den Resolver). */
   protected override onUdp6(packet: Ipv6Packet, datagram: UdpDatagram, index: number) {
     if (datagram.payload.kind === 'dns' || datagram.payload.kind === 'data' || datagram.payload.kind === 'syslog') this.onUdp(asIpv4View(packet, datagram), datagram, index, '');
+  }
+
+  /** ESP vom VPN-Gateway: ausgepacktes Paket an den eigenen Stack geben. */
+  protected override onEsp(packet: Ipv4Packet, esp: EspPacket) {
+    this.raClient.onEsp(packet, esp);
+  }
+
+  /** Remote-Access-VPN-Client: eigenes Paket ins erreichbare Netz durch den Tunnel schicken. */
+  protected override raClientSend(dst: string, payload: Ipv4Packet['payload'], _options: SendOptions): boolean {
+    return this.raClient.route(dst, payload);
   }
 
   #wlan: WlanSession | null = null;
@@ -619,6 +634,7 @@ export class HostNode extends IpNode {
     if (this.ctx.device()?.sipServer) this.pbx.boot();
     if (this.ctx.device()?.dot1x && this.ctx.isConnected(0)) this.ctx.transmit(0, { src: this.macOf(0) ?? '', dst: EAPOL_MAC, payload: { kind: 'eapol', type: 'start' } });
     this.#startTeamLacp();
+    if (this.ctx.device()?.vpnClient) this.raClient.start();
   }
 
   // --- NAS-Team (Link Aggregation) -------------------------------------------
@@ -979,6 +995,7 @@ export class HostNode extends IpNode {
       ...(this.#alerts.length ? { alerts: this.#alerts } : {}),
       ...(this.scanner.state() ? { scan: this.scanner.state()! } : {}),
       address: this.address(),
+      ...(device?.vpnClient ? { raClient: this.raClient.state() } : {}),
       dnsCache: this.resolver.cacheEntries(),
       connections: this.connections(),
       ...(device?.dhcpServer ? { dhcpLeases: this.dhcpServer.leases() } : {}),

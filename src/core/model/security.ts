@@ -54,6 +54,41 @@ export interface VpnTunnel {
   key: string;
 }
 
+/** Ein Benutzer für die Einwahl (Remote-Access-VPN, IKEv2/EAP). */
+export interface VpnUser {
+  user: string;
+  pass: string;
+}
+
+/**
+ * Remote-Access-VPN am Gateway (Router): einzelne Geräte wählen sich über das Internet ein
+ * (IKEv2/EAP, RFC 7296). Der Gateway prüft Benutzer und Passwort, weist aus dem Adressbereich
+ * eine Adresse zu (Configuration Payload, RFC 7296) und lässt den Client das geschützte Netz erreichen.
+ */
+export interface RemoteVpnServer {
+  /** Name der Einwahl, z.B. «Mitarbeiter». */
+  name: string;
+  /** Adressbereich, aus dem eingewählte Clients eine Adresse bekommen (CIDR). */
+  pool: string;
+  /** Netz, das die Clients durch den Tunnel erreichen dürfen (CIDR). */
+  network: string;
+  /** Erlaubte Benutzer (EAP-Identität und Passwort). */
+  users: VpnUser[];
+}
+
+/** Remote-Access-VPN-Client auf einem Endgerät: wählt sich beim Gateway ein (IKEv2/EAP). */
+export interface VpnClient {
+  /** Name der Verbindung. */
+  name: string;
+  /** Öffentliche Adresse des VPN-Gateways. */
+  gateway: string;
+  /** Benutzer und Passwort für die Einwahl. */
+  user: string;
+  pass: string;
+}
+
+export const MAX_VPN_USERS = 16;
+
 /**
  * Zugriffsliste (ACL) eines Switches oder Routers: benannte Liste von Regeln
  * wie bei der Firewall, aber zustandslos und mit implizitem «deny» am Ende.
@@ -190,6 +225,36 @@ export function checkVpnTunnel(tunnel: VpnTunnel, others: readonly VpnTunnel[]):
   if (tunnel.key.length < 4 || tunnel.key.length > 64) return bad('vpnKeyLength', 'key', { min: 4, max: 64 });
   if (others.some((o) => o.remote === remote.value)) return bad('duplicateRoute', 'remote', { net: remote.value });
   return { ok: true, value: { name, peer: formatIp(peer), local: local.value, remote: remote.value, key: tunnel.key } };
+}
+
+export function checkRemoteVpnServer(server: RemoteVpnServer): Check<RemoteVpnServer> {
+  const name = server.name.trim();
+  if (!name || name.length > 40) return bad('textTooLong', 'name', { max: 40 });
+  const pool = network(server.pool, 'pool');
+  if (!pool.ok) return pool;
+  const net = network(server.network, 'network');
+  if (!net.ok) return net;
+  if (server.users.length > MAX_VPN_USERS) return bad('tooMany', 'users', { max: MAX_VPN_USERS });
+  const users: VpnUser[] = [];
+  for (const u of server.users) {
+    const user = u.user.trim();
+    if (!user || user.length > 32) return bad('textTooLong', 'users', { max: 32 });
+    if (u.pass.length < 1 || u.pass.length > 64) return bad('vpnKeyLength', 'users', { min: 1, max: 64 });
+    if (users.some((o) => o.user === user)) return bad('duplicateUser', 'users', { value: user });
+    users.push({ user, pass: u.pass });
+  }
+  return { ok: true, value: { name, pool: pool.value, network: net.value, users } };
+}
+
+export function checkVpnClient(client: VpnClient): Check<VpnClient> {
+  const name = client.name.trim();
+  if (!name || name.length > 40) return bad('textTooLong', 'name', { max: 40 });
+  const gateway = parseIp(client.gateway);
+  if (gateway === null) return bad('invalidIp', 'gateway', { value: client.gateway.trim() });
+  const user = client.user.trim();
+  if (!user || user.length > 32) return bad('textTooLong', 'user', { max: 32 });
+  if (client.pass.length < 1 || client.pass.length > 64) return bad('vpnKeyLength', 'pass', { min: 1, max: 64 });
+  return { ok: true, value: { name, gateway: formatIp(gateway), user, pass: client.pass } };
 }
 
 /** Einfacher, nicht kryptografischer Hash (FNV-1a, 32 Bit) für Schlüsselbeweise und Verwürfelung in der Simulation. */

@@ -11,7 +11,7 @@ import { macFor, normalizeMac } from './mac';
 import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
-import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type VpnTunnel } from './security';
+import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   DhcpExcluded,
@@ -159,6 +159,7 @@ export type ErrorCode =
   | 'networkHasHostBits'
   | 'routeNeedsTarget'
   | 'duplicateRoute'
+  | 'duplicateUser'
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
@@ -3102,6 +3103,33 @@ export function addVpnTunnel(t: Topology, id: string, tunnel: VpnTunnel): Result
   const checked = checkVpnTunnel(tunnel, device.vpn ?? []);
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, vpn: [...(d.vpn ?? []), checked.value] })));
+}
+
+/** Geräte, die sich per Remote-Access-VPN einwählen können: echte Endgeräte (keine Client-Gruppe, kein IP-Telefon/Kamera). */
+export function canVpnClient(type: DeviceType): boolean {
+  return DEVICE_SPECS[type].role === 'endpoint' && type !== 'clientgroup' && type !== 'ipphone' && type !== 'camera';
+}
+
+/** Remote-Access-VPN-Gateway am Router setzen (oder mit null entfernen). */
+export function setVpnServer(t: Topology, id: string, server: RemoteVpnServer | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  if (!server) return ok(updateDevice(t, id, (d) => without(d, 'vpnServer')));
+  const checked = checkRemoteVpnServer(server);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, vpnServer: checked.value })));
+}
+
+/** Remote-Access-VPN-Client am Endgerät setzen (oder mit null entfernen). */
+export function setVpnClient(t: Topology, id: string, client: VpnClient | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canVpnClient(device.type)) return fail('notAnEndpoint');
+  if (!client) return ok(updateDevice(t, id, (d) => without(d, 'vpnClient')));
+  const checked = checkVpnClient(client);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, vpnClient: checked.value })));
 }
 
 export function removeVpnTunnel(t: Topology, id: string, index: number): Result<Topology> {
