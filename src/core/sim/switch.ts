@@ -836,8 +836,8 @@ export class SwitchNode implements SimNode {
     this.ctx.schedule(0, tick);
   }
 
-  /** Fähigkeiten dieses Geräts fürs LLDP «System Capabilities» TLV. */
-  #lldpCaps(): LldpCapability[] {
+  /** Fähigkeiten dieses Geräts fürs LLDP «System Capabilities» TLV (im ApNode überschrieben). */
+  protected lldpCaps(): LldpCapability[] {
     return this.#device?.type === 'l3switch' ? ['bridge', 'router'] : ['bridge'];
   }
 
@@ -864,7 +864,7 @@ export class SwitchNode implements SimNode {
       }
       const chassis = device.interfaces[0]?.mac;
       const mgmt = this.#lldpMgmt();
-      const caps = this.#lldpCaps();
+      const caps = this.lldpCaps();
       for (const iface of device.interfaces) {
         if (iface.shutdown || !this.ctx.isConnected(iface.index)) continue;
         const voice = iface.voiceVlan && !iface.trunk ? { vlan: iface.voiceVlan, priority: 5, dscp: 46 } : undefined;

@@ -5,6 +5,7 @@ import { CapwapController, CapwapWtp, type CapwapApState, type WlcState } from '
 import { HostNode } from './host';
 import type { NodeContext } from './simulation';
 import { SwitchNode } from './switch';
+import type { LldpCapability } from './frames';
 
 /** Native VLAN des Uplinks: Verwaltungsverkehr des Access Points geht ungetaggt. */
 const MGMT_VLAN = 1;
@@ -152,6 +153,11 @@ export class ApNode extends SwitchNode {
 
   protected override radioAdmits(port: number): boolean {
     return port === 0 || !this.#managed || this.#assoc.has(port);
+  }
+
+  /** LLDP: Ein Access Point meldet sich als Bridge und WLAN-Zugangspunkt (IEEE 802.1AB). */
+  protected override lldpCaps(): LldpCapability[] {
+    return ['bridge', 'wlan'];
   }
 
   /** Funkplatz in einem Gastnetz? (Anschluss 0 ist der Uplink, kein Funkplatz.) */

@@ -1063,9 +1063,20 @@ export function setDot1x(t: Topology, id: string, iface: number, on: boolean): R
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, dot1x: true } : without(i, 'dot1x'))) })));
 }
 
-/** Geräte, die LLDP sprechen (IEEE 802.1AB): Switches und Router/Firewalls. */
+/** Geräte, die LLDP sprechen (IEEE 802.1AB): Switches, Router/Firewalls, Access Points und Endgeräte (Stationen). */
 export function canLldp(type: DeviceType): boolean {
-  return type === 'switch' || type === 'l3switch' || type === 'router' || type === 'firewall';
+  return (
+    type === 'switch' ||
+    type === 'l3switch' ||
+    type === 'router' ||
+    type === 'firewall' ||
+    type === 'accesspoint' ||
+    type === 'pc' ||
+    type === 'notebook' ||
+    type === 'server' ||
+    type === 'nas' ||
+    type === 'smartphone'
+  );
 }
 
 /** LLDP (IEEE 802.1AB) am Switch/Router ein- oder ausschalten: stellt sich am Port vor und sammelt Nachbarn. */

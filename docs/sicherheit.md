@@ -381,7 +381,7 @@ Für Prüfungen schaltet `?einbetten&schlank=1` eine schlanke Oberfläche; zudem
 
 ## LLDP-Nachbarn (ab 1.22.0)
 
-LLDP (IEEE 802.1AB) lässt sich auf Switches und Routern mit `lldp run` einschalten; jedes Gerät sendet alle 30 s an seinen Anschlüssen und sammelt die Nachbarn (`LldpAgent`, `sim/lldp.ts`).
+LLDP (IEEE 802.1AB) lässt sich auf Switches, Routern, Access Points und Endgeräten (Stationen) mit `lldp run` (bzw. dem Schalter im Reiter «Betrieb») einschalten; jedes Gerät sendet alle 30 s an seinen Anschlüssen und sammelt die Nachbarn (`LldpAgent`, `sim/lldp.ts`). Endgeräte melden die Fähigkeit «Station», Access Points «Bridge» und «WLAN-Zugangspunkt». Opt-in über das Feld `lldp`; ohne Einschalten sendet und empfängt kein Gerät – bestehende Projekte bleiben unverändert.
 
 | Angriff | Abwehr |
 |---|---|

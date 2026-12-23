@@ -24,8 +24,9 @@ import {
   type VrrpPacket,
   VRRP_MULTICAST,
   LLDP_MAC,
+  type LldpCapability,
 } from './frames';
-import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL } from './lldp';
+import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL, type LldpNeighbor } from './lldp';
 import { SlaAgent } from './sla';
 import { Vrrp } from './vrrp';
 import type { NodeContext, SimNode } from './simulation';
@@ -357,12 +358,17 @@ export class IpNode implements SimNode {
     this.#arp.clear();
   }
 
+  /** LLDP-Nachbarn dieses Geräts (nur mit aktivem `lldp`); auch von Unterklassen für den Zustand genutzt. */
+  protected lldpNeighbors(): LldpNeighbor[] {
+    return this.ctx.device()?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
+  }
+
   state(): object {
     const ipv6 = this.v6.state();
     const firewall = this.firewall.state();
     const device = this.ctx.device();
     const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
-    const lldp = device?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
+    const lldp = this.lldpNeighbors();
     const sla = device?.slaProbes?.length ? this.sla.results() : [];
     return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}), ...(lldp.length ? { lldp } : {}), ...(sla.length ? { sla } : {}) };
   }
@@ -853,9 +859,12 @@ export class IpNode implements SimNode {
    */
   #startLldp() {
     const device = this.ctx.device();
-    // Nur echte Router/Firewalls senden hier; Switches (auch der eingebettete SVI-Router eines
-    // L3-Switch) sprechen LLDP über den SwitchNode mit den passenden Fähigkeiten.
-    if (this.#lldpRunning || !device?.lldp || (device.type !== 'router' && device.type !== 'firewall')) return;
+    // Hier senden echte Router/Firewalls (Fähigkeit «Router») und Endgeräte/Stationen (Fähigkeit
+    // «Station»). Switches und Access Points sprechen LLDP über den SwitchNode mit ihren Fähigkeiten.
+    const isRouter = device?.type === 'router' || device?.type === 'firewall';
+    const isStation = device?.type === 'pc' || device?.type === 'notebook' || device?.type === 'server' || device?.type === 'nas' || device?.type === 'smartphone';
+    if (this.#lldpRunning || !device?.lldp || (!isRouter && !isStation)) return;
+    const caps: LldpCapability[] = isRouter ? ['router'] : ['station'];
     this.#lldpRunning = true;
     const tick = () => {
       const device = this.ctx.device();
@@ -870,7 +879,7 @@ export class IpNode implements SimNode {
         this.ctx.transmit(iface.index, {
           src: iface.mac,
           dst: LLDP_MAC,
-          payload: { kind: 'lldp', chassis: chassis ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: LLDP_TTL, system: device.name, ...(mgmt ? { mgmt } : {}), caps: ['router'] },
+          payload: { kind: 'lldp', chassis: chassis ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: LLDP_TTL, system: device.name, ...(mgmt ? { mgmt } : {}), caps },
         });
       }
       this.ctx.schedule(LLDP_TX_INTERVAL, tick);

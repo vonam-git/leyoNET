@@ -1,6 +1,6 @@
 <script lang="ts">
   import ResizeGrip from './ResizeGrip.svelte';
-  import { DEVICE_SPECS, canInstall, canLog, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, canVpnClient, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
+  import { DEVICE_SPECS, canInstall, canLog, canLldp, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, canVpnClient, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
   import { dialogs, type DeviceWindowState } from '../state/dialogs.svelte';
@@ -109,7 +109,10 @@
     const dot1x = isSwitchType(d.type) && d.type !== 'accesspoint' && (ui.has('net.dot1x') || d.radius || d.interfaces.some((i) => i.dot1x));
     const logs = role !== 'endpoint' && canLog(d.type) && (ui.has('net.syslog') || !!d.syslog);
     if (l2 || dot1x || logs) list.push('security');
-    if (canManage(d.type) && d.type !== 'clientgroup' && (ui.has('net.ntp') || ui.has('net.snmp') || ui.has('net.flow') || ui.has('net.metrics') || ui.has('net.lldp') || ui.has('net.span') || ui.has('net.sla') || ui.has('net.telemetry') || ui.has('net.netconf') || d.ntp || d.snmp || d.flowExport || d.metricsServer || d.lldp || d.monitors?.length || d.slaProbes?.length || d.telemetry || d.netconf || d.restconf)) list.push('operations');
+    const opsManage = canManage(d.type) && (ui.has('net.ntp') || ui.has('net.snmp') || ui.has('net.flow') || ui.has('net.metrics') || ui.has('net.lldp') || ui.has('net.span') || ui.has('net.sla') || ui.has('net.telemetry') || ui.has('net.netconf') || d.ntp || d.snmp || d.flowExport || d.metricsServer || d.lldp || d.monitors?.length || d.slaProbes?.length || d.telemetry || d.netconf || d.restconf);
+    // Endgeräte und Access Points bekommen den Reiter «Betrieb» für LLDP (IEEE 802.1AB).
+    const opsLldp = canLldp(d.type) && (ui.has('net.lldp') || d.lldp);
+    if (d.type !== 'clientgroup' && (opsManage || opsLldp)) list.push('operations');
     if (canQos(d.type) && (ui.has('net.qos') || d.qos || d.interfaces.some((i) => i.rate))) list.push('qos');
     if (d.type === 'ipphone' || (canHostServices(d.type) && (ui.has('service.voip') || d.sipServer))) list.push('voip');
     if ((canSupplyPoe(d.type) && (ui.has('net.poe') || d.poe)) || (canBePowered(d.type) && (ui.has('net.poe') || needsPoe(d)))) list.push('poe');

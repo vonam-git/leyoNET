@@ -1,6 +1,6 @@
 ---
 titel: LLDP-Nachbarn (IEEE 802.1AB)
-kurz: Switches und Router stellen sich an jedem Port vor (Chassis, Port, Name, Verwaltungsadresse, Fähigkeiten) und bauen eine Nachbartabelle – die Grundlage für eine automatische Netzkarte.
+kurz: Switches, Router, Access Points und Endgeräte stellen sich an jedem Port vor (Chassis, Port, Name, Verwaltungsadresse, Fähigkeiten) und bauen eine Nachbartabelle – die Grundlage für eine automatische Netzkarte.
 reihenfolge: 12.5
 schicht: 2 (Sicherung)
 hilfe: [lldp]
@@ -13,7 +13,7 @@ stichworte: [LLDP, Nachbar, Topologie, Netzkarte, Chassis-ID, Port-ID, Verwaltun
 ---
 ## Wozu
 
-Welches Gerät hängt an welchem Port? Wer ist der Nachbar am anderen Ende des Kabels? **LLDP** (Link Layer Discovery Protocol, IEEE 802.1AB) beantwortet das, ohne dass man jedes Kabel von Hand verfolgt. Jeder Switch und Router **stellt sich** regelmässig an seinen Anschlüssen vor; die Gegenstelle merkt sich die Meldung in einer **Nachbartabelle**.
+Welches Gerät hängt an welchem Port? Wer ist der Nachbar am anderen Ende des Kabels? **LLDP** (Link Layer Discovery Protocol, IEEE 802.1AB) beantwortet das, ohne dass man jedes Kabel von Hand verfolgt. Jeder Switch, Router, Access Point und jedes Endgerät **stellt sich** regelmässig an seinen Anschlüssen vor; die Gegenstelle merkt sich die Meldung in einer **Nachbartabelle**.
 
 ## Was gemeldet wird
 
@@ -26,7 +26,7 @@ Eine LLDP-Meldung (LLDPDU) enthält in einzelnen **TLVs** (Type-Length-Value) di
 | Time To Live | wie lange der Eintrag gültig bleibt (hier 120 s) |
 | System Name | Name des Geräts |
 | Management Address | Verwaltungsadresse (SVI oder Anschluss), falls vorhanden |
-| System Capabilities | Fähigkeiten: Bridge (Switch), Router … |
+| System Capabilities | Fähigkeiten: Bridge (Switch), Router, Station (Endgerät), WLAN-Zugangspunkt (Access Point) … |
 
 Die Meldung **bleibt auf der Leitung**: Ziel-MAC `01:80:C2:00:00:0E`, EtherType `0x88CC`. Kein Switch leitet sie weiter – so sieht jedes Gerät nur seine **direkten** Nachbarn.
 

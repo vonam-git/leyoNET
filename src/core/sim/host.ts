@@ -5,6 +5,7 @@ import { EAPOL_MAC, LACP_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './f
 import { digestResponse } from '../net/sha256';
 import { RadiusServer, supplicantReply } from './dot1x';
 import { isGroupMac, LACP_INTERVAL, LACP_TIMEOUT } from './switch';
+import type { LldpNeighbor } from './lldp';
 import type { Device, WlanSecurity } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
 import { lookupRoute } from '../net/routing';
@@ -64,6 +65,8 @@ export interface HostState {
   arp: ArpEntry[];
   firewall?: FirewallState;
   ipv6?: Ip6State;
+  /** LLDP-Nachbarn (nur mit aktivem `lldp`; IEEE 802.1AB). */
+  lldp?: LldpNeighbor[];
   address: AddressState;
   raClient?: RaClientState;
   wgClient?: WgClientState;
@@ -846,7 +849,12 @@ export class HostNode extends IpNode {
 
   override receive(port: number, frame: EthernetFrame) {
     const control = frame.payload;
-    if (control.kind === 'lldp') return this.#onLldp(control);
+    if (control.kind === 'lldp') {
+      // LLDP-MED-Voice (für IP-Telefone) auswerten und – bei aktivem LLDP – den Nachbarn verbuchen.
+      this.#onLldp(control);
+      super.receive(port, frame);
+      return;
+    }
     if (control.kind === 'eapol') return this.#onEapol(port, control);
     if (control.kind === 'lacp') return this.#onTeamLacp(port, control);
     if (control.kind === 'link') {
@@ -1011,10 +1019,12 @@ export class HostNode extends IpNode {
     const device = this.ctx.device();
     const ipv6 = this.v6.state();
     const firewall = this.firewall.state();
+    const lldp = this.lldpNeighbors();
     return {
       arp: this.arpEntries(),
       ...(ipv6 ? { ipv6 } : {}),
       ...(firewall ? { firewall } : {}),
+      ...(lldp.length ? { lldp } : {}),
       ...(this.#ping?.running ? { pinging: true } : {}),
       ...(this.attacker.state() ? { attack: this.attacker.state()! } : {}),
       ...(this.#alerts.length ? { alerts: this.#alerts } : {}),
