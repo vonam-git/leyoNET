@@ -431,6 +431,7 @@ export interface Device {
   webServer?: WebServerConfig;
   /** Nur Server: Load Balancer, verteilt Verbindungen auf mehrere Server dahinter. */
   loadBalancer?: LoadBalancerConfig;
+  reverseProxy?: ReverseProxyConfig;
   /** Nur NAS: Dateifreigabe über SMB und/oder NFS mit ihren Freigaben. */
   fileShare?: FileShareConfig;
   /** Notebook als Angreifer (nur für Sicherheits-Szenarien in der Simulation). */
@@ -1050,6 +1051,24 @@ export interface WebFile {
 
 export interface WebServerConfig {
   files: WebFile[];
+}
+
+/** Eine Regel des Reverse Proxy: passt sie, geht die Anfrage an diesen Server dahinter. */
+export interface ProxyRule {
+  /** Host-Kopf, auf den die Regel passt (leer = jeder Host). */
+  host?: string;
+  /** Pfad-Präfix, z.B. "/shop" (leer = jeder Pfad). */
+  pathPrefix?: string;
+  /** Ziel-Webserver: Name oder IPv4-/IPv6-Adresse. */
+  backend: string;
+}
+
+/**
+ * Reverse Proxy (Schicht 7): nimmt HTTP (Port 80) an und leitet jede Anfrage anhand von
+ * Host-Kopf und Pfad an den passenden Webserver dahinter weiter.
+ */
+export interface ReverseProxyConfig {
+  rules: ProxyRule[];
 }
 
 /**

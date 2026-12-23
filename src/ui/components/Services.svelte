@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFileShare, type Device } from '../../core';
+  import { canFileShare, canReverseProxy, type Device } from '../../core';
   import { t } from '../../i18n';
   import { ui } from '../state/ui.svelte';
   import DhcpServerForm from './DhcpServerForm.svelte';
@@ -18,6 +18,7 @@
   import BackupConfig from './BackupConfig.svelte';
   import RadiusServerForm from './RadiusServerForm.svelte';
   import FileShareConfig from './FileShareConfig.svelte';
+  import ReverseProxyConfig from './ReverseProxyConfig.svelte';
 
   /**
    * Entwurfsmodus, Rechner: Server-Dienste als Reiter (wie der Aufgabenkatalog). Der gewählte Reiter
@@ -26,7 +27,7 @@
   let { device }: { device: Device } = $props();
 
   const STORE = 'netzwerk-simulator.serviceTab';
-  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', fileshare: 'fileshare', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
+  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', reverseproxy: 'reverseproxy', fileshare: 'fileshare', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
   /** Funktionsschalter je Dienst. */
   const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', telemetryCollector: 'net.telemetry', radius: 'net.dot1x' };
 
@@ -38,6 +39,7 @@
       { key: 'mail', active: !!device.mailServer },
       { key: 'syslog', active: !!device.syslogServer || !!device.syslog },
       ...(device.type === 'server' ? [{ key: 'loadbalancer', active: !!device.loadBalancer }] : []),
+      ...(canReverseProxy(device.type) ? [{ key: 'reverseproxy', active: !!device.reverseProxy }] : []),
       ...(canFileShare(device.type) ? [{ key: 'fileshare', active: !!device.fileShare }] : []),
       { key: 'ntp', active: !!device.ntpServer },
       { key: 'snmp', active: !!device.snmpManager },
@@ -116,6 +118,8 @@
         <SyslogConfig {device} server />
       {:else if current.key === 'loadbalancer'}
         <LoadBalancerConfig {device} />
+      {:else if current.key === 'reverseproxy'}
+        <ReverseProxyConfig {device} />
       {:else if current.key === 'fileshare'}
         <FileShareConfig {device} />
       {:else if current.key === 'ntp'}

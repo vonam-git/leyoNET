@@ -1,7 +1,7 @@
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, formatIp6, networkOf6, parseIp6 } from '../net/ipv6';
 import type { TopologyError } from './topology';
-import type { FileShare, FileShareConfig } from './types';
+import type { FileShare, FileShareConfig, ProxyRule, ReverseProxyConfig } from './types';
 
 /**
  * Firewall und VPN im Modell. Die Firewall ist ein Paketfilter mit Regeln,
@@ -367,6 +367,25 @@ export function checkFileShare(config: FileShareConfig): Check<FileShareConfig> 
     shares.push({ name, ...(files.length ? { files } : {}), ...(s.readOnly ? { readOnly: true } : {}) });
   }
   return { ok: true, value: { ...(config.smb ? { smb: true } : {}), ...(config.nfs ? { nfs: true } : {}), shares } };
+}
+
+export const MAX_PROXY_RULES = 16;
+
+/** Reverse Proxy prüfen: mindestens eine Regel, jede mit Ziel; Host/Pfad/Ziel in Länge begrenzt. */
+export function checkReverseProxy(config: ReverseProxyConfig): Check<ReverseProxyConfig> {
+  if (config.rules.length === 0) return bad('noProxyRule', 'rules');
+  if (config.rules.length > MAX_PROXY_RULES) return bad('tooMany', 'rules', { max: MAX_PROXY_RULES });
+  const rules: ProxyRule[] = [];
+  for (const r of config.rules) {
+    const host = (r.host ?? '').trim();
+    const pathPrefix = (r.pathPrefix ?? '').trim();
+    const backend = r.backend.trim();
+    if (host.length > 60 || pathPrefix.length > 60) return bad('textTooLong', 'rules', { max: 60 });
+    if (!backend || backend.length > 60) return bad('noProxyRule', 'rules');
+    if (pathPrefix && !pathPrefix.startsWith('/')) return bad('noProxyRule', 'rules');
+    rules.push({ ...(host ? { host } : {}), ...(pathPrefix ? { pathPrefix } : {}), backend });
+  }
+  return { ok: true, value: { rules } };
 }
 
 /** Einfacher, nicht kryptografischer Hash (FNV-1a, 32 Bit) für Schlüsselbeweise und Verwürfelung in der Simulation. */

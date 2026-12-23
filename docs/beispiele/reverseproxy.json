@@ -1,0 +1,244 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.10.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dns": "192.168.10.53"
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "DNS",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.10.53",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dnsServer": {
+          "records": [
+            {
+              "name": "shop.schule.example",
+              "type": "A",
+              "value": "192.168.10.80",
+              "ttl": 60
+            },
+            {
+              "name": "blog.schule.example",
+              "type": "A",
+              "value": "192.168.10.80",
+              "ttl": 60
+            }
+          ]
+        }
+      },
+      {
+        "id": "d4",
+        "type": "server",
+        "name": "Proxy",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "192.168.10.80",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "reverseProxy": {
+          "rules": [
+            {
+              "host": "shop.schule.example",
+              "backend": "192.168.10.101"
+            },
+            {
+              "host": "blog.schule.example",
+              "backend": "192.168.10.102"
+            }
+          ]
+        }
+      },
+      {
+        "id": "d5",
+        "type": "server",
+        "name": "Shop",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00",
+            "ip": "192.168.10.101",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "webServer": {
+          "files": [
+            {
+              "path": "/index.html",
+              "content": "<h1>Shop der Schule</h1>"
+            }
+          ]
+        }
+      },
+      {
+        "id": "d6",
+        "type": "server",
+        "name": "Blog",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00",
+            "ip": "192.168.10.102",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "webServer": {
+          "files": [
+            {
+              "path": "/index.html",
+              "content": "<h1>Blog der Schule</h1>"
+            }
+          ]
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c7",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 3
+        }
+      },
+      {
+        "id": "c11",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 4
+        }
+      }
+    ],
+    "nextId": 12
+  },
+  "configuration": {}
+}
+

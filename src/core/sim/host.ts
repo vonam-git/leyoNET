@@ -15,6 +15,7 @@ import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
 import { startEncryptedDns } from './encdns';
+import { ReverseProxy } from './reverseproxy';
 import { ALERT_MSGID, MAX_SYSLOG, parseSyslog, SYSLOG_PORT, SYSLOG_SEVERITY, SYSLOG_TLS_PORT, type SyslogEntry, type SyslogMessage } from './syslog';
 import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IKE_PORT, IPERF_PORT, WG_PORT, type CapwapMessage, type EspPacket, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
@@ -209,6 +210,7 @@ export class HostNode extends IpNode {
     new MetricsServer(this);
     this.metricsScraper = new MetricsScraper(this);
     this.loadBalancer = new LoadBalancer(this);
+    new ReverseProxy(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
     // Syslog über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514), falls der Dienst läuft.
     this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());

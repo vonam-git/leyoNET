@@ -48,6 +48,7 @@ import {
   setFlowExport,
   setDnsEncrypted,
   setFileShare,
+  setReverseProxy,
   setLldp,
   setMonitorSource,
   setMonitorDestination,
@@ -397,6 +398,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'metrics-exporter': (t) => unwrap(setHostService(t, byName(t, 'Server'), 'metricsExporter', true)),
   'file-share': (t) => unwrap(setFileShare(t, byName(t, 'NAS'), { smb: true, shares: [{ name: 'projekte', files: ['konzept.txt', 'plan.pdf'] }] })),
   'secure-dns': (t) => unwrap(setDnsEncrypted(t, byName(t, 'DNS'), 'doh', true)),
+  'reverse-proxy': (t) => unwrap(setReverseProxy(t, byName(t, 'Proxy'), { rules: [{ host: 'shop.schule.example', backend: '192.168.10.101' }] })),
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {
     const sw = byName(t, 'SW');

@@ -11,7 +11,7 @@ import { macFor, normalizeMac } from './mac';
 import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
-import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
+import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, checkReverseProxy, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   DhcpExcluded,
@@ -66,6 +66,7 @@ import type {
   VlanDef,
   VrrpGroup,
   FileShareConfig,
+  ReverseProxyConfig,
   LoadBalancerConfig,
   LbBackend,
   SnmpAgentConfig,
@@ -165,6 +166,8 @@ export type ErrorCode =
   | 'noShareProtocol'
   | 'duplicateShare'
   | 'fileShareUnsupported'
+  | 'noProxyRule'
+  | 'reverseProxyUnsupported'
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
@@ -1285,6 +1288,22 @@ export function setFileShare(t: Topology, id: string, config: FileShareConfig | 
   const checked = checkFileShare(config);
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, fileShare: checked.value })));
+}
+
+/** Nur Server können als Reverse Proxy vor andere Webserver gestellt werden. */
+export function canReverseProxy(type: Device['type']): boolean {
+  return type === 'server';
+}
+
+/** Reverse Proxy (Schicht 7) auf einem Server einrichten oder entfernen. */
+export function setReverseProxy(t: Topology, id: string, config: ReverseProxyConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canReverseProxy(device.type)) return fail('reverseProxyUnsupported');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'reverseProxy')));
+  const checked = checkReverseProxy(config);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, reverseProxy: checked.value })));
 }
 
 /** Syslog-Server-Dienst auf einem Rechner ein- oder ausschalten. */

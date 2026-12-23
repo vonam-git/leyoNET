@@ -36,7 +36,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
   { id: 'nat', topics: ['nat', 'staticNat', 'portForward', 'cgnat', 'dsLite'] },
   { id: 'security', topics: ['firewall', 'acl', 'l2security', 'dot1x', 'syslog', 'vpn', 'ravpn', 'wireguard', 'attacks', 'response'] },
   { id: 'operations', topics: ['ntp', 'snmp', 'flow', 'metrics', 'lldp', 'span', 'sla', 'telemetry', 'netconf', 'tftp', 'backup'] },
-  { id: 'services', topics: ['web', 'loadbalancer', 'fileshare', 'mail', 'voip', 'pbx', 'cli', 'ssh'] },
+  { id: 'services', topics: ['web', 'loadbalancer', 'reverseproxy', 'fileshare', 'mail', 'voip', 'pbx', 'cli', 'ssh'] },
   { id: 'analysis', topics: ['sniffer', 'osi', 'osiStep', 'filter', 'pcap', 'scanner'] },
   { id: 'electronics', topics: ['signal'] },
   { id: 'documentation', topics: ['areas', 'racks', 'floors', 'snapshots', 'netdoc'] },

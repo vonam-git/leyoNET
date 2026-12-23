@@ -478,3 +478,14 @@ Ein DNS-Server bietet die Namensauflösung zusätzlich verschlüsselt an: **DoH*
 | Manipulierte Konfiguration in der Projektdatei | `parseProject` liest `doh`/`dot` nur als Boolean (`bool`) und nur innerhalb eines gültigen `dnsServer`-Blocks; `setDnsEncrypted` verlangt einen laufenden DNS-Dienst (sonst `serviceDisabled`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
 | Dienst standardmässig offen | DoH und DoT sind aus, bis sie eingeschaltet werden; eine Verbindung zu 443/853 erreicht den Server nur, wenn das jeweilige Protokoll läuft (sonst RST → der Client meldet «Dienst aus»). RESTCONF (ebenfalls 443) läuft nur auf Router/Firewall, DoH nur auf dem DNS-Server (Endgerät) – kein Port-Konflikt. |
 | Vorgetäuschte Sicherheit | Der Mitschnitt zeigt ehrlich nur TLS mit Geheimtext; dass keine echte TLS-Aushandlung und keine Zertifikatsprüfung dahintersteht, sagt die Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) ausdrücklich. |
+
+## Reverse Proxy (Server, Schicht 7, ab 1.22.0)
+
+Ein Server nimmt HTTP (Port 80) an und leitet jede Anfrage nach Host-Kopf und Pfad-Präfix an einen Webserver dahinter weiter (`sim/reverseproxy.ts`). Läuft nur in der Simulation, erreicht nie ein echtes Netz.
+
+| Angriff | Abwehr |
+|---|---|
+| Endlosschleife (Regel zeigt auf den Proxy selbst oder zwei Proxys im Kreis) | Vor dem Weiterleiten prüft `#isSelf`, ob das Ziel eine eigene Adresse des Proxys ist; dann 502 statt Verbindung. Je Client-Verbindung wird genau einmal weitergeleitet (`handled`), die Gegenverbindung über denselben begrenzten TCP-Stack. |
+| Server lahmlegen (überlange/kaputte Anfragen) | Es wird nur bis zur ersten vollständigen Anfragezeile gepuffert (`parseRequest`); danach eine Weiterleitung und Schluss. Keine Zwischenspeicherung, kein Umschreiben des Rumpfs. |
+| Manipulierte Konfiguration in der Projektdatei | `parseProject` liest die Regeln mit `checkReverseProxy`: mindestens eine Regel, höchstens 16; Host und Pfad ≤ 60 Zeichen, Pfad beginnt mit «/»; Ziel nicht leer, ≤ 60 Zeichen. Ein Reverse Proxy gibt es nur auf Servern (`canReverseProxy`), sonst ein Fehler statt einer Ausnahme. |
+| Verschleierte Client-Adresse | Der Proxy setzt `X-Forwarded-For` mit der echten Client-Adresse, der Webserver dahinter sieht so den wahren Absender (Lerneffekt, kein Angriff). Kein HTTPS/TLS – das kommt mit den Zertifikaten, die Doku sagt es. |

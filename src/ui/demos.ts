@@ -159,6 +159,14 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Load Balancer', window: { device: 'Load Balancer', tab: 'services' } },
     ],
   },
+  { id: 'reverseProxy', file: 'reverseproxy.json', topic: 'services', layers: [7], actions: [{ at: 1500, device: 'PC 1', browse: 'http://shop.schule.example/' }, { at: 4500, device: 'PC 1', browse: 'http://blog.schule.example/' }], check: { kind: 'browser', device: 'PC 1', contains: 'Blog' }, until: 10_000,
+    tour: [
+      { sim: false, highlight: 'Proxy', window: { device: 'Proxy', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'http://shop.schule.example/' }, highlight: 'PC 1' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'http://blog.schule.example/' }, highlight: 'Proxy' },
+      { highlight: 'PC 1' },
+    ],
+  },
   { id: 'dns', file: 'dns.json', topic: 'services', layers: [7], actions: [{ at: 600, device: 'PC 1', command: 'nslookup intranet.schule.example' }, { at: 1500, device: 'PC 1', command: 'nslookup -type=MX schule.example' }, { at: 2500, device: 'PC 1', browse: 'http://www.provider.example/' }], check: { kind: 'browser', device: 'PC 1', contains: 'Provider' }, until: 8000,
     tour: [
       { sim: false, highlight: 'Schul-DNS', window: { device: 'Schul-DNS', tab: 'services' } },

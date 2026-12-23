@@ -253,6 +253,37 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'reverse-proxy',
+    stars: 3,
+    features: ['service.reverseproxy'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -260, 0)
+        .add('switch', 'Switch', -80, 0)
+        .add('server', 'DNS', 120, -140)
+        .add('server', 'Proxy', 120, 0)
+        .add('server', 'Shop', 320, 120)
+        .link('PC 1', 'Switch')
+        .link('DNS', 'Switch')
+        .link('Proxy', 'Switch')
+        .link('Shop', 'Switch')
+        .host('PC 1', '192.168.10.10', '24', undefined, '192.168.10.53')
+        .host('DNS', '192.168.10.53', '24')
+        .host('Proxy', '192.168.10.80', '24')
+        .host('Shop', '192.168.10.101', '24')
+        .apply((topology, id) => {
+          let next = unwrap(setDnsServerEnabled(topology, id('DNS'), true));
+          next = unwrap(addDnsRecord(next, id('DNS'), { name: 'shop.schule.example', type: 'A', value: '192.168.10.80', ttl: 300 }));
+          next = unwrap(setWebServerEnabled(next, id('Shop'), true));
+          return unwrap(saveWebFile(next, id('Shop'), { path: '/index.html', content: t('catalog.reverseProxy.page') }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('reverseProxy', 3, [goal('reverseProxy', 1, { type: 'http', from: 'PC 1', url: 'http://shop.schule.example/index.html' })]),
+      };
+    },
+  },
+  {
     id: 'lldp-map',
     stars: 2,
     features: ['net.lldp'],
