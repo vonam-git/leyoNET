@@ -443,6 +443,10 @@ function readDevice(v: unknown, path: string): Device {
       if (io.fault !== 'crc' && io.fault !== 'duplex' && io.fault !== 'flap') throw new Invalid(`${p}.fault`);
       iface.fault = io.fault;
     }
+    if (io.duplex !== undefined && io.duplex !== 'auto') {
+      if (io.duplex !== 'full' && io.duplex !== 'half') throw new Invalid(`${p}.duplex`);
+      iface.duplex = io.duplex;
+    }
     if (io.poeOff !== undefined && bool(io.poeOff, `${p}.poeOff`)) iface.poeOff = true;
     if (io.rate !== undefined) {
       const rate = int(io.rate, `${p}.rate`);

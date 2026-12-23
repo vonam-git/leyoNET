@@ -20,6 +20,7 @@ import type {
   Device,
   DeviceType,
   DocArea,
+  Duplex,
   Medium,
   ModemKind,
   PortFault,
@@ -230,6 +231,8 @@ export type ErrorCode =
   | 'cnameLoop'
   | 'noSfpModule'
   | 'invalidFault'
+  | 'invalidDuplex'
+  | 'duplexNotSerial'
   | 'notAnSfpSlot'
   | 'noFreeSfpSlot'
   | 'fiberNeedsSfp'
@@ -2263,6 +2266,23 @@ export function setPortFault(t: Topology, id: string, index: number, fault: Port
     updatePort(t, id, index, (i) => {
       const { fault: _f, ...base } = i;
       return fault ? { ...base, fault } : base;
+    }),
+  );
+}
+
+/** Duplex-Modus eines Ethernet-Anschlusses setzen (auto/full/half); «auto» ist die Vorgabe und wird nicht gespeichert. */
+export function setInterfaceDuplex(t: Topology, id: string, index: number, duplex: Duplex): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
+  const iface = device.interfaces[index];
+  if (!iface) return fail('unknownInterface');
+  if (duplex !== 'auto' && duplex !== 'full' && duplex !== 'half') return fail('invalidDuplex');
+  if (iface.serial) return fail('duplexNotSerial');
+  return ok(
+    updatePort(t, id, index, (i) => {
+      const { duplex: _d, ...base } = i;
+      return duplex === 'auto' ? base : { ...base, duplex };
     }),
   );
 }

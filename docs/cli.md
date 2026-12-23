@@ -141,6 +141,7 @@ interface eth0
  description Uplink LAN
  ip helper-address 10.0.0.5    ! DHCP-Relay
  ip nat outside                ! NAT auf diesem Interface
+ duplex auto|full|half         ! Duplex-Modus (Vorgabe auto); feste Seite gegen auto = Fehlanpassung
  shutdown / no shutdown
 !
 interface eth0.10              ! Router-on-a-Stick: Subinterface für VLAN 10

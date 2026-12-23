@@ -3,7 +3,7 @@ import type { CapwapApState, WlcState } from './capwap';
 import { DEVICE_SPECS } from '../model/devices';
 import { linkStatus } from '../model/links';
 import { cableAt, getCable, getDevice, otherEnd } from '../model/topology';
-import type { Device, Endpoint, Medium, Topology } from '../model/types';
+import type { Device, Duplex, Endpoint, Medium, Topology } from '../model/types';
 import { runCommand } from './commands';
 import { applyConfigText } from '../cli/cli';
 import { setStartupConfig } from '../model/topology';
@@ -58,6 +58,8 @@ export const LINK_DELAY = 1;
 export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15 };
 /** Zusätzliche Laufzeit je Meter Kabellänge (ms/m); nur wirksam, wenn eine Länge gesetzt ist. */
 export const LENGTH_DELAY_PER_M = 0.01;
+/** Teilverlust (%) bei einer Duplex-Fehlanpassung (späte Kollisionen auf der Halbduplex-Seite). */
+export const DUPLEX_MISMATCH_LOSS = 50;
 const LOG_LIMIT = 5000;
 const CONSOLE_LIMIT = 500;
 
@@ -707,7 +709,25 @@ export class Simulation {
       else if (f === 'crc') loss = Math.max(loss, 100);
       else if (f === 'duplex') loss = Math.max(loss, 50);
     }
+    if (this.#duplexMismatch(from, to)) loss = Math.max(loss, DUPLEX_MISMATCH_LOSS);
     return { down, loss };
+  }
+
+  /**
+   * Duplex-Fehlanpassung an einem Ethernet-Link: Eine fest eingestellte Seite zwingt die auto-Seite
+   * auf Halbduplex (IEEE 802.3, parallele Erkennung kennt kein Duplex). Stehen die wirksamen Modi
+   * beider Enden nicht überein, gibt es späte Kollisionen – Teilverlust. Nur bei verdrahtetem
+   * Ethernet (Kupfer/Glas), nicht bei seriell oder Funk.
+   */
+  #duplexMismatch(from: Endpoint, to: Endpoint): boolean {
+    const a = getDevice(this.#topology, from.device)?.interfaces[from.iface];
+    const b = getDevice(this.#topology, to.device)?.interfaces[to.iface];
+    if (!a || !b || a.serial || b.serial) return false;
+    const cable = cableAt(this.#topology, from);
+    const medium = cable?.medium ?? 'tp';
+    if (medium !== 'tp' && medium !== 'fiber') return false;
+    const effective = (own: Duplex, other: Duplex): 'full' | 'half' => (own === 'auto' ? (other === 'auto' ? 'full' : 'half') : own);
+    return effective(a.duplex ?? 'auto', b.duplex ?? 'auto') !== effective(b.duplex ?? 'auto', a.duplex ?? 'auto');
   }
 
   #count(end: Endpoint, direction: 'in' | 'out', bytes: number) {

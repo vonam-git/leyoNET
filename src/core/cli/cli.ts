@@ -22,6 +22,7 @@ import {
   setInterfaceNat,
   setInterfaceRelay,
   setInterfaceShutdown,
+  setInterfaceDuplex,
   setPortPoe,
   setIpRouting,
   setPortTrunk,
@@ -114,7 +115,7 @@ import { SLA_FREQUENCY, type SlaResult } from '../sim/sla';
 import { apRunningConfig, parseOption43Hex, showApGroups, showApSummary, showCapwapClient, showClientSummary, showWlanSummary, wlcRunningConfig } from './wlc';
 import { assignApGroup, configureHost, removeApGroup, removeWlanProfile, setApGroup, setApMode, setWlanProfile } from '../model/topology';
 import type { WlanProfile, WlanProfileBand } from '../model/types';
-import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Ospf6Config, RipngConfig, OspfConfig, RedistributeSource, RipConfig, RoutedNetwork, StaticRoute, Topology, VrrpGroup } from '../model/types';
+import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Duplex, Ospf6Config, RipngConfig, OspfConfig, RedistributeSource, RipConfig, RoutedNetwork, StaticRoute, Topology, VrrpGroup } from '../model/types';
 import { formatIp, maskToText, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, formatIp6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { betterRoute, buildRoutes, decodeIface, equalCost, logicalInterfaces, lookupRoutes, subifId, sviId, vrfOfIface, type Route } from '../net/routing';
@@ -1092,6 +1093,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], syntax: 'no shutdown', help: 'Enable the interface', run: (call) => (onlySvis(call) ? ok() : forPorts(call, (t, p) => setInterfaceShutdown(t, call.device.id, p, false))) },
   { modes: ['if'], syntax: 'description <text>', help: 'Interface description', run: (call) => forPorts(call, (t, p) => setInterfaceDescription(t, call.device.id, p, call.args[0]!)) },
   { modes: ['if'], syntax: 'no description', help: 'Remove the description', run: (call) => forPorts(call, (t, p) => setInterfaceDescription(t, call.device.id, p, '')) },
+  { modes: ['if'], syntax: 'duplex <word>', help: 'Duplex mode: auto, full or half', run: (call) => forPorts(call, (t, p) => setInterfaceDuplex(t, call.device.id, p, call.args[0] as Duplex)) },
+  { modes: ['if'], syntax: 'no duplex', help: 'Back to auto-negotiation', run: (call) => forPorts(call, (t, p) => setInterfaceDuplex(t, call.device.id, p, 'auto')) },
   { modes: ['if'], types: SWITCHES, syntax: 'switchport mode access', help: 'Access port (one VLAN, untagged)', run: (call) => forPorts(call, (t, p) => setPortTrunk(t, call.device.id, p, false)) },
   { modes: ['if'], types: SWITCHES, syntax: 'switchport mode trunk', help: 'Trunk port (all VLANs, 802.1Q)', run: (call) => forPorts(call, (t, p) => setPortTrunk(t, call.device.id, p, true)) },
   {
@@ -3042,6 +3045,7 @@ export function runningConfig(device: Device): string[] {
       if (p.dns6) lines.push(` ipv6 nd ra dns server ${p.dns6}`);
       lines.push(...vrrpConfig(device, p.index));
     }
+    if (p.duplex) lines.push(` duplex ${p.duplex}`);
     if (p.poeOff) lines.push(' power inline never');
     if (p.shutdown) lines.push(' shutdown');
     lines.push('!');

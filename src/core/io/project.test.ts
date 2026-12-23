@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDevice, connect, emptyTopology, setFlowExport, setHostService, setLldp, setMetricsServer, setSlaProbe, setSyslog, setSyslogServer, setSyslogTransport, setWlan, setWifiClient, setWlanProfile, type Result } from '../model/topology';
+import { addDevice, connect, emptyTopology, setFlowExport, setHostService, setInterfaceDuplex, setLldp, setMetricsServer, setSlaProbe, setSyslog, setSyslogServer, setSyslogTransport, setWlan, setWifiClient, setWlanProfile, type Result } from '../model/topology';
 import type { DeviceType, Topology } from '../model/types';
 import { NetBuilder, unwrap as u } from '../sim/testing';
 import { FORMAT_VERSION, parseProject, serializeProject } from './project';
@@ -56,6 +56,8 @@ describe('Projektdatei', () => {
     t = u(setSlaProbe(t, r, { id: 1, target: '192.168.1.10', interval: 5 }));
     t = u(setSyslog(t, r, '192.168.1.10'));
     t = u(setSyslogTransport(t, r, 'tls'));
+    // Duplex fest am Server-Anschluss (auto wird nicht gespeichert).
+    t = u(setInterfaceDuplex(t, server, 0, 'full'));
     expect(parseProject(serializeProject(t))).toEqual({ ok: true, topology: t });
   });
 

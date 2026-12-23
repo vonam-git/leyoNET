@@ -38,7 +38,7 @@ describe('Einbett-Modus: Optionen aus der Adresse', () => {
 
 describe('Einbett-Modus: gemeldete Fähigkeiten', () => {
   it('enthält die unterstützten Aktionen und Optionen', () => {
-    for (const cap of ['laden', 'anfordern', 'projekt', 'markieren', 'nurLesen', 'ansicht', 'schlank', 'version']) {
+    for (const cap of ['laden', 'anfordern', 'projekt', 'fehler', 'markieren', 'nurLesen', 'ansicht', 'schlank', 'version']) {
       expect(EMBED_CAPABILITIES).toContain(cap);
     }
   });

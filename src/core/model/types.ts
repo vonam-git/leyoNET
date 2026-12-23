@@ -235,6 +235,14 @@ export interface NetInterface {
   ipSourceGuard?: boolean;
   /** Administrativ abgeschaltet («shutdown»): Link ist aus, nichts wird gesendet oder empfangen. */
   shutdown?: boolean;
+  /**
+   * Duplex-Modus dieses Ethernet-Anschlusses («duplex auto|full|half»); fehlt = auto.
+   * «auto» handelt Vollduplex aus, wenn die Gegenseite ebenfalls auto ist; ist die Gegenseite
+   * fest eingestellt, fällt die auto-Seite auf Halbduplex zurück (IEEE 802.3, keine Duplex-Erkennung
+   * bei paralleler Erkennung). Unterschiedliche Modi an den Enden = Duplex-Fehlanpassung (Teilverlust
+   * durch späte Kollisionen); Behebung durch «auto» auf beiden Seiten oder gleiche feste Einstellung.
+   */
+  duplex?: Duplex;
   /** Eingebaute Hardware-Störung an diesem Anschluss (für Fehlersuche-Übungen): CRC (Rahmen kaputt), Duplex-Fehler (Teilverlust) oder flackernder Link. */
   fault?: PortFault;
   /** Nur Switch mit PoE: an diesem Anschluss kein Strom liefern («power inline never»). */
@@ -280,6 +288,13 @@ export const SFP_MODULES: readonly SfpModule[] = ['1G-SX', '1G-LX', '10G-SR', '1
  */
 export type PortFault = 'crc' | 'duplex' | 'flap';
 export const PORT_FAULTS: readonly PortFault[] = ['crc', 'duplex', 'flap'];
+
+/**
+ * Duplex-Modus eines Ethernet-Anschlusses: «auto» (Autonegotiation, Vorgabe), «full» (fest
+ * Vollduplex) oder «half» (fest Halbduplex). Siehe `NetInterface.duplex`.
+ */
+export type Duplex = 'auto' | 'full' | 'half';
+export const PORT_DUPLEX: readonly Duplex[] = ['auto', 'full', 'half'];
 
 /**
  * Router: logisches Interface auf einem physischen Anschluss für ein VLAN

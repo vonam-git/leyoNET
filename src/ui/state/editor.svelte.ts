@@ -86,6 +86,7 @@ import {
   setInterfaceDescription,
   setInterfaceMac,
   setInterfaceShutdown,
+  setInterfaceDuplex,
   setIpRouting,
   setRoutingMode,
   setProjectTitle,
@@ -159,6 +160,7 @@ import {
   setSfpModule,
   MAX_SNAPSHOTS,
   type PortFault,
+  type Duplex,
   type SfpModule,
   type CliConfig,
   type DocArea,
@@ -1008,6 +1010,10 @@ class Editor {
 
   setInterfaceShutdown(id: string, index: number, shutdown: boolean) {
     this.#live(setInterfaceShutdown(this.topology, id, index, shutdown));
+  }
+
+  setInterfaceDuplex(id: string, index: number, duplex: Duplex) {
+    this.#live(setInterfaceDuplex(this.topology, id, index, duplex));
   }
 
   setInterfaceColor(id: string, index: number, color: TagColor | null) {
