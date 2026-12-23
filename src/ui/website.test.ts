@@ -149,13 +149,12 @@ describe('Website leyonet.ch', () => {
     expect(js).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|sessionStorage|indexedDB|innerHTML|insertAdjacentHTML|eval\(|https?:\/\//);
     // Je Kurs ein Schlüssel «leyonet.kurs.ipv6» bzw. «leyonet.kurs.telefonie», gelesene Werte werden geprüft (Muster, Höchstzahl).
     expect([...js.matchAll(/localStorage\.(\w+)\(([^,)]*)/g)].map((m) => `${m[1]}(${m[2]})`).sort()).toEqual(['getItem(KEY)', 'removeItem(KEY)', 'setItem(KEY)'].sort());
-    expect(js).toContain("const KEY = 'leyonet.kurs.' + (location.pathname.includes('telefonie') ? 'telefonie' : 'ipv6');");
+    expect(js).toContain("const KEY = 'leyonet.kurs.' + (['telefonie', 'wlan', 'ipv4', 'elektronik'].find((k) => location.pathname.includes(k)) || 'ipv6');");
     expect(js).toMatch(/\.filter\(\(x\) => typeof x === 'string' && ID\.test\(x\)\)\.slice\(0, 300\)/);
     // Nur die Kursseiten laden kurs.js; die Datenschutzerklärung nennt die Einträge.
-    const kursPages = ['kurs-ipv6.html', 'en/kurs-ipv6.html', 'kurs-telefonie.html', 'en/kurs-telefonie.html'];
+    const kursPages = ['kurs-ipv6.html', 'en/kurs-ipv6.html', 'kurs-telefonie.html', 'en/kurs-telefonie.html', 'kurs-wlan.html', 'en/kurs-wlan.html', 'kurs-ipv4.html', 'en/kurs-ipv4.html', 'kurs-elektronik.html', 'en/kurs-elektronik.html'];
     for (const page of pages) expect(read(page).includes('js/kurs.js'), page).toBe(kursPages.includes(page));
-    expect(read('datenschutz.vorlage.html')).toContain('leyonet.kurs.ipv6');
-    expect(read('datenschutz.vorlage.html')).toContain('leyonet.kurs.telefonie');
+    for (const k of ['ipv6', 'telefonie', 'wlan', 'ipv4', 'elektronik']) expect(read('datenschutz.vorlage.html')).toContain(`leyonet.kurs.${k}`);
   });
 
   it('IPv6-Kurs: sieben Einheiten mit Video, Quiz, Lösungen und Labor; de und en gleich aufgebaut', () => {

@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elektronik-Grundkurs online: Signale und leyoSCOPE – leyoNET</title>
+  <meta name="description" content="Kostenloser Onlinekurs in sechs Einheiten zu Signalen und Leitungscodes, geübt mit dem Oszilloskop leyoSCOPE: NRZ, Manchester, Augendiagramm und Kabel.">
+  <link rel="canonical" href="https://leyonet.ch/kurs-elektronik.html">
+  <link rel="alternate" hreflang="de" href="https://leyonet.ch/kurs-elektronik.html">
+  <link rel="alternate" hreflang="en" href="https://leyonet.ch/en/kurs-elektronik.html">
+  <link rel="alternate" hreflang="x-default" href="https://leyonet.ch/kurs-elektronik.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leyonet.ch/kurs-elektronik.html">
+  <meta property="og:title" content="Elektronik-Grundkurs online: Signale und leyoSCOPE – leyoNET">
+  <meta property="og:description" content="Kostenloser Onlinekurs in sechs Einheiten zu Signalen und Leitungscodes, geübt mit dem Oszilloskop leyoSCOPE: NRZ, Manchester, Augendiagramm und Kabel.">
+  <meta property="og:image" content="https://leyonet.ch/img/og.png">
+  <meta property="og:locale" content="de_CH">
+  <meta property="og:site_name" content="leyoNET">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/site.css?v=1.23.0">
+  <script src="js/site.js?v=1.23.0" defer></script>
+  <script src="js/kurs.js?v=1.23.0" defer></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Elektronik-Grundkurs",
+  "description": "Kostenloser Onlinekurs in sechs Einheiten zu Signalen und Leitungscodes, geübt mit dem Oszilloskop leyoSCOPE: NRZ, Manchester, Augendiagramm und Kabel.",
+  "url": "https://leyonet.ch/kurs-elektronik.html",
+  "inLanguage": "de",
+  "isAccessibleForFree": true,
+  "provider": {
+    "@type": "Organization",
+    "name": "leyoNET",
+    "url": "https://leyonet.ch/"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "courseWorkload": "PT9H"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "CHF",
+    "category": "Free"
+  }
+}
+  </script>
+</head>
+<body class="lern-page kurs-page">
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html" aria-label="leyoNET">
+        <svg viewBox="30 50 470 100" role="img" aria-hidden="true" class="logo">
+          <g stroke="#8a8f98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M48 66v50"/><path d="M140 85l18 25 22-25M158 110l-14 26"/>
+          </g>
+          <g fill="#8a8f98">
+            <circle cx="48" cy="66" r="5"/><circle cx="48" cy="116" r="5"/>
+            <circle cx="140" cy="85" r="5"/><circle cx="180" cy="85" r="5"/><circle cx="144" cy="136" r="5"/>
+            <text x="76" y="120" font-family="'Courier New', Courier, monospace" font-size="88">e</text>
+            <text x="188" y="120" font-family="'Courier New', Courier, monospace" font-size="88">o</text>
+          </g>
+          <text x="244" y="120" fill="currentColor" font-family="'Courier New', Courier, monospace" font-size="112" font-weight="700">NET</text>
+        </svg>
+      </a>
+      <nav aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="#einheit-1">Einheiten</a></li>
+          <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+          <li><a href="wiki/">Wiki</a></li>
+          <li><a href="index.html">Netzwerksimulator</a></li>
+        </ul>
+      </nav>
+      <a class="lang-switch" href="en/kurs-elektronik.html" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="theme-toggle" type="button" aria-label="Dunkles Design" aria-pressed="false" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <a class="btn btn-ink btn-small" href="https://app.leyonet.ch/">Starten</a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <section class="kurs-hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1><span class="hero-kicker">Online-Kurs · kostenlos · ohne Konto</span> <span class="nowrap">Elektronik-Grundkurs</span></h1>
+          <p class="lead">In sechs Einheiten vom Bit auf dem Kabel über Leitungscodes bis zum Augendiagramm. Geübt mit dem eingebauten Oszilloskop leyoSCOPE. Mit Videos, Theorie, Quiz, Übungen mit Lösungen und echten Messungen in leyoNET.</p>
+          <div class="cta">
+            <a class="btn btn-ink" href="#einheit-1">Kurs starten</a>
+            <a class="btn btn-line" href="#ablauf">So funktioniert der Kurs</a>
+          </div>
+          <ul class="kurs-facts">
+            <li><b>6</b>Einheiten</li>
+            <li><b>6</b>Videos</li>
+            <li><b>6</b>Messübungen</li>
+            <li><b>12</b>Lektionen</li>
+          </ul>
+        </div>
+        <figure class="kurs-hero-card" aria-hidden="true">
+          <p class="kurs-hero-badge">leyoSCOPE</p>
+          <p class="kurs-hero-big">[object Object]</p>
+          <p class="kurs-hero-sub">Das Bit auf dem Kabel sichtbar gemacht.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ablauf" class="kurs-section">
+      <div class="wrap">
+        <h2>So funktioniert der Kurs</h2>
+        <p class="section-lead">Unter jeder Datenübertragung steckt ein Signal auf einem Kabel. Dieser Kurs macht es mit leyoSCOPE sichtbar. Jede Einheit folgt demselben Ablauf (AVIVA):</p>
+        <ol class="aviva">
+          <li><b>Ankommen</b>Worum es geht und was du danach kannst: die Lernziele der Einheit.</li>
+          <li><b>Vorwissen aktivieren</b>Ein kurzes Quiz mit sofortiger Rückmeldung.</li>
+          <li><b>Informieren</b>Ein kurzes Video und die Theorie zum Nachlesen.</li>
+          <li><b>Verarbeiten</b>Übungen mit Lösungen, dann die Laborarbeit in leyoNET.</li>
+          <li><b>Auswerten</b>Reflexionsfragen: Was ist klar, was noch nicht?</li>
+        </ol>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Das kannst du am Schluss</h3>
+            <ul>
+              <li>Bit, Pegel und Bitrate am Oszilloskop ablesen</li>
+              <li>NRZ, NRZI und Manchester unterscheiden</li>
+              <li>erklären, warum Codes selbsttaktend sein müssen (4B5B, AMI)</li>
+              <li>ein Augendiagramm lesen und Signalqualität beurteilen</li>
+              <li>den Einfluss von Kabellänge und Dämpfung messen</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Für wen</h3>
+            <ul>
+              <li>Lernende Elektronik (EFZ) und Informatik</li>
+              <li>Studierende an HF und FH als Einstieg</li>
+              <li>Lehrpersonen für Bitübertragung und Signale</li>
+              <li>alle, die Übertragungsfehler verstehen wollen</li>
+            </ul>
+            <p style="margin:0.8rem 0 0">Du brauchst nur einen Browser. leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a>, ohne Konto.</p>
+          </div>
+          <div class="kurs-box">
+            <h3>Auf dem Stand der Normen</h3>
+            <ul>
+              <li>Ethernet und seine Leitungscodes nach IEEE 802.3</li>
+              <li>Leitungscodes: NRZ, NRZI, Manchester, MLT-3, AMI, 4B5B</li>
+              <li>Signale als Modell in leyoSCOPE (keine echte Messung)</li>
+            </ul>
+            <p style="margin:0.8rem 0 0;color:var(--muted);font-size:0.9rem">leyoNET prüft jede Woche automatisch, ob eine zitierte Norm abgelöst wurde.</p>
+          </div>
+        </div>
+        <ol class="kurs-map" aria-label="Die Einheiten">
+          <li><a href="#einheit-1"><span class="lern-no">1</span><b>Signalgrundlagen</b><small>Video · Labor ★</small></a></li>
+          <li><a href="#einheit-2"><span class="lern-no">2</span><b>Leitungscodes</b><small>Video · Labor ★★</small></a></li>
+          <li><a href="#einheit-3"><span class="lern-no">3</span><b>Kodierung und Selbsttaktung</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-4"><span class="lern-no">4</span><b>Augendiagramm und Signalqualität</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-5"><span class="lern-no">5</span><b>Kabel, Länge und Reflexion</b><small>Video · Labor ★★★</small></a></li>
+          <li><a href="#einheit-6"><span class="lern-no">6</span><b>Laborarbeit: Signal beurteilen</b><small>Video · Labor ★★★★</small></a></li>
+        </ol>
+      </div>
+    </section>
+
+    <nav class="kurs-nav" aria-label="Einheiten">
+      <ol class="wrap">
+        <li><a href="#einheit-1"><span>1</span> Signal</a></li>
+        <li><a href="#einheit-2"><span>2</span> Codes</a></li>
+        <li><a href="#einheit-3"><span>3</span> Kodierung</a></li>
+        <li><a href="#einheit-4"><span>4</span> Auge</a></li>
+        <li><a href="#einheit-5"><span>5</span> Kabel</a></li>
+        <li><a href="#einheit-6"><span>6</span> Labor</a></li>
+        <li><a href="#lehrpersonen">Lehrpersonen</a></li>
+      </ol>
+    </nav>
+
+    <!-- ============================== Einheit 1 ============================== -->
+    <section id="einheit-1" class="kurs-unit" aria-labelledby="e1-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">1</span>
+          <p class="kicker">Einheit 1 von 6</p>
+          <h2 id="e1-titel">Signalgrundlagen</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du weisst, wie ein Bit als Spannungspegel dargestellt wird.</li>
+          <li>Du weisst, was die Bitrate angibt.</li>
+          <li>Du liest die Rechteckform im Oszilloskop.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie wird ein Bit im digitalen Signal dargestellt?</legend>
+                <label><input type="radio" name="e1q1"> durch eine Farbe</label>
+                <label><input type="radio" name="e1q1"> durch einen Spannungspegel (hoch oder tief)</label>
+                <label><input type="radio" name="e1q1"> durch eine Frequenz</label>
+                <label><input type="radio" name="e1q1"> durch eine IP-Adresse</label>
+                <p class="quiz-why" hidden><b></b>Zwei Pegel, hoch und tief, stehen für die Bits.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Durch einen Spannungspegel.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was gibt die Bitrate an?</legend>
+                <label><input type="radio" name="e1q2"> die Taktflanke</label>
+                <label><input type="radio" name="e1q2"> die Anzahl Bits pro Sekunde</label>
+                <label><input type="radio" name="e1q2"> die Amplitude</label>
+                <label><input type="radio" name="e1q2"> die Latenz</label>
+                <p class="quiz-why" hidden><b></b>Bitrate = Bits pro Sekunde (bit/s).</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Die Anzahl Bits pro Sekunde.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was gilt beim Code NRZ?</legend>
+                <label><input type="radio" name="e1q3"> in jeder Bitmitte ein Wechsel</label>
+                <label><input type="radio" name="e1q3"> der Pegel bleibt für ein Bit konstant</label>
+                <label><input type="radio" name="e1q3"> nur Nullen werden gesendet</label>
+                <label><input type="radio" name="e1q3"> das Signal ist analog</label>
+                <p class="quiz-why" hidden><b></b>Bei NRZ gibt es bei gleichen Bits keinen Wechsel.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der Pegel bleibt für ein Bit konstant.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video-soon" id="video-1"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-theory">
+            <h4>Bit, Pegel und Bitrate</h4>
+            <p>Digitale Daten reisen als <b>Spannungspegel</b> über das Kabel: ein hoher und ein tiefer Pegel stehen für die Bits. Die <b>Bitrate</b> (bit/s) sagt, wie viele Bits pro Sekunde übertragen werden – je höher, desto schmaler die einzelnen Stufen im Oszilloskop.</p>
+            <h4>leyoSCOPE öffnen</h4>
+            <p>Rechtsklick auf ein Kabel öffnet <b>leyoSCOPE</b>. Dort wählst du den Leitungscode und die Bitrate und siehst die Rechteckform des Signals. Spiel mit den Einstellungen, bevor du die Fragen beantwortest.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Was ändert sich im Oszilloskop, wenn du die Bitrate erhöhst?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Die einzelnen Bitstufen werden schmaler, in der gleichen Zeit passen mehr Bits.</p></div></details></li>
+            <li><p>Warum sieht man bei NRZ bei «00000» keine Flanke?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Gleiche Bits ergeben keinen Pegelwechsel – der Pegel bleibt konstant tief.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «Elektronik GK 1: Signalgrundlagen»</p>
+              <p>Öffne leyoSCOPE auf dem Kabel, probiere Codes und Bitraten und beobachte die Rechteckform.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=elektronik-gk-1">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_elektronik-gk-1.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum ist ein digitales Signal robuster als ein analoges?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Der Empfänger muss nur zwischen zwei Pegeln unterscheiden; kleine Störungen fallen weg, solange hoch und tief klar trennbar bleiben.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-2">Weiter: Einheit 2</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 2 ============================== -->
+    <section id="einheit-2" class="kurs-unit" aria-labelledby="e2-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">2</span>
+          <p class="kicker">Einheit 2 von 6</p>
+          <h2 id="e2-titel">Leitungscodes</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du erkennst Manchester an den Wechseln.</li>
+          <li>Du weisst, welcher Code selbsttaktend ist.</li>
+          <li>Du weisst, was NRZI bedeutet.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was gilt bei Manchester?</legend>
+                <label><input type="radio" name="e2q1"> nie ein Pegelwechsel</label>
+                <label><input type="radio" name="e2q1"> in jeder Bitmitte ein Pegelwechsel</label>
+                <label><input type="radio" name="e2q1"> nur am Anfang ein Wechsel</label>
+                <label><input type="radio" name="e2q1"> drei Pegel</label>
+                <p class="quiz-why" hidden><b></b>Manchester wechselt in jeder Bitmitte – daraus entsteht der Takt.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>In jeder Bitmitte ein Pegelwechsel.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Welcher Code trägt den Takt im Signal selbst?</legend>
+                <label><input type="radio" name="e2q2"> NRZ</label>
+                <label><input type="radio" name="e2q2"> Manchester</label>
+                <label><input type="radio" name="e2q2"> keiner</label>
+                <label><input type="radio" name="e2q2"> alle gleich</label>
+                <p class="quiz-why" hidden><b></b>Die regelmässigen Wechsel bei Manchester geben den Takt.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Manchester.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Was bedeutet bei NRZI ein Pegelwechsel?</legend>
+                <label><input type="radio" name="e2q3"> eine 1 (kein Wechsel = 0)</label>
+                <label><input type="radio" name="e2q3"> ein hoher Pegel ist immer 1</label>
+                <label><input type="radio" name="e2q3"> drei Pegel</label>
+                <label><input type="radio" name="e2q3"> nichts</label>
+                <p class="quiz-why" hidden><b></b>NRZI kodiert über den Wechsel, nicht über den Pegel.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Ein Wechsel = 1, kein Wechsel = 0.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video-soon" id="video-2"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-theory">
+            <h4>NRZ, NRZI, Manchester</h4>
+            <p>Bei <b>NRZ</b> steht hoher Pegel für 1, tiefer für 0 – einfach, aber ohne garantierten Wechsel. Bei <b>NRZI</b> zählt der <b>Wechsel</b>: Wechsel = 1, kein Wechsel = 0. Bei <b>Manchester</b> gibt es in <b>jeder Bitmitte</b> einen Wechsel.</p>
+            <h4>Selbsttaktung</h4>
+            <p>Weil Manchester regelmässig wechselt, kann der Empfänger daraus den <b>Takt</b> gewinnen – der Code ist <b>selbsttaktend</b>. In leyoSCOPE schaltest du zwischen den Codes um und siehst den Unterschied an derselben Bitfolge.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Woran erkennst du im Oszilloskop sofort Manchester?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>An einem Pegelwechsel in jeder Bitmitte, auch bei einer langen Folge gleicher Bits.</p></div></details></li>
+            <li><p>Warum ist NRZI robuster gegen vertauschte Leitungen als NRZ?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>NRZI wertet den Wechsel aus, nicht den absoluten Pegel; eine umgekehrte Polarität ändert die Bits nicht.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «Elektronik GK 2: Leitungscodes»</p>
+              <p>Öffne leyoSCOPE und vergleiche NRZ, Manchester und NRZI an derselben Bitfolge.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=elektronik-gk-2">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_elektronik-gk-2.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum nutzt klassisches Ethernet (10BASE-T) Manchester?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Der selbsttaktende Code hält Sender und Empfänger synchron, ohne eine separate Taktleitung.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-3">Weiter: Einheit 3</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 3 ============================== -->
+    <section id="einheit-3" class="kurs-unit" aria-labelledby="e3-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">3</span>
+          <p class="kicker">Einheit 3 von 6</p>
+          <h2 id="e3-titel">Kodierung und Selbsttaktung</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du weisst, warum lange gleiche Folgen bei NRZ heikel sind.</li>
+          <li>Du weisst, wozu 4B5B dient.</li>
+          <li>Du weisst, was an AMI besonders ist.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Warum ist eine lange Folge gleicher Bits bei NRZ heikel?</legend>
+                <label><input type="radio" name="e3q1"> zu schnell</label>
+                <label><input type="radio" name="e3q1"> der Empfänger verliert ohne Wechsel den Takt</label>
+                <label><input type="radio" name="e3q1"> zu viele Farben</label>
+                <label><input type="radio" name="e3q1"> kein Problem</label>
+                <p class="quiz-why" hidden><b></b>Ohne Flanke fehlt der Taktbezug.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Der Empfänger verliert den Takt.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wozu dient 4B5B?</legend>
+                <label><input type="radio" name="e3q2"> es verschlüsselt Daten</label>
+                <label><input type="radio" name="e3q2"> es bildet 4 Bit auf 5 Bit ab, damit genug Wechsel entstehen</label>
+                <label><input type="radio" name="e3q2"> es halbiert die Bitrate</label>
+                <label><input type="radio" name="e3q2"> es vergibt IP-Adressen</label>
+                <p class="quiz-why" hidden><b></b>Die 5-Bit-Muster vermeiden zu lange gleiche Folgen.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Es bildet 4 Bit auf 5 Bit ab.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was ist an AMI besonders?</legend>
+                <label><input type="radio" name="e3q3"> nur ein Pegel</label>
+                <label><input type="radio" name="e3q3"> Einsen wechseln die Polarität (+/−), das hält das Signal gleichstromfrei</label>
+                <label><input type="radio" name="e3q3"> kein Takt</label>
+                <label><input type="radio" name="e3q3"> analog</label>
+                <p class="quiz-why" hidden><b></b>Die wechselnde Polarität vermeidet einen Gleichanteil.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Einsen wechseln die Polarität, gleichstromfrei.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video-soon" id="video-3"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-theory">
+            <h4>Das Problem der langen Folgen</h4>
+            <p>Bei NRZ fehlt bei langen Folgen gleicher Bits jeder Pegelwechsel – der Empfänger verliert den <b>Takt</b> und weiss nicht mehr, wo ein Bit endet. Leitungscodes sorgen darum für genügend Wechsel.</p>
+            <h4>4B5B und AMI</h4>
+            <p><b>4B5B</b> bildet je 4 Datenbits auf ein 5-Bit-Muster ab, das nie zu viele gleiche Bits enthält (100BASE-TX nutzt das mit MLT-3). <b>AMI</b> lässt die Einsen abwechselnd positiv und negativ sein; das hält das Signal <b>gleichstromfrei</b>, was lange Leitungen schont.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Warum ist ein gleichstromfreies Signal auf langen Leitungen von Vorteil?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Transformatoren und Koppelkondensatoren übertragen keinen Gleichanteil; ein gleichstromfreier Code kommt sauber durch.</p></div></details></li>
+            <li><p>Was kostet 4B5B?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Etwas Bandbreite: Aus 4 Bit werden 5, also 25 % mehr Takte für dieselben Daten.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «Elektronik GK 3: Kodierung und Selbsttaktung»</p>
+              <p>Stelle in leyoSCOPE eine lange Nullfolge mit NRZ ein, dann 4B5B oder AMI, und vergleiche die Wechsel.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=elektronik-gk-3">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_elektronik-gk-3.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum lohnt sich der Mehraufwand für selbsttaktende Codes?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Ohne sicheren Takt gibt es Lesefehler. Der kleine Bandbreiten-Aufwand ist billiger als eine zweite Taktleitung oder fehlerhafte Übertragung.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-4">Weiter: Einheit 4</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 4 ============================== -->
+    <section id="einheit-4" class="kurs-unit" aria-labelledby="e4-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">4</span>
+          <p class="kicker">Einheit 4 von 6</p>
+          <h2 id="e4-titel">Augendiagramm und Signalqualität</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du stellst die Dämpfung eines Kabels ein.</li>
+          <li>Du liest das Augendiagramm.</li>
+          <li>Du weisst, was das Auge schliesst.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was zeigt ein weit geöffnetes Auge im Augendiagramm?</legend>
+                <label><input type="radio" name="e4q1"> ein schlechtes Signal</label>
+                <label><input type="radio" name="e4q1"> ein gutes, klar unterscheidbares Signal</label>
+                <label><input type="radio" name="e4q1"> gar kein Signal</label>
+                <label><input type="radio" name="e4q1"> ein zu kurzes Kabel</label>
+                <p class="quiz-why" hidden><b></b>Ein offenes Auge heisst: hoch und tief sind klar trennbar.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Ein gutes Signal.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was schliesst das Auge?</legend>
+                <label><input type="radio" name="e4q2"> mehr Licht</label>
+                <label><input type="radio" name="e4q2"> Dämpfung, Rauschen und Jitter</label>
+                <label><input type="radio" name="e4q2"> ein kürzeres Kabel</label>
+                <label><input type="radio" name="e4q2"> mehr Bitrate hilft immer</label>
+                <p class="quiz-why" hidden><b></b>Diese Effekte verwischen die Pegel und Flanken.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Dämpfung, Rauschen und Jitter.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Wie änderst du in leyoNET die Dämpfung?</legend>
+                <label><input type="radio" name="e4q3"> am Gerät</label>
+                <label><input type="radio" name="e4q3"> am Kabel (anklicken)</label>
+                <label><input type="radio" name="e4q3"> im Menü Datei</label>
+                <label><input type="radio" name="e4q3"> gar nicht</label>
+                <p class="quiz-why" hidden><b></b>Länge und Dämpfung stehen beim Kabel.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Am Kabel (anklicken).</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video-soon" id="video-4"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-theory">
+            <h4>Das Augendiagramm</h4>
+            <p>Legt man viele Signalabschnitte übereinander, entsteht das <b>Augendiagramm</b>. Ein weit <b>offenes Auge</b> heisst: der Empfänger kann hoch und tief sicher unterscheiden – gutes Signal. Je mehr sich das Auge schliesst, desto fehleranfälliger die Übertragung.</p>
+            <h4>Was die Qualität verschlechtert</h4>
+            <p><b>Dämpfung</b> (das Signal wird schwächer), <b>Rauschen</b> und <b>Jitter</b> (zeitliches Zittern) schliessen das Auge. In leyoNET stellst du am Kabel eine Dämpfung ein und schaltest in leyoSCOPE das Augendiagramm ein, um den Effekt zu sehen.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Das Auge ist fast geschlossen. Was bedeutet das für die Übertragung?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Hoch und tief sind kaum noch zu unterscheiden – es gibt Lesefehler. Das Signal muss aufgefrischt oder die Strecke verbessert werden.</p></div></details></li>
+            <li><p>Hilft eine höhere Bitrate gegen ein geschlossenes Auge?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Nein, im Gegenteil: schmalere Bits sind empfindlicher. Besser sind kürzere/bessere Kabel oder weniger Störung.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «Elektronik GK 4: Augendiagramm und Signalqualität»</p>
+              <p>Stelle am Kabel eine Dämpfung von mindestens 40 % ein und beobachte im Augendiagramm, wie es sich schliesst.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=elektronik-gk-4">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_elektronik-gk-4.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum ist das Augendiagramm ein gutes Werkzeug zur Fehlersuche?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Es zeigt auf einen Blick, ob die Strecke noch Reserve hat oder am Limit ist – ohne jedes einzelne Bit zu prüfen.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-5">Weiter: Einheit 5</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 5 ============================== -->
+    <section id="einheit-5" class="kurs-unit" aria-labelledby="e5-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">5</span>
+          <p class="kicker">Einheit 5 von 6</p>
+          <h2 id="e5-titel">Kabel, Länge und Reflexion</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du stellst die Kabellänge ein.</li>
+          <li>Du weisst, was ein längeres Kabel bewirkt.</li>
+          <li>Du weisst, wie man Reflexionen verhindert.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was bewirkt ein längeres Kabel?</legend>
+                <label><input type="radio" name="e5q1"> nichts</label>
+                <label><input type="radio" name="e5q1"> mehr Laufzeit (Verzögerung) und mögliche Reflexionen</label>
+                <label><input type="radio" name="e5q1"> höhere Bitrate</label>
+                <label><input type="radio" name="e5q1"> weniger Dämpfung</label>
+                <p class="quiz-why" hidden><b></b>Das Signal braucht länger und kann am Ende zurückgeworfen werden.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Mehr Laufzeit und mögliche Reflexionen.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Womit verhindert man Reflexionen am Kabelende?</legend>
+                <label><input type="radio" name="e5q2"> mit mehr Spannung</label>
+                <label><input type="radio" name="e5q2"> mit einem passenden Abschlusswiderstand (Terminierung)</label>
+                <label><input type="radio" name="e5q2"> mit einem längeren Kabel</label>
+                <label><input type="radio" name="e5q2"> gar nicht</label>
+                <p class="quiz-why" hidden><b></b>Die Terminierung schluckt die Energie am Ende.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Mit einem Abschlusswiderstand.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was bleibt gleich, egal wie lang das Kabel ist?</legend>
+                <label><input type="radio" name="e5q3"> die Laufzeit</label>
+                <label><input type="radio" name="e5q3"> die Bedeutung der Bits (der Code)</label>
+                <label><input type="radio" name="e5q3"> die Dämpfung</label>
+                <label><input type="radio" name="e5q3"> die Reflexion</label>
+                <p class="quiz-why" hidden><b></b>Länge ändert Laufzeit und Form, nicht die Kodierung.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Die Bedeutung der Bits.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video-soon" id="video-5"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-theory">
+            <h4>Länge und Laufzeit</h4>
+            <p>Ein Signal breitet sich mit endlicher Geschwindigkeit aus. Ein <b>längeres Kabel</b> bedeutet mehr <b>Laufzeit</b> (Verzögerung) und, ohne passenden Abschluss, <b>Reflexionen</b>: Ein Teil des Signals wird am Ende zurückgeworfen und stört das nachfolgende.</p>
+            <h4>Terminierung</h4>
+            <p>Ein <b>Abschlusswiderstand</b> (Terminierung) passend zum Wellenwiderstand des Kabels schluckt die Energie am Ende, sodass nichts zurückkommt. In leyoNET stellst du die Kabellänge ein und siehst Verzögerung und Flankenform im Oszilloskop.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Warum stört eine Reflexion das Signal?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Das zurückgeworfene Signal überlagert sich mit dem ankommenden und verwischt Pegel und Flanken – das Auge schliesst sich.</p></div></details></li>
+            <li><p>Ändert die Kabellänge, welche Bits übertragen werden?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Nein. Sie ändert Laufzeit und Signalform, nicht den Code oder die Bitfolge.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «Elektronik GK 5: Kabel, Länge und Reflexion»</p>
+              <p>Stelle die Kabellänge auf mindestens 100 m und beobachte Verzögerung und Flankenform in leyoSCOPE.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=elektronik-gk-5">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_elektronik-gk-5.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <ol class="uebungen">
+            <li><p>Warum gibt es für jede Übertragungstechnik maximale Kabellängen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Mit der Länge wachsen Dämpfung und Laufzeit, bis das Signal nicht mehr sicher lesbar ist. Darum gelten z.B. 100 m für Twisted-Pair-Ethernet.</p></div></details></li>
+            <li><p>Was ist unklar?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Fürs nächste Quiz notieren.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-ink" href="#einheit-6">Weiter: Einheit 6</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Einheit 6 ============================== -->
+    <section id="einheit-6" class="kurs-unit" aria-labelledby="e6-titel">
+      <div class="wrap">
+        <div class="kurs-unit-head">
+          <span class="kurs-unit-no" aria-hidden="true">6</span>
+          <p class="kicker">Einheit 6 von 6</p>
+          <h2 id="e6-titel">Laborarbeit: Signal beurteilen</h2>
+        </div>
+        <ol class="kurs-goals" aria-label="Lernziele">
+          <li>Du baust eine lange, stark gedämpfte Leitung.</li>
+          <li>Du beurteilst das Signal mit dem Augendiagramm.</li>
+          <li>Du weisst, was in der Praxis hilft.</li>
+        </ol>
+
+        <div class="kurs-step">
+          <h3><span>Vorwissen aktivieren</span> Quiz zum Einstieg</h3>
+          <div class="kurs-quiz">
+            <ol class="quiz">
+              <li><fieldset class="quiz-q" data-right="2"><legend>Du siehst ein fast geschlossenes Auge auf einer langen, gedämpften Leitung. Was hilft?</legend>
+                <label><input type="radio" name="e6q1"> mehr Bitrate</label>
+                <label><input type="radio" name="e6q1"> ein kürzeres oder besseres Kabel oder ein Repeater</label>
+                <label><input type="radio" name="e6q1"> das Kabel knicken</label>
+                <label><input type="radio" name="e6q1"> nichts</label>
+                <p class="quiz-why" hidden><b></b>Weniger Dämpfung/Länge oder eine Auffrischung öffnet das Auge wieder.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Ein kürzeres oder besseres Kabel oder ein Repeater.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="1"><legend>Was kombinierst du in dieser Laborarbeit?</legend>
+                <label><input type="radio" name="e6q2"> Länge und Dämpfung</label>
+                <label><input type="radio" name="e6q2"> DNS und DHCP</label>
+                <label><input type="radio" name="e6q2"> WPA2 und WPA3</label>
+                <label><input type="radio" name="e6q2"> ARP und ICMP</label>
+                <p class="quiz-why" hidden><b></b>Beides zusammen verschlechtert das Signal deutlich.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Länge und Dämpfung.</p></div></details>
+              </fieldset></li>
+              <li><fieldset class="quiz-q" data-right="2"><legend>Was liest du am Augendiagramm ab?</legend>
+                <label><input type="radio" name="e6q3"> die IP-Adresse</label>
+                <label><input type="radio" name="e6q3"> ob das Signal noch sicher lesbar ist</label>
+                <label><input type="radio" name="e6q3"> den Namen des Kabels</label>
+                <label><input type="radio" name="e6q3"> die Uhrzeit</label>
+                <p class="quiz-why" hidden><b></b>Die Augenöffnung zeigt die Signalreserve.</p>
+                <details class="quiz-key loesung"><summary>Auflösung</summary><div><p>Ob das Signal noch sicher lesbar ist.</p></div></details>
+              </fieldset></li>
+            </ol>
+            <p class="quiz-score" hidden aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Informieren</span> Video und Theorie</h3>
+          <div class="kurs-video-soon" id="video-6"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-theory">
+            <h4>Alles zusammen</h4>
+            <p>In dieser Laborarbeit baust du bewusst eine schlechte Strecke: ein <b>langes</b> Kabel mit hoher <b>Dämpfung</b>. Im Augendiagramm siehst du, wie sich das Auge schliesst. So verbindest du alles aus den Einheiten 1 bis 5.</p>
+            <h4>Was man in der Praxis tut</h4>
+            <p>Gegen ein geschlossenes Auge hilft keine höhere Bitrate, sondern ein <b>kürzeres oder besseres Kabel</b> oder ein <b>Repeater</b>, der das Signal auffrischt. Genau das beurteilst du hier.</p>
+          </div>
+        </div>
+
+        <div class="kurs-step">
+          <h3><span>Verarbeiten</span> Übungen</h3>
+          <p class="kurs-tools"><button type="button">Alle Lösungen einblenden</button></p>
+          <ol class="uebungen">
+            <li><p>Welche zwei Einstellungen am Kabel verschlechtern das Signal am meisten?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Grosse Länge und hohe Dämpfung zusammen – beide schliessen das Auge.</p></div></details></li>
+            <li><p>Was empfiehlst du für eine 300-m-Strecke mit schlechtem Auge?</p>
+              <details class="loesung"><summary>Lösung anzeigen</summary><div><p>Ein besseres Kabel, eine kürzere Strecke oder einen Repeater/Switch in der Mitte, der das Signal auffrischt.</p></div></details></li>
+          </ol>
+          <div class="labor">
+            <div>
+              <h4>Laborarbeit in leyoNET</h4>
+              <p><span class="prompt">leyonet&gt;</span> Übung «Elektronik GK 6: Laborarbeit: Signal beurteilen»</p>
+              <p>Stelle die Kabellänge auf mindestens 200 m und die Dämpfung auf mindestens 50 %, schalte das Augendiagramm ein und beurteile das Signal.</p>
+            </div>
+            <p class="cta"><a class="btn btn-ink" href="https://app.leyonet.ch/?uebung=elektronik-gk-6">Labor öffnen</a> <a class="btn btn-line" href="https://github.com/vonam-git/leyoNET/raw/main/docs/arbeitsblaetter/Uebung_elektronik-gk-6.pdf">Arbeitsblatt <small>PDF</small></a></p>
+          </div>
+        </div>
+
+        <div class="kurs-step reflexion">
+          <h3><span>Auswerten</span> Reflexion</h3>
+          <p>Hake ab, was du dir zutraust. Nichts davon wird gespeichert oder übermittelt.</p>
+          <ul class="check-list">
+            <li><label><input type="checkbox"> Ich kann Bit, Pegel und Bitrate am Oszilloskop ablesen.</label></li>
+            <li><label><input type="checkbox"> Ich unterscheide NRZ, NRZI und Manchester.</label></li>
+            <li><label><input type="checkbox"> Ich kann erklären, warum Codes selbsttaktend sein müssen.</label></li>
+            <li><label><input type="checkbox"> Ich kann ein Augendiagramm lesen.</label></li>
+            <li><label><input type="checkbox"> Ich kann den Einfluss von Länge und Dämpfung messen.</label></li>
+          </ul>
+          <ol class="uebungen">
+            <li><p>Was nimmst du aus dem Kurs in deinen Berufsalltag mit?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Vielleicht: bei Übertragungsfehlern zuerst an Kabellänge, Qualität und Störungen denken – und das Augendiagramm als Werkzeug im Kopf behalten.</p></div></details></li>
+            <li><p>Wie gut haben dir Videos, Theorie, Übungen und Messungen geholfen?</p>
+              <details class="loesung"><summary>Gedanken zur Antwort</summary><div><p>Rückmeldungen gern über die Kontaktseite im Impressum.</p></div></details></li>
+          </ol>
+          <p class="kurs-next"><a class="btn btn-line" href="#einheit-1">Zurück zum Anfang</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== Lehrpersonen ============================== -->
+    <section id="lehrpersonen" class="kurs-section alt" aria-labelledby="lp-titel">
+      <div class="wrap">
+        <h2 id="lp-titel">Für Lehrpersonen: den Kurs durchführen</h2>
+        <p class="section-lead">Der Kurs eignet sich für sechs Kursabende zu je zwei Lektionen (vor Ort, online oder hybrid) und genauso für das Selbststudium.</p>
+        <div class="kurs-cols">
+          <div class="kurs-box">
+            <h3>Was es braucht</h3>
+            <ul>
+              <li>Einen Browser pro Person, sonst nichts: leyoNET läuft unter <a class="link" href="https://app.leyonet.ch/">app.leyonet.ch</a> oder offline als <a class="link" href="index.html#download">eine Datei</a>.</li>
+              <li>Mit einer <a class="link" href="wiki/webversion.html">Klasse in der Webversion</a> sehen Sie die Netze aller Lernenden live.</li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Material</h3>
+            <ul>
+              <li>6 Laborübungen im Katalog, Reiter <b>Elektronik GK</b>, mit automatischer Prüfung</li>
+              <li>Arbeitsblätter als PDF: <a class="link" href="schulung.html#arbeitsblaetter">alle Arbeitsblätter</a></li>
+              <li>Hintergrund im Wiki: <a class="link" href="wiki/elektronik-grundkurs.html">Elektronik-Grundkurs</a></li>
+            </ul>
+          </div>
+          <div class="kurs-box">
+            <h3>Leistungsnachweis</h3>
+            <ul>
+              <li>Die Laborarbeit der letzten Einheit eignet sich als Produktabnahme.</li>
+              <li>Mit «Abgaben auswerten …» in leyoNET erhalten Sie die erfüllten Lernziele aller Projektdateien als Tabelle.</li>
+              <li>Eigene Aufgaben erstellen Sie unter «Werkzeuge → Aufgabe erstellen».</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="kurs-section kurs-support" aria-labelledby="support-titel">
+      <div class="wrap">
+        <div class="kurs-support-box">
+          <div>
+            <h2 id="support-titel">Unterstütze leyoNET</h2>
+            <p>Der Kurs, die Videos, die Arbeitsblätter und leyoNET selbst sind kostenlos, ohne Werbung und ohne Konto. Wer die Arbeit unterstützen möchte, kann das freiwillig über Patreon tun.</p>
+          </div>
+          <p class="cta"><a class="btn btn-ink" href="https://patreon.com/leyonet">Auf Patreon unterstützen</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>leyoNET ist ein Projekt der Brüder Mark und Mika, entwickelt mit Hilfe von KI. Die Stimme in den Videos ist computererzeugt.</p>
+      <ul>
+        <li><a href="index.html">leyoNET</a></li>
+        <li><a href="wiki/">Wiki</a></li>
+        <li><a href="https://github.com/vonam-git/leyoNET">GitHub</a></li>
+        <li><a href="impressum.html#kontakt">Kontakt</a></li>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
