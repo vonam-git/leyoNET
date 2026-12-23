@@ -55,7 +55,7 @@ export const LINK_DELAY = 1;
  * (Interleaving bei DSL, Funkstrecke bei LTE, Zeitschlitze bei DOCSIS).
  * Die Werte sind gerundete typische Laufzeiten, damit Traceroute sie zeigt.
  */
-export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15 };
+export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15, bluetooth: 3 };
 /** Zusätzliche Laufzeit je Meter Kabellänge (ms/m); nur wirksam, wenn eine Länge gesetzt ist. */
 export const LENGTH_DELAY_PER_M = 0.01;
 /** Teilverlust (%) bei einer Duplex-Fehlanpassung (späte Kollisionen auf der Halbduplex-Seite). */

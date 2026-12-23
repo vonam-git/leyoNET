@@ -224,6 +224,11 @@
       "max": 0,
       "beschreibung": "Funk, keine Kosten"
     },
+    "cable.bluetooth": {
+      "min": 0,
+      "max": 0,
+      "beschreibung": "Bluetooth, keine Kosten"
+    },
     "cable.serial": {
       "min": 40,
       "max": 160,

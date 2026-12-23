@@ -506,3 +506,14 @@ Ein Server arbeitet als Zertifizierungsstelle (CA), stellt Zertifikate aus und w
 | Manipulierte Zertifikate/CA in der Projektdatei | `parseProject` prüft jedes Zertifikat (`readCertificate`): Betreff/Aussteller/Seriennummer 1–60 Zeichen, gültige Datumsangaben (JJJJ-MM-TT). Eine CA gibt es nur auf Servern (`canCa`), höchstens 16 ausgestellte Zertifikate und 16 vertraute CAs; ein Server-Zertifikat nur auf Rechnern. Falsche Werte ergeben einen Fehler statt einer Ausnahme. |
 | Vorgetäuschte Sicherheit | Der Mitschnitt und die Doku sagen offen, dass es keine echten Schlüssel/Signaturen, keine ASN.1-Kodierung und kein echtes OCSP über HTTP gibt. Die Prüfung der Kette (`verifyChain`) ist bewusst sichtbar: Name, Gültigkeit, Aussteller, Trust Store – damit Lernende verstehen, worauf Vertrauen beruht. |
 | Falsches Vertrauen | Ohne passenden Trust-Store-Eintrag gilt ein Zertifikat als `untrusted`; ein widerrufenes gibt OCSP als `revoked` zurück. Der Schleifen-/Selbstbezug entsteht nicht, weil OCSP ein eigener, einfacher Dienst ohne Weiterleitung ist. |
+
+## Bluetooth (IEEE 802.15.1, ab 1.23.0)
+
+Bluetooth («klassisch») ist Nahbereichsfunk zwischen zwei gekoppelten Geräten (Smartphone, Notebook, PC, Drucker), ohne Access Point. Ein-/Ausschalten, Name und Kopplungscode stehen im Feld `bluetooth` (`setBluetooth`); die Kopplung (`pairBluetooth`) bindet die Bluetooth-Adressen gegenseitig in `bonded`. Eine Bluetooth-Leitung ist nur aktiv, wenn beide eingeschaltet, gekoppelt und in kurzer Reichweite sind (`bluetoothStatus` in `model/links.ts`). Reine Client-Simulation, kein Server.
+
+| Angriff | Abwehr |
+|---|---|
+| Kopplung ohne Berechtigung (fremdes Gerät bondet sich an) | `pairBluetooth` verlangt auf **beiden** Seiten denselben Kopplungscode und dass Bluetooth eingeschaltet ist; sonst `bluetoothPinMismatch`/`bluetoothOff`. Die Kopplung ist beidseitig (`bonded` auf beiden), ein Gerät kann sich nicht einseitig anhängen. |
+| Manipulierte Projektdatei (`bluetooth`-Feld, Adressen) | `parseProject` prüft `bluetooth` streng: `on` als Boolean, `name` ≤ 40 und `pin` ≤ 16 Zeichen, `bonded` als Liste von Zeichenketten; übernommen nur auf Bluetooth-fähigen Typen (`canBluetooth`). Falsche Werte ergeben einen Fehler statt einer Ausnahme. Namen werden in Svelte escaped. |
+| Bluetooth-Leitung an fremde Gerätetypen | `connect`/`checkMedium` lehnt eine Bluetooth-Leitung ab, wenn eine Seite kein Bluetooth kann (`bluetoothUnsupported`); das Internet nimmt sie nicht an (`portAccepts`). |
+| Vorgetäuschte Sicherheit | Doku und Wiki sagen offen, dass es kein echtes Frequenzsprung-Verfahren (FHSS) und keine Nutzdaten-Verschlüsselung gibt – nur das Prinzip (Kopplung, Reichweite, direkter Funk). «Bluetooth» ist eine Marke der Bluetooth SIG; es wird kein Logo verwendet. |

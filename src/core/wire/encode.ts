@@ -1586,6 +1586,7 @@ export function physicalLayer(medium: Medium, frameLength: number, frame: Ethern
     coax: { standard: 'DOCSIS 3.1 PHY', rate: '1 Gbit/s ↓ / 100 Mbit/s ↑', signal: 'OFDM on coax' },
     dsl: { standard: frame.access === 'adsl' ? 'ADSL2+ (G.992.5)' : 'VDSL2 (G.993.2)', rate: frame.access === 'adsl' ? '16/1 Mbit/s' : '100/40 Mbit/s', signal: 'DMT on telephone copper pair' },
     cellular: { standard: 'LTE (3GPP Rel. 8+)', rate: '150/50 Mbit/s', signal: 'OFDMA ↓ / SC-FDMA ↑, radio' },
+    bluetooth: { standard: 'Bluetooth BR/EDR (IEEE 802.15.1)', rate: '1–3 Mbit/s', signal: 'GFSK, 2.4 GHz ISM, FHSS' },
   };
   const info = describe[frame.access === 'gpon' ? 'fiber' : medium];
   const standard = frame.access === 'gpon' ? 'GPON (ITU-T G.984)' : info.standard;

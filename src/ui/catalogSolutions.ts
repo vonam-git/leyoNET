@@ -71,6 +71,8 @@ import {
   setSvi,
   setWifiClient,
   setWlan,
+  setBluetooth,
+  pairBluetooth,
   setSipServer,
   setVoip,
   setInterfaceCount,
@@ -481,6 +483,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setWlan(t, byName(t, 'Access Point'), { ssid: 'Schule', security: 'wpa2-enterprise', radius: '172.16.0.1', band: '5', channel: 36 }));
     // Das Notebook meldet sich mit der 802.1X-Kennung an, die der RADIUS-Server kennt.
     return unwrap(setWifiClient(t, byName(t, 'Lehrer-Notebook'), { ssid: 'Schule', user: 'lehrer', password: 'Schule-2026' }));
+  },
+  'bluetooth-pair': (t) => {
+    // Bluetooth an beiden Geräten einschalten und sie mit demselben Code koppeln.
+    t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));
+    t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
+    return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
   },
   vlans: (t) => {
     const sw = byName(t, 'Switch');

@@ -50,7 +50,7 @@ export const PRICES = {
   legacyModem: 100,
   /** CPE (Internet-Box): Grundpreis, Zugangstechnik als Zuschlag (eingebautes Modem). */
   cpe: 160,
-  cable: { tp: 8, fiber: 25, wireless: 0, serial: 90, coax: 15, dsl: 5, cellular: 0 } as Record<Medium, number>,
+  cable: { tp: 8, fiber: 25, wireless: 0, serial: 90, coax: 15, dsl: 5, cellular: 0, bluetooth: 0 } as Record<Medium, number>,
   sfp: { '1G-SX': 35, '1G-LX': 60, '10G-SR': 80, '10G-LR': 150 } as Record<SfpModule, number>,
 } as const;
 

@@ -746,6 +746,27 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'bluetooth-pair',
+    stars: 2,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', -60, 0)
+        .add('smartphone', 'Smartphone', 60, 0)
+        .link('Notebook', 'Smartphone', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth ist an beiden Geräten aus, sie sind nicht gekoppelt.
+          let t = unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+          t = unwrap(configureHost(t, id('Smartphone'), { ip: '192.168.4.11', mask: '24' }));
+          return t;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothPair', 2, [goal('bluetoothPair', 1, { type: 'ping', from: 'Notebook', to: 'Smartphone' })]),
+      };
+    },
+  },
+  {
     id: 'vlans',
     stars: 3,
     features: ['net.vlan', 'net.stp', 'net.subinterfaces', 'device.l3switch'],

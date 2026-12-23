@@ -29,7 +29,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
       'device.internet',
     ],
   },
-  { id: 'links', topics: ['cables', 'poe', 'sfp', 'serial', 'wlan', 'roaming', 'wlc', 'access'] },
+  { id: 'links', topics: ['cables', 'poe', 'sfp', 'serial', 'wlan', 'roaming', 'wlc', 'bluetooth', 'access'] },
   { id: 'addressing', topics: ['ip', 'duplicates', 'subnetting', 'ipv6', 'ipcalc', 'scopes', 'dhcp', 'dns', 'encdns'] },
   { id: 'switching', topics: ['switching', 'vlan', 'trunk', 'stp', 'rstp', 'lag', 'qos', 'vxlan', 'routerOnAStick'] },
   { id: 'routing', topics: ['routing', 'autoRouting', 'ospf', 'rip', 'bgp', 'ospf6', 'ripng', 'vrf', 'loopback', 'ecmp', 'vrrp'] },

@@ -29,6 +29,7 @@ import type {
   CliConfig,
   WifiClient,
   WlanConfig,
+  BluetoothConfig,
   DhcpScope,
   DhcpReservation,
   DhcpServerConfig,
@@ -226,6 +227,10 @@ export type ErrorCode =
   | 'unknownSubinterface'
   | 'wirelessNeedsAccessPoint'
   | 'radioPortNeedsWireless'
+  | 'bluetoothUnsupported'
+  | 'bluetoothOff'
+  | 'bluetoothPinMismatch'
+  | 'bluetoothSameDevice'
   | 'invalidSsid'
   | 'invalidChannel'
   | 'invalidPassword'
@@ -596,8 +601,8 @@ export function portAccepts(device: Device, iface: number, medium: Medium): bool
   if (!port) return false;
   const fixed = portMedium(device, iface);
   if (fixed) return fixed === medium && (!port.sfpSlot || !!port.sfp);
-  if (device.type === 'internet') return medium !== 'wireless';
-  return medium === 'tp' || (medium === 'wireless' && isWifiCapable(device.type));
+  if (device.type === 'internet') return medium !== 'wireless' && medium !== 'bluetooth';
+  return medium === 'tp' || (medium === 'wireless' && isWifiCapable(device.type)) || (medium === 'bluetooth' && canBluetooth(device.type));
 }
 
 /** Passender freier Anschluss für ein Medium. */
@@ -625,6 +630,7 @@ function checkMedium(a: Device, b: Device, medium: Medium): ErrorCode | null {
     const other = modem === a ? b : a;
     if (!modem || other.type !== 'internet') return 'accessLineNeedsModem';
   }
+  if (medium === 'bluetooth' && (!canBluetooth(a.type) || !canBluetooth(b.type))) return 'bluetoothUnsupported';
   return null;
 }
 
@@ -1077,6 +1083,11 @@ export function canLldp(type: DeviceType): boolean {
     type === 'nas' ||
     type === 'smartphone'
   );
+}
+
+/** Geräte mit Bluetooth (Nahbereichsfunk, IEEE 802.15.1 «klassisch»): Smartphone, Notebook, PC, Drucker. */
+export function canBluetooth(type: DeviceType): boolean {
+  return type === 'smartphone' || type === 'notebook' || type === 'pc' || type === 'printer';
 }
 
 /** LLDP (IEEE 802.1AB) am Switch/Router ein- oder ausschalten: stellt sich am Port vor und sammelt Nachbarn. */
@@ -2688,6 +2699,72 @@ export function setWifiClient(t: Topology, id: string, client: WifiClient | null
       return { ...rest, wifi: { ssid: client.ssid.trim(), ...(client.password ? { password: client.password } : {}), ...(client.user ? { user: client.user.trim() } : {}) } };
     }),
   );
+}
+
+// --- Bluetooth ---------------------------------------------------------------
+
+/** Kopplungscode eines Geräts (fehlt = «0000»). */
+export function bluetoothPin(device: Device): string {
+  return device.bluetooth?.pin?.trim() || '0000';
+}
+
+/** Bluetooth eines Geräts einstellen (ein/aus, Name, PIN) oder entfernen (null). Kopplungen bleiben erhalten. */
+export function setBluetooth(t: Topology, id: string, config: BluetoothConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canBluetooth(device.type)) return fail('bluetoothUnsupported');
+  if (config?.name && config.name.length > 40) return { ok: false, error: { code: 'nameTooLong', field: 'name' } };
+  return ok(
+    updateDevice(t, id, (d) => {
+      const { bluetooth: _b, ...rest } = d;
+      if (!config) return rest;
+      const bluetooth: BluetoothConfig = {};
+      if (config.on) bluetooth.on = true;
+      if (config.name?.trim()) bluetooth.name = config.name.trim();
+      if (config.pin?.trim()) bluetooth.pin = config.pin.trim();
+      // Bestehende Kopplungen bewahren, sofern nicht ausdrücklich übergeben.
+      const bonded = config.bonded ?? d.bluetooth?.bonded;
+      if (bonded?.length) bluetooth.bonded = [...bonded];
+      return { ...rest, bluetooth };
+    }),
+  );
+}
+
+/**
+ * Zwei Geräte koppeln (Pairing): beide müssen Bluetooth können und eingeschaltet haben, und der
+ * Kopplungscode muss auf beiden Seiten gleich sein. Danach stehen die Adressen gegenseitig in `bonded`.
+ */
+export function pairBluetooth(t: Topology, idA: string, idB: string, pin: string): Result<Topology> {
+  const a = getDevice(t, idA);
+  const b = getDevice(t, idB);
+  if (!a || !b) return fail('unknownDevice');
+  if (idA === idB) return fail('bluetoothSameDevice');
+  if (!canBluetooth(a.type) || !canBluetooth(b.type)) return fail('bluetoothUnsupported');
+  if (!a.bluetooth?.on || !b.bluetooth?.on) return fail('bluetoothOff');
+  const entered = pin.trim() || '0000';
+  if (entered !== bluetoothPin(a) || entered !== bluetoothPin(b)) return fail('bluetoothPinMismatch');
+  const addrA = a.interfaces[0]?.mac;
+  const addrB = b.interfaces[0]?.mac;
+  if (!addrA || !addrB) return fail('bluetoothUnsupported');
+  const add = (d: Device, addr: string) => ({
+    ...d,
+    bluetooth: { ...d.bluetooth, on: true, bonded: [...new Set([...(d.bluetooth?.bonded ?? []), addr])] },
+  });
+  return ok(updateDevice(updateDevice(t, idA, (d) => add(d, addrB)), idB, (d) => add(d, addrA)));
+}
+
+/** Kopplung zweier Geräte wieder lösen. */
+export function unpairBluetooth(t: Topology, idA: string, idB: string): Result<Topology> {
+  const a = getDevice(t, idA);
+  const b = getDevice(t, idB);
+  if (!a || !b) return fail('unknownDevice');
+  const addrA = a.interfaces[0]?.mac;
+  const addrB = b.interfaces[0]?.mac;
+  const drop = (d: Device, addr?: string) => ({
+    ...d,
+    bluetooth: { ...d.bluetooth, bonded: (d.bluetooth?.bonded ?? []).filter((x) => x !== addr) },
+  });
+  return ok(updateDevice(updateDevice(t, idA, (d) => drop(d, addrB)), idB, (d) => drop(d, addrA)));
 }
 
 // --- Stockwerke --------------------------------------------------------------

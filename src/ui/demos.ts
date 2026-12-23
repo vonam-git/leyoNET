@@ -353,6 +353,11 @@ export const DEMOS: readonly Demo[] = [
     ] },
   { id: 'ppp', file: 'seriell-ppp.json', topic: 'access', layers: [1, 2], actions: [{ at: 1500, device: 'PC Zürich', command: 'ping 192.168.2.10' }], check: { kind: 'ping', device: 'PC Zürich' }, until: 10_000 },
   { id: 'wlan', file: 'wlan-mesh.json', topic: 'access', layers: [1, 2], actions: [{ at: 600, device: 'Notebook OG', command: 'ping 192.168.50.5' }], check: { kind: 'ping', device: 'Notebook OG' }, until: 10_000 },
+  { id: 'bluetooth', file: 'bluetooth.json', topic: 'access', layers: [1, 2], actions: [{ at: 1500, device: 'Notebook', command: 'ping 192.168.4.11' }], check: { kind: 'ping', device: 'Notebook' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { sim: false, highlight: 'Smartphone', window: { device: 'Smartphone', tab: 'bluetooth' } },
+    ] },
   { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
     tour: [
       { sim: false, highlight: 'WLC', window: { device: 'WLC', tab: 'wlans' } },
