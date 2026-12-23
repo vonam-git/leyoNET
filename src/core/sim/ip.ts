@@ -24,21 +24,23 @@ import {
   type VrrpPacket,
   VRRP_MULTICAST,
   LLDP_MAC,
+  type LldpCapability,
 } from './frames';
-import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL } from './lldp';
+import { LldpAgent, LLDP_TTL, LLDP_TX_INTERVAL, type LldpNeighbor } from './lldp';
 import { SlaAgent } from './sla';
 import { Vrrp } from './vrrp';
 import type { NodeContext, SimNode } from './simulation';
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { isModemWan } from '../model/links';
 import type { ModemKind } from '../model/types';
-import { BGP_PORT, IKE_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAST, RIPNG_PORT, RIP_MULTICAST, RIP_PORT } from './frames';
+import { BGP_PORT, IKE_PORT, WG_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAST, RIPNG_PORT, RIP_MULTICAST, RIP_PORT } from './frames';
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost } from './apps';
 import { SSH_PORT, startSshServer } from './ssh';
 import { startNetconfServer } from './netconf';
 import { NETCONF_PORT, RESTCONF_PORT } from '../net/netconf';
 import { TcpStack, type TcpConnection } from './tcp';
+import { verifyServerCert } from './pki';
 import { PppLinks } from './ppp';
 import { Ospf } from './ospf';
 import { Rip } from './rip';
@@ -61,6 +63,8 @@ export { asIpv4View };
 import { AclCounters, Firewall } from './firewall';
 import { cliIfaceName } from '../cli/names';
 import { Vpn, type VpnState } from './vpn';
+import { RaVpnServer } from './ravpn';
+import { WgServer } from './wireguard';
 import { matchesAddress } from '../model/security';
 
 export const ARP_TIMEOUT = 1000;
@@ -229,17 +233,40 @@ export class IpNode implements SimNode {
     if (!this.#syslogConn || this.#syslogKey !== key) {
       this.#syslogConn?.close();
       this.#syslogKey = key;
+      this.#syslogCertChecked = false;
       const drop = () => {
         this.#syslogConn = undefined;
         this.#syslogKey = '';
       };
-      this.#syslogConn = tcp.connect(target, port, { onError: drop, onClose: drop, onEnd: drop }, transport === 'tls') ?? undefined;
+      // Über TLS prüft der Client ein vorgezeigtes Server-Zertifikat und meldet das Ergebnis (der
+      // Strom läuft opportunistisch weiter – Syslog ist einseitig, kein «erst prüfen, dann senden»).
+      const onData = transport === 'tls' ? (_c: TcpConnection, data: string) => this.#checkSyslogCert(target, tcp, data) : undefined;
+      this.#syslogConn = tcp.connect(target, port, { onData, onError: drop, onClose: drop, onEnd: drop }, transport === 'tls') ?? undefined;
     }
     this.#syslogConn?.write(frameSyslog(message));
   }
 
   #syslogConn: TcpConnection | undefined;
   #syslogKey = '';
+  #syslogCertChecked = false;
+  #syslogCertBuffer = '';
+
+  /** Erste Zeile der TLS-Verbindung auf ein Server-Zertifikat prüfen und das Ergebnis melden. */
+  #checkSyslogCert(target: string, tcp: TcpStack, data: string) {
+    if (this.#syslogCertChecked) return;
+    this.#syslogCertBuffer += data;
+    const nl = this.#syslogCertBuffer.indexOf('\n');
+    if (nl < 0) return;
+    const firstLine = this.#syslogCertBuffer.slice(0, nl);
+    this.#syslogCertBuffer = '';
+    this.#syslogCertChecked = true;
+    if (!firstLine.startsWith('CERT ')) return; // Server ohne Zertifikat: opportunistisch, keine Meldung.
+    const certHost = { ctx: this.ctx, tcp, resolver: { resolveAddress: (_n: string, cb: (r: { ok: boolean; ip?: string }) => void) => cb({ ok: false }) } };
+    verifyServerCert(certHost, firstLine, null, (result) => {
+      if (result.ok) this.ctx.print('syslog.secure', { server: target, subject: result.cert.subject });
+      else this.ctx.print(`syslog.cert.${result.reason}`, { server: target });
+    });
+  }
 
   /** TCP-Stack des Geräts für Syslog über TCP/TLS; nur Geräte mit eigenem Stack (Rechner, Router). */
   protected tcpStack(): TcpStack | undefined {
@@ -331,12 +358,17 @@ export class IpNode implements SimNode {
     this.#arp.clear();
   }
 
+  /** LLDP-Nachbarn dieses Geräts (nur mit aktivem `lldp`); auch von Unterklassen für den Zustand genutzt. */
+  protected lldpNeighbors(): LldpNeighbor[] {
+    return this.ctx.device()?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
+  }
+
   state(): object {
     const ipv6 = this.v6.state();
     const firewall = this.firewall.state();
     const device = this.ctx.device();
     const acls = device?.type === 'router' && device.acls?.length ? this.acl.state() : undefined;
-    const lldp = device?.lldp ? this.#lldp.neighbors(this.ctx.now) : [];
+    const lldp = this.lldpNeighbors();
     const sla = device?.slaProbes?.length ? this.sla.results() : [];
     return { arp: this.arpEntries(), ...(ipv6 ? { ipv6 } : {}), ...(firewall ? { firewall } : {}), ...(acls ? { acls } : {}), clock: this.clock.state(), ...(device?.snmp ? { snmpAgent: this.snmp.state() } : {}), ...(device?.flowExport ? { flowExporter: this.flowExporter.state() } : {}), ...(lldp.length ? { lldp } : {}), ...(sla.length ? { sla } : {}) };
   }
@@ -645,6 +677,16 @@ export class IpNode implements SimNode {
     return false;
   }
 
+  /** Remote-Access-VPN-Client: eigenes Paket durch den Tunnel schicken; true = erledigt. */
+  protected raClientSend(_dst: string, _payload: Ipv4Packet['payload'], _options: SendOptions): boolean {
+    return false;
+  }
+
+  /** Aus einem Tunnel ausgepacktes Paket dem eigenen Stack zustellen (unabhängig von der Zieladresse). */
+  protected deliverToSelf(packet: Ipv4Packet) {
+    this.#deliver(packet, false, -1);
+  }
+
   /** ESP-Pakete (IP-Protokoll 50) für Router mit VPN. */
   protected onEsp(_packet: Ipv4Packet, _esp: EspPacket) {}
 
@@ -817,9 +859,12 @@ export class IpNode implements SimNode {
    */
   #startLldp() {
     const device = this.ctx.device();
-    // Nur echte Router/Firewalls senden hier; Switches (auch der eingebettete SVI-Router eines
-    // L3-Switch) sprechen LLDP über den SwitchNode mit den passenden Fähigkeiten.
-    if (this.#lldpRunning || !device?.lldp || (device.type !== 'router' && device.type !== 'firewall')) return;
+    // Hier senden echte Router/Firewalls (Fähigkeit «Router») und Endgeräte/Stationen (Fähigkeit
+    // «Station»). Switches und Access Points sprechen LLDP über den SwitchNode mit ihren Fähigkeiten.
+    const isRouter = device?.type === 'router' || device?.type === 'firewall';
+    const isStation = device?.type === 'pc' || device?.type === 'notebook' || device?.type === 'server' || device?.type === 'nas' || device?.type === 'smartphone';
+    if (this.#lldpRunning || !device?.lldp || (!isRouter && !isStation)) return;
+    const caps: LldpCapability[] = isRouter ? ['router'] : ['station'];
     this.#lldpRunning = true;
     const tick = () => {
       const device = this.ctx.device();
@@ -834,7 +879,7 @@ export class IpNode implements SimNode {
         this.ctx.transmit(iface.index, {
           src: iface.mac,
           dst: LLDP_MAC,
-          payload: { kind: 'lldp', chassis: chassis ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: LLDP_TTL, system: device.name, ...(mgmt ? { mgmt } : {}), caps: ['router'] },
+          payload: { kind: 'lldp', chassis: chassis ?? iface.mac, port: `Port ${iface.index + 1}`, ttl: LLDP_TTL, system: device.name, ...(mgmt ? { mgmt } : {}), caps },
         });
       }
       this.ctx.schedule(LLDP_TX_INTERVAL, tick);
@@ -894,6 +939,9 @@ export class IpNode implements SimNode {
       if (this.guardsSelf()) this.firewall.track(packet);
       return packet;
     };
+
+    // Remote-Access-VPN-Client: eigenes Paket ins erreichbare Netz geht durch den Tunnel.
+    if (!this.isOwn(dst) && this.raClientSend(dstText, payload, options)) return;
 
     if (this.forwarding && !this.isOwn(dst) && this.vpnSend(dstText, build)) return;
 
@@ -1315,6 +1363,8 @@ export class RouterNode extends ForwardingNode {
 
   /** Site-to-Site-VPN (IPsec). */
   readonly vpn: Vpn;
+  readonly raServer: RaVpnServer;
+  readonly wgServer: WgServer;
 
   /** DHCP-Server aus den Pools («ip dhcp pool»). */
   readonly pools: DhcpServer;
@@ -1367,6 +1417,10 @@ export class RouterNode extends ForwardingNode {
       },
       seq,
     );
+    const raHost = { ctx, device: () => ctx.device(), sendIp: (dst: string, payload: Ipv4Packet['payload'], options?: { src?: string }) => this.sendIp(dst, payload, options) };
+    const localIn = (network: string) => this.interfaces().map((i) => formatIp(i.ip)).find((ip) => matchesAddress(network, ip));
+    this.raServer = new RaVpnServer(raHost, seq, (packet, via) => this.injectIpv4(packet, via), localIn);
+    this.wgServer = new WgServer(raHost, (packet, via) => this.injectIpv4(packet, via), localIn);
     startSshServer(this, ctx);
     startNetconfServer(this, ctx);
     this.pools = this.#poolServer(ctx);
@@ -1402,7 +1456,8 @@ export class RouterNode extends ForwardingNode {
   }
 
   protected override vpnRoute(packet: Ipv4Packet): boolean {
-    return this.vpn.route(packet);
+    // Antwortverkehr an einen eingewählten Remote-Access-Client (IKEv2 oder WireGuard) zuerst, dann Site-to-Site.
+    return this.raServer.route(packet) || this.wgServer.route(packet) || this.vpn.route(packet);
   }
 
   /** Eigene Pakete ins entfernte Netz: Absender ist die Router-Adresse im eigenen VPN-Netz. */
@@ -1415,6 +1470,7 @@ export class RouterNode extends ForwardingNode {
   }
 
   protected override onEsp(packet: Ipv4Packet, esp: EspPacket) {
+    if (this.raServer.onEsp(packet, esp)) return;
     this.vpn.onEsp(packet, esp);
   }
 
@@ -1585,8 +1641,10 @@ export class RouterNode extends ForwardingNode {
 
   override state(): object {
     const vpn = this.vpn.state();
+    const raServer = this.raServer.state();
+    const wgServer = this.wgServer.state();
     const leases = this.pools.leases();
-    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}) };
+    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}), ...(raServer ? { raServer } : {}), ...(wgServer ? { wgServer } : {}) };
   }
 
   /**
@@ -1597,7 +1655,13 @@ export class RouterNode extends ForwardingNode {
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     const msg = datagram.payload;
     if (msg.kind === 'rip') return super.onUdp(packet, datagram, index, srcMac);
-    if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) return this.vpn.onIke(packet, msg);
+    if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) {
+      // Site-to-Site hat einen konfigurierten Peer; sonst ist es eine Remote-Access-Einwahl.
+      if (this.ctx.device()?.vpn?.some((t) => t.peer === packet.src)) return this.vpn.onIke(packet, msg);
+      if (this.ctx.device()?.vpnServer) return this.raServer.onIke(packet, msg);
+      return this.vpn.onIke(packet, msg);
+    }
+    if (msg.kind === 'wg' && datagram.dstPort === WG_PORT) return this.wgServer.onWg(packet, msg);
     if (msg.kind !== 'dhcp' || datagram.dstPort !== DHCP_SERVER_PORT) return;
     const fromClient = msg.op === 'discover' || msg.op === 'request' || msg.op === 'release';
     if (fromClient) {

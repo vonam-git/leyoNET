@@ -14,6 +14,7 @@ export type DeviceType =
   | 'notebook'
   | 'pc'
   | 'server'
+  | 'nas'
   | 'ipphone'
   | 'camera'
   | 'printer'
@@ -51,8 +52,8 @@ export interface StaticRoute6 {
   iface?: number;
 }
 
-import type { AccessList, FirewallConfig, VpnTunnel } from './security';
-export type { FirewallConfig, FirewallRule, FirewallAction, FirewallProtocol, VpnTunnel } from './security';
+import type { AccessList, FirewallConfig, RemoteVpnServer, VpnClient, VpnTunnel, WireguardServer, WireguardClient } from './security';
+export type { FirewallConfig, FirewallRule, FirewallAction, FirewallProtocol, VpnTunnel, RemoteVpnServer, VpnClient, VpnUser, WireguardServer, WireguardClient, WgPeer } from './security';
 
 export type RoutingMode = 'auto' | 'static' | 'dynamic';
 export const ROUTING_MODES: readonly RoutingMode[] = ['auto', 'static', 'dynamic'];
@@ -234,6 +235,14 @@ export interface NetInterface {
   ipSourceGuard?: boolean;
   /** Administrativ abgeschaltet («shutdown»): Link ist aus, nichts wird gesendet oder empfangen. */
   shutdown?: boolean;
+  /**
+   * Duplex-Modus dieses Ethernet-Anschlusses («duplex auto|full|half»); fehlt = auto.
+   * «auto» handelt Vollduplex aus, wenn die Gegenseite ebenfalls auto ist; ist die Gegenseite
+   * fest eingestellt, fällt die auto-Seite auf Halbduplex zurück (IEEE 802.3, keine Duplex-Erkennung
+   * bei paralleler Erkennung). Unterschiedliche Modi an den Enden = Duplex-Fehlanpassung (Teilverlust
+   * durch späte Kollisionen); Behebung durch «auto» auf beiden Seiten oder gleiche feste Einstellung.
+   */
+  duplex?: Duplex;
   /** Eingebaute Hardware-Störung an diesem Anschluss (für Fehlersuche-Übungen): CRC (Rahmen kaputt), Duplex-Fehler (Teilverlust) oder flackernder Link. */
   fault?: PortFault;
   /** Nur Switch mit PoE: an diesem Anschluss kein Strom liefern («power inline never»). */
@@ -279,6 +288,13 @@ export const SFP_MODULES: readonly SfpModule[] = ['1G-SX', '1G-LX', '10G-SR', '1
  */
 export type PortFault = 'crc' | 'duplex' | 'flap';
 export const PORT_FAULTS: readonly PortFault[] = ['crc', 'duplex', 'flap'];
+
+/**
+ * Duplex-Modus eines Ethernet-Anschlusses: «auto» (Autonegotiation, Vorgabe), «full» (fest
+ * Vollduplex) oder «half» (fest Halbduplex). Siehe `NetInterface.duplex`.
+ */
+export type Duplex = 'auto' | 'full' | 'half';
+export const PORT_DUPLEX: readonly Duplex[] = ['auto', 'full', 'half'];
 
 /**
  * Router: logisches Interface auf einem physischen Anschluss für ein VLAN
@@ -415,6 +431,15 @@ export interface Device {
   webServer?: WebServerConfig;
   /** Nur Server: Load Balancer, verteilt Verbindungen auf mehrere Server dahinter. */
   loadBalancer?: LoadBalancerConfig;
+  reverseProxy?: ReverseProxyConfig;
+  /** Nur Server: Zertifizierungsstelle (CA), stellt Zertifikate aus und beantwortet OCSP. */
+  ca?: CaConfig;
+  /** Rechner: installiertes Server-Zertifikat, das TLS-Dienste (HTTPS, DoH/DoT, Reverse Proxy, Syslog/TLS) vorzeigen. */
+  serverCert?: Certificate;
+  /** Endgeräte und Dienste: Namen der CAs, deren Wurzel als vertrauenswürdig gilt (Trust Store). */
+  trustedCas?: string[];
+  /** Nur NAS: Dateifreigabe über SMB und/oder NFS mit ihren Freigaben. */
+  fileShare?: FileShareConfig;
   /** Notebook als Angreifer (nur für Sicherheits-Szenarien in der Simulation). */
   attack?: AttackConfig;
   /** PC, Notebook, Server: ARP-Schutz (unverlangte ARP-Angaben werden ignoriert). */
@@ -581,6 +606,14 @@ export interface Device {
   acls?: AccessList[];
   /** Nur Router: IPsec-Tunnel zu anderen Standorten (Site-to-Site-VPN). */
   vpn?: VpnTunnel[];
+  /** Nur Router: Remote-Access-VPN-Gateway (einzelne Geräte wählen sich ein, IKEv2/EAP). */
+  vpnServer?: RemoteVpnServer;
+  /** Endgerät: Remote-Access-VPN-Client (wählt sich bei einem Gateway ein). */
+  vpnClient?: VpnClient;
+  /** Nur Router: WireGuard-Gateway (Public-Key-Einwahl). */
+  wgServer?: WireguardServer;
+  /** Endgerät: WireGuard-Client. */
+  wgClient?: WireguardClient;
   /** Nur Internet (Provider): öffentliche Adresse, hinter der CGNAT-Kunden erscheinen. */
   cgnatAddress?: string;
   /**
@@ -874,14 +907,29 @@ export interface VlanName {
 
 export type WlanBand = '2.4' | '5';
 
+/**
+ * Sicherheitsverfahren eines Funknetzes (IEEE 802.11-2020 §12).
+ * - `open`: keine Verschlüsselung.
+ * - `wpa2`/`wpa3`: Personal, PSK bzw. SAE (ein gemeinsames Passwort).
+ * - `wpa2-enterprise`/`wpa3-enterprise`: 802.1X/EAP mit RADIUS (je Person eigene Anmeldung).
+ * Fehlt die Angabe, gilt WPA2-Personal, wenn ein Passwort gesetzt ist, sonst offen (abwärtskompatibel vor 1.23).
+ */
+export type WlanSecurity = 'open' | 'wpa2' | 'wpa3' | 'wpa2-enterprise' | 'wpa3-enterprise';
+
 /** Betriebsart eines Access Points: eigenständig (eigene SSID) oder vom WLAN-Controller verwaltet (CAPWAP, RFC 5415). */
 export type ApMode = 'standalone' | 'managed';
 
 export interface WlanConfig {
   /** Eigenständig: ausgestrahlte SSID. Verwaltet: ohne Bedeutung (leer), die SSIDs kommen vom Controller. */
   ssid: string;
-  /** WPA2-Passwort; leer = offenes Netz. Nur für die Simulation, Klartext. */
+  /** WPA2/WPA3-Passwort (Personal); leer = offenes Netz. Nur für die Simulation, Klartext. */
   password?: string;
+  /** Sicherheitsverfahren; fehlt = WPA2-Personal bei gesetztem Passwort, sonst offen. */
+  security?: WlanSecurity;
+  /** Enterprise: Verwaltungsadresse des RADIUS-Servers (IPv4). */
+  radius?: string;
+  /** Gäste-Isolation: Clients dieses Netzes dürfen nicht untereinander, nur zum Gateway. */
+  guest?: boolean;
   band: WlanBand;
   channel: number;
   /** Mesh: verbindet sich drahtlos mit anderen Mesh-Access-Points derselben SSID. */
@@ -906,8 +954,14 @@ export interface WlanProfile {
   /** Profilname, z.B. «BUERO». */
   name: string;
   ssid: string;
-  /** WPA2-PSK; fehlt = offenes Netz. Nur für die Simulation, Klartext. */
+  /** WPA2/WPA3-PSK (Personal); fehlt = offenes Netz. Nur für die Simulation, Klartext. */
   password?: string;
+  /** Sicherheitsverfahren; fehlt = WPA2-Personal bei gesetztem Passwort, sonst offen. */
+  security?: WlanSecurity;
+  /** Enterprise: Verwaltungsadresse des RADIUS-Servers (IPv4). */
+  radius?: string;
+  /** Gäste-Isolation: Clients dieses Netzes dürfen nicht untereinander, nur zum Gateway. */
+  guest?: boolean;
   /** VLAN, in das der Access Point den Verkehr der Clients schaltet (lokales Switching). */
   vlan: number;
   band: WlanProfileBand;
@@ -940,7 +994,10 @@ export interface WlcConfig {
 
 export interface WifiClient {
   ssid: string;
+  /** Personal: WPA2/WPA3-Passwort. Enterprise: Passwort der 802.1X-Anmeldung. Nur Simulation, Klartext. */
   password?: string;
+  /** Enterprise: Benutzername der 802.1X-Anmeldung (EAP-Identität). */
+  user?: string;
 }
 
 export interface CliUser {
@@ -985,6 +1042,10 @@ export interface DnsServerConfig {
    * bei diesem DNS-Server nach (rekursive Auflösung, z.B. Schul-DNS → Provider).
    */
   forwarder?: string;
+  /** Verschlüsseltes DNS zusätzlich anbieten: DNS over HTTPS (RFC 8484, TCP 443). */
+  doh?: boolean;
+  /** Verschlüsseltes DNS zusätzlich anbieten: DNS over TLS (RFC 7858, TCP 853). */
+  dot?: boolean;
 }
 
 export interface WebFile {
@@ -996,6 +1057,87 @@ export interface WebFile {
 
 export interface WebServerConfig {
   files: WebFile[];
+}
+
+/** Eine Regel des Reverse Proxy: passt sie, geht die Anfrage an diesen Server dahinter. */
+export interface ProxyRule {
+  /** Host-Kopf, auf den die Regel passt (leer = jeder Host). */
+  host?: string;
+  /** Pfad-Präfix, z.B. "/shop" (leer = jeder Pfad). */
+  pathPrefix?: string;
+  /** Ziel-Webserver: Name oder IPv4-/IPv6-Adresse. */
+  backend: string;
+}
+
+/**
+ * Reverse Proxy (Schicht 7): nimmt HTTP (Port 80) an und leitet jede Anfrage anhand von
+ * Host-Kopf und Pfad an den passenden Webserver dahinter weiter.
+ */
+export interface ReverseProxyConfig {
+  rules: ProxyRule[];
+}
+
+/**
+ * Ein X.509-Zertifikat (RFC 5280), stark vereinfacht: Es bindet einen Namen (Common Name) an einen
+ * Aussteller und eine Gültigkeit. Statt echter Schlüssel und Signaturen genügt für den Unterricht der
+ * Name der ausstellenden CA; die Prüfung folgt der Kette bis zu einer vertrauten Wurzel-CA.
+ */
+export interface Certificate {
+  /** Wem das Zertifikat gehört (Common Name), z.B. «www.schule.example» oder der Name der CA. */
+  subject: string;
+  /** Name der ausstellenden CA; bei der Wurzel gleich dem subject (selbstsigniert). */
+  issuer: string;
+  /** Von der CA vergebene Seriennummer, eindeutig innerhalb der CA. */
+  serial: string;
+  /** Gültig ab/bis als Tag «JJJJ-MM-TT» (RFC 5280, Validity). */
+  notBefore: string;
+  notAfter: string;
+  /** true beim selbstsignierten Wurzelzertifikat einer CA. */
+  ca?: true;
+  /** Adresse des OCSP-Responders der ausstellenden CA (wie die AIA-Erweiterung in RFC 5280). */
+  ocsp?: string;
+}
+
+/** Ein von der CA ausgestelltes Zertifikat samt Widerrufszustand (für CRL/OCSP). */
+export interface IssuedCert {
+  cert: Certificate;
+  /** Widerrufen: die CA meldet es über OCSP/CRL als «revoked». */
+  revoked?: true;
+}
+
+/**
+ * Zertifizierungsstelle (CA) auf einem Server: eigene selbstsignierte Wurzel, eine laufende
+ * Seriennummer und die Liste der ausgestellten Zertifikate. Die CA beantwortet Statusabfragen
+ * (OCSP, RFC 6960) über das Netz.
+ */
+export interface CaConfig {
+  /** Selbstsigniertes Wurzelzertifikat dieser CA. */
+  root: Certificate;
+  /** Nächste freie Seriennummer. */
+  nextSerial: number;
+  /** Ausgestellte Zertifikate (ohne die Wurzel). */
+  issued: IssuedCert[];
+}
+
+/**
+ * Eine Freigabe (geteilter Ordner) auf dem NAS: Name und ein paar Beispiel-Dateien zur Anschauung.
+ * `readOnly` = nur lesen. Die Dateinamen dienen der Veranschaulichung, es wird kein echter Inhalt übertragen.
+ */
+export interface FileShare {
+  name: string;
+  files?: string[];
+  readOnly?: boolean;
+}
+
+/**
+ * Dateifreigabe eines NAS (Netzwerkspeicher), vereinfacht: SMB (TCP 445, Microsoft-Protokoll) und/oder
+ * NFS (TCP 2049, RFC 8881) lassen sich einzeln einschalten. Ein Client «verbindet» eine Freigabe und
+ * erhält die Liste der Dateien. Es werden keine echten Inhalte gespeichert oder übertragen.
+ */
+export interface FileShareConfig {
+  smb?: boolean;
+  nfs?: boolean;
+  shares: FileShare[];
 }
 
 /** Verteilverfahren des Load Balancers. */
@@ -1175,6 +1317,8 @@ export interface Topology {
   title?: string;
   /** IP-Version des Projekts; fehlt = nur IPv4 (wie alle älteren Projekte). */
   ipMode?: IpMode;
+  /** Simuliertes «heute» für die Gültigkeit von Zertifikaten «JJJJ-MM-TT»; fehlt = Standarddatum. */
+  pkiDate?: string;
   devices: Device[];
   cables: Cable[];
   /** Nächste freie Nummer für Geräte- und Kabel-IDs, wird nie wiederverwendet. */

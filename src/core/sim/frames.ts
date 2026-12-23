@@ -1,4 +1,4 @@
-import type { DnsRecord, DnsType } from '../model/types';
+import type { DnsRecord, DnsType, WlanSecurity } from '../model/types';
 import type { SyslogMessage } from './syslog';
 import type { Codec } from '../net/emodel';
 export type { SyslogMessage } from './syslog';
@@ -123,8 +123,26 @@ export interface IkeMessage {
   /** Traffic Selectors: eigenes und entferntes Netz. */
   tsi?: string;
   tsr?: string;
+  /** Remote-Access (IKEv2/EAP): EAP-Identität des einwählenden Clients. */
+  eapUser?: string;
+  /** Remote-Access: Adresse, die der Gateway dem Client zuweist (Configuration Payload, RFC 7296). */
+  assignedIp?: string;
   /** Fehler der Gegenseite. */
   notify?: 'AUTHENTICATION_FAILED' | 'TS_UNACCEPTABLE';
+}
+
+/**
+ * WireGuard (UDP 51820): schlanker VPN-Handshake mit öffentlichen Schlüsseln (kein Benutzer/Passwort),
+ * danach Datenpakete mit dem eingepackten Originalpaket. Stark vereinfacht, keine echte Kryptografie;
+ * WireGuard ist eine eigene Spezifikation (kein RFC). Der Schlüssel identifiziert die Gegenstelle.
+ */
+export interface WireguardMessage {
+  kind: 'wg';
+  type: 'handshakeInit' | 'handshakeResponse' | 'data' | 'reject';
+  /** Öffentlicher Schlüssel des Absenders. */
+  sender: string;
+  /** Datenpaket: das eingepackte Originalpaket. */
+  inner?: Ipv4Packet;
 }
 
 /**
@@ -294,8 +312,14 @@ export type CapwapType = (typeof CAPWAP_TYPES)[number];
 export interface CapwapWlan {
   id: number;
   ssid: string;
-  /** WPA2-PSK; fehlt = offenes Netz. Im echten CAPWAP schützt DTLS den Steuerkanal. */
+  /** WPA2/WPA3-PSK (Personal); fehlt = offenes Netz. Im echten CAPWAP schützt DTLS den Steuerkanal. */
   key?: string;
+  /** Sicherheitsverfahren; fehlt = WPA2-Personal bei gesetztem Schlüssel, sonst offen. */
+  security?: WlanSecurity;
+  /** Enterprise: Verwaltungsadresse des RADIUS-Servers. */
+  radius?: string;
+  /** Gäste-Isolation: Clients dürfen nicht untereinander. */
+  guest?: boolean;
   /** Herstellerspezifisch (Vendor Specific Payload): VLAN für lokales Switching. */
   vlan: number;
   hidden?: boolean;
@@ -366,7 +390,7 @@ export interface RadiusMessage {
 }
 export const RADIUS_PORT = 1812;
 
-export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage | FlowExportMessage;
+export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | WireguardMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage | FlowExportMessage;
 
 export interface UdpDatagram {
   kind: 'udp';
@@ -685,6 +709,7 @@ export const IMAP_PORT = 143;
 export const RIP_PORT = 520;
 export const RIPNG_PORT = 521;
 export const IKE_PORT = 500;
+export const WG_PORT = 51820;
 export const DHCP6_CLIENT_PORT = 546;
 export const DHCP6_SERVER_PORT = 547;
 export const BGP_PORT = 179;

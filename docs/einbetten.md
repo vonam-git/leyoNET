@@ -87,12 +87,13 @@ Personendaten, keine Cookies.
 |---|---|
 | `{ leyonet: 'bereit', version, faehigkeiten: [...] }` | Sobald leyoNET im iframe geladen ist. `faehigkeiten` listet die unterstützten Aktionen/Optionen dieser Version (z.B. `markieren`, `nurLesen`, `ansicht`). |
 | `{ leyonet: 'projekt', projekt: '<JSON>', version }` | Bei jeder Änderung (kurz gebündelt) und auf `anfordern`. Nur wenn `speichern=1`. |
+| `{ leyonet: 'fehler', fehler, text, version }` | Wenn ein per `laden` vorgegebenes Netz nicht geladen werden konnte. `fehler` ist der Fehlercode (z.B. `invalidStructure`, `notAProject`, `emptyProject`), `text` die lesbare Meldung. leyoNET zeigt denselben Hinweis auch sichtbar an. |
 
 **Gastgeber-Seite → leyoNET**
 
 | Nachricht | Wirkung |
 |---|---|
-| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>', ansicht?, gesperrt?/locked? }` | Dieses Netz in leyoNET laden. Ungültiges wird ignoriert. Mit `ansicht: 'alles'` wird danach das ganze Netz in die Ansicht eingepasst. `locked: true` **sperrt alle** Startnetz-Geräte, `gesperrt: ['d1','d2']` nur die genannten (kein Verschieben, Löschen oder Ändern). |
+| `{ leyonet: 'laden', projekt: '<JSON oder Objekt>', ansicht?, gesperrt?/locked? }` | Dieses Netz in leyoNET laden. Lässt sich das Netz nicht laden (ungültig, falsches Format, leer), bleibt leyoNET **nicht mehr still leer**: Es zeigt den Grund sichtbar an und meldet ihn als `fehler` zurück. Mit `ansicht: 'alles'` wird danach das ganze Netz in die Ansicht eingepasst. `locked: true` **sperrt alle** Startnetz-Geräte, `gesperrt: ['d1','d2']` nur die genannten (kein Verschieben, Löschen oder Ändern). |
 | `{ leyonet: 'anfordern' }` | leyoNET schickt sofort den aktuellen Stand als `projekt`. |
 | `{ leyonet: 'markieren', ids: [...], farbe? }` | Die genannten Geräte (nach `id`) auswählen und ins Bild rücken. `farbe` setzt zusätzlich die Farbmarkierung (einer von `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `gray`). Unbekannte `ids` werden übergangen; leere Liste hebt die Auswahl auf. |
 | `{ leyonet: 'nurLesen', wert }` | Zur Laufzeit zwischen Bearbeiten und Nur-Ansehen umschalten (`wert`: `1`/`0`, `true`/`false`, `ja`/`nein`). |

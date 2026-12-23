@@ -22,6 +22,7 @@ import {
   setInterfaceNat,
   setInterfaceRelay,
   setInterfaceShutdown,
+  setInterfaceDuplex,
   setPortPoe,
   setIpRouting,
   setPortTrunk,
@@ -114,7 +115,7 @@ import { SLA_FREQUENCY, type SlaResult } from '../sim/sla';
 import { apRunningConfig, parseOption43Hex, showApGroups, showApSummary, showCapwapClient, showClientSummary, showWlanSummary, wlcRunningConfig } from './wlc';
 import { assignApGroup, configureHost, removeApGroup, removeWlanProfile, setApGroup, setApMode, setWlanProfile } from '../model/topology';
 import type { WlanProfile, WlanProfileBand } from '../model/types';
-import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Ospf6Config, RipngConfig, OspfConfig, RedistributeSource, RipConfig, RoutedNetwork, StaticRoute, Topology, VrrpGroup } from '../model/types';
+import type { BgpConfig, CliConfig, Device, DhcpPool, DeviceType, Duplex, Ospf6Config, RipngConfig, OspfConfig, RedistributeSource, RipConfig, RoutedNetwork, StaticRoute, Topology, VrrpGroup } from '../model/types';
 import { formatIp, maskToText, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, formatIp6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { betterRoute, buildRoutes, decodeIface, equalCost, logicalInterfaces, lookupRoutes, subifId, sviId, vrfOfIface, type Route } from '../net/routing';
@@ -1092,6 +1093,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], syntax: 'no shutdown', help: 'Enable the interface', run: (call) => (onlySvis(call) ? ok() : forPorts(call, (t, p) => setInterfaceShutdown(t, call.device.id, p, false))) },
   { modes: ['if'], syntax: 'description <text>', help: 'Interface description', run: (call) => forPorts(call, (t, p) => setInterfaceDescription(t, call.device.id, p, call.args[0]!)) },
   { modes: ['if'], syntax: 'no description', help: 'Remove the description', run: (call) => forPorts(call, (t, p) => setInterfaceDescription(t, call.device.id, p, '')) },
+  { modes: ['if'], syntax: 'duplex <word>', help: 'Duplex mode: auto, full or half', run: (call) => forPorts(call, (t, p) => setInterfaceDuplex(t, call.device.id, p, call.args[0] as Duplex)) },
+  { modes: ['if'], syntax: 'no duplex', help: 'Back to auto-negotiation', run: (call) => forPorts(call, (t, p) => setInterfaceDuplex(t, call.device.id, p, 'auto')) },
   { modes: ['if'], types: SWITCHES, syntax: 'switchport mode access', help: 'Access port (one VLAN, untagged)', run: (call) => forPorts(call, (t, p) => setPortTrunk(t, call.device.id, p, false)) },
   { modes: ['if'], types: SWITCHES, syntax: 'switchport mode trunk', help: 'Trunk port (all VLANs, 802.1Q)', run: (call) => forPorts(call, (t, p) => setPortTrunk(t, call.device.id, p, true)) },
   {
@@ -1322,10 +1325,15 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: WLC, syntax: 'wlan <num> <word> <text>', help: 'Create or change a WLAN: ID (1-16), profile name, SSID', run: (call) => enterWlan(call, Number(call.args[0]), call.args[1]!, call.args[2]!) },
   { modes: ['config'], types: WLC, syntax: 'wlan <num>', help: 'Change an existing WLAN', run: (call) => enterWlan(call, Number(call.args[0])) },
   { modes: ['config'], types: WLC, syntax: 'no wlan <num>', help: 'Delete a WLAN', run: ({ args, device, env }) => apply(removeWlanProfile(env.topology, device.id, Number(args[0]))) },
-  { modes: ['wlan'], types: WLC, syntax: 'security wpa2 psk <word>', help: 'WPA2 with a pre-shared key (8-63 characters)', run: (call) => wlanChange(call, { password: call.args[0]! }) },
-  { modes: ['wlan'], types: WLC, syntax: 'security wpa psk set-key ascii 0 <word>', help: 'WPA2 pre-shared key (Cisco syntax)', run: (call) => wlanChange(call, { password: call.args[0]! }) },
-  { modes: ['wlan'], types: WLC, syntax: 'no security wpa', help: 'Open network (no key)', run: (call) => wlanChange(call, { password: undefined }) },
-  { modes: ['wlan'], types: WLC, syntax: 'no security', help: 'Open network (no key)', run: (call) => wlanChange(call, { password: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa2 psk <word>', help: 'WPA2-Personal with a pre-shared key (8-63 characters)', run: (call) => wlanChange(call, { security: undefined, password: call.args[0]!, radius: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa psk set-key ascii 0 <word>', help: 'WPA2-Personal pre-shared key (Cisco syntax)', run: (call) => wlanChange(call, { security: undefined, password: call.args[0]!, radius: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa3 sae <word>', help: 'WPA3-Personal (SAE) with a password (8-63 characters)', run: (call) => wlanChange(call, { security: 'wpa3', password: call.args[0]!, radius: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa2 enterprise radius <ip>', help: 'WPA2-Enterprise (802.1X) via a RADIUS server', run: (call) => wlanChange(call, { security: 'wpa2-enterprise', radius: call.args[0]!, password: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'security wpa3 enterprise radius <ip>', help: 'WPA3-Enterprise (802.1X) via a RADIUS server', run: (call) => wlanChange(call, { security: 'wpa3-enterprise', radius: call.args[0]!, password: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no security wpa', help: 'Open network (no key)', run: (call) => wlanChange(call, { security: undefined, password: undefined, radius: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no security', help: 'Open network (no key)', run: (call) => wlanChange(call, { security: undefined, password: undefined, radius: undefined }) },
+  { modes: ['wlan'], types: WLC, syntax: 'client-isolation', help: 'Guest isolation: clients may not reach each other', run: (call) => wlanChange(call, { guest: true }) },
+  { modes: ['wlan'], types: WLC, syntax: 'no client-isolation', help: 'Allow clients to reach each other', run: (call) => wlanChange(call, { guest: undefined }) },
   { modes: ['wlan'], types: WLC, syntax: 'vlan <vlan>', help: 'VLAN for the clients of this WLAN (local switching at the AP)', run: (call) => wlanChange(call, { vlan: Number(call.args[0]) }) },
   { modes: ['wlan'], types: WLC, syntax: 'ssid <text>', help: 'Change the SSID', run: (call) => wlanChange(call, { ssid: call.args[0]! }) },
   {
@@ -3037,6 +3045,7 @@ export function runningConfig(device: Device): string[] {
       if (p.dns6) lines.push(` ipv6 nd ra dns server ${p.dns6}`);
       lines.push(...vrrpConfig(device, p.index));
     }
+    if (p.duplex) lines.push(` duplex ${p.duplex}`);
     if (p.poeOff) lines.push(' power inline never');
     if (p.shutdown) lines.push(' shutdown');
     lines.push('!');

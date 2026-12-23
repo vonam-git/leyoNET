@@ -86,6 +86,48 @@ group('Befehlszeile WLAN-Controller und Access Point', () => {
     expect(shown).toContain('only available while the simulation is running');
   });
 
+  it('richtet WPA3, Enterprise und Gäste-Isolation ein und schreibt sie in die Konfiguration', () => {
+    const net = new NetBuilder();
+    const wlc = net.add('wlc', 'WLC');
+    const { topology } = run(net.topology, wlc, [
+      'enable',
+      'configure terminal',
+      'wlan 1 BUERO Büro',
+      'security wpa3 sae geheim123',
+      'vlan 10',
+      'exit',
+      'wlan 2 FIRMA Firma',
+      'security wpa2 enterprise radius 192.168.1.10',
+      'vlan 20',
+      'exit',
+      'wlan 3 GAST Gäste',
+      'no security',
+      'client-isolation',
+      'vlan 30',
+      'exit',
+    ]);
+    const device = getDevice(topology, wlc)!;
+    expect(device.wlc?.profiles).toEqual([
+      { id: 1, name: 'BUERO', ssid: 'Büro', security: 'wpa3', password: 'geheim123', vlan: 10, band: 'both' },
+      { id: 2, name: 'FIRMA', ssid: 'Firma', security: 'wpa2-enterprise', radius: '192.168.1.10', vlan: 20, band: 'both' },
+      { id: 3, name: 'GAST', ssid: 'Gäste', guest: true, vlan: 30, band: 'both' },
+    ]);
+    const config = runningConfig(device).join('\n');
+    expect(config).toContain(' security wpa3 sae geheim123');
+    expect(config).toContain(' security wpa2 enterprise radius 192.168.1.10');
+    expect(config).toContain('wlan 3 GAST Gäste\n vlan 30\n client-isolation');
+    // Running-Config wieder einlesbar.
+    const fresh = new NetBuilder();
+    const other = fresh.add('wlc', 'WLC');
+    const replayed = applyConfigText(fresh.topology, other, config);
+    expect(replayed.errors).toEqual([]);
+    expect(getDevice(replayed.topology, other)!.wlc).toEqual(device.wlc);
+    // Übersicht zeigt die Verfahren.
+    const shown = run(topology, wlc, ['show wlan summary']).output.join('\n');
+    expect(shown).toMatch(/BUERO.+WPA3-SAE/);
+    expect(shown).toMatch(/FIRMA.+WPA2-Ent/);
+  });
+
   it('entfernt WLANs und Gruppen', () => {
     const net = new NetBuilder();
     const wlc = net.add('wlc', 'WLC');

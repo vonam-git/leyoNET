@@ -58,12 +58,21 @@ export type DemoCheck =
   | { kind: 'netconf'; device: string }
   /** Das Gerät sieht diesen Nachbarn in seiner LLDP-Tabelle (IEEE 802.1AB). */
   | { kind: 'lldp'; device: string; neighbor: string }
+  /** Die aus LLDP entdeckte Netzkarte deckt sich mit dem gezeichneten Plan (keine Lücke). */
+  | { kind: 'topologyMatches' }
   /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
   | { kind: 'mirror'; analyzer: string; source: string; target: string }
   /** `device` misst `target` per IP SLA als erreichbar (ICMP-Echo-Probe antwortet). */
   | { kind: 'sla'; device: string; target: string }
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
+  | { kind: 'fileshare'; device: string }
+  /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
+  | { kind: 'securedns'; device: string }
+  /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
+  | { kind: 'ocsp'; device: string; status: 'good' | 'revoked' | 'unknown' }
+  /** Das Gerät hat eine Seite über HTTPS sicher geladen (Zertifikat geprüft, Schloss). */
+  | { kind: 'httpsSecure'; device: string }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
   | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
 
@@ -154,6 +163,14 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'http://192.168.1.80/' }, highlight: 'PC 1' },
       { action: { at: 0, device: 'PC 2', browse: 'http://192.168.1.80/' }, highlight: 'PC 2' },
       { highlight: 'Load Balancer', window: { device: 'Load Balancer', tab: 'services' } },
+    ],
+  },
+  { id: 'reverseProxy', file: 'reverseproxy.json', topic: 'services', layers: [7], actions: [{ at: 1500, device: 'PC 1', browse: 'http://shop.schule.example/' }, { at: 4500, device: 'PC 1', browse: 'http://blog.schule.example/' }], check: { kind: 'browser', device: 'PC 1', contains: 'Blog' }, until: 10_000,
+    tour: [
+      { sim: false, highlight: 'Proxy', window: { device: 'Proxy', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'http://shop.schule.example/' }, highlight: 'PC 1' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'http://blog.schule.example/' }, highlight: 'Proxy' },
+      { highlight: 'PC 1' },
     ],
   },
   { id: 'dns', file: 'dns.json', topic: 'services', layers: [7], actions: [{ at: 600, device: 'PC 1', command: 'nslookup intranet.schule.example' }, { at: 1500, device: 'PC 1', command: 'nslookup -type=MX schule.example' }, { at: 2500, device: 'PC 1', browse: 'http://www.provider.example/' }], check: { kind: 'browser', device: 'PC 1', contains: 'Provider' }, until: 8000,
@@ -627,6 +644,15 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Router Zürich', window: { device: 'Router Zürich', tab: 'vpn' } },
       { action: { at: 0, device: 'PC Zürich', browse: 'http://192.168.2.20/' }, highlight: 'Server Bern' },
     ] },
+  { id: 'wireguard', file: 'wireguard.json', topic: 'security', layers: [3, 7], actions: [{ at: 3000, device: 'Notebook Homeoffice', command: 'ping 10.0.0.20' }], check: { kind: 'ping', device: 'Notebook Homeoffice', min: 3 }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Internet' },
+      { highlight: 'Firmen-Gateway', window: { device: 'Firmen-Gateway', tab: 'vpn' } },
+      { highlight: 'Notebook Homeoffice', window: { device: 'Notebook Homeoffice', tab: 'vpn' } },
+      { sim: true, pause: true, action: { at: 0, device: 'Notebook Homeoffice', command: 'ping 10.0.0.20' }, highlight: 'Firmen-Gateway' },
+      { pause: false, highlight: 'Internet' },
+      { action: { at: 0, device: 'Notebook Homeoffice', browse: 'http://10.0.0.20/' }, highlight: 'Intranet-Server' },
+    ] },
   // Betrieb: Uhrzeit, Überwachung, Sicherung
   { id: 'ntp', file: 'ntp.json', topic: 'services', layers: [4, 7], actions: [], check: { kind: 'ntp', device: 'PC Labor' }, until: 12_000,
     tour: [
@@ -678,6 +704,13 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
       { highlight: 'SW-Links', window: { device: 'SW-Links', tab: 'operations' } },
     ] },
+  { id: 'nmsMap', file: 'nms-map.json', topic: 'services', layers: [2], actions: [], check: { kind: 'topologyMatches' }, until: 10_000,
+    tour: [
+      { sim: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
+      { highlight: 'Access Point', window: { device: 'Access Point', tab: 'operations' } },
+      { highlight: 'Notebook', window: { device: 'Notebook', tab: 'operations' } },
+    ] },
   { id: 'span', file: 'span.json', topic: 'services', layers: [2], actions: [{ at: 1500, device: 'PC 1', command: 'ping 192.168.10.30' }], check: { kind: 'mirror', analyzer: 'Analyse', source: 'PC 1', target: 'Server' }, until: 8000,
     tour: [
       { sim: false, highlight: 'SW', window: { device: 'SW', tab: 'operations' } },
@@ -704,6 +737,41 @@ export const DEMOS: readonly Demo[] = [
       { sim: false, highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
       { sim: true, pause: false, highlight: 'Sicherungsserver', window: { device: 'Sicherungsserver', tab: 'services' } },
       { highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
+    ] },
+  { id: 'fileshare', file: 'fileshare.json', topic: 'services', layers: [4, 7], actions: [{ at: 2000, device: 'PC 1', command: 'smb 192.168.10.20 projekte' }], check: { kind: 'fileshare', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'NAS', window: { device: 'NAS', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'smb 192.168.10.20 projekte' }, highlight: 'PC 1' },
+      { highlight: 'NAS', window: { device: 'NAS', tab: 'services' } },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'securedns', file: 'securedns.json', topic: 'services', layers: [7], actions: [{ at: 1500, device: 'PC 1', command: 'nslookup web.schule.example 192.168.10.53' }, { at: 4000, device: 'PC 1', command: 'doh 192.168.10.53 web.schule.example' }], check: { kind: 'securedns', device: 'PC 1' }, until: 11000,
+    tour: [
+      { sim: false, highlight: 'DNS', window: { device: 'DNS', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'nslookup web.schule.example 192.168.10.53' }, highlight: 'PC 1' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'doh 192.168.10.53 web.schule.example' }, highlight: 'PC 1' },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'certificates', file: 'certificates.json', topic: 'security', layers: [7], actions: [{ at: 1500, device: 'PC 1', command: 'ocsp 192.168.10.9 2' }, { at: 4000, device: 'PC 1', command: 'ocsp 192.168.10.9 3' }], check: { kind: 'ocsp', device: 'PC 1', status: 'revoked' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'CA', window: { device: 'CA', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ocsp 192.168.10.9 2' }, highlight: 'PC 1' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ocsp 192.168.10.9 3' }, highlight: 'CA' },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'https', file: 'https.json', topic: 'security', layers: [7], actions: [{ at: 1500, device: 'PC 1', browse: 'https://www.schule.example/' }], check: { kind: 'httpsSecure', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
+      { highlight: 'CA', window: { device: 'CA', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'https://www.schule.example/' }, highlight: 'PC 1' },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'https-proxy', file: 'https-proxy.json', topic: 'security', layers: [7], actions: [{ at: 1500, device: 'PC 1', browse: 'https://shop.schule.example/index.html' }], check: { kind: 'httpsSecure', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Proxy', window: { device: 'Proxy', tab: 'services' } },
+      { highlight: 'Backend', window: { device: 'Backend', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'https://shop.schule.example/index.html' }, highlight: 'PC 1' },
+      { highlight: 'Proxy' },
     ] },
 ];
 

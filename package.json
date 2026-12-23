@@ -1,7 +1,7 @@
 {
   "name": "leyonet",
   "private": true,
-  "version": "1.22.0",
+  "version": "1.23.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,9 +12,10 @@
     "test:watch": "vitest",
     "wiki": "node scripts/erzeugen.mjs wiki",
     "schaufenster": "node scripts/erzeugen.mjs schaufenster",
+    "website": "node scripts/erzeugen.mjs website",
     "verify": "npm run check && npm test && npm run test:server && npm run build",
     "e2e": "npm run build && playwright test",
-    "release": "npm run verify && npm run sicherheit && node scripts/release.mjs",
+    "release": "npm run website && npm run verify && npm run sicherheit && node scripts/release.mjs",
     "sicherheit": "node scripts/sicherheit/angriff.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",

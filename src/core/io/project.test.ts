@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDevice, connect, emptyTopology, setFlowExport, setHostService, setLldp, setMetricsServer, setSlaProbe, setSyslog, setSyslogServer, setSyslogTransport, type Result } from '../model/topology';
+import { addDevice, connect, emptyTopology, setFlowExport, setHostService, setInterfaceDuplex, setLldp, setMetricsServer, setSlaProbe, setSyslog, setSyslogServer, setSyslogTransport, setWlan, setWifiClient, setWlanProfile, type Result } from '../model/topology';
 import type { DeviceType, Topology } from '../model/types';
 import { NetBuilder, unwrap as u } from '../sim/testing';
 import { FORMAT_VERSION, parseProject, serializeProject } from './project';
@@ -56,6 +56,24 @@ describe('Projektdatei', () => {
     t = u(setSlaProbe(t, r, { id: 1, target: '192.168.1.10', interval: 5 }));
     t = u(setSyslog(t, r, '192.168.1.10'));
     t = u(setSyslogTransport(t, r, 'tls'));
+    // Duplex fest am Server-Anschluss (auto wird nicht gespeichert).
+    t = u(setInterfaceDuplex(t, server, 0, 'full'));
+    expect(parseProject(serializeProject(t))).toEqual({ ok: true, topology: t });
+  });
+
+  it('bewahrt die WLAN-Sicherheitsfelder beim Speichern und Laden (Verfahren, RADIUS, Gäste-Isolation, 802.1X-Benutzer)', () => {
+    const net = new NetBuilder();
+    const ap = net.add('accesspoint', 'AP1');
+    const nb = net.add('notebook', 'NB1');
+    const wlc = net.add('wlc', 'WLC1');
+    let t = net.topology;
+    // Eigenständiger AP mit WPA3-Personal und Gäste-Isolation.
+    t = u(setWlan(t, ap, { ssid: 'Schule', password: 'geheim123', security: 'wpa3', guest: true, band: '5', channel: 36 }));
+    // Client mit 802.1X-Anmeldung (Enterprise).
+    t = u(setWifiClient(t, nb, { ssid: 'Firma', user: 'mika', password: 'geheim123' }));
+    // Controller-Profil mit WPA2-Enterprise (RADIUS) und ein offenes Gästenetz.
+    t = u(setWlanProfile(t, wlc, { id: 1, name: 'FIRMA', ssid: 'Firma', security: 'wpa2-enterprise', radius: '192.168.1.10', vlan: 20, band: 'both' }));
+    t = u(setWlanProfile(t, wlc, { id: 2, name: 'GAST', ssid: 'Gast', security: 'open', guest: true, vlan: 30, band: 'both' }));
     expect(parseProject(serializeProject(t))).toEqual({ ok: true, topology: t });
   });
 

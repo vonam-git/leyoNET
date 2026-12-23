@@ -64,6 +64,28 @@ describe('LLDP in der Simulation (IEEE 802.1AB)', () => {
     expect(sw2n.find((n) => n.system === 'R1')?.caps).toEqual(['router']);
   });
 
+  it('Endgeräte (Station) und Access Points (Bridge/WLAN) nehmen an LLDP teil', () => {
+    const net = new NetBuilder();
+    const sw = net.add('switch', 'SW');
+    const pc = net.host('PC', '10.0.0.10');
+    const ap = net.add('accesspoint', 'AP');
+    net.link(sw, pc);
+    net.link(sw, ap);
+    for (const id of [sw, pc, ap]) net.apply((t) => setLldp(t, id, true));
+    const sim = new Simulation(net.topology);
+    sim.runUntil(5000);
+
+    // Der Switch sieht beide Nachbarn mit den richtigen Fähigkeiten.
+    const swn = sim.getDeviceState(sw).lldp ?? [];
+    expect(swn.map((n) => n.system).sort()).toEqual(['AP', 'PC']);
+    expect(swn.find((n) => n.system === 'PC')?.caps).toEqual(['station']);
+    expect(swn.find((n) => n.system === 'AP')?.caps).toEqual(['bridge', 'wlan']);
+
+    // Endgerät und Access Point sehen den Switch.
+    expect((sim.getDeviceState(pc).lldp ?? []).map((n) => n.system)).toEqual(['SW']);
+    expect((sim.getDeviceState(ap).lldp ?? []).map((n) => n.system)).toEqual(['SW']);
+  });
+
   it('einseitig: wer LLDP aus hat, sammelt keine Nachbarn', () => {
     const net = new NetBuilder();
     const sw1 = net.add('switch', 'SW1');

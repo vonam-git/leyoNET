@@ -1,4 +1,6 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type LbMethod, type WlcConfig, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type FileShareConfig, type ReverseProxyConfig, type LbMethod, type WlcConfig, type WlanSecurity, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe, type Certificate, type CaConfig } from '../model/types';
+import { DEFAULT_PKI_DATE, isValidDate } from '../model/pki';
+import { WLAN_SECURITY_MODES, checkWlanSecurity } from '../model/wlc';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
 import { DEVICE_SPECS, canAutoRoute, canHostServices, isDeviceType, isRouterLike, isSwitchType } from '../model/devices';
@@ -7,9 +9,9 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect, setFileShare, setReverseProxy, canCa, MAX_ISSUED_CERTS, MAX_TRUSTED_CAS } from '../model/topology';
 import type { Codec } from '../net/emodel';
-import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkVpnTunnel, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel } from '../model/security';
+import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel, type VpnUser } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
 import { logicalInterfaces, sviId, vrfOfIface } from '../net/routing';
@@ -221,6 +223,30 @@ function bool(v: unknown, path: string): boolean {
   return v;
 }
 
+/** Ein Zertifikat aus der Projektdatei prüfen (Namen ≤ 60 Zeichen, gültige Datumsangaben). */
+function readCertificate(v: unknown, path: string): Certificate {
+  const c = obj(v, path);
+  const name = (field: string) => {
+    const s = str(c[field], `${path}.${field}`).trim();
+    if (!s || s.length > 60) throw new Invalid(`${path}.${field}`);
+    return s;
+  };
+  const day = (field: string) => {
+    const s = str(c[field], `${path}.${field}`);
+    if (!isValidDate(s)) throw new Invalid(`${path}.${field}`);
+    return s;
+  };
+  return {
+    subject: name('subject'),
+    issuer: name('issuer'),
+    serial: name('serial'),
+    notBefore: day('notBefore'),
+    notAfter: day('notAfter'),
+    ...(c.ca === true ? { ca: true as const } : {}),
+    ...(c.ocsp !== undefined ? { ocsp: name('ocsp') } : {}),
+  };
+}
+
 function color(v: unknown, path: string): TagColor {
   if (!(TAG_COLORS as readonly unknown[]).includes(v)) throw new Invalid(path);
   return v as TagColor;
@@ -338,10 +364,13 @@ function readTopology(v: unknown): Topology {
   const nextId = typeof t.nextId === 'number' && Number.isInteger(t.nextId) && t.nextId > highestAll ? t.nextId : highestAll + 1;
   if (t.ipMode !== undefined && !IP_MODES.includes(t.ipMode as IpMode)) throw new Invalid('topology.ipMode');
   const ipMode = t.ipMode as IpMode | undefined;
+  if (t.pkiDate !== undefined && (typeof t.pkiDate !== 'string' || !isValidDate(t.pkiDate))) throw new Invalid('topology.pkiDate');
+  const pkiDate = t.pkiDate !== undefined && t.pkiDate !== DEFAULT_PKI_DATE ? (t.pkiDate as string) : undefined;
   const title = t.title !== undefined ? text(t.title, 'topology.title', MAX_TITLE_LENGTH).trim() : '';
   return {
     ...(title ? { title } : {}),
     ...(ipMode && ipMode !== 'ipv4' ? { ipMode } : {}),
+    ...(pkiDate ? { pkiDate } : {}),
     devices,
     cables,
     nextId,
@@ -441,6 +470,10 @@ function readDevice(v: unknown, path: string): Device {
     if (io.fault !== undefined) {
       if (io.fault !== 'crc' && io.fault !== 'duplex' && io.fault !== 'flap') throw new Invalid(`${p}.fault`);
       iface.fault = io.fault;
+    }
+    if (io.duplex !== undefined && io.duplex !== 'auto') {
+      if (io.duplex !== 'full' && io.duplex !== 'half') throw new Invalid(`${p}.duplex`);
+      iface.duplex = io.duplex;
     }
     if (io.poeOff !== undefined && bool(io.poeOff, `${p}.poeOff`)) iface.poeOff = true;
     if (io.rate !== undefined) {
@@ -588,6 +621,8 @@ function readDevice(v: unknown, path: string): Device {
       if (parseIp(forwarder) === null && parseIp6(forwarder) === null) throw new Invalid(`${p}.forwarder`);
       device.dnsServer.forwarder = forwarder;
     }
+    if (dns.doh !== undefined && bool(dns.doh, `${p}.doh`)) device.dnsServer.doh = true;
+    if (dns.dot !== undefined && bool(dns.dot, `${p}.dot`)) device.dnsServer.dot = true;
   }
   for (const key of ['arpGuard', 'synCookies'] as const) {
     if (o[key] === undefined) continue;
@@ -959,6 +994,16 @@ function readDevice(v: unknown, path: string): Device {
     device.wlan = { ssid: text(w.ssid, `${p}.ssid`, 32), band: w.band, channel };
     if (w.password !== undefined) device.wlan.password = text(w.password, `${p}.password`, 63);
     if (w.mesh !== undefined && bool(w.mesh, `${p}.mesh`)) device.wlan.mesh = true;
+    if (w.mode !== 'managed') {
+      if (w.security !== undefined) {
+        if (typeof w.security !== 'string' || !WLAN_SECURITY_MODES.includes(w.security as WlanSecurity)) throw new Invalid(`${p}.security`);
+        device.wlan.security = w.security as WlanSecurity;
+      }
+      if (w.radius !== undefined) device.wlan.radius = str(w.radius, `${p}.radius`);
+      if (w.guest !== undefined && bool(w.guest, `${p}.guest`)) device.wlan.guest = true;
+      const secIssue = checkWlanSecurity(device.wlan);
+      if (secIssue) throw new Invalid(`${p}.${secIssue.field}`);
+    }
     if (w.mode !== undefined) {
       if (w.mode !== 'standalone' && w.mode !== 'managed') throw new Invalid(`${p}.mode`);
       if (w.mode === 'managed') {
@@ -981,6 +1026,7 @@ function readDevice(v: unknown, path: string): Device {
     const w = obj(o.wifi, p);
     device.wifi = { ssid: text(w.ssid, `${p}.ssid`, 32) };
     if (w.password !== undefined) device.wifi.password = text(w.password, `${p}.password`, 63);
+    if (w.user !== undefined) device.wifi.user = text(w.user, `${p}.user`, 32);
   }
   if (o.floor !== undefined) {
     device.floor = int(o.floor, `${path}.floor`);
@@ -1119,6 +1165,44 @@ function readDevice(v: unknown, path: string): Device {
       tunnels.push(checked.value);
     });
     if (tunnels.length) device.vpn = tunnels;
+  }
+  if (o.vpnServer !== undefined) {
+    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.vpnServer`);
+    const p = `${path}.vpnServer`;
+    const v = obj(o.vpnServer, p);
+    const users: VpnUser[] = arr(v.users ?? [], `${p}.users`).map((raw, i) => {
+      const u = obj(raw, `${p}.users[${i}]`);
+      return { user: str(u.user, `${p}.users[${i}].user`), pass: str(u.pass, `${p}.users[${i}].pass`) };
+    });
+    const checked = checkRemoteVpnServer({ name: str(v.name, `${p}.name`), pool: str(v.pool, `${p}.pool`), network: str(v.network, `${p}.network`), users });
+    if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? ''}`);
+    device.vpnServer = checked.value;
+  }
+  if (o.vpnClient !== undefined) {
+    const p = `${path}.vpnClient`;
+    const v = obj(o.vpnClient, p);
+    const checked = checkVpnClient({ name: str(v.name, `${p}.name`), gateway: str(v.gateway, `${p}.gateway`), user: str(v.user, `${p}.user`), pass: str(v.pass, `${p}.pass`) });
+    if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? ''}`);
+    device.vpnClient = checked.value;
+  }
+  if (o.wgServer !== undefined) {
+    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.wgServer`);
+    const p = `${path}.wgServer`;
+    const v = obj(o.wgServer, p);
+    const peers = arr(v.peers ?? [], `${p}.peers`).map((raw, i) => {
+      const pr = obj(raw, `${p}.peers[${i}]`);
+      return { publicKey: str(pr.publicKey, `${p}.peers[${i}].publicKey`), address: str(pr.address, `${p}.peers[${i}].address`) };
+    });
+    const checked = checkWireguardServer({ name: str(v.name, `${p}.name`), privateKey: str(v.privateKey, `${p}.privateKey`), network: str(v.network, `${p}.network`), peers });
+    if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? ''}`);
+    device.wgServer = checked.value;
+  }
+  if (o.wgClient !== undefined) {
+    const p = `${path}.wgClient`;
+    const v = obj(o.wgClient, p);
+    const checked = checkWireguardClient({ name: str(v.name, `${p}.name`), gateway: str(v.gateway, `${p}.gateway`), privateKey: str(v.privateKey, `${p}.privateKey`), peerKey: str(v.peerKey, `${p}.peerKey`), address: str(v.address, `${p}.address`), allowed: str(v.allowed, `${p}.allowed`) });
+    if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? ''}`);
+    device.wgClient = checked.value;
   }
   if (o.ipv6Auto !== undefined && bool(o.ipv6Auto, `${path}.ipv6Auto`)) device.ipv6Auto = true;
   if (o.gateway6 !== undefined) device.gateway6 = ip6(o.gateway6, `${path}.gateway6`);
@@ -1282,6 +1366,9 @@ function readDevice(v: unknown, path: string): Device {
           name: text(pr.name, `${pp}.name`, 32),
           ssid: text(pr.ssid, `${pp}.ssid`, 32),
           ...(pr.password !== undefined ? { password: text(pr.password, `${pp}.password`, 63) } : {}),
+          ...(pr.security !== undefined ? { security: str(pr.security, `${pp}.security`) as WlanSecurity } : {}),
+          ...(pr.radius !== undefined ? { radius: str(pr.radius, `${pp}.radius`) } : {}),
+          ...(pr.guest !== undefined && bool(pr.guest, `${pp}.guest`) ? { guest: true } : {}),
           vlan: vlanNumber(pr.vlan, `${pp}.vlan`),
           band,
           ...(pr.hidden !== undefined && bool(pr.hidden, `${pp}.hidden`) ? { hidden: true } : {}),
@@ -1322,6 +1409,69 @@ function readDevice(v: unknown, path: string): Device {
     const r = setLoadBalancer({ devices: [device], cables: [], nextId: 0 }, device.id, config);
     if (!r.ok || !r.value.devices[0]?.loadBalancer) throw new Invalid(`${path}.loadBalancer`);
     device.loadBalancer = r.value.devices[0].loadBalancer;
+  }
+  if (o.fileShare !== undefined) {
+    const fs = obj(o.fileShare, `${path}.fileShare`);
+    const config: FileShareConfig = {
+      ...(fs.smb === true ? { smb: true } : {}),
+      ...(fs.nfs === true ? { nfs: true } : {}),
+      shares: arr(fs.shares, `${path}.fileShare.shares`).map((raw, i) => {
+        const s = obj(raw, `${path}.fileShare.shares[${i}]`);
+        return {
+          name: str(s.name, `${path}.fileShare.shares[${i}].name`),
+          ...(s.files !== undefined ? { files: arr(s.files, `${path}.fileShare.shares[${i}].files`).map((f, j) => str(f, `${path}.fileShare.shares[${i}].files[${j}]`)) } : {}),
+          ...(s.readOnly === true ? { readOnly: true } : {}),
+        };
+      }),
+    };
+    const r = setFileShare({ devices: [device], cables: [], nextId: 0 }, device.id, config);
+    if (!r.ok || !r.value.devices[0]?.fileShare) throw new Invalid(`${path}.fileShare`);
+    device.fileShare = r.value.devices[0].fileShare;
+  }
+  if (o.reverseProxy !== undefined) {
+    const rp = obj(o.reverseProxy, `${path}.reverseProxy`);
+    const config: ReverseProxyConfig = {
+      rules: arr(rp.rules, `${path}.reverseProxy.rules`).map((raw, i) => {
+        const r = obj(raw, `${path}.reverseProxy.rules[${i}]`);
+        return {
+          ...(r.host !== undefined ? { host: str(r.host, `${path}.reverseProxy.rules[${i}].host`) } : {}),
+          ...(r.pathPrefix !== undefined ? { pathPrefix: str(r.pathPrefix, `${path}.reverseProxy.rules[${i}].pathPrefix`) } : {}),
+          backend: str(r.backend, `${path}.reverseProxy.rules[${i}].backend`),
+        };
+      }),
+    };
+    const r = setReverseProxy({ devices: [device], cables: [], nextId: 0 }, device.id, config);
+    if (!r.ok || !r.value.devices[0]?.reverseProxy) throw new Invalid(`${path}.reverseProxy`);
+    device.reverseProxy = r.value.devices[0].reverseProxy;
+  }
+  // Zertifizierungsstelle (CA): Wurzel, laufende Seriennummer und ausgestellte Zertifikate.
+  if (o.ca !== undefined) {
+    if (!canCa(device.type)) throw new Invalid(`${path}.ca`);
+    const c = obj(o.ca, `${path}.ca`);
+    const issued = arr(c.issued, `${path}.ca.issued`);
+    if (issued.length > MAX_ISSUED_CERTS) throw new Invalid(`${path}.ca.issued`);
+    const nextSerial = num(c.nextSerial, `${path}.ca.nextSerial`);
+    if (!Number.isInteger(nextSerial) || nextSerial < 1) throw new Invalid(`${path}.ca.nextSerial`);
+    const config: CaConfig = {
+      root: readCertificate(c.root, `${path}.ca.root`),
+      nextSerial,
+      issued: issued.map((raw, i) => {
+        const e = obj(raw, `${path}.ca.issued[${i}]`);
+        return { cert: readCertificate(e.cert, `${path}.ca.issued[${i}].cert`), ...(e.revoked === true ? { revoked: true as const } : {}) };
+      }),
+    };
+    device.ca = config;
+  }
+  // Installiertes Server-Zertifikat für TLS-Dienste.
+  if (o.serverCert !== undefined) {
+    if (!canInstall(device.type)) throw new Invalid(`${path}.serverCert`);
+    device.serverCert = readCertificate(o.serverCert, `${path}.serverCert`);
+  }
+  // Trust Store: Namen der vertrauten CAs.
+  if (o.trustedCas !== undefined) {
+    const list = arr(o.trustedCas, `${path}.trustedCas`).map((v, i) => str(v, `${path}.trustedCas[${i}]`).trim()).filter(Boolean);
+    if (list.length > MAX_TRUSTED_CAS) throw new Invalid(`${path}.trustedCas`);
+    if (list.length) device.trustedCas = [...new Set(list)];
   }
   // Unmanaged Switch: nur beim Layer-2-Switch; Verwaltungs-Einstellungen aus der Datei fallen weg.
   if (o.unmanaged !== undefined) {

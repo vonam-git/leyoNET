@@ -28,3 +28,9 @@ In a **mesh** access points connect to each other by radio; only one needs a cab
 |---|---|
 | 2.4 GHz | larger range, few non-overlapping channels (1, 6, 11) |
 | 5 GHz | more channels and speed, shorter range |
+
+## Security: personal, enterprise and guest network
+
+With **personal** mode (WPA2/WPA3-Personal) everyone shares the same WLAN password. With **enterprise** mode (WPA2/WPA3-Enterprise, 802.1X/EAP) each user signs in with their own user name and password, checked by a **RADIUS server** (RFC 2865). In leyoNET the radio link only comes up if the RADIUS server named in the profile accepts the credentials (Access-Accept); otherwise the connection fails.
+
+With **guest isolation** switched on, wireless clients on the same network can no longer reach each other; only the path to the uplink (the network behind the access point) stays open. Guests reach the internet but not one another.

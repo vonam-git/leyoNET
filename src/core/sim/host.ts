@@ -1,11 +1,12 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
-import type { EapolPdu, EthernetFrame, LldpPdu } from './frames';
-import { EAPOL_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
+import type { EapolPdu, EthernetFrame, LacpPdu, LldpPdu } from './frames';
+import { EAPOL_MAC, LACP_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
 import { digestResponse } from '../net/sha256';
 import { RadiusServer, supplicantReply } from './dot1x';
-import { isGroupMac } from './switch';
-import type { Device } from '../model/types';
+import { isGroupMac, LACP_INTERVAL, LACP_TIMEOUT } from './switch';
+import type { LldpNeighbor } from './lldp';
+import type { Device, WlanSecurity } from '../model/types';
 import { formatIp, networkOf, parseIp } from '../net/ipv4';
 import { lookupRoute } from '../net/routing';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost, type PingOptions } from './apps';
@@ -14,12 +15,16 @@ import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
+import { startEncryptedDns } from './encdns';
+import { ReverseProxy } from './reverseproxy';
 import { ALERT_MSGID, MAX_SYSLOG, parseSyslog, SYSLOG_PORT, SYSLOG_SEVERITY, SYSLOG_TLS_PORT, type SyslogEntry, type SyslogMessage } from './syslog';
-import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IPERF_PORT, type CapwapMessage, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
+import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IKE_PORT, IPERF_PORT, WG_PORT, type CapwapMessage, type EspPacket, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
 import { MetricsScraper, MetricsServer, type MetricsServerState } from './metrics';
 import { LoadBalancer, type LoadBalancerState } from './loadbalancer';
-import { IpNode, asIpv4View, type ArpEntry, type SendError } from './ip';
+import { IpNode, asIpv4View, type ArpEntry, type SendError, type SendOptions } from './ip';
+import { RaVpnClient, type RaClientState } from './ravpn';
+import { WgClient, type WgClientState } from './wireguard';
 import { MailClient, MailServer, type MailClientState } from './mail';
 import { AttackRun, type AttackState } from './attack';
 import { NetScan, type ScanState } from './scan';
@@ -30,6 +35,8 @@ import { Iperf, SipPhone, SipServer, type VoipHost, type VoipState, type Voicema
 import { SnmpManager, type SnmpManagerState } from './snmp';
 import { FlowCollector } from './flow';
 import { feedTelemetry, TelemetryCollector } from './telemetry';
+import { fileShareServe, SMB_PORT, NFS_PORT } from './fileshare';
+import { ocspServe, OCSP_PORT } from './pki';
 import { TELEMETRY_PORT } from '../net/telemetry';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
@@ -58,7 +65,11 @@ export interface HostState {
   arp: ArpEntry[];
   firewall?: FirewallState;
   ipv6?: Ip6State;
+  /** LLDP-Nachbarn (nur mit aktivem `lldp`; IEEE 802.1AB). */
+  lldp?: LldpNeighbor[];
   address: AddressState;
+  raClient?: RaClientState;
+  wgClient?: WgClientState;
   dhcpLeases?: LeaseRecord[];
   /** Syslog-Server: empfangene Meldungen. */
   syslog?: SyslogEntry[];
@@ -117,6 +128,11 @@ interface WlanSession {
   steps: WlanStep[];
   done: boolean;
   onDone: () => void;
+  /** Reassociation (Roaming) und gesuchte SSID: um die Schritte neu zu bauen, wenn der AP sein Verfahren nennt. */
+  reassociation: boolean;
+  ssid: string;
+  /** Verfahren aus der Probe Response bereits übernommen? */
+  adopted?: boolean;
   /** Der Access Point hat geantwortet (sonst sucht der Client weiter). */
   answered?: boolean;
   /** Bisherige Suchen ohne Antwort. */
@@ -140,6 +156,8 @@ export class HostNode extends IpNode {
   readonly mailServer: MailServer;
   readonly mail: MailClient;
   readonly ssh: SshClient;
+  readonly raClient: RaVpnClient;
+  readonly wgClient: WgClient;
   readonly phone: SipPhone;
   readonly pbx: SipServer;
   readonly iperf: Iperf;
@@ -196,11 +214,19 @@ export class HostNode extends IpNode {
     new MetricsServer(this);
     this.metricsScraper = new MetricsScraper(this);
     this.loadBalancer = new LoadBalancer(this);
+    new ReverseProxy(this);
     this.tcp.onBacklog = (halfOpen, port) => this.#alert('synFlood', { port, halfOpen });
     // Syslog über TCP (RFC 6587, Port 514) und TLS (RFC 5425, Port 6514), falls der Dienst läuft.
-    this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe());
-    this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe());
+    this.tcp.listen(SYSLOG_PORT, () => this.#syslogServe(false));
+    this.tcp.listen(SYSLOG_TLS_PORT, () => this.#syslogServe(true));
     this.tcp.listen(TELEMETRY_PORT, () => this.#telemetryServe());
+    // Dateifreigabe (NAS oder Server): SMB (TCP 445) und NFS (TCP 2049), falls eingeschaltet.
+    this.tcp.listen(SMB_PORT, () => fileShareServe(this, 'smb'));
+    this.tcp.listen(NFS_PORT, () => fileShareServe(this, 'nfs'));
+    // Verschlüsseltes DNS: DoH (TCP 443) und DoT (TCP 853), falls der DNS-Dienst sie anbietet.
+    startEncryptedDns(this);
+    // Zertifizierungsstelle: OCSP-Statusabfragen (TCP 2560), falls das Gerät eine CA ist.
+    this.tcp.listen(OCSP_PORT, () => ocspServe(this));
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {
@@ -221,6 +247,9 @@ export class HostNode extends IpNode {
     this.snmpManager = new SnmpManager(management, seq);
     this.backup = new Backup({ ctx, tcp: this.tcp, device: () => ctx.device(), clock: () => ({ time: this.clock.now(), synchronized: this.clock.synchronized() }) });
     this.ssh = new SshClient(this.tcp, ctx, (name, done) => this.resolver.resolveAddress(name, (r) => done(r.ok ? r.ip : null)));
+    const vpnHost = { ctx, device: () => ctx.device(), sendIp: (dst: string, payload: Ipv4Packet['payload'], options?: { src?: string }) => this.sendIp(dst, payload, options) };
+    this.raClient = new RaVpnClient(vpnHost, seq, (packet) => this.deliverToSelf(packet));
+    this.wgClient = new WgClient(vpnHost, (packet) => this.deliverToSelf(packet));
   }
 
   /** Im DHCP-Modus gelten Adresse, Gateway und DNS aus der Lease (oder gar keine). */
@@ -313,6 +342,8 @@ export class HostNode extends IpNode {
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     const msg = datagram.payload;
     if (this.scanner.onUdp(packet, datagram)) return;
+    if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) return this.raClient.onIke(packet, msg);
+    if (msg.kind === 'wg' && datagram.dstPort === WG_PORT) return this.wgClient.onWg(packet, msg);
     if (msg.kind === 'capwap') {
       if (this.capwapHandler && datagram.dstPort === CAPWAP_CONTROL_PORT) this.capwapHandler(packet, msg);
       else if (packet.dst !== '255.255.255.255') this.portUnreachable(packet, index);
@@ -397,7 +428,22 @@ export class HostNode extends IpNode {
     if (datagram.payload.kind === 'dns' || datagram.payload.kind === 'data' || datagram.payload.kind === 'syslog') this.onUdp(asIpv4View(packet, datagram), datagram, index, '');
   }
 
+  /** ESP vom VPN-Gateway: ausgepacktes Paket an den eigenen Stack geben. */
+  protected override onEsp(packet: Ipv4Packet, esp: EspPacket) {
+    this.raClient.onEsp(packet, esp);
+  }
+
+  /** Remote-Access-VPN-Client: eigenes Paket ins erreichbare Netz durch den Tunnel schicken. */
+  protected override raClientSend(dst: string, payload: Ipv4Packet['payload'], _options: SendOptions): boolean {
+    return this.raClient.route(dst, payload) || this.wgClient.route(dst, payload);
+  }
+
   #wlan: WlanSession | null = null;
+
+  // --- Link Aggregation (NAS-Team, LACP nach IEEE 802.1AX) --------------------
+  /** LACP: zuletzt gehörter Partner (Switch) je Team-Anschluss. */
+  #lacpPartner = new Map<number, { system: string; key: number; port: number; state: number; expires: number }>();
+  #lacpRunning = false;
 
   boot() {
     if (this.#wirelessPeer() && !this.#wlan) this.wlanConnect(false, () => this.#start());
@@ -413,10 +459,13 @@ export class HostNode extends IpNode {
   }
 
   /** Syslog-Server über TCP/TLS: Octet-Frames (RFC 6587) zusammensetzen und je Meldung ablegen. */
-  #syslogServe(): TcpHandlers | null {
-    if (!this.ctx.device()?.syslogServer) return null;
+  #syslogServe(secure: boolean): TcpHandlers | null {
+    const device = this.ctx.device();
+    if (!device?.syslogServer) return null;
     let buffer = '';
     return {
+      // Über TLS zeigt der Server – falls installiert – sein Zertifikat vor (der Client prüft es und meldet).
+      onOpen: secure && device.serverCert ? (conn) => conn.write(`CERT ${JSON.stringify(device.serverCert)}\n`) : undefined,
       onData: (conn, data) => {
         // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
         buffer = (buffer + data).slice(-8192);
@@ -443,9 +492,12 @@ export class HostNode extends IpNode {
 
   /** Telemetrie-Collector über TCP/TLS (gNMI-vereinfacht, Port 57400): Rahmen aus dem Strom sammeln. */
   #telemetryServe(): TcpHandlers | null {
-    if (!this.ctx.device()?.telemetryCollector) return null;
+    const device = this.ctx.device();
+    if (!device?.telemetryCollector) return null;
     let buffer = '';
     return {
+      // Hat der Collector ein Zertifikat, zeigt er es beim Öffnen vor; ein TLS-Agent prüft und meldet.
+      onOpen: device.serverCert ? (conn) => conn.write(`CERT ${JSON.stringify(device.serverCert)}\n`) : undefined,
       onData: (conn, data) => {
         // Puffer begrenzen, damit ein Absender den Server nicht über den Strom überlastet.
         buffer = (buffer + data).slice(-16384);
@@ -608,6 +660,108 @@ export class HostNode extends IpNode {
     if (this.ctx.device()?.type === 'ipphone') this.phone.boot();
     if (this.ctx.device()?.sipServer) this.pbx.boot();
     if (this.ctx.device()?.dot1x && this.ctx.isConnected(0)) this.ctx.transmit(0, { src: this.macOf(0) ?? '', dst: EAPOL_MAC, payload: { kind: 'eapol', type: 'start' } });
+    this.#startTeamLacp();
+    if (this.ctx.device()?.vpnClient) this.raClient.start();
+    if (this.ctx.device()?.wgClient) this.wgClient.start();
+  }
+
+  // --- NAS-Team (Link Aggregation) -------------------------------------------
+  /** Anschlüsse, die zum Team gehören (Channel gesetzt), aufsteigend. */
+  #teamMembers(): number[] {
+    const device = this.ctx.device();
+    if (!device) return [];
+    return device.interfaces.filter((i) => i.channel).map((i) => i.index).sort((a, b) => a - b);
+  }
+
+  /** Primärer Team-Anschluss (trägt die gemeinsame Adresse); fehlt, wenn kein Team. */
+  #teamPrimary(): number | undefined {
+    return this.#teamMembers()[0];
+  }
+
+  #memberUsable(index: number): boolean {
+    const iface = this.ctx.device()?.interfaces[index];
+    return !!iface && !iface.shutdown && this.ctx.isConnected(index);
+  }
+
+  #teamPartner(port: number) {
+    const p = this.#lacpPartner.get(port);
+    return p && p.expires > this.ctx.now && p.key !== 0 ? p : undefined;
+  }
+
+  /** Ist der Team-Anschluss gebündelt (verbunden und Partner einig bzw. fest «on»)? */
+  #memberBundled(index: number): boolean {
+    const iface = this.ctx.device()?.interfaces[index];
+    if (!iface?.channel || !this.#memberUsable(index)) return false;
+    if ((iface.channelMode ?? 'active') === 'on') return true;
+    return !!this.#teamPartner(index);
+  }
+
+  /**
+   * Ausgehender Anschluss des Teams: unter den gebündelten nach Hash der MAC-Adressen (gleicher Fluss,
+   * gleicher Weg). Ist nichts gebündelt (Switch ohne channel-group), geht alles über den ersten
+   * nutzbaren Anschluss – so lernt der Switch die MAC an genau einem Port (kein Flattern).
+   */
+  #teamEgress(frame: EthernetFrame): number | undefined {
+    const members = this.#teamMembers();
+    const bundled = members.filter((m) => this.#memberBundled(m));
+    if (bundled.length === 0) return members.find((m) => this.#memberUsable(m));
+    if (bundled.length === 1) return bundled[0];
+    let hash = 0;
+    for (const ch of frame.src + frame.dst) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return bundled[hash % bundled.length];
+  }
+
+  #startTeamLacp() {
+    if (this.#lacpRunning || !this.#teamMembers().length) return;
+    this.#lacpRunning = true;
+    const tick = () => {
+      const members = this.#teamMembers();
+      if (!members.length) {
+        this.#lacpRunning = false;
+        return;
+      }
+      for (const port of members) {
+        const iface = this.ctx.device()?.interfaces[port];
+        const mode = iface?.channelMode ?? 'active';
+        if (mode === 'on' || !this.#memberUsable(port)) continue;
+        // Passiv: antwortet erst, wenn der Partner LACPDUs schickt.
+        if (mode === 'passive' && !this.#teamPartner(port)) continue;
+        this.#sendTeamLacp(port);
+      }
+      this.ctx.schedule(LACP_INTERVAL, tick);
+    };
+    this.ctx.schedule(0, tick);
+  }
+
+  #sendTeamLacp(port: number) {
+    const device = this.ctx.device();
+    const iface = device?.interfaces[port];
+    if (!device || !iface?.channel) return;
+    const partner = this.#teamPartner(port);
+    const bundled = this.#memberBundled(port);
+    const actorState = ((iface.channelMode ?? 'active') === 'active' ? 1 : 0) | 2 | 4 | (bundled ? 8 | 16 | 32 : 0) | (partner ? 0 : 64);
+    const system = this.macOf(this.#teamPrimary() ?? port) ?? '00:00:00:00:00:00';
+    const pdu: LacpPdu = {
+      kind: 'lacp',
+      actorSystem: system,
+      actorKey: iface.channel,
+      actorPort: port + 1,
+      actorState,
+      partnerSystem: partner?.system ?? '00:00:00:00:00:00',
+      partnerKey: partner?.key ?? 0,
+      partnerPort: partner?.port ?? 0,
+      partnerState: partner?.state ?? 0,
+    };
+    this.ctx.transmit(port, { src: this.macOf(port) ?? system, dst: LACP_MAC, payload: pdu });
+  }
+
+  #onTeamLacp(port: number, pdu: LacpPdu) {
+    const iface = this.ctx.device()?.interfaces[port];
+    if (!iface?.channel || (iface.channelMode ?? 'active') === 'on') return;
+    const known = this.#teamPartner(port);
+    this.#lacpPartner.set(port, { system: pdu.actorSystem, key: pdu.actorKey, port: pdu.actorPort, state: pdu.actorState, expires: this.ctx.now + LACP_TIMEOUT });
+    if (!known) this.#sendTeamLacp(port);
+    this.#startTeamLacp();
   }
 
   /** 802.1X-Supplicant: auf EAP-Requests des Switch-Ports antworten. */
@@ -640,8 +794,12 @@ export class HostNode extends IpNode {
   wlanConnect(reassociation: boolean, onDone: () => void = () => this.announce()) {
     const device = this.ctx.device();
     if (!device?.wifi || !this.#wirelessPeer()) return;
-    const steps = wlanSteps(!!device.wifi.password, reassociation, device.wifi.ssid);
-    this.#wlan = { steps, done: false, onDone };
+    const ssid = device.wifi.ssid;
+    // Anfangsverfahren geraten; der Probe Request ist überall gleich. Das echte Verfahren
+    // übernimmt der Client aus der Probe Response des Access Points.
+    const guess: WlanSecurity = device.wifi.user ? 'wpa2-enterprise' : device.wifi.password ? 'wpa2' : 'open';
+    const steps = wlanSteps(guess, reassociation, ssid);
+    this.#wlan = { steps, done: false, onDone, reassociation, ssid };
     this.#wlanSend(0);
   }
 
@@ -691,11 +849,22 @@ export class HostNode extends IpNode {
 
   override receive(port: number, frame: EthernetFrame) {
     const control = frame.payload;
-    if (control.kind === 'lldp') return this.#onLldp(control);
+    if (control.kind === 'lldp') {
+      // LLDP-MED-Voice (für IP-Telefone) auswerten und – bei aktivem LLDP – den Nachbarn verbuchen.
+      this.#onLldp(control);
+      super.receive(port, frame);
+      return;
+    }
     if (control.kind === 'eapol') return this.#onEapol(port, control);
+    if (control.kind === 'lacp') return this.#onTeamLacp(port, control);
     if (control.kind === 'link') {
       const wlan = this.#wlan;
       if (!wlan || control.tech !== 'wlan') return;
+      // Verfahren vom Access Point übernehmen (es steht in der Probe Response), dann die Schritte darauf ausrichten.
+      if (!wlan.adopted && control.message === 'Probe Response' && typeof control.fields?.security === 'string') {
+        wlan.steps = wlanSteps(control.fields.security as WlanSecurity, wlan.reassociation, wlan.ssid);
+        wlan.adopted = true;
+      }
       const index = wlanStepIndex(wlan.steps, control, 'ap');
       if (index < 0) return;
       wlan.answered = true;
@@ -703,7 +872,23 @@ export class HostNode extends IpNode {
       else this.#wlanSend(index + 1);
       return;
     }
+    // NAS-Team: ein Rahmen auf einem Member-Anschluss wird wie auf dem primären behandelt
+    // (dort liegt die gemeinsame Adresse/MAC), damit ARP und IP den ganzen Verkehr annehmen.
+    const primary = this.#teamPrimary();
+    if (primary !== undefined && port !== primary && this.ctx.device()?.interfaces[port]?.channel && this.#memberUsable(port)) {
+      return super.receive(primary, frame);
+    }
     super.receive(port, frame);
+  }
+
+  /** NAS-Team: ausgehende Rahmen vom primären Anschluss über einen gebündelten Member schicken. */
+  protected override sendFrame(index: number, frame: EthernetFrame): boolean {
+    const primary = this.#teamPrimary();
+    if (primary !== undefined && index === primary) {
+      const out = this.#teamEgress(frame);
+      if (out !== undefined && out !== primary) return super.sendFrame(out, frame);
+    }
+    return super.sendFrame(index, frame);
   }
 
   /** Beim Start der Simulation: DHCP-Clients beziehen ihre Adresse. */
@@ -834,15 +1019,19 @@ export class HostNode extends IpNode {
     const device = this.ctx.device();
     const ipv6 = this.v6.state();
     const firewall = this.firewall.state();
+    const lldp = this.lldpNeighbors();
     return {
       arp: this.arpEntries(),
       ...(ipv6 ? { ipv6 } : {}),
       ...(firewall ? { firewall } : {}),
+      ...(lldp.length ? { lldp } : {}),
       ...(this.#ping?.running ? { pinging: true } : {}),
       ...(this.attacker.state() ? { attack: this.attacker.state()! } : {}),
       ...(this.#alerts.length ? { alerts: this.#alerts } : {}),
       ...(this.scanner.state() ? { scan: this.scanner.state()! } : {}),
       address: this.address(),
+      ...(device?.vpnClient ? { raClient: this.raClient.state() } : {}),
+      ...(device?.wgClient ? { wgClient: this.wgClient.state() } : {}),
       dnsCache: this.resolver.cacheEntries(),
       connections: this.connections(),
       ...(device?.dhcpServer ? { dhcpLeases: this.dhcpServer.leases() } : {}),

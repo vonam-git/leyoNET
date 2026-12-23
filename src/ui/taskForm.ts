@@ -1,7 +1,7 @@
 // Formular für Aufgaben: Lehrpersonen wählen Prüfbausteine aus einer Liste
 // und füllen nur deren Felder aus, statt JSON zu schreiben.
 
-import { ADDRESS_ORIGINS, ATTACK_KINDS, PORT_CHECK_STATES, readTasks, type Check, type TaskSet } from '../core';
+import { ADDRESS_ORIGINS, ATTACK_KINDS, PORT_CHECK_STATES, WLAN_SECURITY_MODES, readTasks, type Check, type TaskSet } from '../core';
 import { t } from '../i18n';
 
 export type FieldKind = 'device' | 'devices' | 'text' | 'number' | 'deviceType' | 'protocol' | 'choice' | 'pairs' | 'values' | 'alternatives' | 'numbers';
@@ -53,6 +53,22 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'url', kind: 'text' },
     { key: 'status', kind: 'number', optional: true },
   ],
+  shareMounted: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'shareTo' },
+    { key: 'share', kind: 'text' },
+    { key: 'protocol', kind: 'text', optional: true },
+  ],
+  secureDns: [
+    { key: 'from', kind: 'device' },
+    { key: 'server', kind: 'device', label: 'dnsServerDevice' },
+    { key: 'name', kind: 'text', label: 'dnsName' },
+    { key: 'protocol', kind: 'text', optional: true },
+  ],
+  certIssued: [
+    { key: 'ca', kind: 'device', label: 'caDevice' },
+    { key: 'subject', kind: 'text', label: 'certSubject' },
+  ],
   dhcpLease: [
     { key: 'device', kind: 'device' },
     { key: 'ip', kind: 'text', optional: true, label: 'leaseIp' },
@@ -99,6 +115,19 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   lldpNeighbor: [
     { key: 'device', kind: 'device' },
     { key: 'neighbor', kind: 'device' },
+  ],
+  topologyMatches: [],
+  ssidVlan: [
+    { key: 'ssid', kind: 'text' },
+    { key: 'vlan', kind: 'number' },
+  ],
+  wlanSecurity: [
+    { key: 'ssid', kind: 'text' },
+    { key: 'security', kind: 'choice', options: WLAN_SECURITY_MODES },
+  ],
+  wlanJoined: [
+    { key: 'device', kind: 'device' },
+    { key: 'ssid', kind: 'text' },
   ],
   mirror: [
     { key: 'device', kind: 'device' },

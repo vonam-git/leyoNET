@@ -258,7 +258,7 @@ export function layerValues(wire: Dissection, layer: WireLayer): { format: Frame
 
 /** Protokolle, die leyoNET je Schicht simuliert (Schicht wie in den Paketdetails). */
 export const OSI_PROTOCOLS: Partial<Record<OsiLayer, string[]>> = {
-  7: ['HTTP', 'DNS', 'DHCP', 'DHCPv6', 'SMTP', 'POP3', 'IMAP', 'SSH', 'RIP', 'RIPng', 'BGP', 'IKEv2'],
+  7: ['HTTP', 'DNS', 'DHCP', 'DHCPv6', 'SMTP', 'POP3', 'IMAP', 'SSH', 'RIP', 'RIPng', 'BGP', 'IKEv2', 'WireGuard'],
   4: ['TCP', 'UDP'],
   3: ['IPv4', 'IPv6', 'ICMP', 'ICMPv6', 'OSPF', 'ESP'],
   2: ['Ethernet II', '802.1Q', 'ARP', 'STP', 'LACP', 'PPP', 'PPPoE', '802.11'],

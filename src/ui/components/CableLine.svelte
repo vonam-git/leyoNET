@@ -5,6 +5,7 @@
   import { ui } from '../state/ui.svelte';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
+  import { dialogs } from '../state/dialogs.svelte';
   import { TAG_HEX } from '../tags';
   import { parallelOffset, rackSlot } from '../cableGeometry';
 
@@ -156,6 +157,15 @@
       select(event);
     }
   }
+
+  /** Rechtsklick öffnet das Oszilloskop für dieses Kabel (nur wenn das Werkzeug eingeschaltet ist). */
+  function onContext(event: MouseEvent) {
+    if (!ui.has('tool.signal')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    editor.select({ kind: 'cable', id: cable.id });
+    dialogs.showScope(cable.id);
+  }
 </script>
 
 <g
@@ -169,6 +179,7 @@
   aria-pressed={selected}
   aria-label={t('canvas.cable', { a: `${a.name} (${labelA})`, b: `${b.name} (${labelB})` })}
   onpointerdown={select}
+  oncontextmenu={onContext}
   onfocus={() => editor.tool === 'select' && editor.select({ kind: 'cable', id: cable.id })}
   {onkeydown}
 >

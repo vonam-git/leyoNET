@@ -9,6 +9,7 @@ import {
   setCableMedium,
   setDeviceFloor,
   setInterfaceShutdown,
+  setRadiusServer,
   setWifiClient,
   setWlan,
 } from '../model/topology';
@@ -54,6 +55,80 @@ group('WLAN', () => {
     sim.ping(nb, '192.168.1.10');
     sim.runUntilIdle();
     expect(replies(sim, nb)).toBe(0);
+  });
+
+  it('WPA3 (SAE): verbindet mit richtigem Passwort, weist falsches ab', () => {
+    const { net, nb, ap, radio } = wifiNet();
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', password: 'geheim123', security: 'wpa3', band: '5', channel: 36 }));
+    expect(linkStatus(net.topology, net.topology.cables.find((c) => c.id === radio)!)).toMatchObject({ up: true });
+    const sim = new Simulation(net.topology);
+    sim.ping(nb, '192.168.1.10');
+    sim.runUntilIdle();
+    expect(replies(sim, nb)).toBe(4);
+    // Die Anmeldung läuft über SAE statt Open System.
+    const messages = sim
+      .getPacketLog()
+      .filter((e) => e.frame.payload.kind === 'link')
+      .map((e) => (e.frame.payload as { message: string }).message);
+    expect(messages.some((m) => m.includes('SAE'))).toBe(true);
+    expect(sim.getDeviceState(nb).console.some((l) => l.code === 'wlan.connected')).toBe(true);
+
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', password: 'falsch123' }));
+    expect(linkStatus(net.topology, net.topology.cables.find((c) => c.id === radio)!)).toMatchObject({ up: false, reason: 'wrongPassword' });
+  });
+
+  it('offenes Netz: nimmt jeden an, auch mit Passwort', () => {
+    const { net, nb, ap, radio } = wifiNet();
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', security: 'open', band: '5', channel: 36 }));
+    // Der Client hat noch ein Passwort gesetzt – im offenen Netz ohne Bedeutung.
+    expect(linkStatus(net.topology, net.topology.cables.find((c) => c.id === radio)!)).toMatchObject({ up: true });
+    const sim = new Simulation(net.topology);
+    sim.ping(nb, '192.168.1.10');
+    sim.runUntilIdle();
+    expect(replies(sim, nb)).toBe(4);
+  });
+
+  it('Enterprise: der Funk-Link steht nur, wenn RADIUS Benutzer und Passwort annimmt', () => {
+    const { net, nb, ap, server, radio } = wifiNet();
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Schule', security: 'wpa2-enterprise', radius: '192.168.1.10', band: '5', channel: 36 }));
+    // RADIUS-Server (am Server mit der Profil-Adresse) kennt nur mika/geheim123.
+    net.topology = unwrap(setRadiusServer(net.topology, server, { secret: 'r-geheim', users: [{ user: 'mika', pass: 'geheim123' }] }));
+    const cable = () => net.topology.cables.find((c) => c.id === radio)!;
+    // Nur ein Passwort (Personal-Stil) reicht nicht.
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', password: 'geheim123' }));
+    expect(linkStatus(net.topology, cable())).toMatchObject({ up: false, reason: 'wrongPassword' });
+    // Benutzer/Passwort, die RADIUS nicht kennt: abgelehnt.
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', user: 'eve', password: 'falsch' }));
+    expect(linkStatus(net.topology, cable())).toMatchObject({ up: false, reason: 'radiusReject' });
+    // Mit den bei RADIUS hinterlegten Daten steht der Link.
+    net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Schule', user: 'mika', password: 'geheim123' }));
+    expect(linkStatus(net.topology, cable())).toMatchObject({ up: true });
+  });
+
+  it('Gastnetz: Clients erreichen den Uplink, aber nicht einander (Gäste-Isolation)', () => {
+    const net = new NetBuilder();
+    const server = net.host('Server', '192.168.1.10');
+    const ap = net.add('accesspoint', 'AP1');
+    const nb1 = net.add('notebook', 'NB1');
+    const nb2 = net.add('notebook', 'NB2');
+    net.topology = unwrap(setWlan(net.topology, ap, { ssid: 'Gast', guest: true, band: '5', channel: 36 }));
+    for (const [nb, ip] of [[nb1, '192.168.1.21'], [nb2, '192.168.1.22']] as const) {
+      net.topology = unwrap(setWifiClient(net.topology, nb, { ssid: 'Gast' }));
+      net.topology = unwrap(configureHost(net.topology, nb, { ip, mask: '24' }));
+    }
+    net.link(server, ap); // Uplink an Anschluss 0
+    net.topology = unwrap(connect(net.topology, nb1, ap, 'wireless')).topology;
+    net.topology = unwrap(connect(net.topology, nb2, ap, 'wireless')).topology;
+
+    const sim = new Simulation(net.topology);
+    // Uplink ist erreichbar.
+    sim.ping(nb1, '192.168.1.10');
+    sim.runUntilIdle();
+    expect(replies(sim, nb1)).toBe(4);
+    // Ein anderer Gast ist es nicht.
+    sim.ping(nb1, '192.168.1.22');
+    sim.runUntilIdle();
+    expect(replies(sim, nb1)).toBe(4); // keine weiteren Antworten dazugekommen
   });
 
   it('verliert die Verbindung ausser Reichweite', () => {

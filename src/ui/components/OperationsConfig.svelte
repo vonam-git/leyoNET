@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canFlowExport, canLldp, canSla, canTelemetry, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, setTelemetry, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, TELEMETRY_INTERVAL, OPENCONFIG_MODULES, OPENCONFIG_LEAVES, schemaPath, canMgmtApi, setMgmtApi, OPENCONFIG_CONFIG_LEAVES, configSchemaPath, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection, type TelemetryConfig } from '../../core';
+  import { canFlowExport, canLldp, canManage, canSla, canTelemetry, formatClock, isSwitchType, setNtp, setSnmp, setFlowExport, setLldp, setMonitorSource, setMonitorDestination, removeMonitorSession, setSlaProbe, removeSlaProbe, setTelemetry, FLOW_PROTOCOLS, FLOW_PORT, FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, TELEMETRY_INTERVAL, OPENCONFIG_MODULES, OPENCONFIG_LEAVES, schemaPath, canMgmtApi, setMgmtApi, OPENCONFIG_CONFIG_LEAVES, configSchemaPath, type Device, type SnmpAgentConfig, type FlowExportConfig, type FlowProtocol, type MonitorDirection, type TelemetryConfig } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -91,7 +91,7 @@
   const setApi = (which: 'netconf' | 'restconf', on: boolean) => apply(setMgmtApi(editor.topology, device.id, which, on));
 </script>
 
-{#if ui.has('net.ntp') || device.ntp}
+{#if canManage(device.type) && (ui.has('net.ntp') || device.ntp)}
   <h3 data-help="ntp">{t('ops.ntp.title')}</h3>
   <label>{t('ops.ntp.server')} <input value={device.ntp ?? ''} placeholder="192.168.1.10" spellcheck="false" autocomplete="off" disabled={locked} onchange={(e) => ntp(e.currentTarget.value)} /></label>
   <small>{t('ops.ntp.hint')}</small>
@@ -104,7 +104,7 @@
   {/if}
 {/if}
 
-{#if ui.has('net.snmp') || device.snmp}
+{#if canManage(device.type) && (ui.has('net.snmp') || device.snmp)}
   <h3 data-help="snmp">{t('ops.snmp.title')}</h3>
   <label class="service">
     <input type="checkbox" checked={!!device.snmp} disabled={locked} onchange={(e) => snmp(e.currentTarget.checked ? {} : null)} />

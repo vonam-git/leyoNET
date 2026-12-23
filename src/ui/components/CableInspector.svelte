@@ -6,6 +6,7 @@
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
+  import { dialogs } from '../state/dialogs.svelte';
   import Oscilloscope from './Oscilloscope.svelte';
 
   /** Eigenschaften eines Kabels: an welchem Anschluss es steckt, umstecken, löschen. */
@@ -117,7 +118,10 @@
 {/if}
 
 {#if ui.has('tool.signal')}
-  <h3>{t('scope.title')}</h3>
+  <div class="scope-head">
+    <h3>{t('scope.title')}</h3>
+    <button type="button" class="scope-open" onclick={() => dialogs.showScope(cable.id)}>{t('scope.openWindow')}</button>
+  </div>
   <Oscilloscope {medium} {frameBytes} loss={cable.loss ?? 0} length={cable.length ?? 0} />
 {/if}
 
@@ -179,5 +183,15 @@
     margin-top: 12px;
     color: var(--danger);
     border-color: var(--danger);
+  }
+  .scope-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .scope-open {
+    font-size: 0.75rem;
+    padding: 2px 8px;
   }
 </style>

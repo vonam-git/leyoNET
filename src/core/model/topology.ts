@@ -11,7 +11,7 @@ import { macFor, normalizeMac } from './mac';
 import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
-import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type VpnTunnel } from './security';
+import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, checkReverseProxy, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   DhcpExcluded,
@@ -20,6 +20,7 @@ import type {
   Device,
   DeviceType,
   DocArea,
+  Duplex,
   Medium,
   ModemKind,
   PortFault,
@@ -64,6 +65,8 @@ import type {
   StaticNat,
   VlanDef,
   VrrpGroup,
+  FileShareConfig,
+  ReverseProxyConfig,
   LoadBalancerConfig,
   LbBackend,
   SnmpAgentConfig,
@@ -82,12 +85,14 @@ import type {
   TelemetryConfig,
   MetricsServerConfig,
   AlertRule,
+  Certificate,
 } from './types';
+import { DEFAULT_PKI_DATE, addDays, isValidDate, issue, makeRoot } from './pki';
 import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
 import { MAX_TELEMETRY_PATHS, TELEMETRY_INTERVAL } from '../net/telemetry';
 import { TELEMETRY_ROOTS } from '../net/yang';
 import { ALERT_FOR, ALERT_OPS, ALERT_SEVERITIES, MAX_ALERT_RULES, MAX_METRICS_TARGETS, METRIC_NAME_PATTERN, SCRAPE_INTERVAL } from '../net/metrics';
-import { DEFAULT_AP_GROUP, checkApMode, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
+import { DEFAULT_AP_GROUP, checkApMode, checkWlanSecurity, checkWlcConfig, normalizeWlc, servedWlans, type ApModeInput } from './wlc';
 import { ATTACK_KINDS, LB_METHODS } from './types';
 import { CHANNEL_MODES, MAX_CHANNEL, MAX_VNI } from './types';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
@@ -159,6 +164,20 @@ export type ErrorCode =
   | 'networkHasHostBits'
   | 'routeNeedsTarget'
   | 'duplicateRoute'
+  | 'duplicateUser'
+  | 'noShareProtocol'
+  | 'duplicateShare'
+  | 'fileShareUnsupported'
+  | 'noProxyRule'
+  | 'reverseProxyUnsupported'
+  | 'caUnsupported'
+  | 'noCa'
+  | 'certSubjectInvalid'
+  | 'certValidityInvalid'
+  | 'tooManyCerts'
+  | 'unknownSerial'
+  | 'invalidPkiDate'
+  | 'tooManyTrusted'
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
@@ -210,6 +229,8 @@ export type ErrorCode =
   | 'invalidSsid'
   | 'invalidChannel'
   | 'invalidPassword'
+  | 'invalidSecurity'
+  | 'invalidRadius'
   | 'unknownArea'
   | 'unknownFloor'
   | 'lastFloor'
@@ -227,6 +248,8 @@ export type ErrorCode =
   | 'cnameLoop'
   | 'noSfpModule'
   | 'invalidFault'
+  | 'invalidDuplex'
+  | 'duplexNotSerial'
   | 'notAnSfpSlot'
   | 'noFreeSfpSlot'
   | 'fiberNeedsSfp'
@@ -931,6 +954,31 @@ export function setPortChannel(t: Topology, id: string, index: number, channel: 
   );
 }
 
+/**
+ * NAS: alle Anschlüsse zu einem LACP-Team bündeln (Channel 1, eine gemeinsame Adresse) oder das
+ * Team auflösen (Anschlüsse wieder einzeln adressierbar). Die Gegenseite (Switch) braucht eine
+ * passende channel-group. Nur für den NAS.
+ */
+export function setNasTeam(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'nas') return fail('notAnEndpoint');
+  return ok(
+    updateDevice(t, id, (d) => ({
+      ...d,
+      interfaces: d.interfaces.map((i) => {
+        const { channel: _c, channelMode: _m, ...base } = i;
+        return on ? { ...base, channel: 1 } : base;
+      }),
+    })),
+  );
+}
+
+/** Ist der NAS als LACP-Team gebündelt (mindestens ein Anschluss in einem Channel)? */
+export function isNasTeam(device: Device): boolean {
+  return device.type === 'nas' && device.interfaces.some((i) => i.channel);
+}
+
 /** Ports eines Port-Channels (Index aufsteigend). */
 export function channelMembers(device: Device, channel: number): number[] {
   return device.interfaces.filter((i) => i.channel === channel).map((i) => i.index);
@@ -1015,9 +1063,20 @@ export function setDot1x(t: Topology, id: string, iface: number, on: boolean): R
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, dot1x: true } : without(i, 'dot1x'))) })));
 }
 
-/** Geräte, die LLDP sprechen (IEEE 802.1AB): Switches und Router/Firewalls. */
+/** Geräte, die LLDP sprechen (IEEE 802.1AB): Switches, Router/Firewalls, Access Points und Endgeräte (Stationen). */
 export function canLldp(type: DeviceType): boolean {
-  return type === 'switch' || type === 'l3switch' || type === 'router' || type === 'firewall';
+  return (
+    type === 'switch' ||
+    type === 'l3switch' ||
+    type === 'router' ||
+    type === 'firewall' ||
+    type === 'accesspoint' ||
+    type === 'pc' ||
+    type === 'notebook' ||
+    type === 'server' ||
+    type === 'nas' ||
+    type === 'smartphone'
+  );
 }
 
 /** LLDP (IEEE 802.1AB) am Switch/Router ein- oder ausschalten: stellt sich am Port vor und sammelt Nachbarn. */
@@ -1234,6 +1293,136 @@ export function setLoadBalancer(t: Topology, id: string, config: LoadBalancerCon
   }
   const clean: LoadBalancerConfig = { port: config.port, method: config.method, backends, ...(config.healthCheck === false ? { healthCheck: false as const } : {}) };
   return ok(updateDevice(t, id, (d) => ({ ...d, loadBalancer: clean })));
+}
+
+/** Geräte, die eine Dateifreigabe (SMB/NFS) anbieten können: NAS und Server. */
+export function canFileShare(type: Device['type']): boolean {
+  return type === 'nas' || type === 'server';
+}
+
+/** Dateifreigabe (SMB/NFS) eines NAS oder Servers einrichten oder entfernen. */
+export function setFileShare(t: Topology, id: string, config: FileShareConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canFileShare(device.type)) return fail('fileShareUnsupported');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'fileShare')));
+  const checked = checkFileShare(config);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, fileShare: checked.value })));
+}
+
+/** Nur Server können als Reverse Proxy vor andere Webserver gestellt werden. */
+export function canReverseProxy(type: Device['type']): boolean {
+  return type === 'server';
+}
+
+/** Reverse Proxy (Schicht 7) auf einem Server einrichten oder entfernen. */
+export function setReverseProxy(t: Topology, id: string, config: ReverseProxyConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canReverseProxy(device.type)) return fail('reverseProxyUnsupported');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'reverseProxy')));
+  const checked = checkReverseProxy(config);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, reverseProxy: checked.value })));
+}
+
+export const MAX_ISSUED_CERTS = 32;
+export const MAX_TRUSTED_CAS = 16;
+const MAX_CERT_SUBJECT = 60;
+
+/** Das simulierte «heute» des Projekts (für die Gültigkeit von Zertifikaten). */
+export function pkiToday(t: Topology): string {
+  return t.pkiDate ?? DEFAULT_PKI_DATE;
+}
+
+/** Geräte, die eine Zertifizierungsstelle (CA) betreiben können. */
+export function canCa(type: Device['type']): boolean {
+  return type === 'server';
+}
+
+/** Zertifizierungsstelle auf einem Server ein- oder ausschalten; beim Einschalten entsteht die selbstsignierte Wurzel. */
+export function setCertAuthority(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canCa(device.type)) return fail('caUnsupported');
+  if (!on) return ok(updateDevice(t, id, (d) => without(d, 'ca')));
+  if (device.ca) return ok(t);
+  const root = makeRoot(`${device.name} Root CA`, pkiToday(t));
+  return ok(updateDevice(t, id, (d) => ({ ...d, ca: { root, nextSerial: 2, issued: [] } })));
+}
+
+/** Die CA stellt ein Zertifikat für `subject` aus (optional gleich auf einem Gerät installiert). */
+export function issueCertificate(
+  t: Topology,
+  caId: string,
+  subject: string,
+  validDays: number,
+  installOn?: string,
+): Result<Topology> {
+  const ca = getDevice(t, caId);
+  if (!ca) return fail('unknownDevice');
+  if (!ca.ca) return fail('noCa');
+  const name = subject.trim();
+  if (!name || name.length > MAX_CERT_SUBJECT) return fail('certSubjectInvalid', { value: name });
+  if (!Number.isInteger(validDays) || validDays < 1 || validDays > 3650) return fail('certValidityInvalid');
+  if (ca.ca.issued.length >= MAX_ISSUED_CERTS) return fail('tooManyCerts');
+  const serial = String(ca.ca.nextSerial);
+  const ocspAddr = ca.interfaces.find((i) => i.ip)?.ip?.split('/')[0];
+  const cert = issue(ca.ca.root.subject, name, serial, pkiToday(t), validDays, ocspAddr);
+  let next = updateDevice(t, caId, (d) => ({
+    ...d,
+    ca: { ...d.ca!, nextSerial: d.ca!.nextSerial + 1, issued: [...d.ca!.issued, { cert }] },
+  }));
+  if (installOn) {
+    const target = getDevice(next, installOn);
+    if (!target) return fail('unknownDevice');
+    if (!canInstall(target.type)) return fail('notAComputer');
+    next = updateDevice(next, installOn, (d) => ({ ...d, serverCert: cert }));
+  }
+  return ok(next);
+}
+
+/** Ein ausgestelltes Zertifikat widerrufen (die CA meldet es fortan per OCSP/CRL als «revoked»). */
+export function revokeCertificate(t: Topology, caId: string, serial: string, revoked = true): Result<Topology> {
+  const ca = getDevice(t, caId);
+  if (!ca) return fail('unknownDevice');
+  if (!ca.ca) return fail('noCa');
+  if (!ca.ca.issued.some((i) => i.cert.serial === serial)) return fail('unknownSerial', { value: serial });
+  return ok(
+    updateDevice(t, caId, (d) => ({
+      ...d,
+      ca: { ...d.ca!, issued: d.ca!.issued.map((i) => (i.cert.serial === serial ? (revoked ? { ...i, revoked: true as const } : { cert: i.cert }) : i)) },
+    })),
+  );
+}
+
+/** Ein Server-Zertifikat auf einem Rechner installieren (für TLS-Dienste) oder entfernen. */
+export function installServerCert(t: Topology, id: string, cert: Certificate | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type)) return fail('notAComputer');
+  return ok(updateDevice(t, id, (d) => (cert ? { ...d, serverCert: cert } : without(d, 'serverCert'))));
+}
+
+/** Die Wurzel einer CA im Trust Store eines Geräts eintragen oder entfernen. */
+export function setCaTrust(t: Topology, id: string, caName: string, trust: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  const name = caName.trim();
+  if (!name) return fail('certSubjectInvalid', { value: name });
+  const current = device.trustedCas ?? [];
+  if (trust && current.length >= MAX_TRUSTED_CAS && !current.includes(name)) return fail('tooManyTrusted');
+  const nextList = trust ? [...new Set([...current, name])] : current.filter((c) => c !== name);
+  return ok(updateDevice(t, id, (d) => (nextList.length ? { ...d, trustedCas: nextList } : without(d, 'trustedCas'))));
+}
+
+/** Das simulierte «heute» für die Zertifikatsgültigkeit setzen. */
+export function setPkiDate(t: Topology, day: string): Result<Topology> {
+  const value = day.trim();
+  if (!isValidDate(value)) return fail('invalidPkiDate', { value });
+  if (value === DEFAULT_PKI_DATE) return ok(without(t, 'pkiDate'));
+  return ok({ ...t, pkiDate: value });
 }
 
 /** Syslog-Server-Dienst auf einem Rechner ein- oder ausschalten. */
@@ -2013,6 +2202,22 @@ export function setDnsForwarder(t: Topology, id: string, address: string): Resul
   );
 }
 
+/** Verschlüsseltes DNS (DoH/DoT) am DNS-Server ein- oder ausschalten. */
+export function setDnsEncrypted(t: Topology, id: string, which: 'doh' | 'dot', on: boolean): Result<Topology> {
+  const device = serverDevice(t, id);
+  if (!device.ok) return device;
+  const config = device.value.dnsServer;
+  if (!config) return fail('serviceDisabled');
+  return ok(
+    updateDevice(t, id, (d) => {
+      const next = { ...config };
+      if (on) next[which] = true;
+      else delete next[which];
+      return { ...d, dnsServer: next };
+    }),
+  );
+}
+
 /** Geräte, auf denen sich Programme wie der Netzscanner installieren lassen. */
 export const canInstall = (type: DeviceType): boolean => type === 'pc' || type === 'notebook' || type === 'server';
 
@@ -2239,6 +2444,23 @@ export function setPortFault(t: Topology, id: string, index: number, fault: Port
   );
 }
 
+/** Duplex-Modus eines Ethernet-Anschlusses setzen (auto/full/half); «auto» ist die Vorgabe und wird nicht gespeichert. */
+export function setInterfaceDuplex(t: Topology, id: string, index: number, duplex: Duplex): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.unmanaged) return fail('unmanagedSwitch');
+  const iface = device.interfaces[index];
+  if (!iface) return fail('unknownInterface');
+  if (duplex !== 'auto' && duplex !== 'full' && duplex !== 'half') return fail('invalidDuplex');
+  if (iface.serial) return fail('duplexNotSerial');
+  return ok(
+    updatePort(t, id, index, (i) => {
+      const { duplex: _d, ...base } = i;
+      return duplex === 'auto' ? base : { ...base, duplex };
+    }),
+  );
+}
+
 export function setInterfaceColor(t: Topology, id: string, index: number, color: TagColor | null): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
@@ -2313,6 +2535,11 @@ export function setWlan(t: Topology, id: string, config: WlanConfig | null): Res
     const pw = checkWifiPassword(config.password);
     if (pw) return { ok: false, error: { code: pw, field: 'password' } };
     if (!CHANNELS[config.band]?.includes(config.channel)) return { ok: false, error: { code: 'invalidChannel', field: 'channel' } };
+    // Eigenständig: Sicherheitsverfahren (offen/Personal/Enterprise) auf Stimmigkeit prüfen.
+    if (!managed) {
+      const sec = checkWlanSecurity(config);
+      if (sec) return { ok: false, error: { code: sec.code as ErrorCode, field: sec.field } };
+    }
   }
   return ok(
     updateDevice(t, id, (d) => {
@@ -2320,6 +2547,11 @@ export function setWlan(t: Topology, id: string, config: WlanConfig | null): Res
       if (!config) return rest;
       const wlan: WlanConfig = { ssid: config.ssid.trim(), band: config.band, channel: config.channel };
       if (config.password) wlan.password = config.password;
+      if (!managed) {
+        if (config.security) wlan.security = config.security;
+        if (config.radius) wlan.radius = config.radius;
+        if (config.guest) wlan.guest = true;
+      }
       if (config.mesh) wlan.mesh = true;
       if (managed) {
         const previous = d.wlan;
@@ -2453,7 +2685,7 @@ export function setWifiClient(t: Topology, id: string, client: WifiClient | null
     updateDevice(t, id, (d) => {
       const { wifi: _w, ...rest } = d;
       if (!client) return rest;
-      return { ...rest, wifi: { ssid: client.ssid.trim(), ...(client.password ? { password: client.password } : {}) } };
+      return { ...rest, wifi: { ssid: client.ssid.trim(), ...(client.password ? { password: client.password } : {}), ...(client.user ? { user: client.user.trim() } : {}) } };
     }),
   );
 }
@@ -3065,6 +3297,55 @@ export function addVpnTunnel(t: Topology, id: string, tunnel: VpnTunnel): Result
   const checked = checkVpnTunnel(tunnel, device.vpn ?? []);
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, vpn: [...(d.vpn ?? []), checked.value] })));
+}
+
+/** Geräte, die sich per Remote-Access-VPN einwählen können: echte Endgeräte (keine Client-Gruppe, kein IP-Telefon/Kamera). */
+export function canVpnClient(type: DeviceType): boolean {
+  return DEVICE_SPECS[type].role === 'endpoint' && type !== 'clientgroup' && type !== 'ipphone' && type !== 'camera';
+}
+
+/** Remote-Access-VPN-Gateway am Router setzen (oder mit null entfernen). */
+export function setVpnServer(t: Topology, id: string, server: RemoteVpnServer | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  if (!server) return ok(updateDevice(t, id, (d) => without(d, 'vpnServer')));
+  const checked = checkRemoteVpnServer(server);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, vpnServer: checked.value })));
+}
+
+/** Remote-Access-VPN-Client am Endgerät setzen (oder mit null entfernen). */
+export function setVpnClient(t: Topology, id: string, client: VpnClient | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canVpnClient(device.type)) return fail('notAnEndpoint');
+  if (!client) return ok(updateDevice(t, id, (d) => without(d, 'vpnClient')));
+  const checked = checkVpnClient(client);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, vpnClient: checked.value })));
+}
+
+/** WireGuard-Gateway am Router setzen (oder mit null entfernen). */
+export function setWireguardServer(t: Topology, id: string, server: WireguardServer | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  if (!server) return ok(updateDevice(t, id, (d) => without(d, 'wgServer')));
+  const checked = checkWireguardServer(server);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, wgServer: checked.value })));
+}
+
+/** WireGuard-Client am Endgerät setzen (oder mit null entfernen). */
+export function setWireguardClient(t: Topology, id: string, client: WireguardClient | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canVpnClient(device.type)) return fail('notAnEndpoint');
+  if (!client) return ok(updateDevice(t, id, (d) => without(d, 'wgClient')));
+  const checked = checkWireguardClient(client);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, wgClient: checked.value })));
 }
 
 export function removeVpnTunnel(t: Topology, id: string, index: number): Result<Topology> {

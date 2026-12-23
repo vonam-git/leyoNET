@@ -36,3 +36,9 @@ Im **Mesh** verbinden sich Access Points per Funk untereinander; nur einer brauc
 |---|---|
 | 2,4 GHz | grössere Reichweite, wenige überlappungsfreie Kanäle (1, 6, 11) |
 | 5 GHz | mehr Kanäle und Tempo, geringere Reichweite |
+
+## Sicherheit: Personal, Enterprise und Gastnetz
+
+Beim **Personal**-Betrieb (WPA2/WPA3-Personal) teilen sich alle dasselbe WLAN-Passwort. Beim **Enterprise**-Betrieb (WPA2/WPA3-Enterprise, 802.1X/EAP) meldet sich jeder mit eigenem Benutzernamen und Passwort an; diese prüft ein **RADIUS-Server** (RFC 2865). In leyoNET kommt der Funk-Link nur zustande, wenn der im Profil hinterlegte RADIUS-Server die Daten annimmt (Access-Accept) – andernfalls bleibt die Verbindung aus.
+
+Ist **Gäste-Isolation** eingeschaltet, erreichen Funk-Clients im selben Netz einander nicht mehr; offen bleibt nur der Weg zum Uplink (dem Netz hinter dem Access Point). So kommen Gäste ins Internet, sehen sich aber nicht gegenseitig.

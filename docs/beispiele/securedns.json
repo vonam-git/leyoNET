@@ -1,0 +1,110 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": -220,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.10.10",
+            "mask": "255.255.255.0"
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "DNS",
+        "position": {
+          "x": 220,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.10.53",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dnsServer": {
+          "records": [
+            {
+              "name": "web.schule.example",
+              "type": "A",
+              "value": "192.168.10.80",
+              "ttl": 300
+            }
+          ],
+          "doh": true,
+          "dot": true
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c4",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c5",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      }
+    ],
+    "nextId": 6
+  },
+  "configuration": {}
+}

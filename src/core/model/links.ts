@@ -1,7 +1,7 @@
 import { isPowered } from './poe';
 import { cableAt, getDevice } from './topology';
 import type { Cable, Device, Endpoint, Medium, ModemKind, Topology } from './types';
-import { servedWlans } from './wlc';
+import { servedWlans, wlanSecurity, isPersonalWlan, isEnterpriseWlan } from './wlc';
 
 /**
  * Zustand einer Verbindung, wie ihn die LEDs an echten Geräten zeigen:
@@ -13,6 +13,7 @@ export type LinkDownReason =
   | 'noWlan'
   | 'ssidMismatch'
   | 'wrongPassword'
+  | 'radiusReject'
   | 'outOfRange'
   | 'meshDisabled'
   | 'wirelessUnsupported'
@@ -44,9 +45,9 @@ export function isRadioPort(device: Device, iface: number): boolean {
   return device.type === 'accesspoint' && iface > 0;
 }
 
-/** Endgeräte, die sich per WLAN verbinden können. */
+/** Endgeräte, die sich per WLAN verbinden können (Notebook, PC, Smartphone/Tablet). */
 export function canUseWifi(device: Device): boolean {
-  return device.type === 'notebook' || device.type === 'pc';
+  return device.type === 'notebook' || device.type === 'pc' || device.type === 'smartphone';
 }
 
 /** Medium des WAN-Anschlusses je Zugangstechnik. */
@@ -93,6 +94,17 @@ export function signalBetween(a: Device, b: Device): number {
   return Math.max(0, Math.min(100, Math.round(signal)));
 }
 
+/**
+ * Prüft die Enterprise-Zugangsdaten beim RADIUS-Server: Der Server ist das Gerät mit `radiusServer`,
+ * dessen Adresse die im WLAN-Profil hinterlegte RADIUS-Adresse trägt. Access-Accept nur bei
+ * passendem Benutzer und Passwort (RFC 2865, EAP nach RFC 3748 im EAP-Austausch der Simulation).
+ */
+function radiusAccepts(t: Topology, radiusIp: string | undefined, user: string, pass: string): boolean {
+  if (!radiusIp) return false;
+  const server = t.devices.find((d) => d.radiusServer && d.interfaces.some((i) => i.ip === radiusIp));
+  return !!server?.radiusServer?.users.some((u) => u.user === user && u.pass === pass);
+}
+
 function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
   const apA = a.type === 'accesspoint';
   const apB = b.type === 'accesspoint';
@@ -113,7 +125,16 @@ function wirelessStatus(t: Topology, a: Device, b: Device): LinkStatus {
     const wifi = other.wifi;
     const net = wifi ? servedWlans(t, ap).find((w) => w.ssid === wifi.ssid) : undefined;
     if (!wifi || !net) return { up: false, reason: 'ssidMismatch', signal };
-    if ((wifi.password ?? '') !== (net.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
+    const mode = wlanSecurity(net);
+    if (isPersonalWlan(mode)) {
+      if ((wifi.password ?? '') !== (net.password ?? '')) return { up: false, reason: 'wrongPassword', signal };
+    } else if (isEnterpriseWlan(mode)) {
+      // Enterprise (802.1X/EAP): Benutzer und Passwort werden beim RADIUS-Server geprüft (der über die
+      // im Profil hinterlegte Adresse erreichbar ist). Nur bei Access-Accept kommt die Verbindung zustande.
+      if (!wifi.user || !wifi.password) return { up: false, reason: 'wrongPassword', signal };
+      if (!radiusAccepts(t, net.radius, wifi.user, wifi.password)) return { up: false, reason: 'radiusReject', signal };
+    }
+    // offen: kein Passwort nötig.
   }
   if (signal < MIN_SIGNAL) return { up: false, reason: 'outOfRange', signal };
   return { up: true, signal };

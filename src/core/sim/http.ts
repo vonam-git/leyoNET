@@ -1,10 +1,15 @@
 import { parseIp } from '../net/ipv4';
 import { parseIp6 } from '../net/ipv6';
 import { buildRequest, buildResponse, decodeUtf8, formatUrl, imagePaths, parseRequest, parseResponse, parseUrl, serve, type HttpResponse, type Url as ParsedUrl } from '../net/http';
+import { DEFAULT_PKI_DATE, verifyPresented } from '../model/pki';
+import type { Certificate } from '../model/types';
 import type { DnsResolver } from './dns';
 import { HTTP_PORT } from './frames';
+import { ocspClient } from './pki';
 import type { NodeContext } from './simulation';
-import type { TcpStack } from './tcp';
+import type { TcpConnection, TcpStack } from './tcp';
+
+export const HTTPS_PORT = 443;
 
 /** Ein Schritt beim Laden einer Seite; die Oberfläche übersetzt Code und Parameter. */
 export interface BrowserStep {
@@ -22,6 +27,10 @@ export interface BrowserState {
   raw?: string;
   /** Nachgeladene Bilder der Seite: Pfad → data:-URL. */
   images?: Record<string, string>;
+  /** Bei https und erfolgreicher Zertifikatsprüfung: Verbindung ist sicher (Schloss). */
+  secure?: boolean;
+  /** Das vom Server vorgezeigte Zertifikat (für die Anzeige). */
+  cert?: Certificate;
 }
 
 interface HttpHost {
@@ -53,6 +62,56 @@ export class HttpClient {
     loadImagesImpl(this, this.host, ip, url, paths, () => run === this.#run);
   }
 
+  /**
+   * Vereinfachter TLS-Handschlag: Der Server schickt zuerst «CERT <json>». Der Browser prüft die
+   * Kette (Name, Gültigkeit, Trust Store) und danach den Widerruf über OCSP. `done(true)` setzt die
+   * Anfrage fort, `done(false)` bricht mit einer Zertifikatswarnung ab.
+   */
+  #handshake(line: string, url: ParsedUrl, _ip: string, run: number, done: (ok: boolean) => void) {
+    const current = () => run === this.#run;
+    const m = /^CERT (.+)$/.exec(line.trim());
+    let cert: Certificate | undefined;
+    if (m) {
+      try {
+        cert = JSON.parse(m[1]!) as Certificate;
+      } catch {
+        cert = undefined;
+      }
+    }
+    if (!cert || typeof cert.subject !== 'string') {
+      this.#fail('browser.cert.none', { host: url.host });
+      return done(false);
+    }
+    if (this.state) this.state.cert = cert;
+    this.#step('browser.tls', { host: url.host });
+    const today = this.host.ctx.topology().pkiDate ?? DEFAULT_PKI_DATE;
+    const trusted = this.host.ctx.device()?.trustedCas ?? [];
+    const verdict = verifyPresented(cert, url.host, today, trusted);
+    if (verdict !== 'ok') {
+      this.#fail(`browser.cert.${verdict}`, { host: url.host, issuer: cert.issuer });
+      return done(false);
+    }
+    if (!cert.ocsp) {
+      this.#secured(cert);
+      return done(true);
+    }
+    this.#step('browser.ocsp', { serial: cert.serial });
+    ocspClient(this.host, { target: cert.ocsp, serial: cert.serial }, (status) => {
+      if (!current()) return done(false);
+      if (status === 'revoked') {
+        this.#fail('browser.cert.revoked', { host: url.host });
+        return done(false);
+      }
+      this.#secured(cert!);
+      done(true);
+    });
+  }
+
+  #secured(cert: Certificate) {
+    if (this.state) this.state.secure = true;
+    this.#step('browser.secure', { subject: cert.subject });
+  }
+
   get(urlText: string) {
     const run = ++this.#run;
     const url = parseUrl(urlText);
@@ -68,6 +127,8 @@ export class HttpClient {
       this.#step('browser.connect', { ip, port: url.port });
       let buffer = '';
       let complete = false;
+      // Bei https wird erst das Zertifikat geprüft, dann die Anfrage gesendet.
+      let tlsReady = !url.secure;
       const finishWith = (response: HttpResponse) => {
         complete = true;
         if (!current() || !this.state) return;
@@ -80,33 +141,57 @@ export class HttpClient {
         if (images.length) this.#loadImages(ip, url, images, run);
         else this.state.status = 'done';
       };
-      const conn = this.host.tcp.connect(ip, url.port, {
-        onOpen: (c) => {
-          if (!current()) return c.close();
-          this.#step('browser.connected', { ip, port: url.port, localPort: c.local.port });
-          this.#step('browser.request', { path: url.path, host: url.host });
-          c.write(buildRequest(url));
+      const sendRequest = (c: TcpConnection) => {
+        this.#step('browser.request', { path: url.path, host: url.host });
+        c.write(buildRequest(url));
+      };
+      const conn = this.host.tcp.connect(
+        ip,
+        url.port,
+        {
+          onOpen: (c) => {
+            if (!current()) return c.close();
+            this.#step('browser.connected', { ip, port: url.port, localPort: c.local.port });
+            if (!url.secure) sendRequest(c);
+            // Bei https wartet der Browser auf das Zertifikat des Servers (CERT …).
+          },
+          onData: (c, data) => {
+            buffer += data;
+            if (!tlsReady) {
+              const nl = buffer.indexOf('\n');
+              if (nl < 0) return;
+              const line = buffer.slice(0, nl);
+              buffer = buffer.slice(nl + 1);
+              this.#handshake(line, url, ip, run, (ok) => {
+                if (!current()) return c.close();
+                if (!ok) return c.close();
+                tlsReady = true;
+                sendRequest(c);
+                const rest = parseResponse(buffer);
+                if (rest && !complete) finishWith(rest);
+              });
+              return;
+            }
+            const response = parseResponse(buffer);
+            if (response && !complete) finishWith(response);
+          },
+          onEnd: (c) => {
+            if (!complete && tlsReady) {
+              const response = parseResponse(buffer, true);
+              if (response) finishWith(response);
+              else if (current()) this.#fail('browser.incomplete');
+            }
+            c.close();
+          },
+          onClose: () => {
+            if (current()) this.#step('browser.closed');
+          },
+          onError: (_c, error) => {
+            if (current() && !complete) this.#fail(`browser.tcp.${error}`, { ip, port: url.port });
+          },
         },
-        onData: (_c, data) => {
-          buffer += data;
-          const response = parseResponse(buffer);
-          if (response && !complete) finishWith(response);
-        },
-        onEnd: (c) => {
-          if (!complete) {
-            const response = parseResponse(buffer, true);
-            if (response) finishWith(response);
-            else if (current()) this.#fail('browser.incomplete');
-          }
-          c.close();
-        },
-        onClose: () => {
-          if (current()) this.#step('browser.closed');
-        },
-        onError: (_c, error) => {
-          if (current() && !complete) this.#fail(`browser.tcp.${error}`, { ip, port: url.port });
-        },
-      });
+        url.secure,
+      );
       if (!conn) this.#fail('browser.noAddress');
     };
 
@@ -136,6 +221,8 @@ function loadImagesImpl(client: HttpClient, host: HttpHost, ip: string, url: Par
     }
     let buffer = '';
     let done = false;
+    // Bei https schickt der Server zuerst das Zertifikat (CERT …); die Seite ist bereits geprüft.
+    let tlsSkipped = !url.secure;
     const finish = (response: HttpResponse | null) => {
       if (done) return;
       done = true;
@@ -143,45 +230,74 @@ function loadImagesImpl(client: HttpClient, host: HttpHost, ip: string, url: Par
       state.steps.push({ time: host.ctx.now, code: 'browser.image', params: { path, status: response?.status ?? 0, size: response?.size ?? 0 } });
       next(i + 1);
     };
-    const conn = host.tcp.connect(ip, url.port, {
-      onOpen: (c) => c.write(buildRequest({ ...url, path })),
-      onData: (_c, data) => {
-        buffer += data;
-        const response = parseResponse(buffer);
-        if (response) finish(response);
+    const conn = host.tcp.connect(
+      ip,
+      url.port,
+      {
+        onOpen: (c) => {
+          if (!url.secure) c.write(buildRequest({ ...url, path }));
+        },
+        onData: (c, data) => {
+          buffer += data;
+          if (!tlsSkipped) {
+            const nl = buffer.indexOf('\n');
+            if (nl < 0) return;
+            buffer = buffer.slice(nl + 1);
+            tlsSkipped = true;
+            c.write(buildRequest({ ...url, path }));
+          }
+          const response = parseResponse(buffer);
+          if (response) finish(response);
+        },
+        onEnd: (c) => {
+          finish(parseResponse(buffer, true));
+          c.close();
+        },
+        onError: () => finish(null),
       },
-      onEnd: (c) => {
-        finish(parseResponse(buffer, true));
-        c.close();
-      },
-      onError: () => finish(null),
-    });
+      url.secure,
+    );
     if (!conn) finish(null);
   };
   next(0);
 }
 
-/** Webserver-Dienst auf Port 80; liefert die konfigurierten Seiten aus. */
+/** Webserver-Dienst: HTTP auf Port 80 und – mit installiertem Zertifikat – HTTPS auf Port 443. */
 export class HttpServer {
   constructor(private readonly host: HttpHost) {
-    host.tcp.listen(HTTP_PORT, () => {
-      if (!this.host.ctx.device()?.webServer) return null;
-      let buffer = '';
-      let answered = false;
-      return {
-        onData: (conn, data) => {
-          buffer += data;
-          const request = parseRequest(buffer);
-          const files = this.host.ctx.device()?.webServer?.files;
-          if (!request || answered || !files) return;
-          answered = true;
-          const { status, body, type } = serve(files, request, { serverName: this.host.ctx.device()?.name ?? '', serverAddr: conn.local.ip, remoteAddr: conn.remote.ip });
-          this.host.ctx.print('http.request', { method: request.method, path: request.path, status, client: conn.remote.ip });
-          conn.write(buildResponse(status, body, type));
-          conn.close();
-        },
-        onEnd: (conn) => conn.close(),
-      };
+    host.tcp.listen(HTTP_PORT, () => (this.host.ctx.device()?.webServer ? this.#serve(false) : null));
+    // HTTPS nur, wenn ein Server-Zertifikat installiert ist; über listenAny, damit es neben DoH (443) besteht.
+    host.tcp.listenAny((conn) => {
+      if (conn.local.port !== HTTPS_PORT) return null;
+      const device = this.host.ctx.device();
+      if (!device?.webServer || !device.serverCert) return null;
+      return this.#serve(true);
     });
+  }
+
+  /** Behandelt eine Verbindung; bei https schickt der Server zuerst sein Zertifikat (CERT <json>). */
+  #serve(secure: boolean) {
+    let buffer = '';
+    let answered = false;
+    return {
+      onOpen: secure
+        ? (conn: TcpConnection) => {
+            const cert = this.host.ctx.device()?.serverCert;
+            if (cert) conn.write(`CERT ${JSON.stringify(cert)}\n`);
+          }
+        : undefined,
+      onData: (conn: TcpConnection, data: string) => {
+        buffer += data;
+        const request = parseRequest(buffer);
+        const files = this.host.ctx.device()?.webServer?.files;
+        if (!request || answered || !files) return;
+        answered = true;
+        const { status, body, type } = serve(files, request, { serverName: this.host.ctx.device()?.name ?? '', serverAddr: conn.local.ip, remoteAddr: conn.remote.ip });
+        this.host.ctx.print('http.request', { method: request.method, path: request.path, status, client: conn.remote.ip, scheme: secure ? 'https' : 'http' });
+        conn.write(buildResponse(status, body, type));
+        conn.close();
+      },
+      onEnd: (conn: TcpConnection) => conn.close(),
+    };
   }
 }

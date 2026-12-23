@@ -3,7 +3,7 @@ import type { CapwapApState, WlcState } from './capwap';
 import { DEVICE_SPECS } from '../model/devices';
 import { linkStatus } from '../model/links';
 import { cableAt, getCable, getDevice, otherEnd } from '../model/topology';
-import type { Device, Endpoint, Medium, Topology } from '../model/types';
+import type { Device, Duplex, Endpoint, Medium, Topology } from '../model/types';
 import { runCommand } from './commands';
 import { applyConfigText } from '../cli/cli';
 import { setStartupConfig } from '../model/topology';
@@ -29,6 +29,8 @@ import type { PppStatus } from './ppp';
 import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import type { VpnState } from './vpn';
+import type { RaClientState, RaServerState } from './ravpn';
+import type { WgClientState, WgServerState } from './wireguard';
 import type { ClockState } from './clock';
 import type { SnmpAgentState, SnmpManagerState } from './snmp';
 import type { FlowCollectorState, FlowExporterState } from './flow';
@@ -56,6 +58,8 @@ export const LINK_DELAY = 1;
 export const MEDIUM_DELAY: Record<Medium, number> = { tp: 1, fiber: 1, wireless: 1, serial: 5, coax: 4, dsl: 8, cellular: 15 };
 /** Zusätzliche Laufzeit je Meter Kabellänge (ms/m); nur wirksam, wenn eine Länge gesetzt ist. */
 export const LENGTH_DELAY_PER_M = 0.01;
+/** Teilverlust (%) bei einer Duplex-Fehlanpassung (späte Kollisionen auf der Halbduplex-Seite). */
+export const DUPLEX_MISMATCH_LOSS = 50;
 const LOG_LIMIT = 5000;
 const CONSOLE_LIMIT = 500;
 
@@ -156,6 +160,14 @@ export interface DeviceState {
   firewall?: FirewallState;
   /** VPN-Tunnel des Routers. */
   vpn?: VpnState[];
+  /** Remote-Access-VPN-Client eines Endgeräts. */
+  raClient?: RaClientState;
+  /** Remote-Access-VPN-Gateway eines Routers. */
+  raServer?: RaServerState;
+  /** WireGuard-Client eines Endgeräts. */
+  wgClient?: WgClientState;
+  /** WireGuard-Gateway eines Routers. */
+  wgServer?: WgServerState;
   /** Uhr des Geräts und NTP. */
   clock?: ClockState;
   /** SNMP-Agent: Zähler. */
@@ -281,7 +293,8 @@ export class Simulation {
     const order = (d: Device) => (DEVICE_SPECS[d.type].role === 'endpoint' ? 1 : 0);
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob || device.metricsServer);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !operations) continue;
+      const teamed = device.interfaces.some((i) => i.channel);
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.vpnClient && !device.wgClient && !device.lldp && !operations && !teamed) continue;
       this.#node(device.id)?.boot?.();
     }
   }
@@ -696,7 +709,25 @@ export class Simulation {
       else if (f === 'crc') loss = Math.max(loss, 100);
       else if (f === 'duplex') loss = Math.max(loss, 50);
     }
+    if (this.#duplexMismatch(from, to)) loss = Math.max(loss, DUPLEX_MISMATCH_LOSS);
     return { down, loss };
+  }
+
+  /**
+   * Duplex-Fehlanpassung an einem Ethernet-Link: Eine fest eingestellte Seite zwingt die auto-Seite
+   * auf Halbduplex (IEEE 802.3, parallele Erkennung kennt kein Duplex). Stehen die wirksamen Modi
+   * beider Enden nicht überein, gibt es späte Kollisionen – Teilverlust. Nur bei verdrahtetem
+   * Ethernet (Kupfer/Glas), nicht bei seriell oder Funk.
+   */
+  #duplexMismatch(from: Endpoint, to: Endpoint): boolean {
+    const a = getDevice(this.#topology, from.device)?.interfaces[from.iface];
+    const b = getDevice(this.#topology, to.device)?.interfaces[to.iface];
+    if (!a || !b || a.serial || b.serial) return false;
+    const cable = cableAt(this.#topology, from);
+    const medium = cable?.medium ?? 'tp';
+    if (medium !== 'tp' && medium !== 'fiber') return false;
+    const effective = (own: Duplex, other: Duplex): 'full' | 'half' => (own === 'auto' ? (other === 'auto' ? 'full' : 'half') : own);
+    return effective(a.duplex ?? 'auto', b.duplex ?? 'auto') !== effective(b.duplex ?? 'auto', a.duplex ?? 'auto');
   }
 
   #count(end: Endpoint, direction: 'in' | 'out', bytes: number) {

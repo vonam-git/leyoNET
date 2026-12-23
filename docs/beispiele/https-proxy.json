@@ -1,0 +1,260 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "10.1.1.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dns": "10.1.1.53",
+        "trustedCas": [
+          "CA Root CA"
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "DNS",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "10.1.1.53",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "dnsServer": {
+          "records": [
+            {
+              "name": "shop.schule.example",
+              "type": "A",
+              "value": "10.1.1.7",
+              "ttl": 300
+            }
+          ]
+        }
+      },
+      {
+        "id": "d4",
+        "type": "server",
+        "name": "CA",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "10.1.1.9",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "ca": {
+          "root": {
+            "subject": "CA Root CA",
+            "issuer": "CA Root CA",
+            "serial": "1",
+            "notBefore": "2025-01-01",
+            "notAfter": "2034-12-30",
+            "ca": true
+          },
+          "nextSerial": 3,
+          "issued": [
+            {
+              "cert": {
+                "subject": "shop.schule.example",
+                "issuer": "CA Root CA",
+                "serial": "2",
+                "notBefore": "2025-01-01",
+                "notAfter": "2026-01-01",
+                "ocsp": "10.1.1.9"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "d5",
+        "type": "server",
+        "name": "Proxy",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00",
+            "ip": "10.1.1.7",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "reverseProxy": {
+          "rules": [
+            {
+              "host": "shop.schule.example",
+              "backend": "10.1.1.80"
+            }
+          ]
+        },
+        "serverCert": {
+          "subject": "shop.schule.example",
+          "issuer": "CA Root CA",
+          "serial": "2",
+          "notBefore": "2025-01-01",
+          "notAfter": "2026-01-01",
+          "ocsp": "10.1.1.9"
+        }
+      },
+      {
+        "id": "d6",
+        "type": "server",
+        "name": "Backend",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:06:00",
+            "ip": "10.1.1.80",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "webServer": {
+          "files": [
+            {
+              "path": "/index.html",
+              "content": "<h1>Schul-Shop</h1><p>Hinter dem Proxy, über HTTPS erreichbar.</p>"
+            }
+          ]
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c7",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c10",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 3
+        }
+      },
+      {
+        "id": "c11",
+        "a": {
+          "device": "d6",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 4
+        }
+      }
+    ],
+    "nextId": 12
+  },
+  "configuration": {}
+}
+

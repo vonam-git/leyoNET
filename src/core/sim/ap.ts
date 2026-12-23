@@ -1,9 +1,11 @@
-import { isManagedAp } from '../model/wlc';
+import { isManagedAp, wlanSecurity } from '../model/wlc';
 import type { Device } from '../model/types';
+import type { WlanOffer } from './wlan';
 import { CapwapController, CapwapWtp, type CapwapApState, type WlcState } from './capwap';
 import { HostNode } from './host';
 import type { NodeContext } from './simulation';
 import { SwitchNode } from './switch';
+import type { LldpCapability } from './frames';
 
 /** Native VLAN des Uplinks: Verwaltungsverkehr des Access Points geht ungetaggt. */
 const MGMT_VLAN = 1;
@@ -153,12 +155,34 @@ export class ApNode extends SwitchNode {
     return port === 0 || !this.#managed || this.#assoc.has(port);
   }
 
-  protected override wlanFor(port: number, requested: string | undefined, client: string): { ssid: string; secured: boolean } | null {
+  /** LLDP: Ein Access Point meldet sich als Bridge und WLAN-Zugangspunkt (IEEE 802.1AB). */
+  protected override lldpCaps(): LldpCapability[] {
+    return ['bridge', 'wlan'];
+  }
+
+  /** Funkplatz in einem Gastnetz? (Anschluss 0 ist der Uplink, kein Funkplatz.) */
+  #isGuestPort(port: number): boolean {
+    if (port === 0) return false;
+    if (!this.#managed) return !!this.#outer.device()?.wlan?.guest;
+    const a = this.#assoc.get(port);
+    if (!a) return false;
+    return !![...this.wtp.wlans.values()].find((w) => w.id === a.wlanId)?.guest;
+  }
+
+  protected override isolates(inPort: number, outPort: number): boolean {
+    // Gäste-Isolation: ein Client im Gastnetz erreicht nur den Uplink (Anschluss 0), keine anderen
+    // Funk-Clients. So sehen sich Gäste untereinander nicht, kommen aber ins Netz dahinter.
+    if (outPort === 0) return false;
+    return this.#isGuestPort(inPort);
+  }
+
+  protected override wlanFor(port: number, requested: string | undefined, client: string): WlanOffer | null {
     if (!this.#managed) return super.wlanFor(port, requested, client);
     if (requested) this.#requested.set(client, requested);
     const ssid = requested ?? this.#requested.get(client);
     const wlan = [...this.wtp.wlans.values()].find((w) => w.ssid === ssid);
-    return wlan ? { ssid: wlan.ssid, secured: !!wlan.key } : null;
+    if (!wlan) return null;
+    return { ssid: wlan.ssid, security: wlanSecurity({ security: wlan.security, password: wlan.key }), ...(wlan.key ? { key: wlan.key } : {}), ...(wlan.radius ? { radius: wlan.radius } : {}), ...(wlan.guest ? { guest: true } : {}) };
   }
 
   protected override associated(port: number, client: string, ssid: string) {

@@ -1,0 +1,216 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "Überwachung",
+        "position": {
+          "x": -340,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "172.16.0.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "lldp": true,
+        "snmpManager": {
+          "community": "public",
+          "targets": [
+            "172.16.0.1"
+          ]
+        }
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": -90,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": [],
+        "lldp": true
+      },
+      {
+        "id": "d3",
+        "type": "router",
+        "name": "Router",
+        "position": {
+          "x": 170,
+          "y": -160
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "172.16.0.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:03:01"
+          }
+        ],
+        "lldp": true
+      },
+      {
+        "id": "d4",
+        "type": "notebook",
+        "name": "Notebook",
+        "position": {
+          "x": 170,
+          "y": 10
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "172.16.0.20",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "lldp": true
+      },
+      {
+        "id": "d5",
+        "type": "accesspoint",
+        "name": "Access Point",
+        "position": {
+          "x": 170,
+          "y": 170
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:05:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:05:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:05:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:05:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:05:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:05:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:05:07"
+          },
+          {
+            "index": 8,
+            "mac": "02:00:00:00:05:08"
+          }
+        ],
+        "lldp": true
+      }
+    ],
+    "cables": [
+      {
+        "id": "c6",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c7",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 2
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d5",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 3
+        }
+      }
+    ],
+    "nextId": 10
+  },
+  "configuration": {}
+}
+

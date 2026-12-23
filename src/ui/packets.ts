@@ -179,6 +179,7 @@ export function infoOf(frame: EthernetFrame): string {
   if (msg.kind === 'radius') return access + t('packets.radius', { code: msg.code, user: msg.user ? ` ${msg.user}` : '', vlan: msg.vlan ? ` VLAN ${msg.vlan}` : '' });
   if (msg.kind === 'dhcpv6') return access + t(`packets.dhcp6.${msg.type}`, { address: msg.address ?? '', xid: hex(msg.xid) });
   if (msg.kind === 'flow') return access + t('packets.flow', { protocol: msg.version === 10 ? 'IPFIX' : 'NetFlow v9', count: String(msg.records.length) });
+  if (msg.kind === 'wg') return access + t(`packets.wg.${msg.type}`);
   return access + t(`packets.dhcp.${msg.op}`, { ip: msg.yourIp ?? msg.requestedIp ?? '', xid: hex(msg.xid) });
 }
 
@@ -285,7 +286,9 @@ const PROTOCOL_WORDS: Record<string, (proto: string, frame: EthernetFrame) => bo
   esp: (p) => p === 'ESP',
   ike: (p) => p === 'IKEv2',
   isakmp: (p) => p === 'IKEv2',
-  vpn: (p) => p === 'ESP' || p === 'IKEv2',
+  vpn: (p) => p === 'ESP' || p === 'IKEv2' || p === 'WireGuard',
+  wg: (p) => p === 'WireGuard',
+  wireguard: (p) => p === 'WireGuard',
   tcp: (_p, f) => transportOf(f)?.kind === 'tcp',
   udp: (_p, f) => transportOf(f)?.kind === 'udp',
   dhcp: (p) => p === 'DHCP',

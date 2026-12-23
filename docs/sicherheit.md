@@ -381,13 +381,14 @@ Für Prüfungen schaltet `?einbetten&schlank=1` eine schlanke Oberfläche; zudem
 
 ## LLDP-Nachbarn (ab 1.22.0)
 
-LLDP (IEEE 802.1AB) lässt sich auf Switches und Routern mit `lldp run` einschalten; jedes Gerät sendet alle 30 s an seinen Anschlüssen und sammelt die Nachbarn (`LldpAgent`, `sim/lldp.ts`).
+LLDP (IEEE 802.1AB) lässt sich auf Switches, Routern, Access Points und Endgeräten (Stationen) mit `lldp run` (bzw. dem Schalter im Reiter «Betrieb») einschalten; jedes Gerät sendet alle 30 s an seinen Anschlüssen und sammelt die Nachbarn (`LldpAgent`, `sim/lldp.ts`). Endgeräte melden die Fähigkeit «Station», Access Points «Bridge» und «WLAN-Zugangspunkt». Opt-in über das Feld `lldp`; ohne Einschalten sendet und empfängt kein Gerät – bestehende Projekte bleiben unverändert.
 
 | Angriff | Abwehr |
 |---|---|
 | Unbegrenztes Wachstum der Nachbartabelle (Speicher) | Der Agent hält **höchstens einen Eintrag je lokalem Anschluss** (Map nach Portindex) und entfernt abgelaufene (TTL) sowie Einträge getrennter Ports. Die Anschlusszahl ist durch das Gerät begrenzt. Reine Client-Simulation, kein Server. |
 | LLDP als Verstärker/Leck über Switches hinweg | Die Meldung bleibt auf der Leitung (Ziel-MAC 01:80:C2:00:00:0E, Nearest Bridge): der Switch nimmt sie an und **leitet sie nie weiter** (`switch.ts`). Ein Gerät sieht nur seine direkten Nachbarn. Empfangen und Senden nur, wenn LLDP am Gerät eingeschaltet ist. |
 | Manipulierte Projektdatei (`lldp`-Feld, Nachbarnamen) | `lldp` wird beim Einlesen als Boolean geprüft und nur auf passenden Gerätetypen übernommen (`canLldp`). Angezeigte Werte (System-Name, Port) stammen aus Gerätenamen (längenbegrenzt) und werden in Svelte escaped bzw. als reiner Text in der Befehlszeile ausgegeben – keine Injection. |
+| Netzkarte im Dienst «Überwachung» als Leck | Die Karte (`sim/topomap.ts`, `lldpMap`) ist eine reine Auswertung der ohnehin im Simulator vorhandenen Nachbartabellen und des Plans – kein Netzzugriff, kein Abruf der LLDP-MIB. Sie zeigt nur, was LLDP auf der Leitung meldet; Namen werden escaped. Abweichungen (fehlendes LLDP) markiert sie, legt aber keine zusätzlichen Daten offen. |
 
 ## Port-Mirroring (SPAN) (ab 1.22.0)
 
@@ -419,6 +420,7 @@ Der Syslog-Server nimmt Meldungen zusätzlich über TCP (RFC 6587, Port 514) und
 | Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls` (`tcp.ts`), der Mitschnitt zeigt nur Chiffrat (`wire/encode.ts`), nie den RFC-5424-Text. Über TCP ohne TLS steht der Text bewusst im Klartext – wie in echt. |
 | Manipulierter Transport in der Projektdatei | Beim Einlesen nur `tcp`/`tls` erlaubt und nur zusammen mit einem Syslog-Ziel (`io/project.ts`); sonst UDP. |
 | Verbindungsflut des Clients | Eine Verbindung je Gerät (wird bei Abbruch neu aufgebaut); dieselbe MSGID höchstens einmal pro Sekunde; der Server zählt halb offene Verbindungen (`onBacklog`, SYN-Flood-Warnung) wie bei anderen Diensten. |
+| Untergeschobener Syslog-Server (falsches Zertifikat) | Zeigt der Server über TLS ein Zertifikat vor, prüft der Client es mit `verifyServerCert` (Vertrauen, Gültigkeit, Widerruf per OCSP) und meldet das Ergebnis (`syslog.secure` bzw. `syslog.cert.*`). Weil Syslog ein **einseitiger Strom** ist (keine Antwort, kein «erst prüfen, dann senden»), läuft der Strom bewusst **opportunistisch** weiter – die Meldung ist der Lerneffekt, nicht ein harter Abbruch. Test `src/core/sim/syslog-cert.test.ts`. |
 
 ## Streaming-Telemetrie (gNMI-vereinfacht, ab 1.22.0)
 
@@ -430,6 +432,7 @@ Ein Router/eine Firewall sendet seinen Zustand (OpenConfig-Pfade nach Art von YA
 | Gefälschte Quelladressen/viele Ziele, um die Speicher aufzublähen | Der Collector führt höchstens 64 Ziele und je Ziel höchstens 256 Werte; darüber hinaus werden neue verworfen (`sim/telemetry.ts`). |
 | Beliebiges JSON, um den Parser aus dem Tritt zu bringen | Das Einlesen ist in `try/catch` gekapselt; nur Meldungen mit `target`, `timestamp` und einer `samples`-Liste aus `{path, value}` werden übernommen, alles andere verworfen. |
 | Falsch als «verschlüsselt» getarnter Klartext | TLS wird ehrlich dargestellt: Datensegmente einer TLS-Verbindung tragen `tls`, der Mitschnitt zeigt nur Chiffrat; über TCP ohne TLS steht die Meldung bewusst im Klartext (Protokollspalte «gNMI»). |
+| Untergeschobener Collector (falsches Zertifikat) | Wie bei Syslog: Zeigt der Collector über TLS ein Zertifikat vor, prüft der Agent es (`verifyServerCert`) und meldet `telemetry.secure` bzw. `telemetry.cert.*`; der Push-Strom läuft opportunistisch weiter (einseitig). |
 | Manipulierte Telemetrie-Konfiguration in der Projektdatei | Beim Einlesen Collector-Adresse, Intervall, Transport (`tcp`/`tls`) und Pfade geprüft; Pfade müssen zu einem bekannten Modul-Anfang gehören, höchstens 16 Stück (`checkTelemetry`). Nur Router/Firewall dürfen senden, nur Rechner sind Collector. |
 
 ## API-Konfiguration (NETCONF/RESTCONF, ab 1.22.0)
@@ -444,3 +447,62 @@ Ein Router/eine Firewall bietet modellbasierte Konfiguration per API: NETCONF al
 | Falsch als «verschlüsselt» getarnter Klartext | NETCONF läuft wie SSH verschleiert (seal/unseal), RESTCONF über TLS (ehrliches `tls`-Flag, im Mitschnitt nur Chiffrat). Die Protokollspalte zeigt «NETCONF» bzw. «HTTPS». |
 | Manipulierte Einstellung in der Projektdatei | Beim Einlesen nur ein Wahrheitswert erlaubt, und nur Router/Firewall dürfen die Dienste führen (`io/project.ts`, `canMgmtApi`). |
 | Dienst standardmässig offen | NETCONF und RESTCONF sind aus, bis sie eingeschaltet werden; eingehende Verbindungen zu 830/443 erreichen den Router nur, wenn der Dienst läuft (sonst RST). |
+
+## Einwahl-VPN: Remote-Access (IKEv2/EAP) und WireGuard (ab 1.22.0)
+
+Ein einzelnes Gerät wählt sich über das Internet ins Firmennetz ein: entweder mit **IKEv2/EAP** (Benutzer und Passwort, `sim/ravpn.ts`) oder mit **WireGuard** (Schlüsselpaar, `sim/wireguard.ts`). Das Gateway (Router/Firewall) weist eine Tunneladresse zu bzw. kennt sie aus der Peer-Liste; nur das eingetragene geschützte Netz reist durch den Tunnel. Beides ist bewusst vereinfacht und ohne echte Kryptografie – die Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) sagt das ausdrücklich.
+
+| Angriff | Abwehr |
+|---|---|
+| Einwahl ohne gültige Berechtigung | IKEv2: Das Gateway nimmt nur bei passendem Benutzer und Passwort an (sonst Access-Reject, `ravpn.authFailed`). WireGuard: Nur ein in der Peer-Liste hinterlegter öffentlicher Schlüssel wird angenommen; ein unbekannter Schlüssel bekommt sofort ein `reject` (`wg.unknownPeer`), und der Server legt dafür **keinen** Zustand an. Ohne gültige Einwahl ist das geschützte Netz aus dem Internet nicht erreichbar. |
+| Speicher aufblähen (viele Einwahlversuche, gefälschte Schlüssel) | Die Peer-/Benutzerzahl ist begrenzt (`MAX_VPN_USERS` = 16), Sitzungen entstehen nur für konfigurierte Peers bzw. erfolgreich angemeldete Benutzer (Map nach Schlüssel). Datenpakete ohne Sitzung werden verworfen. Kein Wachstum durch fremden Verkehr. |
+| Manipulierte VPN-Konfiguration in der Projektdatei | `parseProject` prüft beim Einlesen: Gateway nur auf Router/Firewall, Client nur auf einwahlfähigen Endgeräten (`canVpnClient`); Namen ≤ 40, Schlüssel/Passwörter 1–64 Zeichen, öffentliche Schlüssel ≤ 64, Adressen und Netze als gültige IPv4 (`checkRemoteVpnServer`, `checkVpnClient`, `checkWireguardServer`, `checkWireguardClient`), doppelte Peer-Schlüssel abgewiesen. Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Rückverkehr an fremde Tunneladressen umleiten | Antwortverkehr an eine Tunneladresse fängt der Router vor der normalen Routensuche ab und schickt ihn nur an die bekannte Gegenstelle der Sitzung (`vpnRoute` → `raServer.route`/`wgServer.route`); virtuelle Adressen werden gezielt per `deliverToSelf` zugestellt, nicht ins LAN geroutet. |
+| Falsch als «verschlüsselt» getarnter Klartext | Der Mitschnitt zeigt ehrlich: IKE_AUTH und ESP tragen nur verwürfelte Nutzlast, WireGuard-Datenpakete zeigen «verschlüsselt (inneres IP-Paket)». Dass keine echte Kryptografie dahintersteht, steht in der Doku. |
+
+## Dateifreigabe (NAS/Server, SMB und NFS, ab 1.22.0)
+
+Ein NAS oder Server teilt Ordner über **SMB** (TCP 445) und/oder **NFS** (TCP 2049). Ein Client verbindet eine Freigabe und erhält die Liste der Dateinamen. Es werden **keine echten Datei-Inhalte** gespeichert oder übertragen (`sim/fileshare.ts`), die Freigabe ist reine Anschauung.
+
+| Angriff | Abwehr |
+|---|---|
+| Server lahmlegen (Strom aus Anfragen, überlange Zeilen) | Der Server liest je Verbindung eine kurze Zeile (`MOUNT <Name>`), der Puffer ist auf 512 Zeichen begrenzt; die Antwort ist klein (höchstens die Dateinamen der Freigabe). Keine Verstärkung, keine echten Dateizugriffe. |
+| Manipulierte Freigabe-Konfiguration in der Projektdatei | `parseProject` prüft beim Einlesen (`checkFileShare`): mindestens SMB oder NFS an, höchstens 16 Freigaben, Namen ≤ 40 Zeichen und eindeutig, höchstens 32 Dateinamen je Freigabe (≤ 64 Zeichen). Eine Dateifreigabe gibt es nur auf NAS und Servern (`canFileShare`), sonst ein Fehler statt einer Ausnahme. |
+| Dienst standardmässig offen | SMB und NFS sind aus, bis sie eingeschaltet werden; eine Verbindung zu 445/2049 erreicht das Gerät nur, wenn das jeweilige Protokoll läuft (sonst RST → der Client meldet «Freigabe nicht gefunden»). |
+| Vorgetäuschte Sicherheit | Die Freigabe ist bewusst vereinfacht (keine Rechte, keine Sperren, keine Verschlüsselung); Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) sagt das ausdrücklich. SMB ist ein offenes Microsoft-Protokoll ohne RFC, NFS folgt RFC 8881. |
+
+## Verschlüsseltes DNS (DoH/DoT, ab 1.22.0)
+
+Ein DNS-Server bietet die Namensauflösung zusätzlich verschlüsselt an: **DoH** (DNS over HTTPS, TCP 443) und **DoT** (DNS over TLS, TCP 853). Beide nutzen dieselbe Zonen- und Weiterleitungslogik wie der klassische Dienst (`DnsServer.query`), laufen aber über eine als TLS markierte TCP-Verbindung (`sim/encdns.ts`). Lerneffekt: Der gefragte Name ist im Mitschnitt nicht mehr lesbar.
+
+| Angriff | Abwehr |
+|---|---|
+| Server lahmlegen (überlange/kaputte Anfragen, viele Verbindungen) | Je Verbindung wird eine kurze erste Zeile gelesen (Name auf Gültigkeit geprüft, `isValidName`), danach genau eine Antwort und Schluss. Die Auflösung läuft über dieselbe begrenzte Weiterleitungslogik wie UDP-DNS (höchstens 50 offene Weiterleitungen, Schleifenschutz). Keine Verstärkung. |
+| Manipulierte Konfiguration in der Projektdatei | `parseProject` liest `doh`/`dot` nur als Boolean (`bool`) und nur innerhalb eines gültigen `dnsServer`-Blocks; `setDnsEncrypted` verlangt einen laufenden DNS-Dienst (sonst `serviceDisabled`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Dienst standardmässig offen | DoH und DoT sind aus, bis sie eingeschaltet werden; eine Verbindung zu 443/853 erreicht den Server nur, wenn das jeweilige Protokoll läuft (sonst RST → der Client meldet «Dienst aus»). RESTCONF (ebenfalls 443) läuft nur auf Router/Firewall, DoH nur auf dem DNS-Server (Endgerät) – kein Port-Konflikt. |
+| Vorgetäuschte Sicherheit | Der Mitschnitt zeigt ehrlich nur TLS mit Geheimtext; dass keine echte TLS-Aushandlung dahintersteht, sagt die Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) ausdrücklich. |
+| Untergeschobener DNS-Server (falsches Zertifikat) | Hat der Server ein Zertifikat, prüft der Client es wie der Browser (`verifyServerCert` in `sim/pki.ts`): Vertrauen (CA im Trust Store), Gültigkeit und Widerruf über OCSP; bei Fehler Abbruch mit Warnung (`encdns.cert.*`), ohne die Antwort zu nutzen. Die Namensprüfung entfällt nur, wenn der Server per Adresse statt per Name angesprochen wird (opportunistisch, wie DoT in der Praxis). Test in `src/core/sim/encdns.test.ts`. |
+
+## Reverse Proxy (Server, Schicht 7, ab 1.22.0)
+
+Ein Server nimmt HTTP (Port 80) an und leitet jede Anfrage nach Host-Kopf und Pfad-Präfix an einen Webserver dahinter weiter (`sim/reverseproxy.ts`). Läuft nur in der Simulation, erreicht nie ein echtes Netz.
+
+| Angriff | Abwehr |
+|---|---|
+| Endlosschleife (Regel zeigt auf den Proxy selbst oder zwei Proxys im Kreis) | Vor dem Weiterleiten prüft `#isSelf`, ob das Ziel eine eigene Adresse des Proxys ist; dann 502 statt Verbindung. Je Client-Verbindung wird genau einmal weitergeleitet (`handled`), die Gegenverbindung über denselben begrenzten TCP-Stack. |
+| Server lahmlegen (überlange/kaputte Anfragen) | Es wird nur bis zur ersten vollständigen Anfragezeile gepuffert (`parseRequest`); danach eine Weiterleitung und Schluss. Keine Zwischenspeicherung, kein Umschreiben des Rumpfs. |
+| Manipulierte Konfiguration in der Projektdatei | `parseProject` liest die Regeln mit `checkReverseProxy`: mindestens eine Regel, höchstens 16; Host und Pfad ≤ 60 Zeichen, Pfad beginnt mit «/»; Ziel nicht leer, ≤ 60 Zeichen. Ein Reverse Proxy gibt es nur auf Servern (`canReverseProxy`), sonst ein Fehler statt einer Ausnahme. |
+| Verschleierte Client-Adresse | Der Proxy setzt `X-Forwarded-For` mit der echten Client-Adresse, der Webserver dahinter sieht so den wahren Absender (Lerneffekt, kein Angriff). |
+| Vorgetäuschtes HTTPS am Proxy | Port 443 nimmt der Proxy nur mit installiertem Server-Zertifikat an; er zeigt es als «CERT»-Zeile, die der Browser wie beim Webserver prüft (`verifyPresented` + OCSP). Hinter dem Proxy läuft bewusst Klartext (TLS-Offloading), mit `X-Forwarded-Proto: https`. Test in `src/core/sim/https.test.ts`. |
+
+## Verschlüsselung und Zertifikate (CA/PKI, ab 1.22.0)
+
+Ein Server arbeitet als Zertifizierungsstelle (CA), stellt Zertifikate aus und widerruft sie; Statusabfragen laufen über OCSP (TCP 2560, `sim/pki.ts`). Ein Webserver mit Server-Zertifikat hört auf Port 443; der Browser prüft das vorgezeigte Zertifikat (`verifyPresented` in `model/pki.ts`) und danach den Widerruf über OCSP, bevor er die Seite lädt. Alles läuft nur in der Simulation.
+
+| Angriff | Abwehr |
+|---|---|
+| Server lahmlegen (überlange/kaputte OCSP-Anfragen) | Der Responder puffert je Verbindung höchstens 256 Zeichen bis zur ersten Zeile, antwortet einmal (`good`/`revoked`/`unknown`/`error`) und sonst nicht; keine Rekursion, keine Weiterleitung. |
+| Ungeprüftes HTTPS (Browser akzeptiert jedes Zertifikat) | Vor dem Senden der Anfrage prüft der Browser Vertrauenskette, Name und Gültigkeit (`verifyPresented`) und fragt per OCSP den Widerruf ab; bei jedem Fehler bricht er mit einer Warnung ab (`browser.cert.*`), statt die Seite zu laden. Tests in `src/core/sim/https.test.ts`. |
+| Manipulierte Zertifikate/CA in der Projektdatei | `parseProject` prüft jedes Zertifikat (`readCertificate`): Betreff/Aussteller/Seriennummer 1–60 Zeichen, gültige Datumsangaben (JJJJ-MM-TT). Eine CA gibt es nur auf Servern (`canCa`), höchstens 16 ausgestellte Zertifikate und 16 vertraute CAs; ein Server-Zertifikat nur auf Rechnern. Falsche Werte ergeben einen Fehler statt einer Ausnahme. |
+| Vorgetäuschte Sicherheit | Der Mitschnitt und die Doku sagen offen, dass es keine echten Schlüssel/Signaturen, keine ASN.1-Kodierung und kein echtes OCSP über HTTP gibt. Die Prüfung der Kette (`verifyChain`) ist bewusst sichtbar: Name, Gültigkeit, Aussteller, Trust Store – damit Lernende verstehen, worauf Vertrauen beruht. |
+| Falsches Vertrauen | Ohne passenden Trust-Store-Eintrag gilt ein Zertifikat als `untrusted`; ein widerrufenes gibt OCSP als `revoked` zurück. Der Schleifen-/Selbstbezug entsteht nicht, weil OCSP ein eigener, einfacher Dienst ohne Weiterleitung ist. |

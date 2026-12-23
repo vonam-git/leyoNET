@@ -24,8 +24,14 @@
   const id = `name-${Math.random().toString(36).slice(2, 7)}`;
 
   let nameDraft = $state('');
+  let showPalette = $state(false);
   $effect(() => {
     nameDraft = device.name;
+  });
+  // Beim Gerätewechsel die aufgeklappte Farbauswahl schliessen.
+  $effect(() => {
+    device.id;
+    showPalette = false;
   });
 
   function commitName() {
@@ -47,31 +53,46 @@
   <input id={full ? id : 'inspector-name'} type="text" maxlength={MAX_NAME_LENGTH} bind:value={nameDraft} disabled={!editableHere} onchange={commitName} onkeydown={onNameKeydown} />
 </label>
 
-{#if editor.editable}
+{#if editor.editable && ui.has('tool.mark')}
   <div class="field">
     <span id="{id}-color">{t('inspector.color')}</span>
     <div class="swatches" role="group" aria-labelledby="{id}-color">
+      <!-- Erst nur die gewählte Farbe; ein Klick klappt die Auswahl auf. -->
       <button
         type="button"
-        class="swatch none"
-        class:active={!device.color}
-        title={t('inspector.colorNone')}
-        aria-label={t('inspector.colorNone')}
-        aria-pressed={!device.color}
-        onclick={() => editor.setDeviceColor(device.id, null)}
-      >✕</button>
-      {#each TAG_COLORS as c (c)}
-        <button
-          type="button"
-          class="swatch"
-          class:active={device.color === c}
-          style:background={TAG_HEX[c]}
-          title={t(`color.${c}`)}
-          aria-label={t(`color.${c}`)}
-          aria-pressed={device.color === c}
-          onclick={() => editor.setDeviceColor(device.id, c)}
-        ></button>
-      {/each}
+        class="swatch current"
+        class:none={!device.color}
+        style:background={device.color ? TAG_HEX[device.color] : undefined}
+        title={device.color ? t(`color.${device.color}`) : t('inspector.colorNone')}
+        aria-label={t('inspector.colorPick')}
+        aria-expanded={showPalette}
+        onclick={() => (showPalette = !showPalette)}
+      >{#if !device.color}✕{/if}</button>
+      {#if showPalette}
+        <div class="palette" role="group" aria-labelledby="{id}-color">
+          <button
+            type="button"
+            class="swatch none"
+            class:active={!device.color}
+            title={t('inspector.colorNone')}
+            aria-label={t('inspector.colorNone')}
+            aria-pressed={!device.color}
+            onclick={() => { editor.setDeviceColor(device.id, null); showPalette = false; }}
+          >✕</button>
+          {#each TAG_COLORS as c (c)}
+            <button
+              type="button"
+              class="swatch"
+              class:active={device.color === c}
+              style:background={TAG_HEX[c]}
+              title={t(`color.${c}`)}
+              aria-label={t(`color.${c}`)}
+              aria-pressed={device.color === c}
+              onclick={() => { editor.setDeviceColor(device.id, c); showPalette = false; }}
+            ></button>
+          {/each}
+        </div>
+      {/if}
     </div>
   </div>
   <label class="toggle" title={t('inspector.lockedHint')}>
@@ -195,7 +216,19 @@
   .swatches {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 5px;
+  }
+  .palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .swatch.current {
+    position: relative;
+  }
+  .swatch.current[aria-expanded='true'] {
+    border-color: var(--text);
   }
   .swatch {
     width: 22px;

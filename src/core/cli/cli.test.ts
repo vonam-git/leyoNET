@@ -33,6 +33,7 @@ group('CLI Router', () => {
       'interface eth1',
       'ip address 10.0.0.1 255.255.255.252',
       'shutdown',
+      'duplex full',
       'exit',
       'ip route 0.0.0.0/0 10.0.0.2',
       'end',
@@ -42,11 +43,12 @@ group('CLI Router', () => {
     const device = getDevice(topology, r)!;
     expect(device.name).toBe('Core');
     expect(device.interfaces[0]).toMatchObject({ ip: '192.168.1.1', mask: '255.255.255.0', description: 'Uplink LAN' });
-    expect(device.interfaces[1]).toMatchObject({ ip: '10.0.0.1', mask: '255.255.255.252', shutdown: true });
+    expect(device.interfaces[1]).toMatchObject({ ip: '10.0.0.1', mask: '255.255.255.252', shutdown: true, duplex: 'full' });
     expect(device.routes).toEqual([{ network: '0.0.0.0', mask: '0.0.0.0', gateway: '10.0.0.2' }]);
     expect(prompt(topology, session)).toBe('Core#');
     const config = runningConfig(device);
     expect(config).toContain(' ip address 192.168.1.1/24');
+    expect(config).toContain(' duplex full');
     expect(config).toContain('ip route 0.0.0.0/0 10.0.0.2');
   });
 

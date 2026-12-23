@@ -13,6 +13,7 @@ export const DEVICE_TYPES: readonly DeviceType[] = [
   'notebook',
   'pc',
   'server',
+  'nas',
   'ipphone',
   'camera',
   'printer',
@@ -38,6 +39,9 @@ export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
   notebook: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   pc: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   server: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  // NAS (Netzwerkspeicher): server-ähnliches Endgerät mit 1–4 Anschlüssen. Die Anschlüsse lassen sich
+  // einzeln adressieren (Multihoming) oder zu einem LACP-Team bündeln (eine gemeinsame Adresse).
+  nas: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 4 },
   // IP-Telefon und IP-Kamera: Endgeräte mit einem Anschluss, gespeist per PoE (siehe poe.ts).
   ipphone: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   camera: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
@@ -100,12 +104,12 @@ export function routingModeOf(device: Device): RoutingMode {
 
 /** Geräte, die in ein Rack eingebaut werden können. */
 export function isRackable(type: DeviceType): boolean {
-  return type === 'switch' || type === 'l3switch' || isRouterLike(type) || type === 'modem' || type === 'server' || type === 'wlc';
+  return type === 'switch' || type === 'l3switch' || isRouterLike(type) || type === 'modem' || type === 'server' || type === 'nas' || type === 'wlc';
 }
 
-/** Endgeräte mit Diensten (DHCP, DNS, Web, Mail): Server, und Rechner als Kompromiss für einfache Netze. */
+/** Endgeräte mit Diensten (DHCP, DNS, Web, Mail): Server und NAS, und Rechner als Kompromiss für einfache Netze. */
 export function canHostServices(type: DeviceType): boolean {
-  return type === 'server' || type === 'pc';
+  return type === 'server' || type === 'nas' || type === 'pc';
 }
 
 /** Endgeräte, die per WLAN verbunden werden können. */

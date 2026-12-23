@@ -1,6 +1,6 @@
 <script lang="ts">
   import AdapterInfo from './AdapterInfo.svelte';
-  import { PORT_FAULTS, SFP_MODULES, cableAt, getDevice, linkStatus, otherEnd, vlanColor, vlanLabel, type Device, type PortFault, type SfpModule, type TagColor } from '../../core';
+  import { PORT_DUPLEX, PORT_FAULTS, SFP_MODULES, cableAt, getDevice, linkStatus, otherEnd, vlanColor, vlanLabel, type Device, type Duplex, type PortFault, type SfpModule, type TagColor } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
@@ -128,6 +128,18 @@
                 onchange={(e) => editor.setInterfaceShutdown(device.id, iface.index, !e.currentTarget.checked)}
               />
               {t('ports.enabled')}
+            </label>
+            {/if}
+            {#if !device.unmanaged && !iface.serial}
+            <label class="field">
+              <span>{t('ports.duplex')}</span>
+              <select
+                value={iface.duplex ?? 'auto'}
+                disabled={!editor.editable}
+                onchange={(e) => editor.setInterfaceDuplex(device.id, iface.index, e.currentTarget.value as Duplex)}
+              >
+                {#each PORT_DUPLEX as d (d)}<option value={d}>{t(`ports.duplex.${d}`)}</option>{/each}
+              </select>
             </label>
             {/if}
             {#if editor.editable}

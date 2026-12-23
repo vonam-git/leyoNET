@@ -17,6 +17,7 @@ import {
   addDevice,
   addDnsRecord,
   setDnsForwarder,
+  setDnsEncrypted,
   addMailbox,
   addStaticRoute,
   removeDnsRecord,
@@ -86,6 +87,7 @@ import {
   setInterfaceDescription,
   setInterfaceMac,
   setInterfaceShutdown,
+  setInterfaceDuplex,
   setIpRouting,
   setRoutingMode,
   setProjectTitle,
@@ -97,8 +99,16 @@ import {
   type FirewallRule,
   addVpnTunnel,
   removeVpnTunnel,
+  setVpnServer,
+  setVpnClient,
+  setWireguardServer,
+  setWireguardClient,
   type FirewallConfig,
   type VpnTunnel,
+  type RemoteVpnServer,
+  type VpnClient,
+  type WireguardServer,
+  type WireguardClient,
   setInterfaceIpv6,
   setInterfaceDhcp6,
   setInterfaceDns6,
@@ -125,6 +135,7 @@ import {
   addVrfRoute,
   removeVrfRoute,
   setPortChannel,
+  setNasTeam,
   setLoopback,
   removeLoopback,
   createVlan,
@@ -150,6 +161,7 @@ import {
   setSfpModule,
   MAX_SNAPSHOTS,
   type PortFault,
+  type Duplex,
   type SfpModule,
   type CliConfig,
   type DocArea,
@@ -680,6 +692,12 @@ class Editor {
     return this.#applyForm(setDnsForwarder(this.topology, id, address));
   }
 
+  setDnsEncrypted(id: string, which: 'doh' | 'dot', on: boolean) {
+    if (!this.editable) return;
+    const next = this.#check(setDnsEncrypted(this.topology, id, which, on));
+    if (next) this.#commit(next);
+  }
+
   removeDnsRecord(id: string, index: number) {
     if (!this.editable) return;
     const next = this.#check(removeDnsRecord(this.topology, id, index));
@@ -1001,6 +1019,10 @@ class Editor {
     this.#live(setInterfaceShutdown(this.topology, id, index, shutdown));
   }
 
+  setInterfaceDuplex(id: string, index: number, duplex: Duplex) {
+    this.#live(setInterfaceDuplex(this.topology, id, index, duplex));
+  }
+
   setInterfaceColor(id: string, index: number, color: TagColor | null) {
     this.#edit(setInterfaceColor(this.topology, id, index, color));
   }
@@ -1169,6 +1191,22 @@ class Editor {
     this.#edit(removeVpnTunnel(this.topology, id, index));
   }
 
+  setVpnServer(id: string, server: RemoteVpnServer | null): TopologyError | null {
+    return this.#applyForm(setVpnServer(this.topology, id, server));
+  }
+
+  setVpnClient(id: string, client: VpnClient | null): TopologyError | null {
+    return this.#applyForm(setVpnClient(this.topology, id, client));
+  }
+
+  setWireguardServer(id: string, server: WireguardServer | null): TopologyError | null {
+    return this.#applyForm(setWireguardServer(this.topology, id, server));
+  }
+
+  setWireguardClient(id: string, client: WireguardClient | null): TopologyError | null {
+    return this.#applyForm(setWireguardClient(this.topology, id, client));
+  }
+
   // --- IPv6 ---------------------------------------------------------------------
 
   /** IP-Version des Projekts (nur im Entwurf; die Simulation startet danach neu). */
@@ -1232,6 +1270,10 @@ class Editor {
 
   removeLoopback(id: string, n: number): TopologyError | null {
     return this.#applyForm(removeLoopback(this.topology, id, n));
+  }
+
+  setNasTeam(id: string, on: boolean): TopologyError | null {
+    return this.#applyForm(setNasTeam(this.topology, id, on));
   }
 
   setPortChannel(id: string, index: number, channel: number | null, mode: ChannelMode = 'active'): TopologyError | null {

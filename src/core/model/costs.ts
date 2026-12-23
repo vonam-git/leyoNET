@@ -13,6 +13,9 @@ export const PRICES = {
   server: 2800,
   serverRack: 4500,
   loadBalancer: 4900,
+  /** NAS (Netzwerkspeicher): Grundgerät, dazu je zusätzlichem Anschluss (für Teaming/Multihoming). */
+  nas: 1600,
+  nasPort: 70,
   groupMember: 900,
   switchBase: 120,
   switchPort: 20,
@@ -81,6 +84,8 @@ export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'varian
       return PRICES.display;
     case 'server':
       return device.variant === 'rack' ? PRICES.serverRack : device.variant === 'loadbalancer' ? PRICES.loadBalancer : PRICES.server;
+    case 'nas':
+      return PRICES.nas + Math.max(0, device.interfaces.length - 1) * PRICES.nasPort;
     case 'clientgroup':
       return (device.groupSize ?? 0) * PRICES.groupMember;
     case 'switch':

@@ -8,6 +8,7 @@
   import AvatarEditor from './AvatarEditor.svelte';
   import DemoDialog from './DemoDialog.svelte';
   import DeviceWindow from './DeviceWindow.svelte';
+  import ScopeWindow from './ScopeWindow.svelte';
   import FeaturesDialog from './FeaturesDialog.svelte';
   import FeedbackDialog from './FeedbackDialog.svelte';
   import IpCalculator from './IpCalculator.svelte';
@@ -37,6 +38,10 @@
 
 {#each dialogs.deviceWindows as win (win.key)}
   <DeviceWindow {win} />
+{/each}
+
+{#each dialogs.scopeWindows as win (win.key)}
+  <ScopeWindow {win} />
 {/each}
 
 {#if dialogs.open === 'about'}

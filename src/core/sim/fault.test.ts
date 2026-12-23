@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { setPortFault } from '../model/topology';
+import { setInterfaceDuplex, setPortFault } from '../model/topology';
 import { Simulation } from './simulation';
 import { NetBuilder, unwrap as u } from './testing';
 import { evaluateGoal } from '../tasks/tasks';
@@ -65,5 +65,59 @@ group('Eingebaute Port-Störungen (Fehlersuche)', () => {
     // Port 2 des Switches hat kein Kabel: eine Störung dort darf die Prüfung nicht blockieren.
     const spare = u(setPortFault(t, sw, 2, 'crc'));
     expect(evaluateGoal(spare, { id: 'g', text: '', check: { type: 'faultFixed', from: 'PC', to: 'Server' } }).passed).toBe(true);
+  });
+});
+
+/** Zählt Ping-Antworten über mehrere Versuche. PC-Anschluss ist Index 0 (NetBuilder nimmt den tiefsten freien). */
+function pingReplies(t: Topology, from: string, to: string, tries = 20): { replies: number; losses: number } {
+  const sim = new Simulation(t);
+  sim.runUntil(10_000);
+  const before = sim.getDeviceState(from).console.length;
+  for (let i = 0; i < tries; i++) {
+    sim.ping(from, to);
+    sim.runUntil(sim.now + 3000);
+  }
+  const lines = sim.getDeviceState(from).console.slice(before);
+  return { replies: lines.filter((l) => l.code === 'ping.reply').length, losses: lines.filter((l) => l.code === 'ping.timeout').length };
+}
+
+group('Duplex als Anschluss-Einstellung', () => {
+  it('auto/auto handelt Vollduplex aus: kein Verlust', () => {
+    const { t, pc } = net();
+    const r = pingReplies(t, pc, '192.168.1.10', 8);
+    expect(r.losses).toBe(0);
+    expect(r.replies).toBeGreaterThan(0);
+  });
+
+  it('eine fest eingestellte Seite gegen auto = Fehlanpassung mit Teilverlust', () => {
+    const { t, pc } = net();
+    // PC fest Vollduplex, Switch bleibt auto → auto fällt auf Halbduplex → Fehlanpassung.
+    const mismatch = u(setInterfaceDuplex(t, pc, 0, 'full'));
+    const r = pingReplies(mismatch, pc, '192.168.1.10');
+    expect(r.replies).toBeGreaterThan(0); // nicht tot
+    expect(r.losses).toBeGreaterThan(0); // aber instabil
+  });
+
+  it('Umstellen auf «auto» behebt die Fehlanpassung', () => {
+    const { t, pc } = net();
+    const mismatch = u(setInterfaceDuplex(t, pc, 0, 'full'));
+    const fixed = u(setInterfaceDuplex(mismatch, pc, 0, 'auto'));
+    expect(pingReplies(fixed, pc, '192.168.1.10', 8).losses).toBe(0);
+  });
+
+  it('gleiche feste Einstellung an beiden Enden passt (kein Verlust)', () => {
+    const { t, pc, sw } = net();
+    const both = u(setInterfaceDuplex(u(setInterfaceDuplex(t, pc, 0, 'full')), sw, 1, 'full'));
+    expect(pingReplies(both, pc, '192.168.1.10', 8).losses).toBe(0);
+  });
+
+  it('ein serieller Anschluss kennt keinen Duplex-Modus', () => {
+    const b = new NetBuilder();
+    b.host('Server', '192.168.1.10', '24', '192.168.1.1');
+    const r1 = b.router('R1', ['10.0.0.1/30']);
+    b.serial(r1, 0);
+    const res = setInterfaceDuplex(b.topology, r1, 0, 'full');
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.code).toBe('duplexNotSerial');
   });
 });

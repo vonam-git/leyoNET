@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "router",
+        "name": "Firmen-Gateway",
+        "position": {
+          "x": 740,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "203.0.113.1",
+            "mask": "255.255.255.252"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:01:01",
+            "ip": "10.0.0.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "wgServer": {
+          "name": "Homeoffice",
+          "privateKey": "gw-schluessel-2026",
+          "network": "10.0.0.0/24",
+          "peers": [
+            {
+              "publicKey": "3c24c4bcf8d870e7",
+              "address": "10.0.9.2"
+            }
+          ]
+        },
+        "routes": [
+          {
+            "network": "0.0.0.0",
+            "mask": "0.0.0.0",
+            "gateway": "203.0.113.2"
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "internet",
+        "name": "Internet",
+        "position": {
+          "x": 420,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "198.51.100.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01",
+            "ip": "203.0.113.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          }
+        ]
+      },
+      {
+        "id": "d3",
+        "type": "pc",
+        "name": "Intranet-Server",
+        "position": {
+          "x": 1040,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "10.0.0.20",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.0.1",
+        "webServer": {
+          "files": [
+            {
+              "path": "/index.html",
+              "content": "<h1>Intranet</h1><p>Diese Seite kam verschlüsselt durch den WireGuard-Tunnel.</p>"
+            }
+          ]
+        }
+      },
+      {
+        "id": "d4",
+        "type": "pc",
+        "name": "Notebook Homeoffice",
+        "position": {
+          "x": 100,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "198.51.100.1",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "198.51.100.2",
+        "wgClient": {
+          "name": "Arbeit",
+          "gateway": "203.0.113.1",
+          "privateKey": "nb-schluessel-2026",
+          "peerKey": "a44f30f22ebc8c41",
+          "address": "10.0.9.2",
+          "allowed": "10.0.0.0/24"
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c5",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c6",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c7",
+        "a": {
+          "device": "d1",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      }
+    ],
+    "nextId": 8
+  },
+  "configuration": {}
+}
+

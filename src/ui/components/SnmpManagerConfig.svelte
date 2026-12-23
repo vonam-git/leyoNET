@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { setSnmpManager, type Device, type SnmpManagerConfig } from '../../core';
+  import { lldpMap, setSnmpManager, type Device, type SnmpManagerConfig } from '../../core';
   import { t } from '../../i18n';
   import { editor } from '../state/editor.svelte';
   import { simStore } from '../state/sim.svelte';
@@ -15,6 +15,10 @@
   const live = $derived((simStore.tick, editor.acting && config ? simStore.sim?.getDeviceState(device.id).snmpManager : undefined));
   let error = $state<string | null>(null);
   let target = $state('');
+
+  // Netzkarte aus LLDP (IEEE 802.1AB): aus den Nachbartabellen aller Geräte, verglichen mit dem Plan.
+  const nameOf = (id: string) => editor.topology.devices.find((d) => d.id === id)?.name ?? id;
+  const map = $derived((simStore.tick, editor.acting && config ? (simStore.sim ? lldpMap(editor.topology, (id) => simStore.sim!.getDeviceState(id).lldp ?? []) : undefined) : undefined));
 
   function apply(next: SnmpManagerConfig | null): boolean {
     const result = setSnmpManager(editor.topology, device.id, next);
@@ -78,6 +82,22 @@
     <input bind:value={target} placeholder="192.168.1.1" spellcheck="false" autocomplete="off" disabled={locked} aria-label={t('snmpManager.col.target')} />
     <button type="submit" disabled={locked || !target.trim()}>{t('snmpManager.add')}</button>
   </form>
+  {#if map}
+    <h4 data-help="lldp">{t('snmpManager.map')}</h4>
+    {#if map.expected.length === 0 && map.discovered.length === 0}
+      <p class="muted">{t('snmpManager.mapNone')}</p>
+    {:else}
+      <ul class="map">
+        {#each map.discovered as e (e.a + e.b)}
+          <li>{nameOf(e.a)} ↔ {nameOf(e.b)}</li>
+        {/each}
+        {#each map.missing as e (e.a + e.b)}
+          <li class="gap">{nameOf(e.a)} ↔ {nameOf(e.b)} <small>{t('snmpManager.mapGap')}</small></li>
+        {/each}
+      </ul>
+      <p class="mapStatus" class:ok={map.matches} class:warn={!map.matches}>{map.matches ? t('snmpManager.mapOk') : t('snmpManager.mapDiff', { count: map.missing.length + map.extra.length })}</p>
+    {/if}
+  {/if}
   {#if live}
     <h4>{t('snmpManager.traps')}</h4>
     <ul class="log" role="log" aria-label={t('snmpManager.traps')}>
@@ -161,6 +181,35 @@
   }
   .log li.warn {
     border-left-color: #8f1d24;
+  }
+  .map {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 3px;
+    font-size: 0.85rem;
+  }
+  .map li {
+    padding: 3px 8px;
+    border-left: 4px solid #1f8a4c;
+  }
+  .map li.gap {
+    border-left-color: #8f1d24;
+  }
+  .map li.gap small {
+    display: inline;
+    color: #8f1d24;
+  }
+  .mapStatus {
+    font-size: 0.85rem;
+    margin: 4px 0 0;
+  }
+  .mapStatus.ok {
+    color: #1f8a4c;
+  }
+  .mapStatus.warn {
+    color: #8f1d24;
   }
   .muted {
     color: var(--muted);

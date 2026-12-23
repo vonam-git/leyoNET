@@ -1,5 +1,5 @@
 import { parseIp, parseMask } from '../net/ipv4';
-import type { ApGroup, Device, Topology, WlanBand, WlanProfile, WlanProfileBand, WlcConfig } from './types';
+import type { ApGroup, Device, Topology, WlanBand, WlanProfile, WlanProfileBand, WlanSecurity, WlcConfig } from './types';
 
 /**
  * WLAN-Controller (WLC) und verwaltete Access Points.
@@ -38,9 +38,38 @@ export function wlcAddress(d: Device): string | undefined {
   return d.type === 'wlc' ? d.interfaces[0]?.ip : undefined;
 }
 
-/** WPA2: leer (offen) oder 8–63 Zeichen. */
-function passwordOk(password: string | undefined): boolean {
-  return !password || (password.length >= 8 && password.length <= 63);
+export const WLAN_SECURITY_MODES: readonly WlanSecurity[] = ['open', 'wpa2', 'wpa3', 'wpa2-enterprise', 'wpa3-enterprise'];
+
+/** Verfahren eines Netzes; abwärtskompatibel aus dem Passwort abgeleitet, wenn nicht gesetzt. */
+export function wlanSecurity(net: { security?: WlanSecurity; password?: string }): WlanSecurity {
+  if (net.security) return net.security;
+  return net.password ? 'wpa2' : 'open';
+}
+
+/** Enterprise (802.1X/EAP mit RADIUS)? */
+export const isEnterpriseWlan = (s: WlanSecurity): boolean => s === 'wpa2-enterprise' || s === 'wpa3-enterprise';
+/** Personal (gemeinsames Passwort, WPA2-PSK bzw. WPA3-SAE)? */
+export const isPersonalWlan = (s: WlanSecurity): boolean => s === 'wpa2' || s === 'wpa3';
+
+/**
+ * Sicherheit eines Funknetzes prüfen (Profil oder eigenständiger AP):
+ * Personal braucht ein Passwort (8–63 Zeichen), Enterprise einen RADIUS-Server (IPv4),
+ * offen keines von beidem. Fehlt `security`, gilt die abgeleitete Voreinstellung.
+ */
+export function checkWlanSecurity(net: { security?: WlanSecurity; password?: string; radius?: string }): WlcIssue | null {
+  if (net.security !== undefined && !WLAN_SECURITY_MODES.includes(net.security)) return { code: 'invalidSecurity', field: 'security' };
+  const mode = wlanSecurity(net);
+  if (isPersonalWlan(mode)) {
+    if (!net.password || net.password.length < 8 || net.password.length > 63) return { code: 'invalidPassword', field: 'password' };
+    if (net.radius) return { code: 'invalidRadius', field: 'radius' };
+  } else if (isEnterpriseWlan(mode)) {
+    if (!net.radius || parseIp(net.radius) === null) return { code: 'invalidRadius', field: 'radius' };
+    if (net.password) return { code: 'invalidPassword', field: 'password' };
+  } else {
+    if (net.password) return { code: 'invalidPassword', field: 'password' };
+    if (net.radius) return { code: 'invalidRadius', field: 'radius' };
+  }
+  return null;
 }
 
 export function checkWlanProfile(p: WlanProfile): WlcIssue | null {
@@ -48,7 +77,8 @@ export function checkWlanProfile(p: WlanProfile): WlcIssue | null {
   if (!WLC_NAME.test(p.name)) return { code: 'invalidProfileName', field: 'name', params: { value: p.name.slice(0, 40) } };
   const ssid = p.ssid.trim();
   if (ssid.length < 1 || ssid.length > 32) return { code: 'invalidSsid', field: 'ssid' };
-  if (!passwordOk(p.password)) return { code: 'invalidPassword', field: 'password' };
+  const security = checkWlanSecurity(p);
+  if (security) return security;
   if (!Number.isInteger(p.vlan) || p.vlan < 1 || p.vlan > 4094) return { code: 'invalidVlan', field: 'vlan' };
   if (!WLAN_PROFILE_BANDS.includes(p.band)) return { code: 'invalidChannel', field: 'band' };
   return null;
@@ -102,6 +132,9 @@ export function normalizeWlc(config: WlcConfig): WlcConfig {
       name: p.name,
       ssid: p.ssid.trim(),
       ...(p.password ? { password: p.password } : {}),
+      ...(p.security ? { security: p.security } : {}),
+      ...(p.radius ? { radius: p.radius } : {}),
+      ...(p.guest ? { guest: true } : {}),
       vlan: p.vlan,
       band: p.band,
       ...(p.hidden ? { hidden: true } : {}),
@@ -164,6 +197,9 @@ export function controllerOf(t: Topology, ap: Device): Device | undefined {
 export interface ServedWlan {
   ssid: string;
   password?: string;
+  security?: WlanSecurity;
+  radius?: string;
+  guest?: boolean;
   /** Nur verwaltete Access Points: VLAN des Profils. */
   vlan?: number;
   hidden?: boolean;
@@ -172,13 +208,16 @@ export interface ServedWlan {
 /** Funknetze eines Access Points laut Netzplan (eigenständig: die eigene SSID; verwaltet: die Profile vom Controller). */
 export function servedWlans(t: Topology, ap: Device): ServedWlan[] {
   if (ap.type !== 'accesspoint' || !ap.wlan) return [];
-  if (!isManagedAp(ap)) return [{ ssid: ap.wlan.ssid, ...(ap.wlan.password ? { password: ap.wlan.password } : {}) }];
+  if (!isManagedAp(ap)) {
+    const w = ap.wlan;
+    return [{ ssid: w.ssid, ...(w.password ? { password: w.password } : {}), ...(w.security ? { security: w.security } : {}), ...(w.radius ? { radius: w.radius } : {}), ...(w.guest ? { guest: true } : {}) }];
+  }
   const wlc = controllerOf(t, ap);
   return profilesForAp(wlc?.wlc, ap.name, ap.wlan.band).map(toServed);
 }
 
 export function toServed(p: WlanProfile): ServedWlan {
-  return { ssid: p.ssid, ...(p.password ? { password: p.password } : {}), vlan: p.vlan, ...(p.hidden ? { hidden: true } : {}) };
+  return { ssid: p.ssid, ...(p.password ? { password: p.password } : {}), ...(p.security ? { security: p.security } : {}), ...(p.radius ? { radius: p.radius } : {}), ...(p.guest ? { guest: true } : {}), vlan: p.vlan, ...(p.hidden ? { hidden: true } : {}) };
 }
 
 export interface ApModeInput {

@@ -136,6 +136,7 @@ export const SHOP: readonly ShopItem[] = [
   device('group50', 'endpoints', 'clientgroup', { options: { groupSize: 50 } }),
 
   device('server', 'servers', 'server'),
+  device('nas', 'servers', 'nas'),
   device('serverRack', 'servers', 'server', { options: { variant: 'rack' }, features: ['tool.racks'] }),
   device('serverDhcp', 'servers', 'server', { prepare: serverPreset('192.168.1.2', ['dhcp']), features: ['service.dhcp'] }),
   device('serverDns', 'servers', 'server', { prepare: serverPreset('192.168.1.3', ['dns']), features: ['service.dns'] }),

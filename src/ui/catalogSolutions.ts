@@ -46,6 +46,12 @@ import {
   setDhcpPool,
   setDhcpServer,
   setFlowExport,
+  setDnsEncrypted,
+  setFileShare,
+  setReverseProxy,
+  setCertAuthority,
+  issueCertificate,
+  setCaTrust,
   setLldp,
   setMonitorSource,
   setMonitorDestination,
@@ -393,7 +399,27 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   },
   'flow-export': (t) => unwrap(setFlowExport(t, byName(t, 'Router'), { collector: '192.168.10.30', protocol: 'ipfix', idleTimeout: 5 })),
   'metrics-exporter': (t) => unwrap(setHostService(t, byName(t, 'Server'), 'metricsExporter', true)),
+  'file-share': (t) => unwrap(setFileShare(t, byName(t, 'NAS'), { smb: true, shares: [{ name: 'projekte', files: ['konzept.txt', 'plan.pdf'] }] })),
+  'secure-dns': (t) => unwrap(setDnsEncrypted(t, byName(t, 'DNS'), 'doh', true)),
+  'reverse-proxy': (t) => unwrap(setReverseProxy(t, byName(t, 'Proxy'), { rules: [{ host: 'shop.schule.example', backend: '192.168.10.101' }] })),
+  certificate: (t) => {
+    const ca = byName(t, 'CA');
+    return unwrap(issueCertificate(unwrap(setCertAuthority(t, ca, true)), ca, 'www.schule.example', 365));
+  },
+  https: (t) => {
+    const ca = byName(t, 'CA');
+    // Zertifikat für den Webserver ausstellen und dort installieren, dann der CA auf PC 1 vertrauen.
+    const issued = unwrap(issueCertificate(t, ca, 'www.schule.example', 365, byName(t, 'Webserver')));
+    return unwrap(setCaTrust(issued, byName(issued, 'PC 1'), 'CA Root CA', true));
+  },
+  'https-proxy': (t) => {
+    const ca = byName(t, 'CA');
+    // Zertifikat für den Proxy-Namen ausstellen und auf dem Proxy installieren, dann der CA vertrauen.
+    const issued = unwrap(issueCertificate(t, ca, 'shop.schule.example', 365, byName(t, 'Proxy')));
+    return unwrap(setCaTrust(issued, byName(issued, 'PC 1'), 'CA Root CA', true));
+  },
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
+  'nms-map': (t) => ['Server', 'Switch', 'Router', 'Notebook', 'Access Point'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {
     const sw = byName(t, 'SW');
     const swPort = (name: string) => {
@@ -449,6 +475,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
       t = unwrap(connect(t, byName(t, n), byName(t, 'Access Point'), 'wireless')).topology;
     }
     return t;
+  },
+  'wlan-enterprise': (t) => {
+    // WLAN auf WPA2-Enterprise umstellen und auf den RADIUS-Server zeigen.
+    t = unwrap(setWlan(t, byName(t, 'Access Point'), { ssid: 'Schule', security: 'wpa2-enterprise', radius: '172.16.0.1', band: '5', channel: 36 }));
+    // Das Notebook meldet sich mit der 802.1X-Kennung an, die der RADIUS-Server kennt.
+    return unwrap(setWifiClient(t, byName(t, 'Lehrer-Notebook'), { ssid: 'Schule', user: 'lehrer', password: 'Schule-2026' }));
   },
   vlans: (t) => {
     const sw = byName(t, 'Switch');

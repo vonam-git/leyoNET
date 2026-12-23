@@ -1,6 +1,6 @@
 <script lang="ts">
   import ResizeGrip from './ResizeGrip.svelte';
-  import { DEVICE_SPECS, canInstall, canLog, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
+  import { DEVICE_SPECS, canInstall, canLog, canLldp, canManage, canVrrp, configSaved, hasCli, runningConfig, setStartupConfig, canQos, canBePowered, canSupplyPoe, needsPoe, canAccessList, canAutoRoute, canFirewall, canVrf, canVpnClient, routingModeOf, canHostServices, canUseWifi, getDevice, hasRoutingTable, isRouterLike, isRouterType, isSwitchType } from '../../core';
   import { t } from '../../i18n';
   import { typeLabel } from '../labels';
   import { dialogs, type DeviceWindowState } from '../state/dialogs.svelte';
@@ -27,6 +27,7 @@
   import Icon from './Icon.svelte';
   import MailAccountForm from './MailAccountForm.svelte';
   import ModemConfig from './ModemConfig.svelte';
+  import NasConfig from './NasConfig.svelte';
   import NetDevicePanel from './NetDevicePanel.svelte';
   import PortPanel from './PortPanel.svelte';
   import PortTable from './PortTable.svelte';
@@ -46,6 +47,10 @@
   import OperationsConfig from './OperationsConfig.svelte';
   import WifiClientForm from './WifiClientForm.svelte';
   import VpnConfig from './VpnConfig.svelte';
+  import RemoteVpnConfig from './RemoteVpnConfig.svelte';
+  import VpnClientConfig from './VpnClientConfig.svelte';
+  import WgServerConfig from './WgServerConfig.svelte';
+  import WgClientConfig from './WgClientConfig.svelte';
   import VrrpConfig from './VrrpConfig.svelte';
   import WlanConfig from './WlanConfig.svelte';
   import WlcConfig from './WlcConfig.svelte';
@@ -62,9 +67,11 @@
   const uid = $derived(`dw${win.key}`);
 
   const device = $derived(getDevice(editor.topology, win.id));
-  const front = $derived(dialogs.deviceWindows.every((w) => w.z <= win.z));
-  /** Stapelreihenfolge 0…5 (statt der fortlaufenden Zahl), damit Führung und Meldungen darüber bleiben. */
-  const rank = $derived(dialogs.deviceWindows.filter((w) => w.z < win.z).length);
+  /** Gerätefenster und Oszilloskop-Fenster teilen eine Stapelordnung (gemeinsamer z-Zähler). */
+  const stacked = $derived([...dialogs.deviceWindows, ...dialogs.scopeWindows]);
+  const front = $derived(stacked.every((w) => w.z <= win.z));
+  /** Stapelreihenfolge 0…n (statt der fortlaufenden Zahl), damit Führung und Meldungen darüber bleiben. */
+  const rank = $derived(stacked.filter((w) => w.z < win.z).length);
 
   /** Geräte in der Reihenfolge für ◀ ▶: auf dem angezeigten Stockwerk, nach Namen sortiert. */
   const order = $derived(
@@ -94,7 +101,7 @@
     if (canFirewall(d.type) && (ui.has('net.firewall') || d.type === 'firewall')) list.push('firewall');
     if (canAccessList(d.type) && ui.has('net.acl')) list.push('acl');
     if (canVrf(d.type) && ui.has('net.vrf')) list.push('vrf');
-    if (isRouterLike(d.type) && ui.has('net.vpn')) list.push('vpn');
+    if ((isRouterLike(d.type) || canVpnClient(d.type)) && ui.has('net.vpn')) list.push('vpn');
     if (canVrrp(d.type) && (ui.has('net.vrrp') || d.vrrp?.length)) list.push('redundancy');
     if (isSwitchType(d.type)) list.push('switching');
     // Port-Schutz am Switch und Syslog an Netzgeräten.
@@ -102,7 +109,10 @@
     const dot1x = isSwitchType(d.type) && d.type !== 'accesspoint' && (ui.has('net.dot1x') || d.radius || d.interfaces.some((i) => i.dot1x));
     const logs = role !== 'endpoint' && canLog(d.type) && (ui.has('net.syslog') || !!d.syslog);
     if (l2 || dot1x || logs) list.push('security');
-    if (canManage(d.type) && d.type !== 'clientgroup' && (ui.has('net.ntp') || ui.has('net.snmp') || ui.has('net.flow') || ui.has('net.metrics') || ui.has('net.lldp') || ui.has('net.span') || ui.has('net.sla') || ui.has('net.telemetry') || ui.has('net.netconf') || d.ntp || d.snmp || d.flowExport || d.metricsServer || d.lldp || d.monitors?.length || d.slaProbes?.length || d.telemetry || d.netconf || d.restconf)) list.push('operations');
+    const opsManage = canManage(d.type) && (ui.has('net.ntp') || ui.has('net.snmp') || ui.has('net.flow') || ui.has('net.metrics') || ui.has('net.lldp') || ui.has('net.span') || ui.has('net.sla') || ui.has('net.telemetry') || ui.has('net.netconf') || d.ntp || d.snmp || d.flowExport || d.metricsServer || d.lldp || d.monitors?.length || d.slaProbes?.length || d.telemetry || d.netconf || d.restconf);
+    // Endgeräte und Access Points bekommen den Reiter «Betrieb» für LLDP (IEEE 802.1AB).
+    const opsLldp = canLldp(d.type) && (ui.has('net.lldp') || d.lldp);
+    if (d.type !== 'clientgroup' && (opsManage || opsLldp)) list.push('operations');
     if (canQos(d.type) && (ui.has('net.qos') || d.qos || d.interfaces.some((i) => i.rate))) list.push('qos');
     if (d.type === 'ipphone' || (canHostServices(d.type) && (ui.has('service.voip') || d.sipServer))) list.push('voip');
     if ((canSupplyPoe(d.type) && (ui.has('net.poe') || d.poe)) || (canBePowered(d.type) && (ui.has('net.poe') || needsPoe(d)))) list.push('poe');
@@ -300,6 +310,7 @@
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}
             {#if editor.ipMode !== 'ipv6'}<HostConfigForm {device} />{/if}
             {#if editor.ipMode !== 'ipv4'}<Host6Form {device} />{/if}
+            {#if device.type === 'nas' && device.interfaces.length > 1 && editor.ipMode !== 'ipv6'}<NasConfig {device} />{/if}
           {:else if device.type === 'l3switch' || device.type === 'switch'}
             <SviConfig {device} />
           {:else if device.type === 'cpe'}
@@ -337,7 +348,14 @@
         {:else if tab === 'vrf'}
           <VrfConfig {device} />
         {:else if tab === 'vpn'}
-          <VpnConfig {device} />
+          {#if isRouterLike(device.type)}
+            <VpnConfig {device} />
+            <RemoteVpnConfig {device} />
+            <WgServerConfig {device} />
+          {:else}
+            <VpnClientConfig {device} />
+            <WgClientConfig {device} />
+          {/if}
         {:else if tab === 'redundancy'}
           <VrrpConfig {device} />
         {:else if tab === 'relay'}

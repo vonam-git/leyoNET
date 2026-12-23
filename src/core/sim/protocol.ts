@@ -1,7 +1,7 @@
 import { asIpv4View, type EthernetFrame } from './frames';
 
 /** Bekannte TCP-Ports und ihr Anwendungsprotokoll. */
-export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP', 514: 'Syslog', 830: 'NETCONF', 873: 'Backup', 57400: 'gNMI' };
+export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP', 445: 'SMB', 514: 'Syslog', 830: 'NETCONF', 853: 'DoT', 873: 'Backup', 2049: 'NFS', 2560: 'OCSP', 57400: 'gNMI' };
 
 const LINK_NAMES = { docsis: 'DOCSIS', gpon: 'GPON', dsl: 'DSL', pppoe: 'PPPoE', lte: 'LTE', wlan: '802.11' } as const;
 
@@ -34,6 +34,7 @@ export function protocolOf(frame: EthernetFrame): string {
   if (inner.kind === 'udp') {
     const u = inner.payload;
     if (u.kind === 'ike') return 'IKEv2';
+    if (u.kind === 'wg') return 'WireGuard';
     if (u.kind === 'data') return 'iperf';
     if (u.kind === 'sip' && u.tls) return 'TLS';
     if (u.kind === 'rtp' && u.srtp) return 'SRTP';

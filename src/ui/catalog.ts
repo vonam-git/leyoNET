@@ -18,6 +18,9 @@ import {
   setPortRate,
   setSipServer,
   setVoip,
+  addDnsRecord,
+  setCertAuthority,
+  setReverseProxy,
   setDnsServerEnabled,
   setHostService,
   setCliConfig,
@@ -25,6 +28,9 @@ import {
   setInterfaceCount,
   setInterfaceNat,
   setPortVlan,
+  setWlan,
+  setWifiClient,
+  setRadiusServer,
   setWebServerEnabled,
   saveWebFile,
   type Check,
@@ -210,6 +216,166 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'file-share',
+    stars: 2,
+    features: ['service.fileshare'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -200, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('nas', 'NAS', 200, 0)
+        .link('PC 1', 'Switch')
+        .link('NAS', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('NAS', '192.168.10.20', '24');
+      return {
+        topology: s.topology,
+        tasks: task('fileShare', 2, [goal('fileShare', 1, { type: 'shareMounted', from: 'PC 1', to: 'NAS', share: 'projekte' })]),
+      };
+    },
+  },
+  {
+    id: 'secure-dns',
+    stars: 3,
+    features: ['service.encdns'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -200, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('server', 'DNS', 200, 0)
+        .link('PC 1', 'Switch')
+        .link('DNS', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('DNS', '192.168.10.53', '24')
+        .apply((topology, id) => {
+          const next = unwrap(setDnsServerEnabled(topology, id('DNS'), true));
+          return unwrap(addDnsRecord(next, id('DNS'), { name: 'web.schule.example', type: 'A', value: '192.168.10.80', ttl: 300 }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('secureDns', 3, [goal('secureDns', 1, { type: 'secureDns', from: 'PC 1', server: 'DNS', name: 'web.schule.example', protocol: 'doh' })]),
+      };
+    },
+  },
+  {
+    id: 'reverse-proxy',
+    stars: 3,
+    features: ['service.reverseproxy'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -260, 0)
+        .add('switch', 'Switch', -80, 0)
+        .add('server', 'DNS', 120, -140)
+        .add('server', 'Proxy', 120, 0)
+        .add('server', 'Shop', 320, 120)
+        .link('PC 1', 'Switch')
+        .link('DNS', 'Switch')
+        .link('Proxy', 'Switch')
+        .link('Shop', 'Switch')
+        .host('PC 1', '192.168.10.10', '24', undefined, '192.168.10.53')
+        .host('DNS', '192.168.10.53', '24')
+        .host('Proxy', '192.168.10.80', '24')
+        .host('Shop', '192.168.10.101', '24')
+        .apply((topology, id) => {
+          let next = unwrap(setDnsServerEnabled(topology, id('DNS'), true));
+          next = unwrap(addDnsRecord(next, id('DNS'), { name: 'shop.schule.example', type: 'A', value: '192.168.10.80', ttl: 300 }));
+          next = unwrap(setWebServerEnabled(next, id('Shop'), true));
+          return unwrap(saveWebFile(next, id('Shop'), { path: '/index.html', content: t('catalog.reverseProxy.page') }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('reverseProxy', 3, [goal('reverseProxy', 1, { type: 'http', from: 'PC 1', url: 'http://shop.schule.example/index.html' })]),
+      };
+    },
+  },
+  {
+    id: 'certificate',
+    stars: 3,
+    features: ['service.certs'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -160, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('server', 'CA', 160, 0)
+        .link('PC 1', 'Switch')
+        .link('CA', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('CA', '192.168.10.9', '24');
+      return {
+        topology: s.topology,
+        tasks: task('certificate', 3, [goal('certificate', 1, { type: 'certIssued', ca: 'CA', subject: 'www.schule.example' })]),
+      };
+    },
+  },
+  {
+    id: 'https',
+    stars: 3,
+    features: ['service.certs'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -300, 0)
+        .add('switch', 'Switch', -80, 0)
+        .add('server', 'Webserver', 160, -140)
+        .add('server', 'DNS', 160, 0)
+        .add('server', 'CA', 160, 140)
+        .link('PC 1', 'Switch')
+        .link('Webserver', 'Switch')
+        .link('DNS', 'Switch')
+        .link('CA', 'Switch')
+        .host('PC 1', '10.1.1.10', '24', undefined, '10.1.1.53')
+        .host('Webserver', '10.1.1.80', '24')
+        .host('DNS', '10.1.1.53', '24')
+        .host('CA', '10.1.1.9', '24')
+        .apply((topology, id) => {
+          let next = unwrap(setWebServerEnabled(topology, id('Webserver'), true));
+          next = unwrap(saveWebFile(next, id('Webserver'), { path: '/index.html', content: t('catalog.https.page') }));
+          next = unwrap(setDnsServerEnabled(next, id('DNS'), true));
+          next = unwrap(addDnsRecord(next, id('DNS'), { name: 'www.schule.example', type: 'A', value: '10.1.1.80', ttl: 300 }));
+          return unwrap(setCertAuthority(next, id('CA'), true));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('https', 3, [goal('https', 1, { type: 'http', from: 'PC 1', url: 'https://www.schule.example/index.html' })]),
+      };
+    },
+  },
+  {
+    id: 'https-proxy',
+    stars: 4,
+    features: ['service.certs', 'service.reverseproxy'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -320, 0)
+        .add('switch', 'Switch', -100, 0)
+        .add('server', 'Proxy', 140, -150)
+        .add('server', 'Backend', 320, -150)
+        .add('server', 'DNS', 140, 0)
+        .add('server', 'CA', 140, 150)
+        .link('PC 1', 'Switch')
+        .link('Proxy', 'Switch')
+        .link('Backend', 'Switch')
+        .link('DNS', 'Switch')
+        .link('CA', 'Switch')
+        .host('PC 1', '10.1.1.10', '24', undefined, '10.1.1.53')
+        .host('Proxy', '10.1.1.7', '24')
+        .host('Backend', '10.1.1.80', '24')
+        .host('DNS', '10.1.1.53', '24')
+        .host('CA', '10.1.1.9', '24')
+        .apply((topology, id) => {
+          let next = unwrap(setReverseProxy(topology, id('Proxy'), { rules: [{ host: 'shop.schule.example', backend: '10.1.1.80' }] }));
+          next = unwrap(setWebServerEnabled(next, id('Backend'), true));
+          next = unwrap(saveWebFile(next, id('Backend'), { path: '/index.html', content: t('catalog.httpsProxy.page') }));
+          next = unwrap(setDnsServerEnabled(next, id('DNS'), true));
+          next = unwrap(addDnsRecord(next, id('DNS'), { name: 'shop.schule.example', type: 'A', value: '10.1.1.7', ttl: 300 }));
+          return unwrap(setCertAuthority(next, id('CA'), true));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('httpsProxy', 4, [goal('httpsProxy', 1, { type: 'http', from: 'PC 1', url: 'https://shop.schule.example/index.html' })]),
+      };
+    },
+  },
+  {
     id: 'lldp-map',
     stars: 2,
     features: ['net.lldp'],
@@ -229,6 +395,28 @@ const ENTRIES: CatalogEntry[] = [
           goal('lldpMap', 2, { type: 'lldpNeighbor', device: 'SW Kern', neighbor: 'Router' }),
           goal('lldpMap', 3, { type: 'lldpNeighbor', device: 'Router', neighbor: 'SW Kern' }),
         ]),
+      };
+    },
+  },
+  {
+    id: 'nms-map',
+    stars: 3,
+    features: ['net.lldp'],
+    build() {
+      const s = new Start()
+        .add('pc', 'Server', -320, 0)
+        .add('switch', 'Switch', -80, 0)
+        .router('Router', 160, -140, ['172.16.0.1/24'])
+        .add('notebook', 'Notebook', 160, 0)
+        .add('accesspoint', 'Access Point', 160, 140)
+        .link('Server', 'Switch')
+        .link('Router', 'Switch')
+        .link('Notebook', 'Switch')
+        .link('Access Point', 'Switch')
+        .host('Server', '172.16.0.10', '24');
+      return {
+        topology: s.topology,
+        tasks: task('nmsMap', 3, [goal('nmsMap', 1, { type: 'topologyMatches' })]),
       };
     },
   },
@@ -521,6 +709,38 @@ const ENTRIES: CatalogEntry[] = [
         tasks: task('wlan', 3, [
           goal('wlan', 1, { type: 'ping', from: 'Notebook 1', to: 'Server' }),
           goal('wlan', 2, { type: 'ping', from: 'Notebook 2', to: 'Notebook 1' }),
+        ]),
+      };
+    },
+  },
+  {
+    id: 'wlan-enterprise',
+    stars: 4,
+    features: ['medium.wireless', 'net.dot1x'],
+    build() {
+      const s = new Start()
+        .add('pc', 'RADIUS-Server', -340, 0)
+        .add('switch', 'Switch', -120, 0)
+        .add('accesspoint', 'Access Point', 100, 0)
+        .add('notebook', 'Lehrer-Notebook', 320, 0)
+        .link('RADIUS-Server', 'Switch')
+        .link('Access Point', 'Switch')
+        .link('Lehrer-Notebook', 'Access Point', 'wireless')
+        .host('RADIUS-Server', '172.16.0.1', '24')
+        .apply((topology, id) => {
+          let t = unwrap(setRadiusServer(topology, id('RADIUS-Server'), { secret: 'funk-geheim', users: [{ user: 'lehrer', pass: 'Schule-2026' }] }));
+          // Ausgangslage: Das WLAN ist nur mit WPA2-Personal gesichert und das Notebook kennt das Passwort nicht.
+          t = unwrap(setWlan(t, id('Access Point'), { ssid: 'Schule', password: 'altes-pw', band: '5', channel: 36 }));
+          t = unwrap(setWifiClient(t, id('Lehrer-Notebook'), { ssid: 'Schule' }));
+          t = unwrap(configureHost(t, id('Lehrer-Notebook'), { ip: '172.16.0.20', mask: '24' }));
+          return t;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('wlanEnterprise', 4, [
+          goal('wlanEnterprise', 1, { type: 'wlanSecurity', ssid: 'Schule', security: 'wpa2-enterprise' }),
+          goal('wlanEnterprise', 2, { type: 'wlanJoined', device: 'Lehrer-Notebook', ssid: 'Schule' }),
+          goal('wlanEnterprise', 3, { type: 'ping', from: 'Lehrer-Notebook', to: 'RADIUS-Server' }),
         ]),
       };
     },

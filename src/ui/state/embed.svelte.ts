@@ -1,6 +1,7 @@
 import { parseProject, serializeProject, setDeviceLocked, TAG_COLORS, type TagColor, type Topology } from '../../core';
 import { LOCALES, setLocale, t, type Locale } from '../../i18n';
 import { PROFILE_LEVELS, type ProfileLevel } from '../features';
+import { errorText } from '../labels';
 import { editor } from './editor.svelte';
 import { ui } from './ui.svelte';
 
@@ -22,6 +23,7 @@ import { ui } from './ui.svelte';
  * Schlüssel «leyonet» mit der Aktion:
  *   leyoNET → Gastgeber:  { leyonet: 'bereit', version, faehigkeiten }   beim Start
  *                         { leyonet: 'projekt', projekt, version }       bei jeder Änderung (projekt = JSON-Text)
+ *                         { leyonet: 'fehler', fehler, text, version }    wenn ein vorgegebenes Netz nicht geladen werden konnte
  *   Gastgeber → leyoNET:  { leyonet: 'laden',  projekt, ansicht? }       Netz vorgeben (projekt = JSON-Text oder Objekt)
  *                         { leyonet: 'anfordern' }                       aktuellen Stand sofort schicken
  *                         { leyonet: 'markieren', ids, farbe? }          Geräte auswählen und zentrieren
@@ -37,7 +39,7 @@ import { ui } from './ui.svelte';
  */
 
 /** Was diese Version über postMessage versteht – zur Erkennung durch die Gastgeber-Seite. */
-export const EMBED_CAPABILITIES = ['laden', 'anfordern', 'projekt', 'markieren', 'nurLesen', 'ansicht', 'schlank', 'version'] as const;
+export const EMBED_CAPABILITIES = ['laden', 'anfordern', 'projekt', 'fehler', 'markieren', 'nurLesen', 'ansicht', 'schlank', 'version'] as const;
 export interface EmbedOptions {
   profile: ProfileLevel;
   edit: boolean;
@@ -131,12 +133,21 @@ class Embed {
   /** Von der Gastgeber-Seite vorgegebenes Netz übernehmen (streng geprüft). */
   #load(project: unknown, view?: unknown, locked?: unknown) {
     const text = typeof project === 'string' ? project : project && typeof project === 'object' ? JSON.stringify(project) : '';
-    if (!text) return;
+    if (!text) return this.#loadFailed({ code: 'emptyProject' });
     const parsed = parseProject(text);
-    if (!parsed.ok) return;
+    // Früher wurde ein ungültiges Netz still verworfen: leyoNET blieb ohne Meldung leer.
+    // Jetzt sagt leyoNET warum – sichtbar und zugleich als Nachricht an die Gastgeber-Seite.
+    if (!parsed.ok) return this.#loadFailed(parsed.error);
     const topology = this.#lock(parsed.topology, locked);
     editor.replace(topology, { undoable: false, tasks: parsed.tasks ?? null, snapshots: parsed.snapshots ?? [] });
     if (view === 'alles') editor.fit();
+  }
+
+  /** Laden gescheitert: Grund anzeigen und an die Gastgeber-Seite melden. */
+  #loadFailed(error: { code: string; params?: Record<string, string | number> }) {
+    const text = errorText(error);
+    editor.notify(t('embed.loadFailed', { reason: text }), 'error');
+    this.post({ leyonet: 'fehler', fehler: error.code, text, version: __APP_VERSION__ });
   }
 
   /** Startnetz-Geräte sperren: «locked: true» = alle, oder «gesperrt: [ids]» = genannte. */

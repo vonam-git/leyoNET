@@ -431,7 +431,16 @@ export class CapwapController {
   /** WLANs, die ein AP laut Konfiguration ausstrahlen soll. */
   #desired(ap: ApRecord): CapwapWlan[] {
     const config = this.#device()?.wlc;
-    return profilesForAp(config, ap.name, ap.band).map((p) => ({ id: p.id, ssid: p.ssid, vlan: p.vlan, ...(p.password ? { key: p.password } : {}), ...(p.hidden ? { hidden: true } : {}) }));
+    return profilesForAp(config, ap.name, ap.band).map((p) => ({
+      id: p.id,
+      ssid: p.ssid,
+      vlan: p.vlan,
+      ...(p.password ? { key: p.password } : {}),
+      ...(p.security ? { security: p.security } : {}),
+      ...(p.radius ? { radius: p.radius } : {}),
+      ...(p.guest ? { guest: true } : {}),
+      ...(p.hidden ? { hidden: true } : {}),
+    }));
   }
 
   /** Abweichungen zum Aufgetragenen schicken: entfernte WLANs löschen, neue und geänderte einrichten. */

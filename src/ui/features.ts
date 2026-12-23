@@ -38,6 +38,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('device.router', 'devices', 1),
   f('device.firewall', 'devices', 3),
   f('device.server', 'devices', 1),
+  f('device.nas', 'devices', 2),
   f('device.ipphone', 'devices', 3),
   f('device.camera', 'devices', 3),
   f('device.printer', 'devices', 2),
@@ -58,10 +59,14 @@ export const FEATURES: readonly FeatureSpec[] = [
   // Dienste
   f('service.dhcp', 'services', 1),
   f('service.dns', 'services', 2),
+  f('service.encdns', 'services', 4),
   f('service.web', 'services', 2),
   f('service.mail', 'services', 3),
   f('service.voip', 'services', 3),
   f('service.loadbalancer', 'services', 4),
+  f('service.reverseproxy', 'services', 4),
+  f('service.certs', 'services', 4),
+  f('service.fileshare', 'services', 2),
   f('service.backup', 'services', 3),
   f('service.tftp', 'services', 4),
   // Netzwerk
@@ -125,6 +130,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('tool.snapshots', 'tools', 1),
   f('tool.addressBadges', 'tools', 2),
   f('tool.floors', 'tools', 2),
+  f('tool.mark', 'tools', 5),
   f('tool.costs', 'tools', 2),
   f('tool.prices', 'tools', 3),
   f('tool.racks', 'tools', 3),
@@ -177,6 +183,7 @@ export function usedFeatures(t: Topology): string[] {
     used.add(deviceFeature(d.type));
     if (d.dhcpServer) used.add('service.dhcp');
     if (d.dnsServer) used.add('service.dns');
+    if (d.dnsServer?.doh || d.dnsServer?.dot) used.add('service.encdns');
     if (d.webServer) used.add('service.web');
     if (d.scanner) used.add('tool.scanner');
     if (d.attack || d.arpGuard || d.synCookies || d.variant === 'attacker') used.add('tool.security');
@@ -191,6 +198,9 @@ export function usedFeatures(t: Topology): string[] {
     if (d.stp) used.add('net.stp');
     if (d.vrrp?.length) used.add('net.vrrp');
     if (d.loadBalancer || d.variant === 'loadbalancer') used.add('service.loadbalancer');
+    if (d.reverseProxy) used.add('service.reverseproxy');
+    if (d.ca || d.serverCert || d.trustedCas?.length) used.add('service.certs');
+    if (d.fileShare) used.add('service.fileshare');
     if (d.poe || d.power === 'poe') used.add('net.poe');
     if (d.qos || d.interfaces.some((i) => i.rate)) used.add('net.qos');
     if (d.voip || d.sipServer) used.add('service.voip');

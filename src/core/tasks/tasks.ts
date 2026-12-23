@@ -7,19 +7,21 @@ import { attackEffect, attackLogged } from './attacks';
 import { matchesAddress } from '../model/security';
 import { ATTACK_KINDS, type AttackKind } from '../model/types';
 import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
-import { cableAt, cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
+import { cableAt, cablesOf, otherEnd, pkiToday, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
 import { costOf } from '../model/costs';
 import { poeReport } from '../model/poe';
 import { configSaved } from '../cli/cli';
 import { duplicateAddresses } from '../model/duplicates';
 import { isForeignId, isInfraId } from '../model/federation';
-import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology } from '../model/types';
+import { MEDIA, type Device, type DeviceType, type Medium, type TagColor, type Topology, type WlanSecurity } from '../model/types';
+import { WLAN_SECURITY_MODES, wlanSecurity } from '../model/wlc';
 import { CODECS } from '../net/emodel';
 import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { protocolOf } from '../sim/protocol';
 import { Simulation, type PacketLogEntry } from '../sim/simulation';
+import { lldpMap } from '../sim/topomap';
 import { readExamInfo, type ExamInfo } from './exam';
 
 /** Herkunft einer IPv6-Adresse für das Lernziel «Adresse». */
@@ -39,6 +41,10 @@ export type Check =
   /** Störung behoben: `to` ist von `from` erreichbar UND keine eingebauten Defekte (Kabel/Anschluss) mehr. */
   | { type: 'faultFixed'; from: string; to: string }
   | { type: 'http'; from: string; url: string; status?: number }
+  /** `from` verbindet die Freigabe `share` auf `to` (NAS/Server) über SMB (Standard) oder NFS. */
+  | { type: 'shareMounted'; from: string; to: string; share: string; protocol?: 'smb' | 'nfs' }
+  | { type: 'secureDns'; from: string; server: string; name: string; protocol?: 'doh' | 'dot' }
+  | { type: 'certIssued'; ca: string; subject: string }
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
   | { type: 'mail'; from: string; to: string }
@@ -75,6 +81,14 @@ export type Check =
   | { type: 'dot1x'; device: string }
   /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
   | { type: 'lldpNeighbor'; device: string; neighbor: string }
+  /** Die aus LLDP entdeckte Netzkarte deckt sich mit dem gezeichneten Plan (keine Überwachungslücke). */
+  | { type: 'topologyMatches' }
+  /** Ein Funknetz `ssid` (Controller-Profil) schaltet die Clients ins VLAN `vlan`. */
+  | { type: 'ssidVlan'; ssid: string; vlan: number }
+  /** Das Funknetz `ssid` nutzt das Sicherheitsverfahren `security` (IEEE 802.11-2020). */
+  | { type: 'wlanSecurity'; ssid: string; security: WlanSecurity }
+  /** Das Endgerät `device` ist dem Funknetz `ssid` beigetreten (angemeldet). */
+  | { type: 'wlanJoined'; device: string; ssid: string }
   /** Der Analyse-Rechner `analyzer` schneidet am SPAN-Zielport von `device` die Rahmen von `source` mit (Port-Mirroring). */
   | { type: 'mirror'; device: string; source: string; analyzer: string }
   /** `device` (Router mit IP SLA) misst `target` als erreichbar (ICMP-Echo-Probe antwortet). */
@@ -178,6 +192,9 @@ export const CHECK_TYPES = [
   'noPing',
   'faultFixed',
   'http',
+  'shareMounted',
+  'secureDns',
+  'certIssued',
   'dhcpLease',
   'mail',
   'port',
@@ -194,6 +211,10 @@ export const CHECK_TYPES = [
   'apJoined',
   'dot1x',
   'lldpNeighbor',
+  'topologyMatches',
+  'ssidVlan',
+  'wlanSecurity',
+  'wlanJoined',
   'mirror',
   'slaOk',
   'telemetrySubscribed',
@@ -530,6 +551,40 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       }
       return fail(id, 'httpFailed', { url: check.url, detail: status ?? browser?.steps.at(-1)?.code ?? '' });
     }
+    case 'shareMounted': {
+      const from = need(check.from);
+      if (!from) return missing(check.from);
+      const to = need(check.to);
+      const protocol = check.protocol ?? 'smb';
+      const sim = bootedSimulation(topology);
+      const address = to ? (staticIpv4(to) ?? sim.getDeviceState(to.id).address?.ip) : check.to;
+      if (!address) return fail(id, 'noAddress', { name: check.to });
+      sim.runCommand(from.id, `${protocol} ${address} ${check.share}`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const seen = sim.getDeviceState(from.id).console.some((l) => l.code === `${protocol}.listing`);
+      return seen ? { id, passed: true } : fail(id, 'shareNotMounted', { from: from.name, share: check.share, to: check.to });
+    }
+    case 'secureDns': {
+      const from = need(check.from);
+      if (!from) return missing(check.from);
+      const server = need(check.server);
+      const protocol = check.protocol ?? 'doh';
+      const sim = bootedSimulation(topology);
+      const address = server ? (staticIpv4(server) ?? sim.getDeviceState(server.id).address?.ip) : check.server;
+      if (!address) return fail(id, 'noAddress', { name: check.server });
+      sim.runCommand(from.id, `${protocol} ${address} ${check.name}`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const seen = sim.getDeviceState(from.id).console.some((l) => l.code === `${protocol}.answer`);
+      return seen ? { id, passed: true } : fail(id, 'dnsNotResolved', { from: from.name, name: check.name, protocol });
+    }
+    case 'certIssued': {
+      const ca = need(check.ca);
+      if (!ca) return missing(check.ca);
+      const want = check.subject.trim().toLowerCase();
+      const today = pkiToday(topology);
+      const good = ca.ca?.issued.some((i) => !i.revoked && i.cert.subject.toLowerCase() === want && today >= i.cert.notBefore && today <= i.cert.notAfter);
+      return good ? { id, passed: true } : fail(id, 'certNotIssued', { ca: ca.name, subject: check.subject });
+    }
     case 'logged': {
       const result = attackLogged(topology, check.attack);
       return result === 'logged' ? { id, passed: true } : fail(id, result === 'noServer' ? 'noSyslogServer' : result === 'noTarget' ? 'attackNoTarget' : 'attackNotLogged', { attack: check.attack });
@@ -764,6 +819,37 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const seen = sim.getDeviceState(device.id).lldp?.some((n) => n.system === neighbor.name);
       return seen ? { id, passed: true } : fail(id, 'lldpNotSeen', { name: device.name, neighbor: neighbor.name });
+    }
+    case 'topologyMatches': {
+      const sim = bootedSimulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const map = lldpMap(topology, (did) => sim.getDeviceState(did).lldp ?? []);
+      if (map.matches) return { id, passed: true };
+      const gap = map.missing[0] ?? map.extra[0];
+      const nameOf = (did?: string) => topology.devices.find((d) => d.id === did)?.name ?? '?';
+      return fail(id, 'topologyGap', { count: map.missing.length + map.extra.length, a: nameOf(gap?.a), b: nameOf(gap?.b) });
+    }
+    case 'ssidVlan': {
+      const profile = topology.devices.flatMap((d) => d.wlc?.profiles ?? []).find((p) => p.ssid === check.ssid);
+      if (!profile) return fail(id, 'ssidUnknown', { ssid: check.ssid });
+      return profile.vlan === check.vlan ? { id, passed: true } : fail(id, 'ssidWrongVlan', { ssid: check.ssid, vlan: profile.vlan });
+    }
+    case 'wlanSecurity': {
+      const profile = topology.devices.flatMap((d) => d.wlc?.profiles ?? []).find((p) => p.ssid === check.ssid);
+      const standalone = topology.devices.find((d) => d.type === 'accesspoint' && d.wlan?.mode !== 'managed' && d.wlan?.ssid === check.ssid)?.wlan;
+      const net = profile ?? standalone;
+      if (!net) return fail(id, 'ssidUnknown', { ssid: check.ssid });
+      const mode = wlanSecurity(net);
+      return mode === check.security ? { id, passed: true } : fail(id, 'wlanWrongSecurity', { ssid: check.ssid, security: mode });
+    }
+    case 'wlanJoined': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!device.wifi) return fail(id, 'notWifiClient', { name: device.name });
+      if (device.wifi.ssid !== check.ssid) return fail(id, 'wlanWrongSsid', { name: device.name, ssid: device.wifi.ssid });
+      const cable = cablesOf(topology, device.id).find((c) => mediumOf(c) === 'wireless');
+      const up = cable ? linkStatus(topology, cable).up : false;
+      return up ? { id, passed: true } : fail(id, 'wlanNotJoined', { name: device.name, ssid: check.ssid });
     }
     case 'mirror': {
       const sw = need(check.device);
@@ -1308,6 +1394,21 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           check = { type, from: str(c.from, `${cp}.from`), url: str(c.url, `${cp}.url`), ...(status !== undefined ? { status } : {}) };
           break;
         }
+        case 'shareMounted': {
+          const protocol = optStr(c.protocol, `${cp}.protocol`);
+          if (protocol !== undefined && protocol !== 'smb' && protocol !== 'nfs') invalid(`${cp}.protocol`);
+          check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`), share: str(c.share, `${cp}.share`), ...(protocol ? { protocol } : {}) };
+          break;
+        }
+        case 'secureDns': {
+          const protocol = optStr(c.protocol, `${cp}.protocol`);
+          if (protocol !== undefined && protocol !== 'doh' && protocol !== 'dot') invalid(`${cp}.protocol`);
+          check = { type, from: str(c.from, `${cp}.from`), server: str(c.server, `${cp}.server`), name: str(c.name, `${cp}.name`), ...(protocol ? { protocol } : {}) };
+          break;
+        }
+        case 'certIssued':
+          check = { type, ca: str(c.ca, `${cp}.ca`), subject: str(c.subject, `${cp}.subject`) };
+          break;
         case 'dhcpLease': {
           const ip = optStr(c.ip, `${cp}.ip`);
           const dns = optStr(c.dns, `${cp}.dns`);
@@ -1350,6 +1451,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         }
         case 'noStorm':
         case 'noDuplicateIp':
+        case 'topologyMatches':
           check = { type };
           break;
         case 'seenAs':
@@ -1381,6 +1483,21 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         case 'lldpNeighbor':
           check = { type, device: str(c.device, `${cp}.device`), neighbor: str(c.neighbor, `${cp}.neighbor`) };
+          break;
+        case 'ssidVlan': {
+          const vlan = optNum(c.vlan, `${cp}.vlan`);
+          if (vlan === undefined || vlan < 1 || vlan > 4094) invalid(`${cp}.vlan`);
+          check = { type, ssid: str(c.ssid, `${cp}.ssid`), vlan: vlan! };
+          break;
+        }
+        case 'wlanSecurity': {
+          const security = str(c.security, `${cp}.security`);
+          if (!(WLAN_SECURITY_MODES as readonly string[]).includes(security)) invalid(`${cp}.security`);
+          check = { type, ssid: str(c.ssid, `${cp}.ssid`), security: security as WlanSecurity };
+          break;
+        }
+        case 'wlanJoined':
+          check = { type, device: str(c.device, `${cp}.device`), ssid: str(c.ssid, `${cp}.ssid`) };
           break;
         case 'mirror':
           check = { type, device: str(c.device, `${cp}.device`), source: str(c.source, `${cp}.source`), analyzer: str(c.analyzer, `${cp}.analyzer`) };
