@@ -63,8 +63,9 @@ export type PresentedVerdict = 'ok' | 'untrusted' | 'expired' | 'notYet' | 'name
  * (der kommt danach über OCSP). Vertraut wird nach dem **Namen** der ausstellenden CA im Trust Store –
  * echte Browser prüfen hier die Signatur gegen den gespeicherten Wurzelschlüssel.
  */
-export function verifyPresented(cert: Certificate, host: string, today: string, trusted: readonly string[]): PresentedVerdict {
-  if (!nameMatches(cert.subject, host)) return 'nameMismatch';
+export function verifyPresented(cert: Certificate, host: string | null, today: string, trusted: readonly string[]): PresentedVerdict {
+  // host === null: Verbindung per IP (z.B. DoT), die Namensprüfung entfällt – Vertrauen/Gültigkeit bleiben.
+  if (host !== null && !nameMatches(cert.subject, host)) return 'nameMismatch';
   const status = dateStatus(cert, today);
   if (status !== 'valid') return status;
   if (!trusted.includes(cert.issuer)) return 'untrusted';

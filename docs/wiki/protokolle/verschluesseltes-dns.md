@@ -6,9 +6,9 @@ schicht: 7 (Anwendung)
 hilfe: [encdns]
 demos: [securedns]
 uebungen: [secure-dns]
-normen: [RFC 8484, RFC 7858]
-verwandt: [dns, http, tcp]
-stichworte: [verschlüsseltes DNS, DoH, DoT, DNS over HTTPS, DNS over TLS, RFC 8484, RFC 7858, Datenschutz, TLS, Zensur, doh, dot]
+normen: [RFC 8484, RFC 7858, RFC 6960]
+verwandt: [dns, http, tcp, zertifikate]
+stichworte: [verschlüsseltes DNS, DoH, DoT, DNS over HTTPS, DNS over TLS, RFC 8484, RFC 7858, Datenschutz, TLS, Zensur, doh, dot, Zertifikat, OCSP]
 ---
 ## Das Problem mit klassischem DNS
 
@@ -44,8 +44,12 @@ Der Server antwortet mit der Adresse. Der Lerneffekt steckt im Mitschnitt: Stell
 
 Ein Gerät kennt den verschlüsselten DNS-Server über seine **Adresse** (in leyoNET wird sie beim Befehl direkt angegeben). Das ist kein Zufall: Um den Server über seinen *Namen* zu finden, bräuchte man schon wieder DNS – also klassisches, unverschlüsseltes. Darum ist der erste Kontakt (Bootstrap) in der Praxis entweder eine feste Adresse oder eine klassische Auflösung.
 
+## Zertifikat des Servers prüfen
+
+Verschlüsselung allein genügt nicht: Man will auch sicher sein, mit dem **richtigen** DNS-Server zu reden. Hat der Server ein installiertes **Server-Zertifikat** (von einer [[zertifikate|CA]]), zeigt er es beim Verbindungsaufbau vor. Der Client prüft dann wie der Browser, ob die ausstellende CA **vertraut** wird und das Zertifikat nicht **widerrufen** ist (über OCSP) – sonst bricht er ab, ohne die Antwort zu verwenden. Weil der Server hier meist über seine **Adresse** angesprochen wird (siehe Bootstrap oben), entfällt die Namensprüfung; Vertrauen und Widerruf werden aber geprüft. Ohne Zertifikat bleibt es beim rein opportunistischen TLS.
+
 ## Grenzen und Einordnung
 
-leyoNET bildet DoH und DoT **vereinfacht** nach: Der Verbindungsaufbau ist echt und als TLS markiert (im Mitschnitt nur Geheimtext), es wird aber keine echte TLS-Aushandlung mit Zertifikaten gezeigt. Nicht nachgebildet sind die binäre DNS-Nachrichtenkodierung und HTTP/2. Das Ziel ist der Vergleich: **gleiche Antwort, aber der Name bleibt verborgen.**
+leyoNET bildet DoH und DoT **vereinfacht** nach: Der Verbindungsaufbau ist echt und als TLS markiert (im Mitschnitt nur Geheimtext). Ein installiertes Zertifikat wird vorgezeigt und geprüft (Vertrauen, Widerruf), aber ohne echte TLS-Aushandlung und ohne Signaturprüfung. Nicht nachgebildet sind die binäre DNS-Nachrichtenkodierung und HTTP/2. Das Ziel ist der Vergleich: **gleiche Antwort, aber der Name bleibt verborgen.**
 
-Verwandt: [[dns]] (die Grundlagen), [[http]] (DoH ist HTTP über TLS), [[tcp]] (der Transport).
+Verwandt: [[dns]] (die Grundlagen), [[zertifikate|Zertifikate]] (die Prüfung), [[http]] (DoH ist HTTP über TLS), [[tcp]] (der Transport).

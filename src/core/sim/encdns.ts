@@ -15,6 +15,7 @@
 import type { DnsRecord, DnsType } from '../model/types';
 import { isValidName, normalizeName } from '../net/dns';
 import type { DnsServer } from './dns';
+import { verifyServerCert } from './pki';
 import type { NodeContext } from './simulation';
 import type { TcpStack } from './tcp';
 
@@ -60,12 +61,19 @@ export function startEncryptedDns(host: EncDnsServerHost) {
     return config ? (protocol === 'doh' ? !!config.doh : !!config.dot) : false;
   };
 
+  // Mit installiertem Server-Zertifikat zeigt der Server es beim Öffnen vor (wie ein HTTPS-Server).
+  const greet = (conn: { write(data: string): void }) => {
+    const cert = host.ctx.device()?.serverCert;
+    if (cert) conn.write(`CERT ${JSON.stringify(cert)}\n`);
+  };
+
   // DoT: verschlüsselte TCP-Verbindung auf 853, eine Anfrage je Verbindung.
   host.tcp.listen(DOT_PORT, () => {
     if (!enabled('dot')) return null;
     let buffer = '';
     let answered = false;
     return {
+      onOpen: greet,
       onData: (conn, data) => {
         buffer += data;
         const line = buffer.split('\n')[0];
@@ -88,6 +96,7 @@ export function startEncryptedDns(host: EncDnsServerHost) {
     let buffer = '';
     let answered = false;
     return {
+      onOpen: greet,
       onData: (conn, data) => {
         buffer += data;
         const line = buffer.split('\n')[0];
@@ -127,21 +136,27 @@ function serve(host: EncDnsServerHost, protocol: EncDnsProtocol, client: string,
 export function encDnsClient(host: EncDnsClientHost, req: EncDnsRequest) {
   const ctx = host.ctx;
   const type = req.type ?? 'A';
-  const start = (ip: string) => connect(host, req.protocol, ip, req.name, type);
   // Der Server wird fast immer mit seiner Adresse genannt (klassisches DNS wäre sonst nötig,
   // um den verschlüsselten DNS-Server zu finden – ein Henne-Ei-Problem).
-  if (/^[0-9.]+$/.test(req.target) || req.target.includes(':')) return start(req.target);
+  const byIp = /^[0-9.]+$/.test(req.target) || req.target.includes(':');
+  // Name für die Zertifikatsprüfung: nur, wenn der Server mit Namen angesprochen wurde (sonst entfällt sie).
+  const expectedName = byIp ? null : req.target;
+  const start = (ip: string) => connect(host, req.protocol, ip, req.name, type, expectedName);
+  if (byIp) return start(req.target);
   host.resolver.resolveAddress(req.target, (result) => {
     if (result.ok && result.ip) start(result.ip);
     else ctx.print(req.protocol === 'doh' ? 'doh.noHost' : 'dot.noHost', { target: req.target });
   });
 }
 
-function connect(host: EncDnsClientHost, protocol: EncDnsProtocol, ip: string, name: string, type: DnsType) {
+function connect(host: EncDnsClientHost, protocol: EncDnsProtocol, ip: string, name: string, type: DnsType, expectedName: string | null) {
   const ctx = host.ctx;
   const port = protocol === 'doh' ? DOH_PORT : DOT_PORT;
   let buffer = '';
   let done = false;
+  // Handschlag: Schickt der Server ein Zertifikat («CERT …»), wird es geprüft, bevor die Antwort zählt.
+  let certChecked = false;
+  let certStarted = false;
   ctx.print(protocol === 'doh' ? 'doh.connecting' : 'dot.connecting', { server: ip, name });
   const finish = (reply: string) => {
     if (done) return;
@@ -167,7 +182,34 @@ function connect(host: EncDnsClientHost, protocol: EncDnsProtocol, ip: string, n
       onOpen: (c) => c.write(protocol === 'doh' ? `POST ${DOH_PATH} ${type} ${name}\r\n` : `Q ${type} ${name}\r\n`),
       onData: (c, data) => {
         buffer += data;
-        if (buffer.includes('\n')) {
+        // Zuerst, falls vorhanden, die Zertifikatszeile abarbeiten.
+        if (!certChecked && !certStarted) {
+          const nl = buffer.indexOf('\n');
+          if (nl < 0) return;
+          const firstLine = buffer.slice(0, nl);
+          if (firstLine.startsWith('CERT ')) {
+            certStarted = true;
+            buffer = buffer.slice(nl + 1);
+            verifyServerCert(host, firstLine, expectedName, (result) => {
+              if (done) return;
+              if (!result.ok) {
+                done = true;
+                ctx.print(`encdns.cert.${result.reason}`, { server: ip, name });
+                return c.close();
+              }
+              certChecked = true;
+              ctx.print('encdns.secure', { server: ip, subject: result.cert.subject });
+              if (buffer.includes('\n')) {
+                finish(buffer);
+                c.close();
+              }
+            });
+            return;
+          }
+          // Keine Zertifikatszeile: Server ohne Zertifikat (opportunistisch), wie bisher.
+          certChecked = true;
+        }
+        if (certChecked && buffer.includes('\n')) {
           finish(buffer);
           c.close();
         }

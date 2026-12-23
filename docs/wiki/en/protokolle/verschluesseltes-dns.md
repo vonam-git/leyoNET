@@ -37,8 +37,12 @@ The server replies with the address. The learning point is in the capture: put `
 
 A device knows the encrypted DNS server by its **address** (in leyoNET it is given directly in the command). That is no accident: to find the server by its *name* you would need DNS again – the classic, unencrypted kind. So the first contact (bootstrap) in practice is either a fixed address or a classic lookup.
 
+## Checking the server's certificate
+
+Encryption alone is not enough: you also want to be sure you are talking to the **right** DNS server. If the server has an installed **server certificate** (from a [[zertifikate|CA]]), it presents it when the connection opens. The client then checks, like the browser, whether the issuing CA is **trusted** and the certificate is not **revoked** (via OCSP) – otherwise it aborts without using the answer. Because the server here is usually addressed by its **address** (see bootstrap above), the name check is skipped; trust and revocation are still checked. Without a certificate it stays purely opportunistic TLS.
+
 ## Limits and context
 
-leyoNET models DoH and DoT in a **simplified** way: the connection setup is real and marked as TLS (only ciphertext in the capture), but no real TLS handshake with certificates is shown. The binary DNS message encoding and HTTP/2 are not modelled. The goal is the comparison: **same answer, but the name stays hidden.**
+leyoNET models DoH and DoT in a **simplified** way: the connection setup is real and marked as TLS (only ciphertext in the capture). An installed certificate is presented and checked (trust, revocation), but without a real TLS handshake or signature verification. The binary DNS message encoding and HTTP/2 are not modelled. The goal is the comparison: **same answer, but the name stays hidden.**
 
-Related: [[dns]] (the basics), [[http]] (DoH is HTTP over TLS), [[tcp]] (the transport).
+Related: [[dns]] (the basics), [[zertifikate|certificates]] (the check), [[http]] (DoH is HTTP over TLS), [[tcp]] (the transport).

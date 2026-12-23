@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { addDnsRecord, setDnsEncrypted, setDnsServerEnabled, setInterfaceAddress } from '../model/topology';
+import { addDnsRecord, issueCertificate, revokeCertificate, setCaTrust, setCertAuthority, setDnsEncrypted, setDnsServerEnabled, setInterfaceAddress } from '../model/topology';
 import { Simulation } from './simulation';
 import { protocolOf } from './protocol';
 import { NetBuilder, unwrap as u } from './testing';
@@ -68,5 +68,48 @@ group('Verschlüsseltes DNS (DoH/DoT)', () => {
     const b = new NetBuilder();
     const pc = b.host('PC', '192.168.1.10', '24');
     expect(setDnsEncrypted(b.topology, pc, 'doh', true)).toMatchObject({ ok: false, error: { code: 'serviceDisabled' } });
+  });
+});
+
+group('Verschlüsseltes DNS mit Zertifikat', () => {
+  // PC — SW — DNS (DoT + Server-Zertifikat), CA. `trust` legt fest, ob der PC der CA vertraut.
+  function certNet({ trust = true }: { trust?: boolean } = {}) {
+    const b = new NetBuilder();
+    const pc = b.host('PC', '192.168.1.10', '24');
+    const sw = b.add('switch', 'SW');
+    const dns = b.add('server', 'DNS');
+    b.topology = u(setInterfaceAddress(b.topology, dns, 0, '192.168.1.20', '255.255.255.0'));
+    b.topology = u(setDnsServerEnabled(b.topology, dns, true));
+    b.topology = u(addDnsRecord(b.topology, dns, { name: 'web.schule.example', type: 'A', value: '192.168.1.50', ttl: 300 }));
+    b.topology = u(setDnsEncrypted(b.topology, dns, 'dot', true));
+    const ca = b.add('server', 'CA');
+    b.topology = u(setInterfaceAddress(b.topology, ca, 0, '192.168.1.9', '255.255.255.0'));
+    b.topology = u(setCertAuthority(b.topology, ca, true));
+    b.topology = u(issueCertificate(b.topology, ca, 'dns.schule.example', 365, dns));
+    if (trust) b.topology = u(setCaTrust(b.topology, pc, 'CA Root CA', true));
+    for (const id of [pc, dns, ca]) b.link(id, sw);
+    return { t: b.topology, pc, ca };
+  }
+
+  it('vertraute CA: Zertifikat geprüft, Name wird aufgelöst', () => {
+    const { t, pc } = certNet();
+    const out = run(t, pc, 'dot 192.168.1.20 web.schule.example');
+    expect(out).toContain('encdns.secure');
+    expect(out).toContain('dot.answer');
+  });
+
+  it('nicht vertraute CA: Abbruch mit Warnung, keine Antwort', () => {
+    const { t, pc } = certNet({ trust: false });
+    const out = run(t, pc, 'dot 192.168.1.20 web.schule.example');
+    expect(out).toContain('encdns.cert.untrusted');
+    expect(out).not.toContain('dot.answer');
+  });
+
+  it('widerrufenes Zertifikat: Abbruch über OCSP', () => {
+    const base = certNet();
+    const t = u(revokeCertificate(base.t, base.ca, '2'));
+    const out = run(t, base.pc, 'dot 192.168.1.20 web.schule.example');
+    expect(out).toContain('encdns.cert.revoked');
+    expect(out).not.toContain('dot.answer');
   });
 });

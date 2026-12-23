@@ -7,7 +7,8 @@
  */
 import { parseIp } from '../net/ipv4';
 import { parseIp6 } from '../net/ipv6';
-import type { CaConfig } from '../model/types';
+import { DEFAULT_PKI_DATE, verifyPresented, type PresentedVerdict } from '../model/pki';
+import type { CaConfig, Certificate } from '../model/types';
 import type { TcpHandlers } from './tcp';
 
 export const OCSP_PORT = 2560;
@@ -103,5 +104,46 @@ export function ocspClient(host: OcspHost, req: OcspRequest, done?: (status: Ocs
       ctx.print('ocsp.noHost', { target: req.target });
       finish('off');
     }
+  });
+}
+
+/** Ergebnis der Zertifikatsprüfung: «none» = kein/kaputtes Zertifikat, «revoked» = per OCSP widerrufen. */
+export type CertVerdict = PresentedVerdict | 'none' | 'revoked';
+
+/** Was der Prüfhelfer braucht: Trust Store, simuliertes Datum, OCSP-Verbindung. */
+export interface CertCheckHost {
+  readonly ctx: {
+    device(): { ca?: CaConfig; name?: string; trustedCas?: string[] } | undefined;
+    topology(): { pkiDate?: string };
+    print(code: string, params?: Record<string, string | number>): void;
+  };
+  readonly tcp: { connect(ip: string, port: number, handlers: TcpHandlers, secure?: boolean): unknown };
+  readonly resolver: { resolveAddress(name: string, cb: (r: { ok: boolean; ip?: string }) => void): void };
+}
+
+/**
+ * Ein vom Server vorgezeigtes Zertifikat («CERT <json>») prüfen: Kette/Name/Gültigkeit (`verifyPresented`)
+ * und danach den Widerruf über OCSP. `expectedName === null` überspringt die Namensprüfung (Verbindung
+ * per IP, z.B. DoT). Gemeinsam für Browser-artige Clients (verschlüsseltes DNS, Syslog/TLS).
+ */
+export function verifyServerCert(host: CertCheckHost, line: string, expectedName: string | null, done: (result: { ok: true; cert: Certificate } | { ok: false; reason: CertVerdict }) => void) {
+  const m = /^CERT (.+)$/.exec(line.trim());
+  let cert: Certificate | undefined;
+  if (m) {
+    try {
+      cert = JSON.parse(m[1]!) as Certificate;
+    } catch {
+      cert = undefined;
+    }
+  }
+  if (!cert || typeof cert.subject !== 'string') return done({ ok: false, reason: 'none' });
+  const today = host.ctx.topology().pkiDate ?? DEFAULT_PKI_DATE;
+  const trusted = host.ctx.device()?.trustedCas ?? [];
+  const verdict = verifyPresented(cert, expectedName, today, trusted);
+  if (verdict !== 'ok') return done({ ok: false, reason: verdict });
+  if (!cert.ocsp) return done({ ok: true, cert });
+  ocspClient(host, { target: cert.ocsp, serial: cert.serial }, (status) => {
+    if (status === 'revoked') return done({ ok: false, reason: 'revoked' });
+    done({ ok: true, cert });
   });
 }
