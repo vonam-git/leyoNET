@@ -1,6 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
-import { setBluetooth, pairBluetooth } from '../model/topology';
+import { setBluetooth, pairBluetooth, setBle } from '../model/topology';
 import { Simulation } from './simulation';
+import { parseRadioCommand } from './commands';
 import { NetBuilder, describe } from './testing';
 
 group('Bluetooth im Mitschnitt', () => {
@@ -88,5 +89,55 @@ group('Bluetooth im Mitschnitt', () => {
     sim.runUntil(100);
     const log = sim.getPacketLog().map((e) => describe(net.topology, e));
     expect(log.some((l) => l.includes('BLUETOOTH'))).toBe(false);
+  });
+
+  it('die Konsole erkennt Bluetooth-Konfigurationsbefehle', () => {
+    expect(parseRadioCommand('bluetooth on')).toEqual({ kind: 'bluetooth', action: 'on' });
+    expect(parseRadioCommand('ble off')).toEqual({ kind: 'ble', action: 'off' });
+    expect(parseRadioCommand('bluetooth pair Phone 7')).toEqual({ kind: 'bluetooth', action: 'pair', peer: 'Phone 7' });
+    expect(parseRadioCommand('ble pair X')).toBe(null);
+    expect(parseRadioCommand('ping 10.0.0.1')).toBe(null);
+  });
+
+  it('bluetooth list zeigt gekoppelte Gegenstellen', () => {
+    const net = paired();
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    const nb = net.topology.devices.find((d) => d.name === 'NB')!;
+    sim.runCommand(nb.id, 'bluetooth list');
+    expect(sim.getDeviceState(nb.id).console.some((l) => l.code === 'bt.list')).toBe(true);
+  });
+});
+
+group('Bluetooth Low Energy', () => {
+  function connected() {
+    const net = new NetBuilder();
+    const ph = net.add('smartphone', 'Phone');
+    const se = net.add('sensor', 'Sensor');
+    net.apply((t) => setBle(t, ph, { on: true }));
+    net.apply((t) => setBle(t, se, { on: true }));
+    net.link(ph, se, 'ble');
+    return net;
+  }
+
+  it('der Sensor sendet Advertising, die Zentrale liest GATT', () => {
+    const net = connected();
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    const log = sim.getPacketLog().map((e) => describe(net.topology, e));
+    expect(log.some((l) => l.includes('BLE ADV_IND'))).toBe(true);
+    expect(log.some((l) => l.includes('BLE ATT Read'))).toBe(true);
+    const ph = net.topology.devices.find((d) => d.name === 'Phone')!;
+    expect(sim.getDeviceState(ph.id).console.some((l) => l.code === 'ble.reading')).toBe(true);
+  });
+
+  it('ble read von der Zentrale liefert einen Messwert', () => {
+    const net = connected();
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    const ph = net.topology.devices.find((d) => d.name === 'Phone')!;
+    sim.runCommand(ph.id, 'ble read Sensor');
+    sim.runUntil(200);
+    expect(sim.getDeviceState(ph.id).console.some((l) => l.code === 'ble.reading')).toBe(true);
   });
 });

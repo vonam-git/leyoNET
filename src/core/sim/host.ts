@@ -577,6 +577,20 @@ export class HostNode extends IpNode {
     }
   }
 
+  /** «bluetooth list»: gekoppelte Gegenstellen in Reichweite auflisten. */
+  bluetoothList() {
+    const peers = this.#bluetoothLinks().map((l) => l.peer.name);
+    if (!peers.length) return this.ctx.print('bt.list.empty');
+    this.ctx.print('bt.list', { peers: peers.join(', ') });
+  }
+
+  /** «ble list»: verbundene BLE-Sensoren auflisten. */
+  bleList() {
+    const peers = this.#bleLinks().filter((l) => l.peer.type === 'sensor').map((l) => l.peer.ble?.name || l.peer.name);
+    if (!peers.length) return this.ctx.print('ble.list.empty');
+    this.ctx.print('ble.list', { peers: peers.join(', ') });
+  }
+
   /** BLE-Sensor von der Zentrale lesen (GATT Read Temperatur + Batterie). */
   bleRead(peerName: string) {
     const link = this.#bleLinks().find((l) => l.peer.type === 'sensor' && l.peer.name.toLowerCase() === peerName.toLowerCase());
