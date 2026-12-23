@@ -29,6 +29,9 @@ import type {
   Floor,
   NetInterface,
   RadiusUser,
+  DirectoryUser,
+  DirectoryServerConfig,
+  DirectoryClientConfig,
   SfpModule,
   StaticRoute,
   SubInterface,
@@ -787,6 +790,50 @@ function readDevice(v: unknown, path: string): Device {
     const secret = str(r.secret, `${path}.radius.secret`).trim();
     if (parseIp(server) === null || !secret || secret.length > 64) throw new Invalid(`${path}.radius`);
     device.radius = { server, secret };
+  }
+  if (o.directoryServer !== undefined) {
+    if (!canHostServices(device.type)) throw new Invalid(`${path}.directoryServer`);
+    const r = obj(o.directoryServer, `${path}.directoryServer`);
+    const realm = str(r.realm, `${path}.directoryServer.realm`).trim();
+    const secret = str(r.secret, `${path}.directoryServer.secret`).trim();
+    if (!realm || realm.length > 64 || !secret || secret.length > 64) throw new Invalid(`${path}.directoryServer`);
+    const users = arr(r.users, `${path}.directoryServer.users`).map((raw, i): DirectoryUser => {
+      const up = `${path}.directoryServer.users[${i}]`;
+      const u = obj(raw, up);
+      const user = str(u.user, `${up}.user`).trim();
+      const pass = str(u.pass, `${up}.pass`);
+      if (!user || user.length > 64 || pass.length > 64) throw new Invalid(up);
+      const entry: DirectoryUser = { user, pass };
+      if (u.groups !== undefined) {
+        const groups = arr(u.groups, `${up}.groups`).map((g, j) => {
+          const gg = str(g, `${up}.groups[${j}]`).trim();
+          if (!gg || gg.length > 64) throw new Invalid(`${up}.groups[${j}]`);
+          return gg;
+        });
+        if (groups.length) entry.groups = groups;
+      }
+      return entry;
+    });
+    if (!users.length) throw new Invalid(`${path}.directoryServer.users`);
+    const cfg: DirectoryServerConfig = { realm, secret, users };
+    if (r.ldap !== undefined && bool(r.ldap, `${path}.directoryServer.ldap`) === false) cfg.ldap = false;
+    if (r.kerberos !== undefined && bool(r.kerberos, `${path}.directoryServer.kerberos`) === false) cfg.kerberos = false;
+    device.directoryServer = cfg;
+  }
+  if (o.directory !== undefined) {
+    const r = obj(o.directory, `${path}.directory`);
+    const server = str(r.server, `${path}.directory.server`).trim();
+    const realm = str(r.realm, `${path}.directory.realm`).trim();
+    const user = str(r.user, `${path}.directory.user`).trim();
+    const pass = str(r.pass, `${path}.directory.pass`);
+    if (parseIp(server) === null || !realm || realm.length > 64 || !user || user.length > 64 || pass.length > 64) throw new Invalid(`${path}.directory`);
+    const cfg: DirectoryClientConfig = { server, realm, user, pass };
+    if (r.method !== undefined) {
+      const m = str(r.method, `${path}.directory.method`);
+      if (m !== 'ldap' && m !== 'kerberos') throw new Invalid(`${path}.directory.method`);
+      if (m === 'kerberos') cfg.method = 'kerberos';
+    }
+    device.directory = cfg;
   }
   if (o.dot1x !== undefined) {
     if (!canInstall(device.type)) throw new Invalid(`${path}.dot1x`);

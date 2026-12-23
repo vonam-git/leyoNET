@@ -539,3 +539,15 @@ Für den Elektronik-Grundkurs (leyoSCOPE) prüft der Baustein `cable` {a, b, len
 | Manipulierte Aufgabendatei (`cable`-Felder) | `parseProject` prüft die Felder streng: `a`/`b` als Gerätenamen (`str`), `length`/`loss` als Zahl (`optNum`); fehlt eines oder hat es den falschen Typ, ergibt das einen Fehler statt einer Ausnahme. |
 | Verweis auf ein fehlendes Gerät oder Kabel | Der Evaluator meldet `deviceMissing` bzw. `cableMissing` und liefert ein sauberes Ergebnis, statt zu werfen. |
 | Kein ausführbarer Code | Wie alle Prüfbausteine ist `cable` fest definiert; Aufgabendateien enthalten nur Daten, keinen Code. |
+
+## Verzeichnisdienst: LDAP und Kerberos (ab 1.25.0)
+
+Ein Server hält Benutzer und Gruppen zentral (Realm, Hauptgeheimnis, Benutzer mit Passwort und Gruppen). Endgeräte melden sich zentral an: per LDAP (einfache Anmeldung + Gruppen-Suche, RFC 4511) oder per Kerberos-KDC (AS → Ticket-Granting Ticket, TGS → Service-Ticket, RFC 4120). Alles läuft in der Simulation, ohne echte Kryptografie.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Passwörter im Mitschnitt | Bei Kerberos reist nur ein Pre-Authentication-Nachweis (Hash aus dem Passwort-Schlüssel), nie das Passwort; Tickets sind SHA-256-Werte, aus dem KDC-Geheimnis abgeleitet, und nicht fälschbar ohne dieses. Bei LDAP reist das Passwort zur einfachen Anmeldung – wie beim echten simple bind und wie bei der SIP-/EAP-Anmeldung; der Dissektor zeigt es **nicht** im Klartext. Realm, Geheimnis und Benutzerpasswörter stehen im Projekt wie jede andere Gerätekonfiguration (keine echten Zugangsdaten); der Auftrag sagt das. |
+| Keine Preisgabe, ob Benutzer oder Passwort falsch | LDAP antwortet bei falschem Passwort und bei unbekanntem Benutzer gleich mit `invalidCredentials` (49); Kerberos unterscheidet nur die Protokollfehler (unbekannter Principal vs. Pre-Auth), wie in RFC 4120. |
+| Gefälschtes Ticket | Der KDC prüft das Ticket-Granting Ticket gegen den aus dem Geheimnis abgeleiteten krbtgt-Schlüssel; ein erfundenes Ticket wird abgelehnt (Pre-Auth-Fehler). |
+| Verzeichnis-Daten aus der Datei als Einschleusung oder Bremse | `parseProject` prüft streng: Dienst nur auf Rechnern (`canHostServices`); Realm/Geheimnis 1–64 Zeichen und vorhanden; mindestens ein Benutzer; Benutzername/Passwort/Gruppen je 1–64 Zeichen; die zentrale Anmeldung mit IPv4-Adresse (`parseIp`), Realm, Benutzer, Passwort und einem erlaubten Verfahren (`ldap`/`kerberos`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Kein ausführbarer Code | LDAP- und Kerberos-Server sind reine Rechenschritte über die Konfiguration; es gibt keine echte Verzeichnis- oder KDC-Software und keinen Netzzugriff nach aussen. |

@@ -180,6 +180,8 @@ export function infoOf(frame: EthernetFrame): string {
   if (msg.kind === 'dhcpv6') return access + t(`packets.dhcp6.${msg.type}`, { address: msg.address ?? '', xid: hex(msg.xid) });
   if (msg.kind === 'flow') return access + t('packets.flow', { protocol: msg.version === 10 ? 'IPFIX' : 'NetFlow v9', count: String(msg.records.length) });
   if (msg.kind === 'wg') return access + t(`packets.wg.${msg.type}`);
+  if (msg.kind === 'ldap') return access + t('packets.ldap', { op: msg.op, info: msg.dn ?? msg.filter ?? '', result: msg.result !== undefined ? ` (${msg.result})` : '' });
+  if (msg.kind === 'kerberos') return access + t('packets.kerberos', { op: msg.op, user: msg.user ?? '', service: msg.service ? ` ${msg.service}` : '' });
   return access + t(`packets.dhcp.${msg.op}`, { ip: msg.yourIp ?? msg.requestedIp ?? '', xid: hex(msg.xid) });
 }
 

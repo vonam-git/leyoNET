@@ -17,6 +17,7 @@
   import TftpServerConfig from './TftpServerConfig.svelte';
   import BackupConfig from './BackupConfig.svelte';
   import RadiusServerForm from './RadiusServerForm.svelte';
+  import DirectoryServerForm from './DirectoryServerForm.svelte';
   import FileShareConfig from './FileShareConfig.svelte';
   import ReverseProxyConfig from './ReverseProxyConfig.svelte';
   import CertAuthorityConfig from './CertAuthorityConfig.svelte';
@@ -29,9 +30,9 @@
   let { device }: { device: Device } = $props();
 
   const STORE = 'netzwerk-simulator.serviceTab';
-  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', reverseproxy: 'reverseproxy', ca: 'certs', trust: 'certs', fileshare: 'fileshare', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
+  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', reverseproxy: 'reverseproxy', ca: 'certs', trust: 'certs', fileshare: 'fileshare', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x', directory: 'directory' };
   /** Funktionsschalter je Dienst. */
-  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', telemetryCollector: 'net.telemetry', radius: 'net.dot1x', ca: 'service.certs', trust: 'service.certs' };
+  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', telemetryCollector: 'net.telemetry', radius: 'net.dot1x', directory: 'net.directory', ca: 'service.certs', trust: 'service.certs' };
 
   const services = $derived(
     [
@@ -54,6 +55,7 @@
       { key: 'tftp', active: !!device.tftpServer },
       { key: 'backup', active: !!device.backupServer || !!device.backupJob },
       { key: 'radius', active: !!device.radiusServer },
+      { key: 'directory', active: !!device.directoryServer },
     ].filter((s) => s.active || ui.has(FEATURE[s.key] ?? `service.${s.key}`)),
   );
 
@@ -148,6 +150,8 @@
         <BackupConfig {device} />
       {:else if current.key === 'radius'}
         <RadiusServerForm {device} />
+      {:else if current.key === 'directory'}
+        <DirectoryServerForm {device} />
       {:else}
         <MailServerForm {device} />
       {/if}

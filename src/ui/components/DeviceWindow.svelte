@@ -11,6 +11,7 @@
   import DeviceBasics from './DeviceBasics.svelte';
   import PhysicalProtection from './PhysicalProtection.svelte';
   import Dot1xSupplicant from './Dot1xSupplicant.svelte';
+  import DirectoryClientForm from './DirectoryClientForm.svelte';
   import Dot1xSwitchConfig from './Dot1xSwitchConfig.svelte';
   import DhcpServerForm from './DhcpServerForm.svelte';
   import DhcpPoolConfig from './DhcpPoolConfig.svelte';
@@ -308,6 +309,7 @@
           </div>
           {#if ui.has('tool.physical') || device.usbLocked || device.surgeProtection || device.diskEncrypted}<PhysicalProtection {device} />{/if}
           {#if canInstall(device.type) && (ui.has('net.dot1x') || device.dot1x)}<Dot1xSupplicant {device} />{/if}
+          {#if canInstall(device.type) && (ui.has('net.directory') || device.directory)}<DirectoryClientForm {device} />{/if}
         {:else if tab === 'state'}
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}<HostPanel {device} />{:else}<NetDevicePanel {device} />{/if}
         {:else if tab === 'addresses'}

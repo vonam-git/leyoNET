@@ -79,6 +79,8 @@ import type {
   WlanProfile,
   WlcConfig,
   RadiusServerConfig,
+  DirectoryServerConfig,
+  DirectoryClientConfig,
   Dot1xSupplicant,
   MonitorSession,
   MonitorDirection,
@@ -183,6 +185,10 @@ export type ErrorCode =
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
+  | 'directoryNoRealm'
+  | 'directoryNoSecret'
+  | 'directoryNoUsers'
+  | 'directoryNoLogin'
   | 'notApplicable'
   | 'radiusNoSecret'
   | 'notAComputer'
@@ -1206,6 +1212,34 @@ export function setRadiusServer(t: Topology, id: string, config: RadiusServerCon
   if (config && !canHostServices(device.type)) return fail('notAServer');
   if (config && !config.secret.trim()) return fail('radiusNoSecret');
   return ok(updateDevice(t, id, (d) => (config ? { ...d, radiusServer: { secret: config.secret.trim(), users: config.users.map((u) => ({ user: u.user, pass: u.pass, ...(u.vlan ? { vlan: u.vlan } : {}) })) } } : without(d, 'radiusServer'))));
+}
+
+/** Verzeichnisdienst (LDAP + Kerberos-KDC) auf einem Rechner setzen (Realm, Geheimnis, Benutzer); null schaltet ihn aus. */
+export function setDirectoryServer(t: Topology, id: string, config: DirectoryServerConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'directoryServer')));
+  if (!canHostServices(device.type)) return fail('notAServer');
+  const realm = config.realm.trim().toUpperCase();
+  if (!realm) return fail('directoryNoRealm');
+  if (!config.secret.trim()) return fail('directoryNoSecret');
+  if (!config.users.length) return fail('directoryNoUsers');
+  const users = config.users.map((u) => ({ user: u.user.trim(), pass: u.pass, ...(u.groups && u.groups.length ? { groups: u.groups.map((g) => g.trim()).filter(Boolean) } : {}) }));
+  if (users.some((u) => !u.user)) return fail('directoryNoUsers');
+  return ok(updateDevice(t, id, (d) => ({ ...d, directoryServer: { realm, secret: config.secret.trim(), users, ...(config.ldap === false ? { ldap: false } : {}), ...(config.kerberos === false ? { kerberos: false } : {}) } })));
+}
+
+/** Zentrale Anmeldung (Verzeichnis-Client) auf einem Endgerät setzen; null entfernt sie. */
+export function setDirectoryClient(t: Topology, id: string, config: DirectoryClientConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'directory')));
+  const server = config.server.trim();
+  if (parseIp(server) === null) return fail('invalidIp', { value: server });
+  const realm = config.realm.trim().toUpperCase();
+  if (!realm) return fail('directoryNoRealm');
+  if (!config.user.trim() || !config.pass) return fail('directoryNoLogin');
+  return ok(updateDevice(t, id, (d) => ({ ...d, directory: { server, realm, user: config.user.trim(), pass: config.pass, ...(config.method === 'kerberos' ? { method: 'kerberos' as const } : {}) } })));
 }
 
 /** 802.1X-Supplicant (Anmeldedaten) auf einem Endgerät setzen; null entfernt ihn. */

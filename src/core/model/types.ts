@@ -514,6 +514,10 @@ export interface Device {
   radiusServer?: RadiusServerConfig;
   /** Nur Switch: RADIUS-Client (Authenticator) für die 802.1X-Portkontrolle (`Interface.dot1x`). */
   radius?: RadiusClientConfig;
+  /** Nur Rechner: Verzeichnisdienst (LDAP RFC 4511 + Kerberos-KDC RFC 4120) mit Benutzern und Gruppen. */
+  directoryServer?: DirectoryServerConfig;
+  /** Endgeräte und Dienste: Anbindung an einen Verzeichnisdienst (zentrale Anmeldung bzw. Kerberos-Dienst). */
+  directory?: DirectoryClientConfig;
   /** Switch/L3-Switch/Router: LLDP eingeschaltet (IEEE 802.1AB) – stellt sich am Port vor und sammelt Nachbarn. */
   lldp?: boolean;
   /** Nur Switch: Port-Mirroring (SPAN) – kopiert Rahmen von Quellports auf einen Zielport zum Mitschneiden. */
@@ -765,6 +769,52 @@ export interface RadiusServerConfig {
 export interface RadiusClientConfig {
   server: string;
   secret: string;
+}
+
+/** Ein Benutzer im Verzeichnisdienst (Name, Passwort und Gruppen-Zugehörigkeit; nur für die Simulation im Klartext). */
+export interface DirectoryUser {
+  user: string;
+  pass: string;
+  /** Gruppen des Benutzers (z.B. «admins», «lernende»); für Gruppenregeln und didaktische Anzeige. */
+  groups?: string[];
+}
+
+/**
+ * Verzeichnisdienst auf einem Rechner: hält Benutzer und Gruppen zentral. Bietet eine einfache
+ * LDAP-Anmeldung (RFC 4511, simple bind + Gruppen-Suche) und wirkt als Kerberos-KDC (RFC 4120):
+ * Anmeldung (AS) gibt ein Ticket-Granting Ticket, damit holt der Client Service-Tickets (TGS),
+ * die der Dienst mit seinem gemeinsamen Schlüssel prüft (Single Sign-on). Stark vereinfacht: alle
+ * «Schlüssel» und «Tickets» sind SHA-256-Werte, kein echtes AES – nur für den Unterricht.
+ */
+export interface DirectoryServerConfig {
+  /** Realm/Bereich des KDC (z.B. «EXAMPLE»); auch die LDAP-Basis. */
+  realm: string;
+  /** Hauptgeheimnis des KDC, aus dem die krbtgt- und Dienstschlüssel abgeleitet werden (Simulation: Klartext). */
+  secret: string;
+  /** Benutzerkonten (Name, Passwort, Gruppen). */
+  users: DirectoryUser[];
+  /** LDAP-Dienst (einfache Anmeldung und Gruppen-Suche) eingeschaltet; fehlt = ein. */
+  ldap?: boolean;
+  /** Kerberos-KDC (AS/TGS) eingeschaltet; fehlt = ein. */
+  kerberos?: boolean;
+}
+
+/**
+ * Verzeichnis-Anbindung eines Geräts: Adresse des Verzeichnisdienstes und wie das Gerät ihn nutzt.
+ * «login» = zentrale Anmeldung beim Geräte-Login (LDAP bzw. Kerberos); «service» = das Gerät bietet
+ * einen Kerberos-geschützten Dienst an und teilt mit dem KDC den Dienstschlüssel.
+ */
+export interface DirectoryClientConfig {
+  /** Adresse des Verzeichnisdienstes (KDC/LDAP-Server). */
+  server: string;
+  /** Realm/Bereich, zu dem das Gerät gehört. */
+  realm: string;
+  /** Angemeldeter Benutzer auf diesem Gerät (zentrales Konto). */
+  user: string;
+  /** Passwort des angemeldeten Benutzers (nur für die Simulation im Klartext). */
+  pass: string;
+  /** Anmeldeverfahren: LDAP (simple bind) oder Kerberos (Ticket). Fehlt = ldap. */
+  method?: 'ldap' | 'kerberos';
 }
 
 /** 802.1X-Supplicant auf einem Endgerät: Anmeldedaten für die Portanmeldung (EAP-Identität und Passwort). */

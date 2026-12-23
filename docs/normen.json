@@ -295,6 +295,10 @@
       "titel": "Uniform Resource Identifier (URI): Generic Syntax",
       "verwendung": "URLs im Browser, IPv6-Adressen in eckigen Klammern"
     },
+    "4120": {
+      "titel": "The Kerberos Network Authentication Service (V5)",
+      "verwendung": "Verzeichnisdienst als Kerberos-KDC: Anmeldung (AS), Ticket-Ausgabe (TGS), Service-Tickets (stark vereinfacht, SHA-256 statt AES)"
+    },
     "4180": {
       "titel": "Common Format and MIME Type for Comma-Separated Values (CSV) Files",
       "verwendung": "Anrufliste der Telefonanlage als CSV speichern"
@@ -330,6 +334,10 @@
     "4443": {
       "titel": "Internet Control Message Protocol (ICMPv6) for the Internet Protocol Version 6 (IPv6) Specification",
       "verwendung": "ICMPv6: Echo, Destination Unreachable, Time Exceeded"
+    },
+    "4511": {
+      "titel": "Lightweight Directory Access Protocol (LDAP): The Protocol",
+      "verwendung": "Verzeichnisdienst mit LDAP: einfache Anmeldung (simple bind) und Gruppen-Suche (vereinfacht, über UDP, ohne BER/ASN.1)"
     },
     "4568": {
       "titel": "Session Description Protocol (SDP) Security Descriptions for Media Streams",

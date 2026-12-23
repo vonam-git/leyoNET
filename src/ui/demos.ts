@@ -82,7 +82,9 @@ export type DemoCheck =
   /** Das Gerät hat eine Seite über HTTPS sicher geladen (Zertifikat geprüft, Schloss). */
   | { kind: 'httpsSecure'; device: string }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
-  | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
+  | { kind: 'wlc'; device: string; aps: number; vlans: number[] }
+  /** Das Endgerät hat sich zentral am Verzeichnisdienst angemeldet (optional mit dieser Gruppe). */
+  | { kind: 'directory'; device: string; group?: string };
 
 /**
  * Schritt einer geführten Demo. Den Text spricht der Avatar
@@ -420,6 +422,14 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ping 192.168.1.5' }, highlight: 'PC 1' },
       { action: { at: 0, device: 'PC 2', command: 'ping 192.168.1.5' }, highlight: 'PC 2' },
       { highlight: 'Switch', window: { device: 'Switch', tab: 'security' } },
+    ] },
+  { id: 'directory', file: 'directory.json', topic: 'security', layers: [7], actions: [], check: { kind: 'directory', device: 'PC 1', group: 'lernende' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'Verzeichnis', window: { device: 'Verzeichnis', tab: 'services' } },
+      { highlight: 'PC 1', window: { device: 'PC 1', tab: 'general' } },
+      { highlight: 'PC 2', window: { device: 'PC 2', tab: 'general' } },
+      { sim: true, pause: false, highlight: 'PC 1' },
+      { highlight: 'PC 2' },
     ] },
   {
     id: 'vxlan',

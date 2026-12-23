@@ -92,6 +92,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.acl', 'network', 4),
   f('net.l2security', 'network', 4),
   f('net.dot1x', 'network', 4),
+  f('net.directory', 'network', 5),
   f('net.syslog', 'network', 4),
   f('net.ntp', 'network', 3),
   f('net.snmp', 'network', 4),

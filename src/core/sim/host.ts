@@ -1,9 +1,10 @@
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { toLink, wlanRun, wlanStepIndex, wlanSteps, type WlanStep } from './wlan';
 import type { EapolPdu, EthernetFrame, LacpPdu, LldpPdu } from './frames';
-import { EAPOL_MAC, LACP_MAC, RADIUS_PORT, SIP_PORT, type SipMessage } from './frames';
+import { EAPOL_MAC, KERBEROS_PORT, LACP_MAC, LDAP_PORT, RADIUS_PORT, SIP_PORT, type KerberosMessage, type LdapMessage, type SipMessage } from './frames';
 import { digestResponse } from '../net/sha256';
 import { RadiusServer, supplicantReply } from './dot1x';
+import { DirectoryClient, handleKerberos, handleLdap, type DirectoryLoginState } from './directory';
 import { isGroupMac, LACP_INTERVAL, LACP_TIMEOUT } from './switch';
 import type { LldpNeighbor } from './lldp';
 import type { Device, WlanSecurity } from '../model/types';
@@ -192,6 +193,9 @@ export class HostNode extends IpNode {
   });
   /** RADIUS-Server (nur Geräte mit eingerichtetem Dienst). */
   readonly #radius = new RadiusServer();
+  /** Verzeichnis-Client (nur Geräte mit zentraler Anmeldung); hält das Anmelde-Ergebnis. */
+  #directory: DirectoryClient | null = null;
+  #directoryLogin: DirectoryLoginState | null = null;
   /** Syslog-Server: zuletzt empfangene Meldungen. */
   #syslog: SyslogEntry[] = [];
   #alerts: Alert[] = [];
@@ -393,6 +397,26 @@ export class HostNode extends IpNode {
         const reply = this.#radius.handle(config, msg);
         if (reply) this.sendIp(packet.src, { kind: 'udp', srcPort: RADIUS_PORT, dstPort: datagram.srcPort, payload: reply }, { src: packet.dst });
       } else this.portUnreachable(packet, index);
+      return;
+    }
+    if (msg.kind === 'ldap') {
+      const config = this.ctx.device()?.directoryServer;
+      if (config && datagram.dstPort === LDAP_PORT) {
+        const reply = handleLdap(config, msg);
+        if (reply) this.sendIp(packet.src, { kind: 'udp', srcPort: LDAP_PORT, dstPort: datagram.srcPort, payload: reply }, { src: packet.dst });
+        else this.portUnreachable(packet, index);
+      } else if (this.#directory) this.#directory.onLdap(msg);
+      else this.portUnreachable(packet, index);
+      return;
+    }
+    if (msg.kind === 'kerberos') {
+      const config = this.ctx.device()?.directoryServer;
+      if (config && datagram.dstPort === KERBEROS_PORT) {
+        const reply = handleKerberos(config, msg);
+        if (reply) this.sendIp(packet.src, { kind: 'udp', srcPort: KERBEROS_PORT, dstPort: datagram.srcPort, payload: reply }, { src: packet.dst });
+        else this.portUnreachable(packet, index);
+      } else if (this.#directory) this.#directory.onKerberos(msg);
+      else this.portUnreachable(packet, index);
       return;
     }
     // Daten ohne Anwendung (UDP-Scan): Der Lastgenerator nimmt sie an, sonst ist der Port zu.
@@ -820,6 +844,26 @@ export class HostNode extends IpNode {
     this.#startTeamLacp();
     if (this.ctx.device()?.vpnClient) this.raClient.start();
     if (this.ctx.device()?.wgClient) this.wgClient.start();
+    this.#directoryStart();
+  }
+
+  /** Zentrale Anmeldung beim Verzeichnisdienst (LDAP bzw. Kerberos), wenn eingerichtet. */
+  #directoryStart() {
+    const config = this.ctx.device()?.directory;
+    if (!config) return;
+    const DIRECTORY_CLIENT_PORT = 51389;
+    this.#directory = new DirectoryClient(config, {
+      send: (m: LdapMessage | KerberosMessage) => {
+        const port = m.kind === 'kerberos' ? KERBEROS_PORT : LDAP_PORT;
+        this.sendIp(config.server, { kind: 'udp', srcPort: DIRECTORY_CLIENT_PORT, dstPort: port, payload: m });
+      },
+      done: (state) => {
+        this.#directoryLogin = state;
+        this.ctx.print(state.phase === 'ok' ? 'directory.log.ok' : 'directory.log.fail', { user: state.user, realm: state.realm, method: state.method.toUpperCase() });
+      },
+    });
+    this.#directoryLogin = this.#directory.state();
+    this.ctx.schedule(1, () => this.#directory?.start());
   }
 
   // --- NAS-Team (Link Aggregation) -------------------------------------------
@@ -1189,6 +1233,7 @@ export class HostNode extends IpNode {
       address: this.address(),
       ...(device?.vpnClient ? { raClient: this.raClient.state() } : {}),
       ...(device?.wgClient ? { wgClient: this.wgClient.state() } : {}),
+      ...(this.#directoryLogin ? { directory: this.#directoryLogin } : {}),
       dnsCache: this.resolver.cacheEntries(),
       connections: this.connections(),
       ...(device?.dhcpServer ? { dhcpLeases: this.dhcpServer.leases() } : {}),

@@ -40,6 +40,8 @@ import {
   type EapMessage,
   type EapolPdu,
   type RadiusMessage,
+  type LdapMessage,
+  type KerberosMessage,
   type CapwapType,
   type TcpSegment,
   type UdpDatagram,
@@ -504,6 +506,41 @@ function radius(m: RadiusMessage): Part {
   return p;
 }
 
+/** LDAP (RFC 4511): MessageID, Operation und die logischen Felder (vereinfacht, ohne BER/ASN.1). */
+const LDAP_RESULT_NAME: Record<number, string> = { 0: 'success', 32: 'noSuchObject', 49: 'invalidCredentials' };
+function ldap(m: LdapMessage): Part {
+  const p = new Part();
+  p.u8('ldap.messageId', m.id);
+  p.field('ldap.protocolOp', m.op, utf8(m.op));
+  if (m.dn !== undefined) p.field('ldap.dn', m.dn, utf8(m.dn));
+  // Passwort im Mitschnitt nicht im Klartext zeigen (gute Praxis; es reist nur zu Lehrzwecken).
+  if (m.password !== undefined) p.field('ldap.password', '••••••', utf8('******'));
+  if (m.filter !== undefined) p.field('ldap.filter', `(uid=${m.filter})`, utf8(m.filter));
+  if (m.result !== undefined) p.field('ldap.resultCode', `${m.result} (${LDAP_RESULT_NAME[m.result] ?? '?'})`, [m.result]);
+  if (m.groups !== undefined) p.field('ldap.memberOf', m.groups.length ? m.groups.join(', ') : '(keine)', utf8(m.groups.join(',')));
+  p.close(7, 'LDAP', 0, {});
+  return p;
+}
+
+/** Kerberos (RFC 4120): Message-Type, Realm, Principal, Dienst und Tickets (vereinfacht, SHA-256 statt AES). */
+const KRB_OP_NAME: Record<KerberosMessage['op'], string> = {
+  asRequest: 'AS-REQ', asReply: 'AS-REP', tgsRequest: 'TGS-REQ', tgsReply: 'TGS-REP', apRequest: 'AP-REQ', apReply: 'AP-REP', error: 'KRB-ERROR',
+};
+const KRB_ERR_NAME: Record<number, string> = { 6: 'C_PRINCIPAL_UNKNOWN', 7: 'S_PRINCIPAL_UNKNOWN', 24: 'PREAUTH_FAILED' };
+function kerberos(m: KerberosMessage): Part {
+  const p = new Part();
+  p.u8('kerberos.id', m.id);
+  p.field('kerberos.msgType', KRB_OP_NAME[m.op], utf8(m.op));
+  if (m.realm !== undefined) p.field('kerberos.realm', m.realm, utf8(m.realm));
+  if (m.user !== undefined) p.field('kerberos.cname', m.user, utf8(m.user));
+  if (m.service !== undefined) p.field('kerberos.sname', m.service, utf8(m.service));
+  if (m.preAuth !== undefined) p.field('kerberos.padata', 'PA-ENC-TIMESTAMP', utf8(m.preAuth));
+  if (m.ticket !== undefined) p.field('kerberos.ticket', `${m.ticket.slice(0, 12)}…`, utf8(m.ticket));
+  if (m.code !== undefined) p.field('kerberos.errorCode', `${m.code} (${KRB_ERR_NAME[m.code] ?? '?'})`, [m.code]);
+  p.close(7, 'Kerberos', 0, {});
+  return p;
+}
+
 // --- CAPWAP (RFC 5415) mit Bindung an IEEE 802.11 (RFC 5416) -------------------------------------
 
 /** Nachrichtentypen: CAPWAP selbst (Enterprise 0), IEEE 802.11 mit Enterprise 13277 (13277·256 + n). */
@@ -691,7 +728,7 @@ function readable(data: string): string {
 }
 
 function portName(port: number): string {
-  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 5246: 'CAPWAP Control', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', 1812: 'RADIUS', ...TCP_APPS };
+  const names: Record<number, string> = { 69: 'TFTP', 123: 'NTP', 5246: 'CAPWAP Control', 161: 'SNMP', 162: 'SNMP Trap', 5060: 'SIP', 5201: 'iperf', 514: 'Syslog', 53: 'DNS', 67: 'DHCP Server', 68: 'DHCP Client', 500: 'IKE', 520: 'RIP', 521: 'RIPng', 546: 'DHCPv6 Client', 547: 'DHCPv6 Server', 1812: 'RADIUS', 389: 'LDAP', 88: 'Kerberos', ...TCP_APPS };
   return names[port] ? `${port} (${names[port]})` : String(port);
 }
 
@@ -708,7 +745,7 @@ function udp(d: UdpDatagram, srcIp: string, dstIp: string, v6 = false): Part {
   const p = new Part();
   const m = d.payload;
   const inner =
-    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'wg' ? wg(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : m.kind === 'flow' ? flow(m) : rip(m);
+    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'wg' ? wg(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : m.kind === 'ldap' ? ldap(m) : m.kind === 'kerberos' ? kerberos(m) : m.kind === 'flow' ? flow(m) : rip(m);
   p.u16('udp.srcPort', d.srcPort, portName(d.srcPort));
   p.u16('udp.dstPort', d.dstPort, portName(d.dstPort));
   p.u16('udp.length', 8 + inner.length);
