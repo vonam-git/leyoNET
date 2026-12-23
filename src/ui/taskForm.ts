@@ -94,6 +94,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'device', kind: 'device' },
     { key: 'min', kind: 'number', optional: true },
   ],
+  meshReach: [
+    { key: 'device', kind: 'device' },
+    { key: 'max', kind: 'number', optional: true },
+  ],
   port: [
     { key: 'from', kind: 'device' },
     { key: 'to', kind: 'device', label: 'pingTo' },

@@ -746,6 +746,42 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'wlan-mesh',
+    stars: 3,
+    features: ['medium.wireless', 'net.wlanMesh'],
+    build() {
+      const s = new Start()
+        .add('pc', 'Server', -340, 0)
+        .add('switch', 'Switch', -120, 0)
+        .add('accesspoint', 'AP Erdgeschoss', 100, 0)
+        .add('accesspoint', 'AP Treppe', 100, 200)
+        .add('accesspoint', 'AP Dachstock', 100, 400)
+        .add('notebook', 'Notebook', 320, 400)
+        .link('Server', 'Switch')
+        .link('AP Erdgeschoss', 'Switch')
+        .link('AP Erdgeschoss', 'AP Treppe', 'wireless')
+        .link('AP Treppe', 'AP Dachstock', 'wireless')
+        .link('Notebook', 'AP Dachstock', 'wireless')
+        .host('Server', '192.168.1.10', '24')
+        .apply((topology, id) => {
+          let t = topology;
+          // Ausgangslage: Alle APs strahlen dasselbe WLAN aus, aber der Mesh-Betrieb ist noch aus.
+          for (const name of ['AP Erdgeschoss', 'AP Treppe', 'AP Dachstock']) {
+            t = unwrap(setWlan(t, id(name), { ssid: 'Schule', password: 'geheim123', band: '5', channel: 36 }));
+          }
+          t = unwrap(setWifiClient(t, id('Notebook'), { ssid: 'Schule', password: 'geheim123' }));
+          return unwrap(configureHost(t, id('Notebook'), { ip: '192.168.1.20', mask: '24' }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('wlanMesh', 3, [
+          goal('wlanMesh', 1, { type: 'meshReach', device: 'AP Dachstock', max: 2 }),
+          goal('wlanMesh', 2, { type: 'ping', from: 'Notebook', to: 'Server' }),
+        ]),
+      };
+    },
+  },
+  {
     id: 'bluetooth-pair',
     stars: 2,
     features: ['medium.bluetooth'],

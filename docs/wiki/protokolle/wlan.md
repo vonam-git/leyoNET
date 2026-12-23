@@ -4,8 +4,8 @@ kurz: Funknetze nach 802.11: SSID, Anmeldung mit Authentication, Association und
 reihenfolge: 5
 schicht: 1 und 2
 hilfe: [wlan, roaming]
-demos: [wlan]
-uebungen: [wlan, wlan-enterprise]
+demos: [wlan, mesh]
+uebungen: [wlan, wlan-enterprise, wlan-mesh]
 normen: [IEEE 802.11, IEEE 802.11i, IEEE 802.1X]
 protokolle: [802.11 Management, EAPOL]
 verwandt: [access-point, wlan-controller, ethernet-mac, rahmen-und-pakete]
@@ -30,7 +30,7 @@ Der Kopf nach IEEE 802.11 hat bis zu vier Adressen und endet wie Ethernet mit ei
 
 Die Signalqualität hängt in leyoNET vom Abstand und von Stockwerken ab. Wird ein Client in der Simulation verschoben, sucht er einen stärkeren Access Point mit derselben SSID und meldet sich dort per **Reassociation** an. Ein Gratuitous ARP sagt den Switches, wo der Client jetzt ist ([[arp]]).
 
-Im **Mesh** verbinden sich Access Points per Funk untereinander; nur einer braucht ein Kabel.
+Im **Mesh** verbinden sich Access Points per Funk untereinander; nur einer braucht ein Kabel. Dieser **Wurzel-AP** (Root) ist ans übrige Netz angebunden, die anderen erreichen ihn **mehrstufig** über drahtlose Backhaul-Strecken – jeder Sprung über einen Nachbar-AP. Der Mesh-Betrieb muss auf allen beteiligten APs eingeschaltet sein (gleiches SSID und Passwort); sonst bleibt die Backhaul-Strecke unten («Mesh aus»). Der WLAN-Reiter eines Mesh-AP zeigt eine **Mesh-Übersicht**: ob er Wurzel ist, wie viele Sprünge er bis zur Wurzel braucht und über welchen Nachbar-AP. So lässt sich ein Mesh über mehrere Stockwerke aufbauen, in dem ein Gerät am entferntesten AP den Server trotzdem erreicht.
 
 | Band | Eigenschaften |
 |---|---|

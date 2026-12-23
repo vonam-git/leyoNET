@@ -491,6 +491,13 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
     return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
   },
+  'wlan-mesh': (t) => {
+    // An allen drei Access Points den Mesh-Betrieb einschalten (gleiches WLAN behalten).
+    for (const name of ['AP Erdgeschoss', 'AP Treppe', 'AP Dachstock']) {
+      t = unwrap(setWlan(t, byName(t, name), { ssid: 'Schule', password: 'geheim123', band: '5', channel: 36, mesh: true }));
+    }
+    return t;
+  },
   'bluetooth-datei': (t) => {
     // Gleiche Vorbereitung wie beim Koppeln: einschalten und koppeln, dann kann die Datei fliessen.
     t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));

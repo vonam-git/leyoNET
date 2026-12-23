@@ -22,7 +22,7 @@ The header according to IEEE 802.11 has up to four addresses and ends like Ether
 
 In leyoNET the signal quality depends on distance and floors. If a client is moved in the simulation, it looks for a stronger access point with the same SSID and joins it via **reassociation**. A gratuitous ARP tells the switches where the client is now ([[arp]]).
 
-In a **mesh** access points connect to each other by radio; only one needs a cable.
+In a **mesh** access points connect to each other by radio; only one needs a cable. That **root AP** is wired to the rest of the network; the others reach it over **several hops** across wireless backhaul links – each hop via a neighbour AP. Mesh mode must be on at every AP involved (same SSID and password), otherwise the backhaul link stays down ("mesh off"). A mesh AP's Wi-Fi tab shows a **mesh overview**: whether it is the root, how many hops it is from the root and via which neighbour AP. This lets you build a mesh across several floors where a device on the farthest AP still reaches the server.
 
 | Band | Properties |
 |---|---|

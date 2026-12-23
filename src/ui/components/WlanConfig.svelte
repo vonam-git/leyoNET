@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DraftSync } from '../draftSync';
-  import { CHANNELS, getDevice, type Device, type WlanBand, type WlanSecurity } from '../../core';
+  import { CHANNELS, getDevice, meshNodeOf, type Device, type WlanBand, type WlanSecurity } from '../../core';
   import { simStore } from '../state/sim.svelte';
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
@@ -49,6 +49,9 @@
   const enterprise = $derived(draft.security === 'wpa2-enterprise' || draft.security === 'wpa3-enterprise');
   const SECURITY_MODES: WlanSecurity[] = ['open', 'wpa2', 'wpa3', 'wpa2-enterprise', 'wpa3-enterprise'];
   const capwap = $derived((simStore.tick, editor.acting && draft.managed ? simStore.sim?.getDeviceState(device.id).capwap : undefined));
+  // Mesh-Übersicht: Rolle dieses AP (Wurzel/Sprünge zur Wurzel) und Backhaul-Nachbarn.
+  const meshNode = $derived(draft.mesh ? meshNodeOf(editor.topology, device.id) : null);
+  const nameOf = (id: string) => editor.topology.devices.find((d) => d.id === id)?.name ?? id;
 
   function report(failure: { field?: string; code: string; params?: Record<string, unknown> } | null, quiet: boolean): boolean {
     if (failure) {
@@ -212,6 +215,22 @@
   {/if}
   {#if error}<p class="error" role="alert">{error.text}</p>{/if}
 </form>
+
+{#if meshNode}
+  <section class="mesh">
+    <h4>{t('wlan.mesh.overview')}</h4>
+    {#if meshNode.hops === null}
+      <p class="muted">{t('wlan.mesh.noPath')}</p>
+    {:else if meshNode.root}
+      <p class="status">{t('wlan.mesh.root')}</p>
+    {:else}
+      <p class="status">{t('wlan.mesh.hops', { hops: meshNode.hops, uplink: meshNode.uplink ? nameOf(meshNode.uplink) : '' })}</p>
+    {/if}
+    {#if meshNode.peers.length}
+      <p class="muted">{t('wlan.mesh.peers', { peers: meshNode.peers.map(nameOf).join(', ') })}</p>
+    {/if}
+  </section>
+{/if}
 
 <style>
   h3 {

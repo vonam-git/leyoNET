@@ -72,6 +72,7 @@ export type DemoCheck =
   /** Das Gerät hat auf einem Bluetooth-Drucker gedruckt (BPP). */
   | { kind: 'btPrint'; device: string }
   | { kind: 'bleRead'; device: string }
+  | { kind: 'mesh'; device: string; hops: number }
   /** Das Gerät ist Master eines Piconets mit mindestens `min` aktiven Bluetooth-Verbindungen. */
   | { kind: 'piconet'; device: string; min: number }
   /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
@@ -385,6 +386,12 @@ export const DEMOS: readonly Demo[] = [
     tour: [
       { sim: true, pause: false, highlight: 'Smartphone', window: { device: 'Smartphone', tab: 'ble' } },
       { highlight: 'Sensor' },
+    ] },
+  { id: 'mesh', file: 'mesh-wlan.json', topic: 'access', layers: [1, 2], actions: [{ at: 4000, device: 'Notebook', command: 'ping 192.168.1.10' }], check: { kind: 'mesh', device: 'AP Dachstock', hops: 2 }, until: 12_000,
+    tour: [
+      { highlight: 'AP Erdgeschoss', window: { device: 'AP Erdgeschoss', tab: 'wlan' } },
+      { highlight: 'AP Dachstock', window: { device: 'AP Dachstock', tab: 'wlan' } },
+      { sim: true, pause: false, highlight: 'Notebook' },
     ] },
   { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
     tour: [

@@ -9,6 +9,7 @@ import { ATTACK_KINDS, type AttackKind } from '../model/types';
 import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
 import { cableAt, cablesOf, otherEnd, pkiToday, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
+import { meshNodeOf } from '../model/mesh';
 import { costOf } from '../model/costs';
 import { poeReport } from '../model/poe';
 import { configSaved } from '../cli/cli';
@@ -53,6 +54,7 @@ export type Check =
   /** `from` druckt auf dem gekoppelten Bluetooth-Drucker `to` (BPP). */
   | { type: 'btPrint'; from: string; to: string }
   | { type: 'bleRead'; from: string; to: string }
+  | { type: 'meshReach'; device: string; max?: number }
   /** `device` ist Master eines Piconets: mindestens `min` (Standard 2) aktive Bluetooth-Verbindungen. */
   | { type: 'btPiconet'; device: string; min?: number }
   /** TCP-Port von `to`, gesehen von `from`: offen (Standard), geschlossen, gefiltert oder «blocked» (nicht offen). */
@@ -207,6 +209,7 @@ export const CHECK_TYPES = [
   'btFile',
   'btPrint',
   'bleRead',
+  'meshReach',
   'btPiconet',
   'port',
   'resist',
@@ -677,6 +680,13 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       const min = check.min ?? 2;
       const links = cablesOf(topology, device.id).filter((c) => mediumOf(c) === 'bluetooth' && linkStatus(topology, c).up).length;
       return links >= min ? { id, passed: true } : fail(id, 'piconetTooSmall', { name: device.name, min: String(min) });
+    }
+    case 'meshReach': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const node = meshNodeOf(topology, device.id);
+      const ok2 = node && node.hops !== null && (check.max === undefined || node.hops <= check.max);
+      return ok2 ? { id, passed: true } : fail(id, 'meshNoPath', { name: device.name });
     }
     case 'packetSeen': {
       // Prüft, was die Lernenden selbst in der Simulation ausgelöst haben.
@@ -1488,6 +1498,11 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'btPiconet': {
           const min = optNum(c.min, `${cp}.min`);
           check = { type, device: str(c.device, `${cp}.device`), ...(min !== undefined ? { min } : {}) };
+          break;
+        }
+        case 'meshReach': {
+          const max = optNum(c.max, `${cp}.max`);
+          check = { type, device: str(c.device, `${cp}.device`), ...(max !== undefined ? { max } : {}) };
           break;
         }
         case 'packetSeen': {
