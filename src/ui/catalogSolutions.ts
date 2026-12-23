@@ -91,6 +91,7 @@ import { M145_ANSWERS, solveFaults, solveLag, solveMgmt, solveUe02, solveUe03, s
 import { readdressUe03, solveHolzer, solveUe03a1, solveUe04a1, solveUe04a2, solveUe05, solveWatch1, solveWatch2 } from './catalogM117';
 import { SECURITY_ANSWERS, SECURITY_SOLUTIONS } from './catalogSecurity';
 import { IPV6_GK_SOLUTIONS } from './catalogIpv6';
+import { WLAN_GK_SOLUTIONS } from './catalogWlan';
 import { TELEPHONY_ANSWERS, TELEPHONY_SOLUTIONS } from './catalogTelephony';
 import { verbundFaultSite } from './catalogVerbundFaults';
 
@@ -185,6 +186,7 @@ function solveCase(c: CaseStudy): (t: Topology) => Topology {
 export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   ...SECURITY_SOLUTIONS,
   ...IPV6_GK_SOLUTIONS,
+  ...WLAN_GK_SOLUTIONS,
   ...TELEPHONY_SOLUTIONS,
   'm117-ue03-a1': solveUe03a1,
   'm117-ue03-a2': (t) => readdressUe03(t, '24', ['PC03', 'PC05', 'PC06']),
