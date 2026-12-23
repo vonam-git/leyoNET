@@ -18,6 +18,8 @@ import {
   addDnsRecord,
   setDnsForwarder,
   setDnsEncrypted,
+  setDnsDns64,
+  setNat64,
   addMailbox,
   addStaticRoute,
   removeDnsRecord,
@@ -1290,6 +1292,14 @@ class Editor {
 
   setAftr(id: string, enabled: boolean) {
     this.#edit(setAftr(this.topology, id, enabled));
+  }
+
+  setNat64(id: string, enabled: boolean) {
+    this.#edit(setNat64(this.topology, id, enabled));
+  }
+
+  setDnsDns64(id: string, on: boolean) {
+    this.#edit(setDnsDns64(this.topology, id, on));
   }
 
   /** Projektname (auch im Entwurf und in der Simulation änderbar, er betrifft das Netz nicht). */

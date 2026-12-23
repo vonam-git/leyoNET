@@ -77,6 +77,20 @@ export function networkOf6(address: bigint, prefix: number): bigint {
   return address & prefixMask6(prefix);
 }
 
+/** Das wohlbekannte NAT64/DNS64-Präfix 64:ff9b::/96 (RFC 6052). */
+export const NAT64_PREFIX = 0x0064ff9b0000000000000000n << 32n;
+
+/** NAT64/DNS64: eine IPv4-Adresse (als 32-Bit-Zahl) in eine IPv6-Adresse 64:ff9b::v4 einbetten. */
+export function synthesizeNat64(v4: number): bigint {
+  return NAT64_PREFIX + BigInt(v4 >>> 0);
+}
+
+/** NAT64: liegt die Adresse im NAT64-Präfix 64:ff9b::/96? Dann die eingebettete IPv4-Adresse (32 Bit). */
+export function nat64Embedded(address: bigint): number | null {
+  if ((address >> 32n) !== (NAT64_PREFIX >> 32n)) return null;
+  return Number(address & 0xffffffffn);
+}
+
 /** «2001:db8::1/64» → Adresse und Präfix; ohne Präfix gilt /64 (Standard für Subnetze). */
 export function parseCidr6(text: string): { address: bigint; prefix: number } | null {
   const [addr, len, ...rest] = text.trim().split('/');

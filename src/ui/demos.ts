@@ -439,6 +439,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, highlight: 'Heimrouter', window: { device: 'Heimrouter', tab: 'state' } },
       { highlight: 'PC', window: { device: 'PC', tab: 'state' } },
     ] },
+  { id: 'nat64', file: 'nat64.json', topic: 'routing', layers: [3, 7], actions: [{ at: 4000, device: 'IPv6-Client', command: 'ping 64:ff9b::192.0.2.10' }], check: { kind: 'ping', device: 'IPv6-Client' }, until: 14_000,
+    tour: [
+      { sim: false, highlight: 'NAT64-Gateway', window: { device: 'NAT64-Gateway', tab: 'nat' } },
+      { highlight: 'IPv6-Client', window: { device: 'IPv6-Client', tab: 'state' } },
+      { highlight: 'IPv4-Server', window: { device: 'IPv4-Server', tab: 'state' } },
+      { sim: true, pause: false, highlight: 'IPv6-Client' },
+    ] },
   {
     id: 'vxlan',
     file: 'vxlan.json',

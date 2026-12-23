@@ -10,6 +10,7 @@ import {
   isMulticast6,
   linkLocal,
   multicastMac6,
+  nat64Embedded,
   networkOf6,
   parseCidr6,
   parseIp6,
@@ -116,6 +117,7 @@ export interface Ip6Host {
   dynamicRoutes6?(): Route6[];
   /** DS-Lite: getunneltes IPv4-Paket an eine eigene Adresse. true = erledigt. */
   onTunnel?(packet: Ipv6Packet, inner: Ipv4Packet, index: number): boolean;
+  onNat64Out?(packet: Ipv6Packet): boolean;
   /** Router-ACL am Anschluss: «in» beim Empfang, «out» beim Weiterleiten; false = verwerfen. */
   acl6?(packet: Ipv6Packet, index: number, direction: 'in' | 'out'): boolean;
 }
@@ -646,6 +648,8 @@ export class Ip6Stack {
     if (packet.hopLimit <= 1) return this.#error(inIface, packet, 'timeExceeded');
     if ((packet.payload.kind === 'tcp' || packet.payload.kind === 'udp') && this.host.filter6 && !this.host.filter6(packet, inIface.index, true)) return;
     const dst = parseIp6(packet.dst)!;
+    // NAT64 (RFC 6146): Ziel im Präfix 64:ff9b::/96 wird nach IPv4 übersetzt statt geroutet.
+    if (nat64Embedded(dst) !== null && this.host.onNat64Out?.(packet)) return;
     const route = lookupRoute6(this.routes(), dst);
     const out = route && this.interfaces().find((i) => i.index === route.iface);
     if (!route || !out) return this.#error(inIface, packet, 'destUnreachable', 'net');

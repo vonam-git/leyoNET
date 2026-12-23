@@ -638,6 +638,7 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (dns.doh !== undefined && bool(dns.doh, `${p}.doh`)) device.dnsServer.doh = true;
     if (dns.dot !== undefined && bool(dns.dot, `${p}.dot`)) device.dnsServer.dot = true;
+    if (dns.dns64 !== undefined && bool(dns.dns64, `${p}.dns64`)) device.dnsServer.dns64 = true;
   }
   for (const key of ['arpGuard', 'synCookies'] as const) {
     if (o[key] === undefined) continue;
@@ -1312,6 +1313,10 @@ function readDevice(v: unknown, path: string): Device {
   if (o.aftr !== undefined && bool(o.aftr, `${path}.aftr`)) {
     if (type !== 'internet') throw new Invalid(`${path}.aftr`);
     device.aftr = true;
+  }
+  if (o.nat64 !== undefined && bool(o.nat64, `${path}.nat64`)) {
+    if (!isRouterLike(type)) throw new Invalid(`${path}.nat64`);
+    device.nat64 = true;
   }
   if (o.ospf !== undefined) {
     const p = `${path}.ospf`;

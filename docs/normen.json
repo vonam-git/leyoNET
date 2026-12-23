@@ -479,13 +479,17 @@
       "titel": "IPv6 Router Advertisement Guard",
       "verwendung": "Wiki: Schutz vor falschen Router Advertisements am Switch (NDP)"
     },
+    "6052": {
+      "titel": "IPv6 Addressing of IPv4/IPv6 Translators",
+      "verwendung": "NAT64/DNS64: wohlbekanntes Präfix 64:ff9b::/96, IPv4 in IPv6 eingebettet"
+    },
     "6146": {
       "titel": "Stateful NAT64: Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers",
-      "verwendung": "IPv6-Grundkurs: Ausblick Übergangsverfahren"
+      "verwendung": "NAT64: Übersetzer IPv6-only-Client ↔ IPv4-Dienst; IPv6-Grundkurs Ausblick"
     },
     "6147": {
       "titel": "DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers",
-      "verwendung": "IPv6-Grundkurs: Ausblick Übergangsverfahren"
+      "verwendung": "DNS64: AAAA aus A synthetisieren; IPv6-Grundkurs Ausblick"
     },
     "6238": {
       "titel": "TOTP: Time-Based One-Time Password Algorithm",

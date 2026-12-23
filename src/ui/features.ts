@@ -112,6 +112,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.verbund', 'network', 2),
   f('net.ipv6', 'network', 4),
   f('net.dhcpv6pd', 'network', 4),
+  f('net.nat64', 'network', 4),
   f('net.dsLite', 'network', 4),
   f('net.cli', 'network', 3),
   f('net.ssh', 'network', 4),
@@ -190,6 +191,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.dhcpServer) used.add('service.dhcp');
     if (d.dnsServer) used.add('service.dns');
     if (d.dnsServer?.doh || d.dnsServer?.dot) used.add('service.encdns');
+    if (d.dnsServer?.dns64) (used.add('net.ipv6'), used.add('net.nat64'));
     if (d.webServer) used.add('service.web');
     if (d.scanner) used.add('tool.scanner');
     if (d.attack || d.arpGuard || d.synCookies || d.variant === 'attacker') used.add('tool.security');
@@ -224,6 +226,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.routingMode === 'auto') used.add('routing.auto');
     if (d.ipv6Auto || d.gateway6 || d.routes6?.length) used.add('net.ipv6');
     if (d.dsLite || d.aftr) used.add('net.dsLite');
+    if (d.nat64) (used.add('net.ipv6'), used.add('net.nat64'));
     if (d.firewall && d.type !== 'firewall') used.add('net.firewall');
     if (d.acls?.length) used.add('net.acl');
     if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted)) used.add('net.l2security');

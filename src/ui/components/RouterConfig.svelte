@@ -376,6 +376,18 @@
   </svelte:element>
 {/if}
 
+{#if show('nat') && isRouterLike(device.type) && ui.has('net.nat64')}
+  <svelte:element this={box} class="section" open={part ? undefined : !!device.nat64} data-help="nat64">
+  <svelte:element this={head}>{t('nat64.title')}</svelte:element>
+  <p class="muted small-text">{t('nat64.hint')}</p>
+  <label class="nat">
+    <input type="checkbox" checked={!!device.nat64} disabled={!editor.editable} onchange={(e) => editor.setNat64(device.id, e.currentTarget.checked)} />
+    {t('nat64.enable')}
+  </label>
+  <p class="muted small-text">{t('nat64.note')}</p>
+  </svelte:element>
+{/if}
+
 {#if show('relay') && ui.has('net.dhcpRelay') && device.type !== 'internet'}
 <svelte:element this={box} class="section" open={part ? undefined : device.interfaces.some((i) => i.dhcpRelay)} data-help="dhcp">
 <svelte:element this={head}>{t('router.relay')}</svelte:element>

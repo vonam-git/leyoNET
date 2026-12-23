@@ -562,6 +562,16 @@ Die Präfix-Delegation (IA_PD, RFC 9915) läuft vollständig im Simulationskern 
 | Ungültiges Delegationspräfix | Das Präfix wird beim Speichern geprüft (gültige, nicht link-lokale/Multicast-Unicast-Adresse, Länge 1–64) und beim Laden erneut streng über die Allowlist des Projekt-Parsers geführt. |
 | Falsche Rückroute | Der delegierende Router trägt die Route zum delegierten Präfix nur beim Request ein, und nur über die Link-Local-Quelle des anfragenden Routers am empfangenden Anschluss. |
 
+## NAT64 / DNS64 (ab 1.25.0)
+
+NAT64 (RFC 6146) und DNS64 (RFC 6147) laufen vollständig im Simulationskern.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Unbegrenzte Zuordnungen | NAT64 vergibt je Verbindung (Protokoll, Client, Port, Ziel) genau eine Zuordnung und räumt abgelaufene auf; der Portbereich ist begrenzt und wird umgebrochen. |
+| Fremde Antworten einschleusen | Eine IPv4-Antwort wird nur dann nach IPv6 übersetzt, wenn sie an die eigene Adresse geht und genau zu einer gemerkten, noch gültigen Zuordnung passt (Protokoll und Port/Kennung). |
+| DNS64-Fehlgebrauch | DNS64 bildet eine AAAA nur, wenn es wirklich keinen AAAA-, aber einen A-Eintrag gibt, und nur bei eingeschaltetem Schalter; es verändert keine vorhandenen AAAA-Antworten. |
+
 ## Monitoring-Dashboard (ab 1.25.0)
 
 Der Reiter «Monitoring» ist eine reine **Live-Ansicht**: Er aggregiert die Zustände, die die Überwachungsstation über ihre bestehenden Dienste (SNMP-Manager, Metrik-Server, Flussdaten-/Telemetrie-Collector) ohnehin erhebt, und leitet daraus Kennzahlen und eine Alarmliste ab.

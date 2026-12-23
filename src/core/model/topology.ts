@@ -2278,6 +2278,22 @@ export function setDnsEncrypted(t: Topology, id: string, which: 'doh' | 'dot', o
   );
 }
 
+/** DNS64 (RFC 6147) am DNS-Server ein- oder ausschalten. */
+export function setDnsDns64(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = serverDevice(t, id);
+  if (!device.ok) return device;
+  const config = device.value.dnsServer;
+  if (!config) return fail('serviceDisabled');
+  return ok(
+    updateDevice(t, id, (d) => {
+      const next = { ...config };
+      if (on) next.dns64 = true;
+      else delete next.dns64;
+      return { ...d, dnsServer: next };
+    }),
+  );
+}
+
 /** Geräte, auf denen sich Programme wie der Netzscanner installieren lassen. */
 export const canInstall = (type: DeviceType): boolean => type === 'pc' || type === 'notebook' || type === 'server';
 
@@ -3368,6 +3384,14 @@ export function setAftr(t: Topology, id: string, enabled: boolean): Result<Topol
   if (!device) return fail('unknownDevice');
   if (device.type !== 'internet') return fail('notARouter');
   return ok(updateDevice(t, id, (d) => (enabled ? { ...d, aftr: true } : without(d, 'aftr'))));
+}
+
+/** Router: als NAT64-Übersetzer arbeiten (RFC 6146). */
+export function setNat64(t: Topology, id: string, enabled: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  return ok(updateDevice(t, id, (d) => (enabled ? { ...d, nat64: true } : without(d, 'nat64'))));
 }
 
 // --- Firewall und VPN -------------------------------------------------------------

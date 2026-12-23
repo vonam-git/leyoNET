@@ -654,6 +654,8 @@ export interface Device {
   dsLite?: { aftr: string };
   /** Internet (Provider): arbeitet als AFTR für DS-Lite und übersetzt die getunnelten IPv4-Pakete per CGNAT. */
   aftr?: boolean;
+  /** Router: arbeitet als NAT64-Übersetzer (RFC 6146). Pakete an 64:ff9b::v4 werden nach IPv4 übersetzt. */
+  nat64?: boolean;
   /** IPv6: OSPFv3 und RIPng (Router und Layer-3-Switches). */
   ospf6?: Ospf6Config;
   ripng?: RipngConfig;
@@ -1135,6 +1137,8 @@ export interface DnsServerConfig {
   doh?: boolean;
   /** Verschlüsseltes DNS zusätzlich anbieten: DNS over TLS (RFC 7858, TCP 853). */
   dot?: boolean;
+  /** DNS64 (RFC 6147): fehlt zu einem Namen ein AAAA, aber ein A, eine AAAA aus dem Präfix 64:ff9b::/96 bilden (für NAT64). */
+  dns64?: boolean;
 }
 
 export interface WebFile {
