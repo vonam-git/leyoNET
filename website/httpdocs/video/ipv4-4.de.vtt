@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.145
+In der vierten Einheit koppeln wir zwei Router und richten das Routing von Hand ein.
+
+00:00:10.145 --> 00:00:15.322
+Jeder Router kennt von sich aus nur seine direkt angeschlossenen Netze.
+
+00:00:15.322 --> 00:00:23.150
+R1 kennt LAN A, R2 kennt LAN B. Vom jeweils anderen LAN wissen sie nichts.
+
+00:00:23.150 --> 00:00:31.396
+Zwischen die Router kommt ein kleines Transitnetz, oft ein Schrägstrich 30 mit genau zwei nutzbaren Adressen.
+
+00:00:31.396 --> 00:00:39.407
+Auf R1 setzen wir eine statische Route: Das Netz LAN B erreichst du über R2 im Transitnetz.
+
+00:00:39.407 --> 00:00:47.775
+Ganz wichtig: Auch die Rückrichtung braucht eine Route. Auf R2 eine Route für LAN A über R1.
+
+00:00:47.775 --> 00:00:53.619
+Fehlt eine Richtung, kommt der Ping hin, aber die Antwort findet nicht zurück.
+
+00:00:53.619 --> 00:01:03.245
+In der Übung stehen beide Router schon über das Transitnetz verbunden. Wir ergänzen die zwei Routen.
+
+00:01:03.245 --> 00:01:09.219
+Erst mit beiden Routen läuft der Ping von LAN A nach LAN B und zurück.
+
+00:01:09.219 --> 00:01:12.720
+Router kennen nur, was direkt dranhängt.
+
+00:01:12.720 --> 00:01:15.485
+Ein Transitnetz verbindet sie.
+
+00:01:15.485 --> 00:01:23.059
+Und fremde Netze trägt man als Route ein, in beide Richtungen. Weiter mit DHCP.

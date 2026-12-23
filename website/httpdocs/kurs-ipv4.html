@@ -49,6 +49,94 @@
   }
 }
   </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Adressen und Subnetze",
+    "description": "32 Bit, vier Oktette, Maske und Präfix",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-1.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-1.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M51S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – ARP – von der IP zur MAC",
+    "description": "Wie ein Rahmen im LAN den richtigen Empfänger findet",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-2.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-2.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M45S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – ICMP und Routing",
+    "description": "Ping, Gateway und der Weg über einen Router",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-3.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-3.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M44S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Statisches Routing",
+    "description": "Zwei Router, ein Transitnetz und statische Routen",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-4.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-4.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M29S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – DHCP – Adressen automatisch",
+    "description": "Discover, Offer, Request, Ack und die Lease",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-5.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-5.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M35S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – DNS – Namen statt Zahlen",
+    "description": "A-Records, Resolver und der Weg zur Adresse",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-6.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-6.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M21S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – NAT und Dual-Stack-Ausblick",
+    "description": "Private Adressen, ein öffentliches Tor und der Weg zu IPv6",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/ipv4-7.webp",
+    "contentUrl": "https://leyonet.ch/video/ipv4-7.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M49S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
 </head>
 <body class="lern-page kurs-page">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -228,7 +316,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-1"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-1.webp" aria-label="Video 1: Adressen und Subnetze">
+                <source src="video/ipv4-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-1.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-1.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Adressen und Subnetze <span class="lern-len">1:51</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Aufbau</button></li>
+                <li><button type="button" data-t="37"><span>0:37</span> Maske und Präfix</button></li>
+                <li><button type="button" data-t="66"><span>1:06</span> Im Simulator</button></li>
+                <li><button type="button" data-t="84"><span>1:24</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
           <div class="kurs-theory">
             <h4>Aufbau einer IPv4-Adresse</h4>
             <p>Eine IPv4-Adresse hat 32 Bit, geschrieben als vier Zahlen 0–255, z.B. <code>192.168.10.10</code>. Die <b>Maske</b> (oder Präfixlänge wie <code>/24</code>) teilt sie in Netzteil und Geräteteil. Alle im selben Netz haben denselben Netzteil.</p>
@@ -318,7 +426,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-2"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-2.webp" aria-label="Video 2: ARP – von der IP zur MAC">
+                <source src="video/ipv4-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-2.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-2.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>ARP – von der IP zur MAC <span class="lern-len">1:45</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Zwei Adressen</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Request und Reply</button></li>
+                <li><button type="button" data-t="60"><span>1:00</span> Im Mitschnitt</button></li>
+                <li><button type="button" data-t="76"><span>1:16</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
           <div class="kurs-theory">
             <h4>Warum ARP?</h4>
             <p>Im LAN laufen die Rahmen über <b>MAC-Adressen</b>, nicht über IP. Will ein PC an <code>192.168.10.11</code> senden, braucht er zuerst deren MAC. Das <b>Address Resolution Protocol</b> (ARP) fragt danach.</p>
@@ -408,7 +536,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-3"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-3.webp" aria-label="Video 3: ICMP und Routing">
+                <source src="video/ipv4-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-3.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-3.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>ICMP und Routing <span class="lern-len">1:44</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> ICMP und Ping</button></li>
+                <li><button type="button" data-t="34"><span>0:34</span> Gateway und Router</button></li>
+                <li><button type="button" data-t="67"><span>1:07</span> Im Simulator</button></li>
+                <li><button type="button" data-t="83"><span>1:23</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
           <div class="kurs-theory">
             <h4>Standardgateway</h4>
             <p>Ein Gerät erreicht das eigene Subnetz direkt. Für alles andere schickt es die Pakete an sein <b>Standardgateway</b> – den Router. Der Router hat in jedem angeschlossenen Netz eine Adresse und leitet zwischen ihnen weiter.</p>
@@ -498,7 +646,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-4"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-4.webp" aria-label="Video 4: Statisches Routing">
+                <source src="video/ipv4-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-4.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-4.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Statisches Routing <span class="lern-len">1:29</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Das Problem</button></li>
+                <li><button type="button" data-t="23"><span>0:23</span> Transitnetz und Route</button></li>
+                <li><button type="button" data-t="53"><span>0:53</span> Im Simulator</button></li>
+                <li><button type="button" data-t="69"><span>1:09</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
           <div class="kurs-theory">
             <h4>Ein Router kennt nur seine Nachbarschaft</h4>
             <p>Ein Router kennt von selbst nur die Netze, die direkt an seinen Anschlüssen hängen. Hängt dazwischen ein zweiter Router, muss man ihm den Weg ins <b>ferne Netz</b> sagen – mit einer <b>statischen Route</b>: Zielnetz, Maske und der nächste Sprung (die Adresse des anderen Routers).</p>
@@ -588,7 +756,28 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-5"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-5.webp" aria-label="Video 5: DHCP – Adressen automatisch">
+                <source src="video/ipv4-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-5.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-5.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>DHCP – Adressen automatisch <span class="lern-len">1:35</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum DHCP</button></li>
+                <li><button type="button" data-t="18"><span>0:18</span> DORA</button></li>
+                <li><button type="button" data-t="43"><span>0:43</span> Was der Server vergibt</button></li>
+                <li><button type="button" data-t="58"><span>0:58</span> Im Simulator</button></li>
+                <li><button type="button" data-t="73"><span>1:13</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
           <div class="kurs-theory">
             <h4>Adressen von Hand oder automatisch</h4>
             <p>Statt jedem Gerät die Adresse von Hand zu geben, übernimmt das ein <b>DHCP-Server</b>. Er verteilt aus einem festgelegten <b>Bereich</b> (z.B. 192.168.10.100–150) Adresse, Maske, <b>Gateway</b> und <b>DNS</b>. Der PC steht dazu auf «Adresse automatisch beziehen».</p>
@@ -678,7 +867,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-6"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-6.webp" aria-label="Video 6: DNS – Namen statt Zahlen">
+                <source src="video/ipv4-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-6.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-6.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>DNS – Namen statt Zahlen <span class="lern-len">1:21</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Warum DNS</button></li>
+                <li><button type="button" data-t="21"><span>0:21</span> A-Record und Resolver</button></li>
+                <li><button type="button" data-t="46"><span>0:46</span> Im Simulator</button></li>
+                <li><button type="button" data-t="62"><span>1:02</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
           <div class="kurs-theory">
             <h4>Namen statt Zahlen</h4>
             <p>Niemand merkt sich Adressen wie <code>192.168.10.80</code>. Das <b>Domain Name System</b> (DNS) übersetzt Namen (<code>www.kurs.example</code>) in IP-Adressen. Der <b>A-Eintrag</b> ordnet einem Namen eine IPv4-Adresse zu (für IPv6 der AAAA-Eintrag).</p>
@@ -768,7 +977,28 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-7"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-7">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/ipv4-7.webp" aria-label="Video 7: NAT und Dual-Stack-Ausblick">
+                <source src="video/ipv4-7.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/ipv4-7.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/ipv4-7.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>NAT und Dual-Stack-Ausblick <span class="lern-len">1:49</span></h4>
+              <p>Deutsch gesprochen, Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Private Adressen</button></li>
+                <li><button type="button" data-t="30"><span>0:30</span> Was NAT macht</button></li>
+                <li><button type="button" data-t="52"><span>0:52</span> Ausblick IPv6</button></li>
+                <li><button type="button" data-t="72"><span>1:12</span> Im Simulator</button></li>
+                <li><button type="button" data-t="87"><span>1:27</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 7 -->
           <div class="kurs-theory">
             <h4>Adressmangel und NAT</h4>
             <p>IPv4 hat nur rund 4 Milliarden Adressen – zu wenige. Die <b>Network Address Translation</b> (NAT) verbirgt viele private Adressen (RFC 1918) hinter einer öffentlichen: Der Router ersetzt die private Absenderadresse durch seine öffentliche. So teilen sich alle Geräte im Heimnetz eine Adresse nach aussen.</p>

@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.628
+In der dritten Einheit kommen zwei Dinge zusammen: ICMP und das Routing.
+
+00:00:10.628 --> 00:00:17.709
+Ping schickt ein ICMP Echo Request. Das Ziel antwortet mit einem Echo Reply.
+
+00:00:17.709 --> 00:00:24.297
+Kommt die Antwort, ist der Weg frei. ICMP ist die Meldesprache von IP.
+
+00:00:24.297 --> 00:00:34.291
+Es prüft Erreichbarkeit und meldet Fehler, zum Beispiel wenn ein Ziel nicht erreichbar ist.
+
+00:00:34.291 --> 00:00:41.674
+Wie entscheidet ein Rechner, wohin ein Paket geht? Er vergleicht die Ziel-IP mit dem eigenen Netz.
+
+00:00:41.674 --> 00:00:49.002
+Liegt das Ziel in einem anderen Netz, schickt er den Rahmen an sein Standardgateway, also an den Router.
+
+00:00:49.002 --> 00:00:56.824
+Der Router liest die Ziel-IP, sucht das Netz in seiner Routingtabelle und leitet auf dem richtigen Anschluss weiter.
+
+00:00:56.824 --> 00:01:07.485
+Bei jedem Router sinkt die TTL um eins. Wird sie null, kommt ICMP Time Exceeded zurück — so arbeitet traceroute.
+
+00:01:07.485 --> 00:01:16.983
+In der Übung liegen zwei Netze an einem Router. Ein Ping geht vom einen Netz ins andere.
+
+00:01:16.983 --> 00:01:23.618
+Im Mitschnitt sieht man, wie der Router das Paket aufnimmt und auf dem zweiten Anschluss weitergibt.
+
+00:01:23.618 --> 00:01:27.368
+Ping ist ICMP Echo.
+
+00:01:27.368 --> 00:01:31.246
+Für ein anderes Netz geht der Rahmen ans Gateway.
+
+00:01:31.246 --> 00:01:37.581
+Und der Router leitet nach seiner Tabelle weiter. Als Nächstes bauen wir diese Tabelle selbst.

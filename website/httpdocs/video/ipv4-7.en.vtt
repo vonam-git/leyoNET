@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.139
+The last unit is about NAT and an outlook on IPv6.
+
+00:00:10.139 --> 00:00:19.866
+Because IPv4 addresses are scarce, almost all home and company networks use private addresses from RFC 1918.
+
+00:00:19.866 --> 00:00:30.274
+These ranges exist identically millions of times. On the internet they are deliberately not routed.
+
+00:00:30.274 --> 00:00:37.992
+The router at the edge does NAT. It swaps the private source address for its one public address.
+
+00:00:37.992 --> 00:00:43.701
+Using the port number it remembers which internal device the reply belongs to.
+
+00:00:43.701 --> 00:00:52.433
+So many devices share one public address. That saves addresses but makes connections from outside harder.
+
+00:00:52.433 --> 00:00:58.408
+NAT is a clever workaround, but not a real way out of address scarcity.
+
+00:00:58.408 --> 00:01:04.627
+IPv6 offers that, with enough addresses for every device, entirely without NAT.
+
+00:01:04.627 --> 00:01:12.929
+Today both usually run at once, as dual stack. That is exactly where the IPv6 basics course begins.
+
+00:01:12.929 --> 00:01:21.391
+In the exercise a private computer sends a packet outward through the NAT router.
+
+00:01:21.391 --> 00:01:27.677
+In the capture you see the private source before the router, the public source behind it.
+
+00:01:27.677 --> 00:01:31.250
+Private addresses stay in your own network.
+
+00:01:31.250 --> 00:01:34.883
+NAT makes them visible outward at the edge.
+
+00:01:34.883 --> 00:01:43.388
+And the real way out is IPv6. That concludes the IPv4 basics course — good luck on the way.

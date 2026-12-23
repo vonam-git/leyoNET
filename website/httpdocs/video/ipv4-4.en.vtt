@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.145
+In the fourth unit we couple two routers and set up routing by hand.
+
+00:00:10.145 --> 00:00:15.322
+By itself each router only knows its directly connected networks.
+
+00:00:15.322 --> 00:00:23.150
+R1 knows LAN A, R2 knows LAN B. Neither knows about the other LAN.
+
+00:00:23.150 --> 00:00:31.396
+Between the routers goes a small transit network, often a slash 30 with exactly two usable addresses.
+
+00:00:31.396 --> 00:00:39.407
+On R1 we set a static route: reach network LAN B via R2 in the transit network.
+
+00:00:39.407 --> 00:00:47.775
+Very important: the return path also needs a route. On R2 a route for LAN A via R1.
+
+00:00:47.775 --> 00:00:53.619
+If one direction is missing, the ping arrives but the reply cannot find its way back.
+
+00:00:53.619 --> 00:01:03.245
+In the exercise both routers are already connected over the transit network. We add the two routes.
+
+00:01:03.245 --> 00:01:09.219
+Only with both routes does the ping run from LAN A to LAN B and back.
+
+00:01:09.219 --> 00:01:12.720
+Routers only know what is directly attached.
+
+00:01:12.720 --> 00:01:15.485
+A transit network connects them.
+
+00:01:15.485 --> 00:01:23.059
+And foreign networks are entered as routes, in both directions. On to DHCP.

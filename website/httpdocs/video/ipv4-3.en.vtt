@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.628
+The third unit brings two things together: ICMP and routing.
+
+00:00:10.628 --> 00:00:17.709
+Ping sends an ICMP echo request. The target answers with an echo reply.
+
+00:00:17.709 --> 00:00:24.297
+If the reply comes back, the path is clear. ICMP is the signalling language of IP.
+
+00:00:24.297 --> 00:00:34.291
+It checks reachability and reports errors, for example when a target is unreachable.
+
+00:00:34.291 --> 00:00:41.674
+How does a computer decide where a packet goes? It compares the target IP with its own network.
+
+00:00:41.674 --> 00:00:49.002
+If the target is in another network, it sends the frame to its default gateway, the router.
+
+00:00:49.002 --> 00:00:56.824
+The router reads the target IP, looks up the network in its routing table and forwards on the right interface.
+
+00:00:56.824 --> 00:01:07.485
+At each router the TTL drops by one. At zero, ICMP time exceeded comes back — that is how traceroute works.
+
+00:01:07.485 --> 00:01:16.983
+In the exercise two networks sit on one router. A ping goes from one network to the other.
+
+00:01:16.983 --> 00:01:23.618
+In the capture you see the router take the packet and pass it on through the second interface.
+
+00:01:23.618 --> 00:01:27.368
+Ping is ICMP echo.
+
+00:01:27.368 --> 00:01:31.246
+For another network the frame goes to the gateway.
+
+00:01:31.246 --> 00:01:37.581
+And the router forwards by its table. Next we build that table ourselves.

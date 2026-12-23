@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:04.300 --> 00:00:10.942
+In the fifth unit a computer gets its address automatically, via DHCP.
+
+00:00:10.942 --> 00:00:18.160
+Handing out addresses by hand is tedious and error-prone. DHCP does it for you.
+
+00:00:18.160 --> 00:00:22.229
+The sequence is called DORA, after four steps.
+
+00:00:22.229 --> 00:00:28.093
+Discover: the client asks by broadcast, because it has no address yet.
+
+00:00:28.093 --> 00:00:32.525
+Offer: a server offers a free address.
+
+00:00:32.525 --> 00:00:37.522
+Request: the client confirms it takes exactly that one.
+
+00:00:37.522 --> 00:00:43.938
+Acknowledge: the server confirms for good, with a lease time.
+
+00:00:43.938 --> 00:00:50.211
+The server hands out not just the address but the gateway and DNS server as well.
+
+00:00:50.211 --> 00:00:58.647
+On the server you set an address pool for that, with start, end, gateway and DNS.
+
+00:00:58.647 --> 00:01:07.548
+In the exercise the server stands ready with a pool, the client is set to DHCP.
+
+00:01:07.548 --> 00:01:13.275
+In the capture the four DORA packets run, then the client has its lease.
+
+00:01:13.275 --> 00:01:16.097
+DORA in four steps.
+
+00:01:16.097 --> 00:01:22.008
+DHCP delivers address, gateway, DNS and lease.
+
+00:01:22.008 --> 00:01:29.273
+And discover is broadcast, because the client has no address yet. On to DNS.
