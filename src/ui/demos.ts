@@ -627,6 +627,15 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Router Zürich', window: { device: 'Router Zürich', tab: 'vpn' } },
       { action: { at: 0, device: 'PC Zürich', browse: 'http://192.168.2.20/' }, highlight: 'Server Bern' },
     ] },
+  { id: 'wireguard', file: 'wireguard.json', topic: 'security', layers: [3, 7], actions: [{ at: 3000, device: 'Notebook Homeoffice', command: 'ping 10.0.0.20' }], check: { kind: 'ping', device: 'Notebook Homeoffice', min: 3 }, until: 12_000,
+    tour: [
+      { sim: false, highlight: 'Internet' },
+      { highlight: 'Firmen-Gateway', window: { device: 'Firmen-Gateway', tab: 'vpn' } },
+      { highlight: 'Notebook Homeoffice', window: { device: 'Notebook Homeoffice', tab: 'vpn' } },
+      { sim: true, pause: true, action: { at: 0, device: 'Notebook Homeoffice', command: 'ping 10.0.0.20' }, highlight: 'Firmen-Gateway' },
+      { pause: false, highlight: 'Internet' },
+      { action: { at: 0, device: 'Notebook Homeoffice', browse: 'http://10.0.0.20/' }, highlight: 'Intranet-Server' },
+    ] },
   // Betrieb: Uhrzeit, Überwachung, Sicherung
   { id: 'ntp', file: 'ntp.json', topic: 'services', layers: [4, 7], actions: [], check: { kind: 'ntp', device: 'PC Labor' }, until: 12_000,
     tour: [

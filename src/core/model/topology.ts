@@ -11,7 +11,7 @@ import { macFor, normalizeMac } from './mac';
 import { CODEC_IDS, type Codec } from '../net/emodel';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe';
-import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel } from './security';
+import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   DhcpExcluded,
@@ -3130,6 +3130,28 @@ export function setVpnClient(t: Topology, id: string, client: VpnClient | null):
   const checked = checkVpnClient(client);
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, vpnClient: checked.value })));
+}
+
+/** WireGuard-Gateway am Router setzen (oder mit null entfernen). */
+export function setWireguardServer(t: Topology, id: string, server: WireguardServer | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  if (!server) return ok(updateDevice(t, id, (d) => without(d, 'wgServer')));
+  const checked = checkWireguardServer(server);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, wgServer: checked.value })));
+}
+
+/** WireGuard-Client am Endgerät setzen (oder mit null entfernen). */
+export function setWireguardClient(t: Topology, id: string, client: WireguardClient | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canVpnClient(device.type)) return fail('notAnEndpoint');
+  if (!client) return ok(updateDevice(t, id, (d) => without(d, 'wgClient')));
+  const checked = checkWireguardClient(client);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  return ok(updateDevice(t, id, (d) => ({ ...d, wgClient: checked.value })));
 }
 
 export function removeVpnTunnel(t: Topology, id: string, index: number): Result<Topology> {

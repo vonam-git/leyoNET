@@ -32,7 +32,7 @@ import type { NodeContext, SimNode } from './simulation';
 import { cableAt, deviceSeq, getDevice, otherEnd } from '../model/topology';
 import { isModemWan } from '../model/links';
 import type { ModemKind } from '../model/types';
-import { BGP_PORT, IKE_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAST, RIPNG_PORT, RIP_MULTICAST, RIP_PORT } from './frames';
+import { BGP_PORT, IKE_PORT, WG_PORT, OSPF6_ALL_ROUTERS, OSPF_ALL_ROUTERS, RIPNG_MULTICAST, RIPNG_PORT, RIP_MULTICAST, RIP_PORT } from './frames';
 import { ACCESS_PROFILES, nextSteps, stepIndex } from './access';
 import { PingRun, TracerouteRun, icmpView, type IcmpApp, type IcmpHost } from './apps';
 import { SSH_PORT, startSshServer } from './ssh';
@@ -62,6 +62,7 @@ import { AclCounters, Firewall } from './firewall';
 import { cliIfaceName } from '../cli/names';
 import { Vpn, type VpnState } from './vpn';
 import { RaVpnServer } from './ravpn';
+import { WgServer } from './wireguard';
 import { matchesAddress } from '../model/security';
 
 export const ARP_TIMEOUT = 1000;
@@ -1330,6 +1331,7 @@ export class RouterNode extends ForwardingNode {
   /** Site-to-Site-VPN (IPsec). */
   readonly vpn: Vpn;
   readonly raServer: RaVpnServer;
+  readonly wgServer: WgServer;
 
   /** DHCP-Server aus den Pools («ip dhcp pool»). */
   readonly pools: DhcpServer;
@@ -1382,12 +1384,10 @@ export class RouterNode extends ForwardingNode {
       },
       seq,
     );
-    this.raServer = new RaVpnServer(
-      { ctx, device: () => ctx.device(), sendIp: (dst, payload, options) => this.sendIp(dst, payload, options) },
-      seq,
-      (packet, via) => this.injectIpv4(packet, via),
-      (network) => this.interfaces().map((i) => formatIp(i.ip)).find((ip) => matchesAddress(network, ip)),
-    );
+    const raHost = { ctx, device: () => ctx.device(), sendIp: (dst: string, payload: Ipv4Packet['payload'], options?: { src?: string }) => this.sendIp(dst, payload, options) };
+    const localIn = (network: string) => this.interfaces().map((i) => formatIp(i.ip)).find((ip) => matchesAddress(network, ip));
+    this.raServer = new RaVpnServer(raHost, seq, (packet, via) => this.injectIpv4(packet, via), localIn);
+    this.wgServer = new WgServer(raHost, (packet, via) => this.injectIpv4(packet, via), localIn);
     startSshServer(this, ctx);
     startNetconfServer(this, ctx);
     this.pools = this.#poolServer(ctx);
@@ -1423,8 +1423,8 @@ export class RouterNode extends ForwardingNode {
   }
 
   protected override vpnRoute(packet: Ipv4Packet): boolean {
-    // Antwortverkehr an einen eingewählten Remote-Access-Client zuerst, dann Site-to-Site.
-    return this.raServer.route(packet) || this.vpn.route(packet);
+    // Antwortverkehr an einen eingewählten Remote-Access-Client (IKEv2 oder WireGuard) zuerst, dann Site-to-Site.
+    return this.raServer.route(packet) || this.wgServer.route(packet) || this.vpn.route(packet);
   }
 
   /** Eigene Pakete ins entfernte Netz: Absender ist die Router-Adresse im eigenen VPN-Netz. */
@@ -1609,8 +1609,9 @@ export class RouterNode extends ForwardingNode {
   override state(): object {
     const vpn = this.vpn.state();
     const raServer = this.raServer.state();
+    const wgServer = this.wgServer.state();
     const leases = this.pools.leases();
-    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}), ...(raServer ? { raServer } : {}) };
+    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}), ...(raServer ? { raServer } : {}), ...(wgServer ? { wgServer } : {}) };
   }
 
   /**
@@ -1627,6 +1628,7 @@ export class RouterNode extends ForwardingNode {
       if (this.ctx.device()?.vpnServer) return this.raServer.onIke(packet, msg);
       return this.vpn.onIke(packet, msg);
     }
+    if (msg.kind === 'wg' && datagram.dstPort === WG_PORT) return this.wgServer.onWg(packet, msg);
     if (msg.kind !== 'dhcp' || datagram.dstPort !== DHCP_SERVER_PORT) return;
     const fromClient = msg.op === 'discover' || msg.op === 'request' || msg.op === 'release';
     if (fromClient) {

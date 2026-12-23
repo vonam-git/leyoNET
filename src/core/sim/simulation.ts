@@ -30,6 +30,7 @@ import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import type { VpnState } from './vpn';
 import type { RaClientState, RaServerState } from './ravpn';
+import type { WgClientState, WgServerState } from './wireguard';
 import type { ClockState } from './clock';
 import type { SnmpAgentState, SnmpManagerState } from './snmp';
 import type { FlowCollectorState, FlowExporterState } from './flow';
@@ -161,6 +162,10 @@ export interface DeviceState {
   raClient?: RaClientState;
   /** Remote-Access-VPN-Gateway eines Routers. */
   raServer?: RaServerState;
+  /** WireGuard-Client eines Endgeräts. */
+  wgClient?: WgClientState;
+  /** WireGuard-Gateway eines Routers. */
+  wgServer?: WgServerState;
   /** Uhr des Geräts und NTP. */
   clock?: ClockState;
   /** SNMP-Agent: Zähler. */
@@ -287,7 +292,7 @@ export class Simulation {
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob || device.metricsServer);
       const teamed = device.interfaces.some((i) => i.channel);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.vpnClient && !operations && !teamed) continue;
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.vpnClient && !device.wgClient && !operations && !teamed) continue;
       this.#node(device.id)?.boot?.();
     }
   }

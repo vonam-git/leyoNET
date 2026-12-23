@@ -11,6 +11,7 @@ import {
   type EspPacket,
   type VrrpPacket,
   type IkeMessage,
+  type WireguardMessage,
   type Icmpv6Message,
   type Ipv6Packet,
   type EthernetFrame,
@@ -707,7 +708,7 @@ function udp(d: UdpDatagram, srcIp: string, dstIp: string, v6 = false): Part {
   const p = new Part();
   const m = d.payload;
   const inner =
-    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : m.kind === 'flow' ? flow(m) : rip(m);
+    m.kind === 'dhcp' ? dhcp(m) : m.kind === 'dns' ? dns(m) : m.kind === 'dhcpv6' ? dhcp6(m) : m.kind === 'ike' ? ike(m) : m.kind === 'wg' ? wg(m) : m.kind === 'ripng' ? ripng(m) : m.kind === 'vxlan' ? vxlan(m) : m.kind === 'sip' ? sip(m) : m.kind === 'rtp' ? rtp(m) : m.kind === 'data' ? data(m) : m.kind === 'syslog' ? syslog(m) : m.kind === 'ntp' ? ntp(m) : m.kind === 'snmp' ? snmp(m) : m.kind === 'tftp' ? tftp(m) : m.kind === 'capwap' ? capwap(m) : m.kind === 'radius' ? radius(m) : m.kind === 'flow' ? flow(m) : rip(m);
   p.u16('udp.srcPort', d.srcPort, portName(d.srcPort));
   p.u16('udp.dstPort', d.dstPort, portName(d.dstPort));
   p.u16('udp.length', 8 + inner.length);
@@ -1063,6 +1064,32 @@ function ikePayload(p: Part, key: string, next: number, data: number[], shown: s
 }
 
 /** IKEv2 (RFC 7296): Kopf mit SPIs, Austauschtyp, Flags; IKE_AUTH ist verschlüsselt (SK-Payload). */
+/**
+ * WireGuard (eigene Spezifikation, kein RFC): Nachrichtentyp, Sender-Index und – beim Datenpaket –
+ * die (angedeutet verschlüsselte) Nutzlast. Hier stark vereinfacht, ohne echte Kryptografie.
+ */
+function wg(m: WireguardMessage): Part {
+  const p = new Part();
+  const typeByte = m.type === 'handshakeInit' ? 1 : m.type === 'handshakeResponse' ? 2 : m.type === 'reject' ? 3 : 4;
+  const label = m.type === 'handshakeInit' ? '1 (Handshake Initiation)' : m.type === 'handshakeResponse' ? '2 (Handshake Response)' : m.type === 'reject' ? '3 (Cookie Reply)' : '4 (Transport Data)';
+  const senderIdx = (utf8(m.sender).reduce((a, b) => (a + Math.imul(a, 31) + b) >>> 0, 7) >>> 0);
+  p.u8('wg.type', typeByte, label);
+  p.field('wg.reserved', '0', [0, 0, 0]);
+  p.u32('wg.sender', senderIdx, m.sender ? `Schlüssel ${m.sender.slice(0, 8)}…` : '');
+  if (m.type === 'data' && m.inner) {
+    const plain = utf8(`${m.inner.src}>${m.inner.dst}`);
+    const key = stream(senderIdx, plain.length);
+    const secret = plain.map((b, i) => b ^ key[i]!);
+    p.field('wg.counter', '0', [...u32(0), ...u32(0)]);
+    p.field('wg.packet', 'verschlüsselt (inneres IP-Paket)', secret);
+  } else {
+    p.field('wg.ephemeral', '32 Bytes', stream(senderIdx ^ 0x1234, 32));
+    p.field('wg.mac1', '16 Bytes', stream(senderIdx ^ 0x5678, 16));
+  }
+  p.close(7, 'WireGuard', 0);
+  return p;
+}
+
 function ike(m: IkeMessage): Part {
   const p = new Part();
   const init = m.exchange === 'IKE_SA_INIT';

@@ -99,10 +99,14 @@ import {
   removeVpnTunnel,
   setVpnServer,
   setVpnClient,
+  setWireguardServer,
+  setWireguardClient,
   type FirewallConfig,
   type VpnTunnel,
   type RemoteVpnServer,
   type VpnClient,
+  type WireguardServer,
+  type WireguardClient,
   setInterfaceIpv6,
   setInterfaceDhcp6,
   setInterfaceDns6,
@@ -1180,6 +1184,14 @@ class Editor {
 
   setVpnClient(id: string, client: VpnClient | null): TopologyError | null {
     return this.#applyForm(setVpnClient(this.topology, id, client));
+  }
+
+  setWireguardServer(id: string, server: WireguardServer | null): TopologyError | null {
+    return this.#applyForm(setWireguardServer(this.topology, id, server));
+  }
+
+  setWireguardClient(id: string, client: WireguardClient | null): TopologyError | null {
+    return this.#applyForm(setWireguardClient(this.topology, id, client));
   }
 
   // --- IPv6 ---------------------------------------------------------------------

@@ -49,6 +49,8 @@
   import VpnConfig from './VpnConfig.svelte';
   import RemoteVpnConfig from './RemoteVpnConfig.svelte';
   import VpnClientConfig from './VpnClientConfig.svelte';
+  import WgServerConfig from './WgServerConfig.svelte';
+  import WgClientConfig from './WgClientConfig.svelte';
   import VrrpConfig from './VrrpConfig.svelte';
   import WlanConfig from './WlanConfig.svelte';
   import WlcConfig from './WlcConfig.svelte';
@@ -346,8 +348,10 @@
           {#if isRouterLike(device.type)}
             <VpnConfig {device} />
             <RemoteVpnConfig {device} />
+            <WgServerConfig {device} />
           {:else}
             <VpnClientConfig {device} />
+            <WgClientConfig {device} />
           {/if}
         {:else if tab === 'redundancy'}
           <VrrpConfig {device} />

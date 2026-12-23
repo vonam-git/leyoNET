@@ -89,6 +89,58 @@ export interface VpnClient {
 
 export const MAX_VPN_USERS = 16;
 
+/** Ein erlaubter WireGuard-Client am Gateway: sein öffentlicher Schlüssel und seine Tunneladresse. */
+export interface WgPeer {
+  /** Öffentlicher Schlüssel des Clients. */
+  publicKey: string;
+  /** Tunneladresse dieses Clients (AllowedIP, als Host). */
+  address: string;
+}
+
+/**
+ * WireGuard-Gateway auf einem Router. WireGuard ist eine eigene (RFC-freie) Spezifikation:
+ * Authentifizierung über öffentliche Schlüssel (kein Benutzer/Passwort), statische Tunneladressen,
+ * Datenverkehr über UDP 51820. Hier stark vereinfacht, ohne echte Kryptografie.
+ */
+export interface WireguardServer {
+  /** Name, z.B. «Mitarbeiter». */
+  name: string;
+  /** Privater Schlüssel des Gateways (die Clients tragen den daraus abgeleiteten öffentlichen Schlüssel ein). */
+  privateKey: string;
+  /** Netz, das die Clients durch den Tunnel erreichen dürfen (CIDR). */
+  network: string;
+  /** Erlaubte Clients (öffentlicher Schlüssel und Tunneladresse). */
+  peers: WgPeer[];
+}
+
+/** WireGuard-Client auf einem Endgerät. */
+export interface WireguardClient {
+  name: string;
+  /** Öffentliche Adresse des Gateways (Endpoint). */
+  gateway: string;
+  /** Eigener privater Schlüssel. */
+  privateKey: string;
+  /** Öffentlicher Schlüssel des Gateways (Peer). */
+  peerKey: string;
+  /** Eigene Tunneladresse. */
+  address: string;
+  /** Netz, das durch den Tunnel erreichbar ist (AllowedIPs, CIDR). */
+  allowed: string;
+}
+
+/**
+ * Leitet aus einem privaten Schlüssel einen (simulierten) öffentlichen Schlüssel ab – deterministisch,
+ * aber nicht umkehrbar (FNV-Hash, keine echte Kryptografie). So trägt man an der Gegenseite nie den
+ * privaten Schlüssel ein, sondern nur den hier gezeigten öffentlichen.
+ */
+export function wgPublicKey(privateKey: string): string {
+  const trimmed = privateKey.trim();
+  if (!trimmed) return '';
+  const a = fnv1a(`wg-pub-a|${trimmed}`);
+  const b = fnv1a(`wg-pub-b|${trimmed}`);
+  return `${a.toString(16).padStart(8, '0')}${b.toString(16).padStart(8, '0')}`;
+}
+
 /**
  * Zugriffsliste (ACL) eines Switches oder Routers: benannte Liste von Regeln
  * wie bei der Firewall, aber zustandslos und mit implizitem «deny» am Ende.
@@ -255,6 +307,40 @@ export function checkVpnClient(client: VpnClient): Check<VpnClient> {
   if (!user || user.length > 32) return bad('textTooLong', 'user', { max: 32 });
   if (client.pass.length < 1 || client.pass.length > 64) return bad('vpnKeyLength', 'pass', { min: 1, max: 64 });
   return { ok: true, value: { name, gateway: formatIp(gateway), user, pass: client.pass } };
+}
+
+export function checkWireguardServer(server: WireguardServer): Check<WireguardServer> {
+  const name = server.name.trim();
+  if (!name || name.length > 40) return bad('textTooLong', 'name', { max: 40 });
+  if (server.privateKey.trim().length < 1 || server.privateKey.length > 64) return bad('vpnKeyLength', 'privateKey', { min: 1, max: 64 });
+  const net = network(server.network, 'network');
+  if (!net.ok) return net;
+  if (server.peers.length > MAX_VPN_USERS) return bad('tooMany', 'peers', { max: MAX_VPN_USERS });
+  const peers: WgPeer[] = [];
+  for (const p of server.peers) {
+    const key = p.publicKey.trim();
+    if (!key || key.length > 64) return bad('textTooLong', 'peers', { max: 64 });
+    const address = parseIp(p.address);
+    if (address === null) return bad('invalidIp', 'peers', { value: p.address.trim() });
+    if (peers.some((o) => o.publicKey === key)) return bad('duplicateUser', 'peers', { value: key });
+    peers.push({ publicKey: key, address: formatIp(address) });
+  }
+  return { ok: true, value: { name, privateKey: server.privateKey, network: net.value, peers } };
+}
+
+export function checkWireguardClient(client: WireguardClient): Check<WireguardClient> {
+  const name = client.name.trim();
+  if (!name || name.length > 40) return bad('textTooLong', 'name', { max: 40 });
+  const gateway = parseIp(client.gateway);
+  if (gateway === null) return bad('invalidIp', 'gateway', { value: client.gateway.trim() });
+  if (client.privateKey.trim().length < 1 || client.privateKey.length > 64) return bad('vpnKeyLength', 'privateKey', { min: 1, max: 64 });
+  const peerKey = client.peerKey.trim();
+  if (!peerKey || peerKey.length > 64) return bad('textTooLong', 'peerKey', { max: 64 });
+  const address = parseIp(client.address);
+  if (address === null) return bad('invalidIp', 'address', { value: client.address.trim() });
+  const allowed = network(client.allowed, 'allowed');
+  if (!allowed.ok) return allowed;
+  return { ok: true, value: { name, gateway: formatIp(gateway), privateKey: client.privateKey, peerKey, address: formatIp(address), allowed: allowed.value } };
 }
 
 /** Einfacher, nicht kryptografischer Hash (FNV-1a, 32 Bit) für Schlüsselbeweise und Verwürfelung in der Simulation. */

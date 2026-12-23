@@ -444,3 +444,15 @@ Ein Router/eine Firewall bietet modellbasierte Konfiguration per API: NETCONF al
 | Falsch als «verschlüsselt» getarnter Klartext | NETCONF läuft wie SSH verschleiert (seal/unseal), RESTCONF über TLS (ehrliches `tls`-Flag, im Mitschnitt nur Chiffrat). Die Protokollspalte zeigt «NETCONF» bzw. «HTTPS». |
 | Manipulierte Einstellung in der Projektdatei | Beim Einlesen nur ein Wahrheitswert erlaubt, und nur Router/Firewall dürfen die Dienste führen (`io/project.ts`, `canMgmtApi`). |
 | Dienst standardmässig offen | NETCONF und RESTCONF sind aus, bis sie eingeschaltet werden; eingehende Verbindungen zu 830/443 erreichen den Router nur, wenn der Dienst läuft (sonst RST). |
+
+## Einwahl-VPN: Remote-Access (IKEv2/EAP) und WireGuard (ab 1.22.0)
+
+Ein einzelnes Gerät wählt sich über das Internet ins Firmennetz ein: entweder mit **IKEv2/EAP** (Benutzer und Passwort, `sim/ravpn.ts`) oder mit **WireGuard** (Schlüsselpaar, `sim/wireguard.ts`). Das Gateway (Router/Firewall) weist eine Tunneladresse zu bzw. kennt sie aus der Peer-Liste; nur das eingetragene geschützte Netz reist durch den Tunnel. Beides ist bewusst vereinfacht und ohne echte Kryptografie – die Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) sagt das ausdrücklich.
+
+| Angriff | Abwehr |
+|---|---|
+| Einwahl ohne gültige Berechtigung | IKEv2: Das Gateway nimmt nur bei passendem Benutzer und Passwort an (sonst Access-Reject, `ravpn.authFailed`). WireGuard: Nur ein in der Peer-Liste hinterlegter öffentlicher Schlüssel wird angenommen; ein unbekannter Schlüssel bekommt sofort ein `reject` (`wg.unknownPeer`), und der Server legt dafür **keinen** Zustand an. Ohne gültige Einwahl ist das geschützte Netz aus dem Internet nicht erreichbar. |
+| Speicher aufblähen (viele Einwahlversuche, gefälschte Schlüssel) | Die Peer-/Benutzerzahl ist begrenzt (`MAX_VPN_USERS` = 16), Sitzungen entstehen nur für konfigurierte Peers bzw. erfolgreich angemeldete Benutzer (Map nach Schlüssel). Datenpakete ohne Sitzung werden verworfen. Kein Wachstum durch fremden Verkehr. |
+| Manipulierte VPN-Konfiguration in der Projektdatei | `parseProject` prüft beim Einlesen: Gateway nur auf Router/Firewall, Client nur auf einwahlfähigen Endgeräten (`canVpnClient`); Namen ≤ 40, Schlüssel/Passwörter 1–64 Zeichen, öffentliche Schlüssel ≤ 64, Adressen und Netze als gültige IPv4 (`checkRemoteVpnServer`, `checkVpnClient`, `checkWireguardServer`, `checkWireguardClient`), doppelte Peer-Schlüssel abgewiesen. Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Rückverkehr an fremde Tunneladressen umleiten | Antwortverkehr an eine Tunneladresse fängt der Router vor der normalen Routensuche ab und schickt ihn nur an die bekannte Gegenstelle der Sitzung (`vpnRoute` → `raServer.route`/`wgServer.route`); virtuelle Adressen werden gezielt per `deliverToSelf` zugestellt, nicht ins LAN geroutet. |
+| Falsch als «verschlüsselt» getarnter Klartext | Der Mitschnitt zeigt ehrlich: IKE_AUTH und ESP tragen nur verwürfelte Nutzlast, WireGuard-Datenpakete zeigen «verschlüsselt (inneres IP-Paket)». Dass keine echte Kryptografie dahintersteht, steht in der Doku. |

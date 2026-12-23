@@ -34,6 +34,7 @@ export function protocolOf(frame: EthernetFrame): string {
   if (inner.kind === 'udp') {
     const u = inner.payload;
     if (u.kind === 'ike') return 'IKEv2';
+    if (u.kind === 'wg') return 'WireGuard';
     if (u.kind === 'data') return 'iperf';
     if (u.kind === 'sip' && u.tls) return 'TLS';
     if (u.kind === 'rtp' && u.srtp) return 'SRTP';

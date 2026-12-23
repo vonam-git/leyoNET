@@ -198,6 +198,7 @@ export function describe(topology: Topology, entry: PacketLogEntry): string {
     if (msg.kind === 'tftp') return `${route} TFTP ${msg.op}${msg.block !== undefined ? ` ${msg.block}` : ''} ${p.src}>${p.dst}`;
     if (msg.kind === 'radius') return `${route} RADIUS ${msg.code} ${p.src}>${p.dst}`;
     if (msg.kind === 'flow') return `${route} ${msg.version === 10 ? 'IPFIX' : 'NetFlow'} ${msg.records.length} ${p.src}>${p.dst}`;
+    if (msg.kind === 'wg') return `${route} WireGuard ${msg.type} ${p.src}>${p.dst}`;
     return `${route} DHCP ${msg.op} ${p.src}>${p.dst}`;
   }
   return `${route} ICMP ${inner.type} ${p.src}>${p.dst}`;

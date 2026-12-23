@@ -52,8 +52,8 @@ export interface StaticRoute6 {
   iface?: number;
 }
 
-import type { AccessList, FirewallConfig, RemoteVpnServer, VpnClient, VpnTunnel } from './security';
-export type { FirewallConfig, FirewallRule, FirewallAction, FirewallProtocol, VpnTunnel, RemoteVpnServer, VpnClient, VpnUser } from './security';
+import type { AccessList, FirewallConfig, RemoteVpnServer, VpnClient, VpnTunnel, WireguardServer, WireguardClient } from './security';
+export type { FirewallConfig, FirewallRule, FirewallAction, FirewallProtocol, VpnTunnel, RemoteVpnServer, VpnClient, VpnUser, WireguardServer, WireguardClient, WgPeer } from './security';
 
 export type RoutingMode = 'auto' | 'static' | 'dynamic';
 export const ROUTING_MODES: readonly RoutingMode[] = ['auto', 'static', 'dynamic'];
@@ -586,6 +586,10 @@ export interface Device {
   vpnServer?: RemoteVpnServer;
   /** Endgerät: Remote-Access-VPN-Client (wählt sich bei einem Gateway ein). */
   vpnClient?: VpnClient;
+  /** Nur Router: WireGuard-Gateway (Public-Key-Einwahl). */
+  wgServer?: WireguardServer;
+  /** Endgerät: WireGuard-Client. */
+  wgClient?: WireguardClient;
   /** Nur Internet (Provider): öffentliche Adresse, hinter der CGNAT-Kunden erscheinen. */
   cgnatAddress?: string;
   /**
