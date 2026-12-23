@@ -475,6 +475,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     }
     return t;
   },
+  'wlan-enterprise': (t) => {
+    // WLAN auf WPA2-Enterprise umstellen und auf den RADIUS-Server zeigen.
+    t = unwrap(setWlan(t, byName(t, 'Access Point'), { ssid: 'Schule', security: 'wpa2-enterprise', radius: '172.16.0.1', band: '5', channel: 36 }));
+    // Das Notebook meldet sich mit der 802.1X-Kennung an, die der RADIUS-Server kennt.
+    return unwrap(setWifiClient(t, byName(t, 'Lehrer-Notebook'), { ssid: 'Schule', user: 'lehrer', password: 'Schule-2026' }));
+  },
   vlans: (t) => {
     const sw = byName(t, 'Switch');
     for (const p of [0, 1]) t = unwrap(setPortVlan(t, sw, p, 10));

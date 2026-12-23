@@ -28,6 +28,9 @@ import {
   setInterfaceCount,
   setInterfaceNat,
   setPortVlan,
+  setWlan,
+  setWifiClient,
+  setRadiusServer,
   setWebServerEnabled,
   saveWebFile,
   type Check,
@@ -684,6 +687,38 @@ const ENTRIES: CatalogEntry[] = [
         tasks: task('wlan', 3, [
           goal('wlan', 1, { type: 'ping', from: 'Notebook 1', to: 'Server' }),
           goal('wlan', 2, { type: 'ping', from: 'Notebook 2', to: 'Notebook 1' }),
+        ]),
+      };
+    },
+  },
+  {
+    id: 'wlan-enterprise',
+    stars: 4,
+    features: ['medium.wireless', 'net.dot1x'],
+    build() {
+      const s = new Start()
+        .add('pc', 'RADIUS-Server', -340, 0)
+        .add('switch', 'Switch', -120, 0)
+        .add('accesspoint', 'Access Point', 100, 0)
+        .add('notebook', 'Lehrer-Notebook', 320, 0)
+        .link('RADIUS-Server', 'Switch')
+        .link('Access Point', 'Switch')
+        .link('Lehrer-Notebook', 'Access Point', 'wireless')
+        .host('RADIUS-Server', '172.16.0.1', '24')
+        .apply((topology, id) => {
+          let t = unwrap(setRadiusServer(topology, id('RADIUS-Server'), { secret: 'funk-geheim', users: [{ user: 'lehrer', pass: 'Schule-2026' }] }));
+          // Ausgangslage: Das WLAN ist nur mit WPA2-Personal gesichert und das Notebook kennt das Passwort nicht.
+          t = unwrap(setWlan(t, id('Access Point'), { ssid: 'Schule', password: 'altes-pw', band: '5', channel: 36 }));
+          t = unwrap(setWifiClient(t, id('Lehrer-Notebook'), { ssid: 'Schule' }));
+          t = unwrap(configureHost(t, id('Lehrer-Notebook'), { ip: '172.16.0.20', mask: '24' }));
+          return t;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('wlanEnterprise', 4, [
+          goal('wlanEnterprise', 1, { type: 'wlanSecurity', ssid: 'Schule', security: 'wpa2-enterprise' }),
+          goal('wlanEnterprise', 2, { type: 'wlanJoined', device: 'Lehrer-Notebook', ssid: 'Schule' }),
+          goal('wlanEnterprise', 3, { type: 'ping', from: 'Lehrer-Notebook', to: 'RADIUS-Server' }),
         ]),
       };
     },
