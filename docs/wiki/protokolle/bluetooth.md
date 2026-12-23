@@ -31,6 +31,7 @@ Erst ein **gekoppeltes** Paar in Reichweite baut eine Verbindung auf; dann flies
 - **Koppeln:** Unter «In Reichweite» ein Gerät wählen und «Koppeln». Das klappt nur, wenn beide **denselben Code** haben und nah genug beieinander sind; danach stehen sie bei beiden unter «Gekoppelt».
 - Eine **Bluetooth-Verbindung** (Kabelwerkzeug → Bluetooth) zwischen zwei Geräten ist nur aktiv, wenn beide eingeschaltet, **gekoppelt** und in Reichweite sind – sonst zeigt die Leitung den Grund (nicht gekoppelt, Bluetooth aus, ausser Reichweite).
 - Die Reichweite ist deutlich kürzer als beim WLAN: schiebt man ein Gerät weg, bricht die Verbindung ab.
+- **Im Mitschnitt sichtbar:** Beim Einschalten baut die Gegenstelle mit der kleineren Gerätenummer die Verbindung auf. Im Paketmitschnitt (Filter «BLUETOOTH») erscheinen die Steuermeldungen **Paging**, **Connection Request**, **Authentication (Link Key)** und **Connection Complete** – so sieht man, was zwischen Kopplung und Datenfluss passiert.
 
 ## Abgrenzung
 

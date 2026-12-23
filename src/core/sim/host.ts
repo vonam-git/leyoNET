@@ -446,8 +446,44 @@ export class HostNode extends IpNode {
   #lacpRunning = false;
 
   boot() {
+    this.#bluetoothStart();
     if (this.#wirelessPeer() && !this.#wlan) this.wlanConnect(false, () => this.#start());
     else this.#start();
+  }
+
+  /**
+   * Bluetooth-Verbindungsaufbau sichtbar machen: Der Initiator (kleinere Geräte-Nummer) baut zu jedem
+   * gekoppelten Nachbarn in Reichweite die Verbindung auf (Paging, Connection Request, Authentisierung
+   * mit dem Link Key, Connection Complete) – als Steuermeldungen im Mitschnitt (Filter «bluetooth»).
+   */
+  #bluetoothStart() {
+    const device = this.ctx.device();
+    if (!device?.bluetooth?.on) return;
+    const topology = this.ctx.topology();
+    for (const iface of device.interfaces) {
+      const cable = cableAt(topology, { device: device.id, iface: iface.index });
+      if (!cable || cable.medium !== 'bluetooth' || !this.ctx.isConnected(iface.index)) continue;
+      const end = otherEnd(cable, device.id);
+      const peer = getDevice(topology, end.device);
+      const peerMac = peer?.interfaces[end.iface]?.mac;
+      if (!peer || !peerMac) continue;
+      // Nur der Initiator baut auf, damit der Ablauf nicht doppelt läuft.
+      if (deviceSeq(device.id) > deviceSeq(peer.id)) continue;
+      const steps: { message: string; fields?: Record<string, string> }[] = [
+        { message: 'Paging', fields: { bd_addr: peerMac } },
+        { message: 'Connection Request' },
+        { message: 'Authentication (Link Key)' },
+        { message: 'Connection Complete', fields: { status: 'success' } },
+      ];
+      const src = iface.mac;
+      const port = iface.index;
+      steps.forEach((step, i) => {
+        this.ctx.schedule(i + 1, () => {
+          if (!this.ctx.isConnected(port)) return;
+          this.ctx.transmit(port, { src, dst: peerMac, payload: { kind: 'link', tech: 'bluetooth', message: step.message, ...(step.fields ? { fields: step.fields } : {}) } });
+        });
+      });
+    }
   }
 
   #storeSyslog(msg: SyslogMessage, from: string) {

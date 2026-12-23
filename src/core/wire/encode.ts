@@ -1568,7 +1568,7 @@ function linkControl(frame: EthernetFrame, c: LinkControl): { part: Part; linkTy
   // GPON-PLOAM/OMCI, DSL-Handshake und LTE-Signalisierung: angezeigt, aber ohne pcap-Format.
   const p = tlvs(c.fields);
   const osi = c.tech === 'dsl' && !c.message.startsWith('G.hs') ? 1 : c.tech === 'lte' && !c.message.startsWith('RRC') ? 3 : 2;
-  const name = { gpon: 'GPON', dsl: 'DSL', lte: 'LTE', docsis: 'DOCSIS' }[c.tech as 'gpon' | 'dsl' | 'lte' | 'docsis'] ?? c.tech;
+  const name = { gpon: 'GPON', dsl: 'DSL', lte: 'LTE', docsis: 'DOCSIS', bluetooth: 'Bluetooth' }[c.tech as 'gpon' | 'dsl' | 'lte' | 'docsis' | 'bluetooth'] ?? c.tech;
   p.close(osi as 1 | 2 | 3, `${name} ${c.message}`, 0, { note: `note.${c.tech}` });
   return { part: p, linkType: null };
 }

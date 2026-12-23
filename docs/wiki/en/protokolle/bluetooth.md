@@ -23,6 +23,7 @@ Only a **paired** couple in range sets up a link; then data flows.
 - **Pair:** under "In range" pick a device and press "Pair". This only works if both share the **same code** and are close enough; afterwards they appear under "Paired" on both.
 - A **Bluetooth link** (cable tool → Bluetooth) between two devices is only active when both are switched on, **paired** and in range – otherwise the line shows the reason (not paired, Bluetooth off, out of range).
 - The range is much shorter than Wi-Fi: move a device away and the link drops.
+- **Visible in the capture:** on power-on the device with the smaller number sets up the link. The packet capture (filter "BLUETOOTH") shows the control messages **Paging**, **Connection Request**, **Authentication (Link Key)** and **Connection Complete** – so you can see what happens between pairing and data flow.
 
 ## Boundaries
 

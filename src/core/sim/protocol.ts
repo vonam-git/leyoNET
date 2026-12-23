@@ -3,7 +3,7 @@ import { asIpv4View, type EthernetFrame } from './frames';
 /** Bekannte TCP-Ports und ihr Anwendungsprotokoll. */
 export const TCP_APPS: Record<number, string> = { 22: 'SSH', 80: 'HTTP', 25: 'SMTP', 110: 'POP3', 143: 'IMAP', 179: 'BGP', 445: 'SMB', 514: 'Syslog', 830: 'NETCONF', 853: 'DoT', 873: 'Backup', 2049: 'NFS', 2560: 'OCSP', 57400: 'gNMI' };
 
-const LINK_NAMES = { docsis: 'DOCSIS', gpon: 'GPON', dsl: 'DSL', pppoe: 'PPPoE', lte: 'LTE', wlan: '802.11' } as const;
+const LINK_NAMES = { docsis: 'DOCSIS', gpon: 'GPON', dsl: 'DSL', pppoe: 'PPPoE', lte: 'LTE', wlan: '802.11', bluetooth: 'Bluetooth' } as const;
 
 /** Oberstes erkennbares Protokoll eines Rahmens, wie ein Paketanalysator es anzeigt. */
 export function protocolOf(frame: EthernetFrame): string {
