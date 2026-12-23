@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:10.094
+In der zweiten Einheit vergleichen wir die Sicherheitsverfahren im WLAN.
+
+00:00:10.094 --> 00:00:16.686
+Ein offenes Netz verschlüsselt nichts. Jeder in Funkreichweite liest alles mit.
+
+00:00:16.686 --> 00:00:22.999
+WPA2-Personal nutzt ein gemeinsames Passwort und verschlüsselt den Verkehr.
+
+00:00:22.999 --> 00:00:31.403
+WPA3-Personal verwendet SAE. Damit bleibt der Verkehr geschützt, selbst wenn das Passwort schwach ist.
+
+00:00:31.403 --> 00:00:36.143
+Für Besucher richtet man ein getrenntes Gastnetz ein.
+
+00:00:36.143 --> 00:00:43.166
+Das Gastnetz führt nur ins Internet, nicht ins interne Netz mit Druckern und Servern.
+
+00:00:43.166 --> 00:00:51.238
+Mit Gäste-Isolation erreichen sich auch die Gäste untereinander nicht. Jeder sieht nur den Uplink.
+
+00:00:51.238 --> 00:01:00.133
+In der Übung stellen wir ein Netz auf WPA3 und ein zweites als isoliertes Gastnetz ein.
+
+00:01:00.133 --> 00:01:06.674
+Ein Gastgerät erreicht dann den Drucker im internen Netz bewusst nicht mehr.
+
+00:01:06.674 --> 00:01:09.768
+WPA3 ist heute die erste Wahl.
+
+00:01:09.768 --> 00:01:13.149
+Gäste gehören in ein eigenes Netz.
+
+00:01:13.149 --> 00:01:19.208
+Und die Isolation hält sie auch voneinander fern. Weiter mit RADIUS.

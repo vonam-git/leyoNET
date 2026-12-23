@@ -49,6 +49,82 @@
   }
 }
   </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Signal basics",
+    "description": "From bit to voltage: Vpp, bit duration and symbol rate",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-1-en.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-1.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M28S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Line codes",
+    "description": "NRZ, NRZI and Manchester compared",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-2-en.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-2.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M33S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Coding and self-clocking",
+    "description": "4B5B and AMI: enough transitions, no DC offset",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-3-en.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-3.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M35S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Eye diagram and signal quality",
+    "description": "An open eye means a clean signal",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-4-en.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-4.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M23S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Cable, length and reflection",
+    "description": "Attenuation, delay and what happens at an open end",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-5-en.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-5.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M20S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Lab: judging a signal",
+    "description": "Everything from units 1 to 5 at one measurement bench",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-6-en.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-6.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M11S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
 </head>
 <body class="lern-page kurs-page">
   <a class="skip" href="#inhalt">Skip to content</a>
@@ -225,7 +301,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-1"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/elektronik-1-en.webp" aria-label="Video 1: Signal basics">
+                <source src="../video/elektronik-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/elektronik-1.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/elektronik-1.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Signal basics <span class="lern-len">1:28</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Bit and voltage</button></li>
+                <li><button type="button" data-t="32"><span>0:32</span> The oscilloscope</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> In the simulator</button></li>
+                <li><button type="button" data-t="68"><span>1:08</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
           <div class="kurs-theory">
             <h4>Bit, level and bit rate</h4>
             <p>Digital data travels as <b>voltage levels</b> over the cable: a high and a low level stand for the bits. The <b>bit rate</b> (bit/s) says how many bits per second are transmitted – the higher, the narrower the individual steps in the oscilloscope.</p>
@@ -315,7 +411,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-2"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/elektronik-2-en.webp" aria-label="Video 2: Line codes">
+                <source src="../video/elektronik-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/elektronik-2.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/elektronik-2.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Line codes <span class="lern-len">1:33</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> What is a line code</button></li>
+                <li><button type="button" data-t="36"><span>0:36</span> Why the clock matters</button></li>
+                <li><button type="button" data-t="58"><span>0:58</span> In the simulator</button></li>
+                <li><button type="button" data-t="72"><span>1:12</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
           <div class="kurs-theory">
             <h4>NRZ, NRZI, Manchester</h4>
             <p>With <b>NRZ</b> a high level means 1, low means 0 – simple but without a guaranteed transition. With <b>NRZI</b> the <b>change</b> counts: change = 1, no change = 0. With <b>Manchester</b> there is a change in the <b>middle of every bit</b>.</p>
@@ -405,7 +521,28 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-3"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/elektronik-3-en.webp" aria-label="Video 3: Coding and self-clocking">
+                <source src="../video/elektronik-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/elektronik-3.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/elektronik-3.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Coding and self-clocking <span class="lern-len">1:35</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> The problem</button></li>
+                <li><button type="button" data-t="20"><span>0:20</span> 4B5B and AMI</button></li>
+                <li><button type="button" data-t="47"><span>0:47</span> Relation to Ethernet</button></li>
+                <li><button type="button" data-t="66"><span>1:06</span> In the simulator</button></li>
+                <li><button type="button" data-t="76"><span>1:16</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
           <div class="kurs-theory">
             <h4>The problem of long runs</h4>
             <p>With NRZ a long run of equal bits has no level change – the receiver loses the <b>clock</b> and no longer knows where a bit ends. Line codes therefore ensure enough transitions.</p>
@@ -495,7 +632,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-4"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/elektronik-4-en.webp" aria-label="Video 4: Eye diagram and signal quality">
+                <source src="../video/elektronik-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/elektronik-4.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/elektronik-4.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Eye diagram and signal quality <span class="lern-len">1:23</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> What is an eye diagram</button></li>
+                <li><button type="button" data-t="33"><span>0:33</span> Jitter and noise</button></li>
+                <li><button type="button" data-t="54"><span>0:54</span> In the simulator</button></li>
+                <li><button type="button" data-t="63"><span>1:03</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
           <div class="kurs-theory">
             <h4>The eye diagram</h4>
             <p>Overlaying many signal sections gives the <b>eye diagram</b>. A widely <b>open eye</b> means the receiver can safely tell high from low – a good signal. The more the eye closes, the more error-prone the transmission.</p>
@@ -585,7 +742,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-5"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/elektronik-5-en.webp" aria-label="Video 5: Cable, length and reflection">
+                <source src="../video/elektronik-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/elektronik-5.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/elektronik-5.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Cable, length and reflection <span class="lern-len">1:20</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Attenuation and delay</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Reflection</button></li>
+                <li><button type="button" data-t="40"><span>0:40</span> In the simulator</button></li>
+                <li><button type="button" data-t="60"><span>1:00</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
           <div class="kurs-theory">
             <h4>Length and propagation</h4>
             <p>A signal travels at a finite speed. A <b>longer cable</b> means more <b>propagation time</b> (delay) and, without proper termination, <b>reflections</b>: part of the signal is thrown back at the end and disturbs what follows.</p>
@@ -675,7 +852,26 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-6"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/elektronik-6-en.webp" aria-label="Video 6: Lab: judging a signal">
+                <source src="../video/elektronik-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/elektronik-6.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/elektronik-6.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Lab: judging a signal <span class="lern-len">1:11</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> The task</button></li>
+                <li><button type="button" data-t="24"><span>0:24</span> Change the cable</button></li>
+                <li><button type="button" data-t="46"><span>0:46</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
           <div class="kurs-theory">
             <h4>Everything together</h4>
             <p>In this lab you deliberately build a bad link: a <b>long</b> cable with high <b>loss</b>. In the eye diagram you see the eye close. This connects everything from units 1 to 5.</p>

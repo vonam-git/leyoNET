@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:11.881
+In der dritten Einheit geht es um WLAN mit einzelnen Konten, das sogenannte Enterprise-Verfahren.
+
+00:00:11.881 --> 00:00:19.405
+Personal bedeutet ein gemeinsames Passwort. Scheidet jemand aus, muss man es überall ändern.
+
+00:00:19.405 --> 00:00:27.523
+Enterprise gibt jeder Person ein eigenes Konto. Einzelne lassen sich sperren, ohne alle zu stören.
+
+00:00:27.523 --> 00:00:35.047
+Im Spiel sind drei Rollen. Das Gerät ist der Supplicant, der Access Point der Authenticator.
+
+00:00:35.047 --> 00:00:42.568
+Dahinter steht der RADIUS-Server, der die Konten kennt. Das Verfahren heisst 802.1X mit EAP.
+
+00:00:42.568 --> 00:00:50.447
+Das Gerät meldet sich mit Benutzer und Passwort an. Der Access Point reicht das an RADIUS weiter.
+
+00:00:50.447 --> 00:00:59.662
+Erst wenn RADIUS mit Access-Accept zustimmt, öffnet der Access Point den Zugang — mit eigenem Schlüssel je Person.
+
+00:00:59.662 --> 00:01:08.336
+In der Übung steht ein RADIUS-Server bereit, das WLAN ist auf Enterprise gestellt.
+
+00:01:08.336 --> 00:01:15.664
+Nur mit gültigem Konto kommt das Gerät ins Netz. Ein falsches Passwort wird abgewiesen.
+
+00:01:15.664 --> 00:01:19.472
+Enterprise heisst: ein Konto pro Person.
+
+00:01:19.472 --> 00:01:24.710
+Supplicant, Authenticator und RADIUS teilen sich die Arbeit.
+
+00:01:24.710 --> 00:01:31.461
+Und der Zugang kommt erst mit Access-Accept. Weiter zu mehreren Access Points.

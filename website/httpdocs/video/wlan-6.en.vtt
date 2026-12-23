@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:10.382
+In the last unit you put it all together: your own secure WLAN.
+
+00:00:10.382 --> 00:00:15.197
+Set up an access point with an SSID and WPA3.
+
+00:00:15.197 --> 00:00:21.005
+Connect a notebook and a smartphone with the correct password.
+
+00:00:21.005 --> 00:00:25.529
+If you like, add a guest network with isolation.
+
+00:00:25.529 --> 00:00:33.172
+Finally you check yourself: is the connection up, and do the guests really stay out?
+
+00:00:33.172 --> 00:00:41.743
+The check in leyoNET grades each goal on its own and shows you what is still missing.
+
+00:00:41.743 --> 00:00:48.076
+If everything is green, you have built a complete, secure wireless network.
+
+00:00:48.076 --> 00:00:52.243
+You have built a secure WLAN with WPA3.
+
+00:00:52.243 --> 00:00:55.766
+The guest network stays cleanly separated.
+
+00:00:55.766 --> 00:00:59.359
+And you checked your network yourself.
+
+00:00:59.359 --> 00:01:06.097
+That concludes the WLAN basics course. On to IPv4 and IPv6. Good luck.

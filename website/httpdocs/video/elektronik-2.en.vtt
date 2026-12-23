@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:11.458
+The second unit is about line codes: how bits are turned into a signal shape.
+
+00:00:11.458 --> 00:00:19.551
+With NRZ a high level means one and a low level means zero. Simple, but with no built-in clock.
+
+00:00:19.551 --> 00:00:28.360
+With NRZI it is not the level that counts but the change: a one flips the level, a zero leaves it.
+
+00:00:28.360 --> 00:00:36.049
+Manchester puts a level change in the middle of every bit. So the clock sits inside the signal itself.
+
+00:00:36.049 --> 00:00:44.002
+With many identical bits the NRZ level stays constant for a while. The receiver can lose count.
+
+00:00:44.002 --> 00:00:51.238
+A self-clocking code has regular changes. The receiver sets its clock by them.
+
+00:00:51.238 --> 00:00:58.594
+Manchester is robust because of that, but needs twice the symbol rate for the same data.
+
+00:00:58.594 --> 00:01:07.007
+In the exercise you pick the line code on leyoSCOPE and see the shape at once.
+
+00:01:07.007 --> 00:01:12.832
+The same bit sequence looks completely different as NRZ than in Manchester.
+
+00:01:12.832 --> 00:01:16.641
+NRZ maps the level straight onto the bit.
+
+00:01:16.641 --> 00:01:20.165
+NRZI uses the change for the one.
+
+00:01:20.165 --> 00:01:27.074
+And Manchester carries the clock in the signal. On to coding and self-clocking.

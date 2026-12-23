@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:10.094
+In the second unit we compare the WLAN security methods.
+
+00:00:10.094 --> 00:00:16.686
+An open network encrypts nothing. Anyone in range reads everything.
+
+00:00:16.686 --> 00:00:22.999
+WPA2-Personal uses a shared password and encrypts the traffic.
+
+00:00:22.999 --> 00:00:31.403
+WPA3-Personal uses SAE. The traffic stays protected even when the password is weak.
+
+00:00:31.403 --> 00:00:36.143
+For visitors you set up a separate guest network.
+
+00:00:36.143 --> 00:00:43.166
+The guest network leads only to the internet, not into the internal network with printers and servers.
+
+00:00:43.166 --> 00:00:51.238
+With guest isolation the guests cannot reach each other either. Each one only sees the uplink.
+
+00:00:51.238 --> 00:01:00.133
+In the exercise we set one network to WPA3 and a second as an isolated guest network.
+
+00:01:00.133 --> 00:01:06.674
+A guest device then deliberately no longer reaches the printer in the internal network.
+
+00:01:06.674 --> 00:01:09.768
+WPA3 is the first choice today.
+
+00:01:09.768 --> 00:01:13.149
+Guests belong in their own network.
+
+00:01:13.149 --> 00:01:19.208
+And isolation keeps them apart from each other too. On to RADIUS.

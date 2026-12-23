@@ -49,6 +49,82 @@
   }
 }
   </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – SSID and joining",
+    "description": "How a device joins the wireless network with WPA2",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-1-en.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-1.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M39S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Security: WPA2, WPA3 and guests",
+    "description": "Comparing methods and isolating guests",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-2-en.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-2.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M25S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Enterprise with RADIUS",
+    "description": "Each person logs in individually — 802.1X and EAP",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-3-en.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-3.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M37S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Several access points and roaming",
+    "description": "One SSID, many cells, seamless handover",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-4-en.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-4.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M27S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Mesh across several floors",
+    "description": "Access points relay to the root node, even over several hops",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-5-en.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-5.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M30S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Lab: my secure Wi-Fi",
+    "description": "Everything from units 1 to 5 in one network",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/wlan-6-en.webp",
+    "contentUrl": "https://leyonet.ch/video/wlan-6.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M12S",
+    "inLanguage": "en",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
 </head>
 <body class="lern-page kurs-page">
   <a class="skip" href="#inhalt">Skip to content</a>
@@ -225,7 +301,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-1"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/wlan-1-en.webp" aria-label="Video 1: SSID and joining">
+                <source src="../video/wlan-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/wlan-1.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/wlan-1.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>SSID and joining <span class="lern-len">1:39</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> What is a WLAN</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Joining</button></li>
+                <li><button type="button" data-t="59"><span>0:59</span> In the simulator</button></li>
+                <li><button type="button" data-t="76"><span>1:16</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
           <div class="kurs-theory">
             <h4>SSID, beacon and joining</h4>
             <p>An access point (AP) sends <b>beacons</b> with the network name, the <b>SSID</b>. A device looks for the SSID, authenticates, associates and then exchanges the keys in the <b>4-way handshake</b>.</p>
@@ -316,7 +412,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-2"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/wlan-2-en.webp" aria-label="Video 2: Security: WPA2, WPA3 and guests">
+                <source src="../video/wlan-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/wlan-2.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/wlan-2.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Security: WPA2, WPA3 and guests <span class="lern-len">1:25</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Open, WPA2, WPA3</button></li>
+                <li><button type="button" data-t="31"><span>0:31</span> Guest network</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> In the simulator</button></li>
+                <li><button type="button" data-t="66"><span>1:06</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
           <div class="kurs-theory">
             <h4>From open to WPA3</h4>
             <p>An <b>open</b> network sends everything unencrypted – anyone in range reads along. <b>WEP</b> is ancient and cracked in minutes. <b>WPA2</b> with a password is today’s minimum, <b>WPA3</b> the current one: it replaces the password handshake (PSK) with <b>SAE</b> and makes attacks on weak passwords much harder.</p>
@@ -406,7 +522,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-3"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/wlan-3-en.webp" aria-label="Video 3: Enterprise with RADIUS">
+                <source src="../video/wlan-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/wlan-3.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/wlan-3.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Enterprise with RADIUS <span class="lern-len">1:37</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Why enterprise</button></li>
+                <li><button type="button" data-t="27"><span>0:27</span> Three roles, 802.1X</button></li>
+                <li><button type="button" data-t="59"><span>0:59</span> In the simulator</button></li>
+                <li><button type="button" data-t="75"><span>1:15</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
           <div class="kurs-theory">
             <h4>Personal versus enterprise</h4>
             <p><b>WPA2/WPA3-Personal</b> uses one password for everyone. If a person leaves you would have to change it for all. <b>Enterprise</b> gives each person their own account (username and password or certificate). It can be revoked individually and is traceable.</p>
@@ -496,7 +632,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-4"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/wlan-4-en.webp" aria-label="Video 4: Several access points and roaming">
+                <source src="../video/wlan-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/wlan-4.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/wlan-4.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Several access points and roaming <span class="lern-len">1:27</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Why several</button></li>
+                <li><button type="button" data-t="24"><span>0:24</span> Roaming</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> In the simulator</button></li>
+                <li><button type="button" data-t="67"><span>1:07</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
           <div class="kurs-theory">
             <h4>One network, several APs</h4>
             <p>A large room or several floors need several access points. If all share <b>the same SSID and security</b>, it appears to devices as one single Wi-Fi. The device decides which AP it is on – usually the strongest received.</p>
@@ -586,7 +742,27 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-5"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/wlan-5-en.webp" aria-label="Video 5: Mesh across several floors">
+                <source src="../video/wlan-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/wlan-5.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/wlan-5.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Mesh across several floors <span class="lern-len">1:30</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Why mesh</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Backhaul and path</button></li>
+                <li><button type="button" data-t="53"><span>0:53</span> In the simulator</button></li>
+                <li><button type="button" data-t="69"><span>1:09</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
           <div class="kurs-theory">
             <h4>What a mesh is</h4>
             <p>Not every access point can be cabled. In a <b>mesh</b> only the <b>root AP</b> is on the cable; the others attach <b>wirelessly</b> to a neighbouring AP (backhaul) and pass traffic on – across several floors.</p>
@@ -676,7 +852,26 @@
 
         <div class="kurs-step">
           <h3><span>Inform</span> Video and theory</h3>
-          <div class="kurs-video-soon" id="video-6"><b>Video follows.</b> The theory below already covers the whole unit.</div>
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="../img/kurs/wlan-6-en.webp" aria-label="Video 6: Lab: my secure Wi-Fi">
+                <source src="../video/wlan-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="../video/wlan-6.de.vtt">
+                <track kind="subtitles" srclang="en" label="English" src="../video/wlan-6.en.vtt" default>
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Lab: my secure Wi-Fi <span class="lern-len">1:12</span></h4>
+              <p>Subtitles German and English.</p>
+              <p class="lern-ch-title">Chapters</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> The task</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Check yourself</button></li>
+                <li><button type="button" data-t="48"><span>0:48</span> Summary</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
           <div class="kurs-theory">
             <h4>Everything together</h4>
             <p>In this lab you build a complete Wi-Fi: access point with SSID and <b>WPA3</b>, a notebook and a smartphone join. You use everything from units 1 to 5.</p>

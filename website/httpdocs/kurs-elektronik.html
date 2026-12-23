@@ -49,6 +49,82 @@
   }
 }
   </script>
+  <script type="application/ld+json" id="kurs-videos">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Signalgrundlagen",
+    "description": "Vom Bit zur Spannung: Vpp, Bitdauer und Symbolrate",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-1.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-1.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M28S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Leitungscodes",
+    "description": "NRZ, NRZI und Manchester im Vergleich",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-2.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-2.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M33S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Kodierung und Selbsttaktung",
+    "description": "4B5B und AMI: genug Wechsel, kein Gleichanteil",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-3.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-3.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M35S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Augendiagramm und Signalqualität",
+    "description": "Ein offenes Auge heisst sauberes Signal",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-4.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-4.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M23S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Kabel, Länge und Reflexion",
+    "description": "Dämpfung, Laufzeit und was am offenen Ende passiert",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-5.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-5.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M20S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "leyoNET – Laborarbeit: Signal beurteilen",
+    "description": "Alles aus den Einheiten 1 bis 5 an einem Messplatz",
+    "thumbnailUrl": "https://leyonet.ch/img/kurs/elektronik-6.webp",
+    "contentUrl": "https://leyonet.ch/video/elektronik-6.mp4",
+    "uploadDate": "2026-12-23T12:00:00+01:00",
+    "duration": "PT1M11S",
+    "inLanguage": "de",
+    "isAccessibleForFree": true
+  }
+]
+  </script>
 </head>
 <body class="lern-page kurs-page">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -225,7 +301,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-1"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-1">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/elektronik-1.webp" aria-label="Video 1: Signalgrundlagen">
+                <source src="video/elektronik-1.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/elektronik-1.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/elektronik-1.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Signalgrundlagen <span class="lern-len">1:28</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Bit und Spannung</button></li>
+                <li><button type="button" data-t="32"><span>0:32</span> Das Oszilloskop</button></li>
+                <li><button type="button" data-t="51"><span>0:51</span> Im Simulator</button></li>
+                <li><button type="button" data-t="68"><span>1:08</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 1 -->
           <div class="kurs-theory">
             <h4>Bit, Pegel und Bitrate</h4>
             <p>Digitale Daten reisen als <b>Spannungspegel</b> über das Kabel: ein hoher und ein tiefer Pegel stehen für die Bits. Die <b>Bitrate</b> (bit/s) sagt, wie viele Bits pro Sekunde übertragen werden – je höher, desto schmaler die einzelnen Stufen im Oszilloskop.</p>
@@ -315,7 +411,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-2"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-2">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/elektronik-2.webp" aria-label="Video 2: Leitungscodes">
+                <source src="video/elektronik-2.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/elektronik-2.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/elektronik-2.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Leitungscodes <span class="lern-len">1:33</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Was ist ein Leitungscode</button></li>
+                <li><button type="button" data-t="36"><span>0:36</span> Warum der Takt zählt</button></li>
+                <li><button type="button" data-t="58"><span>0:58</span> Im Simulator</button></li>
+                <li><button type="button" data-t="72"><span>1:12</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 2 -->
           <div class="kurs-theory">
             <h4>NRZ, NRZI, Manchester</h4>
             <p>Bei <b>NRZ</b> steht hoher Pegel für 1, tiefer für 0 – einfach, aber ohne garantierten Wechsel. Bei <b>NRZI</b> zählt der <b>Wechsel</b>: Wechsel = 1, kein Wechsel = 0. Bei <b>Manchester</b> gibt es in <b>jeder Bitmitte</b> einen Wechsel.</p>
@@ -405,7 +521,28 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-3"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-3">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/elektronik-3.webp" aria-label="Video 3: Kodierung und Selbsttaktung">
+                <source src="video/elektronik-3.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/elektronik-3.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/elektronik-3.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Kodierung und Selbsttaktung <span class="lern-len">1:35</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Das Problem</button></li>
+                <li><button type="button" data-t="20"><span>0:20</span> 4B5B und AMI</button></li>
+                <li><button type="button" data-t="47"><span>0:47</span> Bezug zu Ethernet</button></li>
+                <li><button type="button" data-t="66"><span>1:06</span> Im Simulator</button></li>
+                <li><button type="button" data-t="76"><span>1:16</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 3 -->
           <div class="kurs-theory">
             <h4>Das Problem der langen Folgen</h4>
             <p>Bei NRZ fehlt bei langen Folgen gleicher Bits jeder Pegelwechsel – der Empfänger verliert den <b>Takt</b> und weiss nicht mehr, wo ein Bit endet. Leitungscodes sorgen darum für genügend Wechsel.</p>
@@ -495,7 +632,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-4"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-4">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/elektronik-4.webp" aria-label="Video 4: Augendiagramm und Signalqualität">
+                <source src="video/elektronik-4.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/elektronik-4.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/elektronik-4.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Augendiagramm und Signalqualität <span class="lern-len">1:23</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Was ist ein Augendiagramm</button></li>
+                <li><button type="button" data-t="33"><span>0:33</span> Jitter und Rauschen</button></li>
+                <li><button type="button" data-t="54"><span>0:54</span> Im Simulator</button></li>
+                <li><button type="button" data-t="63"><span>1:03</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 4 -->
           <div class="kurs-theory">
             <h4>Das Augendiagramm</h4>
             <p>Legt man viele Signalabschnitte übereinander, entsteht das <b>Augendiagramm</b>. Ein weit <b>offenes Auge</b> heisst: der Empfänger kann hoch und tief sicher unterscheiden – gutes Signal. Je mehr sich das Auge schliesst, desto fehleranfälliger die Übertragung.</p>
@@ -585,7 +742,27 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-5"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-5">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/elektronik-5.webp" aria-label="Video 5: Kabel, Länge und Reflexion">
+                <source src="video/elektronik-5.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/elektronik-5.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/elektronik-5.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Kabel, Länge und Reflexion <span class="lern-len">1:20</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Dämpfung und Laufzeit</button></li>
+                <li><button type="button" data-t="25"><span>0:25</span> Reflexion</button></li>
+                <li><button type="button" data-t="40"><span>0:40</span> Im Simulator</button></li>
+                <li><button type="button" data-t="60"><span>1:00</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 5 -->
           <div class="kurs-theory">
             <h4>Länge und Laufzeit</h4>
             <p>Ein Signal breitet sich mit endlicher Geschwindigkeit aus. Ein <b>längeres Kabel</b> bedeutet mehr <b>Laufzeit</b> (Verzögerung) und, ohne passenden Abschluss, <b>Reflexionen</b>: Ein Teil des Signals wird am Ende zurückgeworfen und stört das nachfolgende.</p>
@@ -675,7 +852,26 @@
 
         <div class="kurs-step">
           <h3><span>Informieren</span> Video und Theorie</h3>
-          <div class="kurs-video-soon" id="video-6"><b>Video folgt.</b> Die Theorie unten deckt die Einheit schon ab.</div>
+          <div class="kurs-video" id="video-6">
+            <div class="lern-stage">
+              <video controls preload="metadata" playsinline width="1920" height="1080" poster="img/kurs/elektronik-6.webp" aria-label="Video 6: Laborarbeit: Signal beurteilen">
+                <source src="video/elektronik-6.mp4" type="video/mp4">
+                <track kind="subtitles" srclang="de" label="Deutsch" src="video/elektronik-6.de.vtt" default>
+                <track kind="subtitles" srclang="en" label="English" src="video/elektronik-6.en.vtt">
+              </video>
+            </div>
+            <div class="lern-info">
+              <h4>Laborarbeit: Signal beurteilen <span class="lern-len">1:11</span></h4>
+              <p>Untertitel deutsch und englisch.</p>
+              <p class="lern-ch-title">Kapitel</p>
+              <ol class="lern-chapters">
+                <li><button type="button" data-t="0"><span>0:00</span> Die Aufgabe</button></li>
+                <li><button type="button" data-t="24"><span>0:24</span> Kabel ändern</button></li>
+                <li><button type="button" data-t="46"><span>0:46</span> Zusammenfassung</button></li>
+              </ol>
+            </div>
+          </div>
+          <!-- /video 6 -->
           <div class="kurs-theory">
             <h4>Alles zusammen</h4>
             <p>In dieser Laborarbeit baust du bewusst eine schlechte Strecke: ein <b>langes</b> Kabel mit hoher <b>Dämpfung</b>. Im Augendiagramm siehst du, wie sich das Auge schliesst. So verbindest du alles aus den Einheiten 1 bis 5.</p>

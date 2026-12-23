@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:12.310
+Willkommen zum Elektronik-Grundkurs. In der ersten Einheit schauen wir uns das Signal auf dem Draht an.
+
+00:00:12.310 --> 00:00:18.977
+Ein Bit ist keine abstrakte Null oder Eins, sondern eine Spannung über der Zeit.
+
+00:00:18.977 --> 00:00:26.144
+Der Abstand zwischen tiefem und hohem Pegel heisst Spannung Spitze zu Spitze, kurz Vpp.
+
+00:00:26.144 --> 00:00:32.763
+Wie lange ein Bit anliegt, ist die Bitdauer. Ihr Kehrwert ist die Symbolrate.
+
+00:00:32.763 --> 00:00:39.221
+Das Oszilloskop macht genau das sichtbar: Spannung senkrecht, Zeit waagrecht.
+
+00:00:39.221 --> 00:00:44.602
+In leyoNET heisst es leyoSCOPE und klemmt direkt an ein Kabel.
+
+00:00:44.602 --> 00:00:51.317
+Es liest Vpp, Bitdauer und Symbolrate ab, so wie ein echtes Messgerät im Labor.
+
+00:00:51.317 --> 00:01:00.296
+In der Übung hängt leyoSCOPE an einem Kabel und zeigt das Signal zwischen zwei Geräten.
+
+00:01:00.296 --> 00:01:08.405
+Man sieht die Folge aus hohen und tiefen Pegeln — die Bits, wie sie wirklich über den Draht gehen.
+
+00:01:08.405 --> 00:01:12.215
+Ein Bit ist eine Spannung über der Zeit.
+
+00:01:12.215 --> 00:01:15.952
+Vpp misst den Abstand von tief zu hoch.
+
+00:01:15.952 --> 00:01:22.360
+Und Bitdauer und Symbolrate sind Kehrwerte. Weiter mit den Leitungscodes.

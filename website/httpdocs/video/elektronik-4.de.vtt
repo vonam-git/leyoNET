@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.001 --> 00:00:11.178
+In der vierten Einheit beurteilen wir die Qualität eines Signals mit dem Augendiagramm.
+
+00:00:11.178 --> 00:00:16.559
+Dazu legt man viele kurze Abschnitte des Signals übereinander.
+
+00:00:16.559 --> 00:00:21.083
+Es entsteht ein Muster, das aussieht wie ein Auge.
+
+00:00:21.083 --> 00:00:26.821
+Ist das Auge weit offen, trennt der Empfänger null und eins sicher.
+
+00:00:26.821 --> 00:00:33.434
+Ist es fast geschlossen, verschwimmen null und eins, und es kommt zu Fehlern.
+
+00:00:33.434 --> 00:00:42.028
+Zwei Dinge schliessen das Auge. Jitter heisst: die Wechsel kommen zeitlich zittrig, das Auge wird schmaler.
+
+00:00:42.028 --> 00:00:47.266
+Rauschen heisst: die Pegel schwanken, das Auge wird flacher.
+
+00:00:47.266 --> 00:00:54.195
+Lange Kabel und schlechte Codes schliessen das Auge. Darum lohnt sich die Messung.
+
+00:00:54.195 --> 00:01:03.689
+In der Übung schaltet leyoSCOPE auf das Augendiagramm. Du beurteilst, wie offen das Auge ist.
+
+00:01:03.689 --> 00:01:08.004
+Das Augendiagramm legt viele Bits übereinander.
+
+00:01:08.004 --> 00:01:11.820
+Ein offenes Auge heisst sauberes Signal.
+
+00:01:11.820 --> 00:01:17.212
+Jitter und Rauschen schliessen es. Weiter zum Kabel selbst.

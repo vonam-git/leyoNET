@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:12.310
+Welcome to the electronics basics course. The first unit looks at the signal on the wire.
+
+00:00:12.310 --> 00:00:18.977
+A bit is not an abstract zero or one, but a voltage over time.
+
+00:00:18.977 --> 00:00:26.144
+The gap between low and high level is called peak-to-peak voltage, Vpp for short.
+
+00:00:26.144 --> 00:00:32.763
+How long a bit lasts is the bit duration. Its reciprocal is the symbol rate.
+
+00:00:32.763 --> 00:00:39.221
+The oscilloscope makes exactly that visible: voltage vertically, time horizontally.
+
+00:00:39.221 --> 00:00:44.602
+In leyoNET it is called leyoSCOPE and clips directly onto a cable.
+
+00:00:44.602 --> 00:00:51.317
+It reads Vpp, bit duration and symbol rate, just like a real instrument in the lab.
+
+00:00:51.317 --> 00:01:00.296
+In the exercise leyoSCOPE sits on a cable and shows the signal between two devices.
+
+00:01:00.296 --> 00:01:08.405
+You see the sequence of high and low levels — the bits as they really travel over the wire.
+
+00:01:08.405 --> 00:01:12.215
+A bit is a voltage over time.
+
+00:01:12.215 --> 00:01:15.952
+Vpp measures the gap from low to high.
+
+00:01:15.952 --> 00:01:22.360
+And bit duration and symbol rate are reciprocals. On to line codes.

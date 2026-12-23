@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:11.382
+Welcome to the WLAN basics course. In the first unit a device joins the wireless network.
+
+00:00:11.382 --> 00:00:18.549
+Every wireless network has a name, the SSID. It appears in the list of available networks.
+
+00:00:18.549 --> 00:00:25.143
+The access point transmits on a channel, in the 2.4 gigahertz or 5 gigahertz band.
+
+00:00:25.143 --> 00:00:31.473
+Technically, WLAN per IEEE 802.11 is the same as in the cable, just over the air.
+
+00:00:31.473 --> 00:00:38.857
+The access point constantly sends small beacons with its name. That is how devices find it.
+
+00:00:38.857 --> 00:00:44.524
+The device authenticates and associates with the access point.
+
+00:00:44.524 --> 00:00:52.048
+With WPA2 a shared password is checked and a session key is negotiated.
+
+00:00:52.048 --> 00:00:59.405
+Only then does data flow, and encrypted at that. Anyone listening sees only gibberish.
+
+00:00:59.405 --> 00:01:08.838
+In the exercise we set up an SSID with WPA2 on the access point and connect a notebook.
+
+00:01:08.838 --> 00:01:16.530
+If the password is right the device joins and gets an address. Otherwise it stays out.
+
+00:01:16.530 --> 00:01:19.380
+The SSID is the name.
+
+00:01:19.380 --> 00:01:24.481
+Joining runs via beacon, authentication and association.
+
+00:01:24.481 --> 00:01:32.572
+And WPA2 protects it all with a password and encryption. On to the security methods.

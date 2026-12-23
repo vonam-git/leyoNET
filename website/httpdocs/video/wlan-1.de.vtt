@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:11.382
+Willkommen zum WLAN-Grundkurs. In der ersten Einheit meldet sich ein Gerät am Funknetz an.
+
+00:00:11.382 --> 00:00:18.549
+Jedes Funknetz hat einen Namen, die SSID. Sie steht in der Liste der verfügbaren Netze.
+
+00:00:18.549 --> 00:00:25.143
+Der Access Point funkt auf einem Kanal, im Band 2,4 Gigahertz oder 5 Gigahertz.
+
+00:00:25.143 --> 00:00:31.473
+Technisch ist WLAN nach IEEE 802.11 dasselbe wie im Kabel, nur über Funk.
+
+00:00:31.473 --> 00:00:38.857
+Der Access Point sendet ständig kleine Beacons mit seinem Namen. So finden ihn die Geräte.
+
+00:00:38.857 --> 00:00:44.524
+Das Gerät meldet sich an und assoziiert sich mit dem Access Point.
+
+00:00:44.524 --> 00:00:52.048
+Bei WPA2 wird dabei ein gemeinsames Passwort geprüft und ein Sitzungsschlüssel ausgehandelt.
+
+00:00:52.048 --> 00:00:59.405
+Erst danach fliessen Daten, und zwar verschlüsselt. Wer mithört, sieht nur Kauderwelsch.
+
+00:00:59.405 --> 00:01:08.838
+In der Übung richten wir am Access Point eine SSID mit WPA2 ein und verbinden ein Notebook.
+
+00:01:08.838 --> 00:01:16.530
+Stimmt das Passwort, tritt das Gerät bei und bekommt eine Adresse. Sonst bleibt es draussen.
+
+00:01:16.530 --> 00:01:19.380
+Die SSID ist der Name.
+
+00:01:19.380 --> 00:01:24.481
+Der Beitritt läuft über Beacon, Anmeldung und Assoziation.
+
+00:01:24.481 --> 00:01:32.572
+Und WPA2 schützt das Ganze mit Passwort und Verschlüsselung. Weiter mit den Sicherheitsverfahren.
