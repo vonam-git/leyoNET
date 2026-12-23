@@ -9,12 +9,13 @@ Ergänzt [`CLAUDE.md`](../CLAUDE.md) um Abläufe, die nicht in jeder Sitzung vor
 - leyoNET ist ein Netzwerk-Simulator für den Informatik-Unterricht (1. Lehrjahr bis Fachhochschule), von Mark und Mika. Überblick: [README](../README.md), Architektur: [entwicklung.md](entwicklung.md).
 - Drei Auslieferungen: Einzeldatei `release/leyonet.html` (eingecheckt, muss zum Code passen), Webversion mit Node-Server auf Plesk ([plesk.md](plesk.md)), Desktop-App (Tauri, [desktop.md](desktop.md)).
 - Website: `website/httpdocs` (leyonet.ch, statisch, Mark lädt sie selbst hoch). Wiki-Quellen in `docs/wiki/`, erzeugt mit `npm run wiki`.
+- Website-Zahlen: Die aus dem Code ableitbaren Zahlen auf der Startseite (Zahl der Demo-Netze, Version in beiden Sprachen) führt `npm run website` automatisch nach; `npm run release` ruft das zu Beginn selbst auf, und der Testlauf prüft es (so bleibt die Startseite ohne Handarbeit aktuell). Die gerundeten Marketing-Zahlen mit «+» (Übungen, Normen, Tests) und die kuratierte Zahl der Gerätetypen bleiben bewusst von Hand gepflegt (andere Tests prüfen sie als Untergrenze).
 - Labor der Website: `website/httpdocs/js/labor.js` entsteht bei `npm run build` aus `src/labor/` (Kern, Befehlszeile und Paketdetails, Texte aus `src/i18n` gekürzt). Die Datei ist eingecheckt, die CI prüft, dass sie zum Code passt. Neue Netze im Labor: `src/labor/scenarios.ts`.
 - Versionen: [versionen.md](versionen.md), Release-Texte in `docs/releases/`. Aktuell ist die Version aus `package.json`.
 
 ## Release
 
-Version an allen Stellen hochzählen (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, Website-HTML, Release-Text, `versionen.md`). Danach Mark sagen, dass er den Tag setzt:
+Version an allen Stellen hochzählen (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, Release-Text, `versionen.md`). Die Version im Website-HTML (beide Sprachen) setzt `npm run website` bzw. `npm run release` automatisch. Danach Mark sagen, dass er den Tag setzt:
 ```
 git checkout main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z
 ```
