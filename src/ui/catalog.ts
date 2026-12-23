@@ -399,6 +399,28 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'nms-map',
+    stars: 3,
+    features: ['net.lldp'],
+    build() {
+      const s = new Start()
+        .add('pc', 'Server', -320, 0)
+        .add('switch', 'Switch', -80, 0)
+        .router('Router', 160, -140, ['172.16.0.1/24'])
+        .add('notebook', 'Notebook', 160, 0)
+        .add('accesspoint', 'Access Point', 160, 140)
+        .link('Server', 'Switch')
+        .link('Router', 'Switch')
+        .link('Notebook', 'Switch')
+        .link('Access Point', 'Switch')
+        .host('Server', '172.16.0.10', '24');
+      return {
+        topology: s.topology,
+        tasks: task('nmsMap', 3, [goal('nmsMap', 1, { type: 'topologyMatches' })]),
+      };
+    },
+  },
+  {
     id: 'span-mirror',
     stars: 3,
     features: ['net.span'],

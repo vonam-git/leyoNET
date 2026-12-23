@@ -116,6 +116,7 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'device', kind: 'device' },
     { key: 'neighbor', kind: 'device' },
   ],
+  topologyMatches: [],
   ssidVlan: [
     { key: 'ssid', kind: 'text' },
     { key: 'vlan', kind: 'number' },

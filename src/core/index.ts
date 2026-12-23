@@ -16,6 +16,8 @@ export * from './net/ipv6';
 export { IPV4_ENABLED, IPV6_ENABLED, ipv6Links, ipv6Ports, type Link6, type Ip6State, type Route6, type Neighbor6 } from './sim/ip6';
 export * from './sim/frames';
 export * from './sim/simulation';
+export { lldpMap, type LldpMap, type LldpEdge } from './sim/topomap';
+export type { LldpNeighbor } from './sim/lldp';
 export * from './net/routing';
 export { autoRoutes, autoRoutes6 } from './net/autoroute';
 export * from './net/mail';

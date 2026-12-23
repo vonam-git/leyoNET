@@ -419,6 +419,7 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     return unwrap(setCaTrust(issued, byName(issued, 'PC 1'), 'CA Root CA', true));
   },
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
+  'nms-map': (t) => ['Server', 'Switch', 'Router', 'Notebook', 'Access Point'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {
     const sw = byName(t, 'SW');
     const swPort = (name: string) => {

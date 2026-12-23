@@ -21,6 +21,7 @@ import { formatIp, networkOf, parseIp, parseMask } from '../net/ipv4';
 import { formatCidr6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import { protocolOf } from '../sim/protocol';
 import { Simulation, type PacketLogEntry } from '../sim/simulation';
+import { lldpMap } from '../sim/topomap';
 import { readExamInfo, type ExamInfo } from './exam';
 
 /** Herkunft einer IPv6-Adresse für das Lernziel «Adresse». */
@@ -80,6 +81,8 @@ export type Check =
   | { type: 'dot1x'; device: string }
   /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
   | { type: 'lldpNeighbor'; device: string; neighbor: string }
+  /** Die aus LLDP entdeckte Netzkarte deckt sich mit dem gezeichneten Plan (keine Überwachungslücke). */
+  | { type: 'topologyMatches' }
   /** Ein Funknetz `ssid` (Controller-Profil) schaltet die Clients ins VLAN `vlan`. */
   | { type: 'ssidVlan'; ssid: string; vlan: number }
   /** Das Funknetz `ssid` nutzt das Sicherheitsverfahren `security` (IEEE 802.11-2020). */
@@ -208,6 +211,7 @@ export const CHECK_TYPES = [
   'apJoined',
   'dot1x',
   'lldpNeighbor',
+  'topologyMatches',
   'ssidVlan',
   'wlanSecurity',
   'wlanJoined',
@@ -815,6 +819,15 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const seen = sim.getDeviceState(device.id).lldp?.some((n) => n.system === neighbor.name);
       return seen ? { id, passed: true } : fail(id, 'lldpNotSeen', { name: device.name, neighbor: neighbor.name });
+    }
+    case 'topologyMatches': {
+      const sim = bootedSimulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const map = lldpMap(topology, (did) => sim.getDeviceState(did).lldp ?? []);
+      if (map.matches) return { id, passed: true };
+      const gap = map.missing[0] ?? map.extra[0];
+      const nameOf = (did?: string) => topology.devices.find((d) => d.id === did)?.name ?? '?';
+      return fail(id, 'topologyGap', { count: map.missing.length + map.extra.length, a: nameOf(gap?.a), b: nameOf(gap?.b) });
     }
     case 'ssidVlan': {
       const profile = topology.devices.flatMap((d) => d.wlc?.profiles ?? []).find((p) => p.ssid === check.ssid);
@@ -1438,6 +1451,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         }
         case 'noStorm':
         case 'noDuplicateIp':
+        case 'topologyMatches':
           check = { type };
           break;
         case 'seenAs':
