@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { addDnsRecord, issueCertificate, revokeCertificate, setCaTrust, setCertAuthority, setDnsServerEnabled, setInterfaceAddress, setPkiDate, setWebServerEnabled, saveWebFile } from '../model/topology';
+import { addDnsRecord, issueCertificate, revokeCertificate, setCaTrust, setCertAuthority, setDnsServerEnabled, setInterfaceAddress, setPkiDate, setReverseProxy, setWebServerEnabled, saveWebFile } from '../model/topology';
 import { Simulation } from './simulation';
 import { NetBuilder, unwrap as u } from './testing';
 import type { Topology } from '../model/types';
@@ -81,5 +81,40 @@ group('HTTPS mit Zertifikaten', () => {
     const r = browse(net(), 'https://192.168.10.9/');
     expect(r.status).toBe('error');
     expect(r.steps.some((c) => c.startsWith('browser.tcp.'))).toBe(true);
+  });
+});
+
+group('HTTPS-Terminierung am Reverse Proxy', () => {
+  // PC — SW — Proxy (443, Zertifikat shop.schule.example) — Backend (80), DNS, CA.
+  function proxyNet() {
+    const b = new NetBuilder();
+    const pc = b.host('PC', '10.1.1.10', '24');
+    b.setDns(pc, '10.1.1.53');
+    const sw = b.add('switch', 'SW');
+    const dns = b.add('server', 'DNS');
+    b.topology = u(setInterfaceAddress(b.topology, dns, 0, '10.1.1.53', '255.255.255.0'));
+    b.topology = u(setDnsServerEnabled(b.topology, dns, true));
+    b.topology = u(addDnsRecord(b.topology, dns, { name: 'shop.schule.example', type: 'A', value: '10.1.1.7', ttl: 300 }));
+    const ca = b.add('server', 'CA');
+    b.topology = u(setInterfaceAddress(b.topology, ca, 0, '10.1.1.9', '255.255.255.0'));
+    b.topology = u(setCertAuthority(b.topology, ca, true));
+    const proxy = b.add('server', 'Proxy');
+    b.topology = u(setInterfaceAddress(b.topology, proxy, 0, '10.1.1.7', '255.255.255.0'));
+    b.topology = u(setReverseProxy(b.topology, proxy, { rules: [{ host: 'shop.schule.example', backend: '10.1.1.80' }] }));
+    b.topology = u(issueCertificate(b.topology, ca, 'shop.schule.example', 365, proxy));
+    const web = b.add('server', 'Backend');
+    b.topology = u(setInterfaceAddress(b.topology, web, 0, '10.1.1.80', '255.255.255.0'));
+    b.topology = u(setWebServerEnabled(b.topology, web, true));
+    b.topology = u(saveWebFile(b.topology, web, { path: '/index.html', content: '<h1>Shop</h1>' }));
+    b.topology = u(setCaTrust(b.topology, pc, 'CA Root CA', true));
+    for (const id of [pc, dns, ca, proxy, web]) b.link(id, sw);
+    return { t: b.topology, pc };
+  }
+
+  it('Browser lädt sicher über den Proxy; Backend bekommt die Anfrage', () => {
+    const r = browse(proxyNet(), 'https://shop.schule.example/index.html');
+    expect(r.status).toBe('done');
+    expect(r.secure).toBe(true);
+    expect(r.body).toContain('Shop');
   });
 });

@@ -20,6 +20,7 @@ import {
   setVoip,
   addDnsRecord,
   setCertAuthority,
+  setReverseProxy,
   setDnsServerEnabled,
   setHostService,
   setCliConfig,
@@ -332,6 +333,42 @@ const ENTRIES: CatalogEntry[] = [
       return {
         topology: s.topology,
         tasks: task('https', 3, [goal('https', 1, { type: 'http', from: 'PC 1', url: 'https://www.schule.example/index.html' })]),
+      };
+    },
+  },
+  {
+    id: 'https-proxy',
+    stars: 4,
+    features: ['service.certs', 'service.reverseproxy'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -320, 0)
+        .add('switch', 'Switch', -100, 0)
+        .add('server', 'Proxy', 140, -150)
+        .add('server', 'Backend', 320, -150)
+        .add('server', 'DNS', 140, 0)
+        .add('server', 'CA', 140, 150)
+        .link('PC 1', 'Switch')
+        .link('Proxy', 'Switch')
+        .link('Backend', 'Switch')
+        .link('DNS', 'Switch')
+        .link('CA', 'Switch')
+        .host('PC 1', '10.1.1.10', '24', undefined, '10.1.1.53')
+        .host('Proxy', '10.1.1.7', '24')
+        .host('Backend', '10.1.1.80', '24')
+        .host('DNS', '10.1.1.53', '24')
+        .host('CA', '10.1.1.9', '24')
+        .apply((topology, id) => {
+          let next = unwrap(setReverseProxy(topology, id('Proxy'), { rules: [{ host: 'shop.schule.example', backend: '10.1.1.80' }] }));
+          next = unwrap(setWebServerEnabled(next, id('Backend'), true));
+          next = unwrap(saveWebFile(next, id('Backend'), { path: '/index.html', content: t('catalog.httpsProxy.page') }));
+          next = unwrap(setDnsServerEnabled(next, id('DNS'), true));
+          next = unwrap(addDnsRecord(next, id('DNS'), { name: 'shop.schule.example', type: 'A', value: '10.1.1.7', ttl: 300 }));
+          return unwrap(setCertAuthority(next, id('CA'), true));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('httpsProxy', 4, [goal('httpsProxy', 1, { type: 'http', from: 'PC 1', url: 'https://shop.schule.example/index.html' })]),
       };
     },
   },

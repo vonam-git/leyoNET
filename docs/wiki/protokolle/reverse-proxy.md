@@ -4,12 +4,12 @@ kurz: Ein Reverse Proxy nimmt HTTP-Anfragen stellvertretend an und leitet jede n
 reihenfolge: 26.3
 schicht: 7 (Anwendung)
 hilfe: [reverseproxy]
-demos: [reverseProxy]
-uebungen: [reverse-proxy]
-normen: [RFC 9110, RFC 9112]
+demos: [reverseProxy, https-proxy]
+uebungen: [reverse-proxy, https-proxy]
+normen: [RFC 9110, RFC 9112, RFC 8446]
 protokolle: [Reverse Proxy]
-verwandt: [load-balancer, http, dns, server]
-stichworte: [Reverse Proxy, Virtualhost, Host-Kopf, Pfad, X-Forwarded-For, Schicht 7, Webserver]
+verwandt: [load-balancer, http, dns, server, zertifikate]
+stichworte: [Reverse Proxy, Virtualhost, Host-Kopf, Pfad, X-Forwarded-For, Schicht 7, Webserver, HTTPS, TLS-Terminierung, TLS-Offloading]
 ---
 ## Wozu?
 
@@ -35,6 +35,10 @@ Der Reverse Proxy baut eine **zweite Verbindung** zum Ziel-Server auf und reicht
 
 Der [[load-balancer|Load Balancer]] arbeitet in leyoNET auf **Schicht 4**: Er sieht nur den Port und verteilt die Verbindungen auf gleiche Server, ohne in die Anfrage zu schauen. Der Reverse Proxy arbeitet auf **Schicht 7**: Er liest Host und Pfad aus der HTTP-Anfrage und wählt danach ein – oft unterschiedliches – Ziel. In der Praxis können beide dasselbe Gerät sein; leyoNET trennt sie, damit der Unterschied sichtbar bleibt.
 
+## HTTPS am Proxy: TLS-Terminierung
+
+Bekommt der Proxy ein **Server-Zertifikat** installiert (von einer [[zertifikate|CA]]), hört er zusätzlich auf **Port 443**. Ein Browser baut dann die gesicherte Verbindung **zum Proxy** auf: Der Proxy zeigt sein Zertifikat vor (wie ein Webserver), der Browser prüft Kette, Name und Gültigkeit und per OCSP den Widerruf. Der Proxy **entschlüsselt** die Anfrage und reicht sie **im Klartext** (Port 80) an das Backend weiter – mit dem Kopf `X-Forwarded-Proto: https`, damit der Server dahinter weiss, dass der Client über HTTPS kam. Dieses **TLS-Offloading** ist der Normalfall: Ein zentrales Zertifikat am Proxy sichert viele Server dahinter, die selbst keines brauchen.
+
 ## In leyoNET
 
-Auf einem Server unter **Dienste → Reverse Proxy**: einschalten und Regeln anlegen (Host, Pfad, Ziel als Name oder Adresse). Im Netz zeigt man die Namen per [[dns]] auf den Proxy; der Browser ruft z.B. `http://shop.schule.example/` auf. Die Konsole des Proxys zeigt je Aufruf, an welchen Server er weitergeleitet hat. HTTPS (TLS-Terminierung am Proxy) kommt mit den Zertifikaten.
+Auf einem Server unter **Dienste → Reverse Proxy**: einschalten und Regeln anlegen (Host, Pfad, Ziel als Name oder Adresse). Im Netz zeigt man die Namen per [[dns]] auf den Proxy; der Browser ruft z.B. `http://shop.schule.example/` auf. Die Konsole des Proxys zeigt je Aufruf, an welchen Server er weitergeleitet hat. Für **HTTPS** stellt man auf einer CA ein Zertifikat für den Proxy-Namen aus und installiert es auf dem Proxy – dann terminiert er TLS auf Port 443 (siehe [[zertifikate|Zertifikate]]).

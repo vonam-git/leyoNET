@@ -54,6 +54,7 @@
 
   {#if config}
     <p class="hint">{t('proxy.hint')}</p>
+    <p class="tls">{device.serverCert ? t('proxy.tlsOn', { subject: device.serverCert.subject }) : t('proxy.tlsOff')}</p>
 
     <h4>{t('proxy.rules')}</h4>
     {#if config.rules.length === 0}<p class="hint">{t('proxy.none')}</p>{/if}
@@ -95,6 +96,10 @@
     margin: 0;
     font-size: 0.78rem;
     color: var(--muted);
+  }
+  .tls {
+    margin: 0;
+    font-size: 0.78rem;
   }
   h4 {
     margin: 4px 0 0;

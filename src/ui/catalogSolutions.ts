@@ -412,6 +412,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     const issued = unwrap(issueCertificate(t, ca, 'www.schule.example', 365, byName(t, 'Webserver')));
     return unwrap(setCaTrust(issued, byName(issued, 'PC 1'), 'CA Root CA', true));
   },
+  'https-proxy': (t) => {
+    const ca = byName(t, 'CA');
+    // Zertifikat für den Proxy-Namen ausstellen und auf dem Proxy installieren, dann der CA vertrauen.
+    const issued = unwrap(issueCertificate(t, ca, 'shop.schule.example', 365, byName(t, 'Proxy')));
+    return unwrap(setCaTrust(issued, byName(issued, 'PC 1'), 'CA Root CA', true));
+  },
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {
     const sw = byName(t, 'SW');

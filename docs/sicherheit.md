@@ -488,7 +488,8 @@ Ein Server nimmt HTTP (Port 80) an und leitet jede Anfrage nach Host-Kopf und Pf
 | Endlosschleife (Regel zeigt auf den Proxy selbst oder zwei Proxys im Kreis) | Vor dem Weiterleiten prüft `#isSelf`, ob das Ziel eine eigene Adresse des Proxys ist; dann 502 statt Verbindung. Je Client-Verbindung wird genau einmal weitergeleitet (`handled`), die Gegenverbindung über denselben begrenzten TCP-Stack. |
 | Server lahmlegen (überlange/kaputte Anfragen) | Es wird nur bis zur ersten vollständigen Anfragezeile gepuffert (`parseRequest`); danach eine Weiterleitung und Schluss. Keine Zwischenspeicherung, kein Umschreiben des Rumpfs. |
 | Manipulierte Konfiguration in der Projektdatei | `parseProject` liest die Regeln mit `checkReverseProxy`: mindestens eine Regel, höchstens 16; Host und Pfad ≤ 60 Zeichen, Pfad beginnt mit «/»; Ziel nicht leer, ≤ 60 Zeichen. Ein Reverse Proxy gibt es nur auf Servern (`canReverseProxy`), sonst ein Fehler statt einer Ausnahme. |
-| Verschleierte Client-Adresse | Der Proxy setzt `X-Forwarded-For` mit der echten Client-Adresse, der Webserver dahinter sieht so den wahren Absender (Lerneffekt, kein Angriff). Kein HTTPS/TLS – das kommt mit den Zertifikaten, die Doku sagt es. |
+| Verschleierte Client-Adresse | Der Proxy setzt `X-Forwarded-For` mit der echten Client-Adresse, der Webserver dahinter sieht so den wahren Absender (Lerneffekt, kein Angriff). |
+| Vorgetäuschtes HTTPS am Proxy | Port 443 nimmt der Proxy nur mit installiertem Server-Zertifikat an; er zeigt es als «CERT»-Zeile, die der Browser wie beim Webserver prüft (`verifyPresented` + OCSP). Hinter dem Proxy läuft bewusst Klartext (TLS-Offloading), mit `X-Forwarded-Proto: https`. Test in `src/core/sim/https.test.ts`. |
 
 ## Verschlüsselung und Zertifikate (CA/PKI, ab 1.22.0)
 

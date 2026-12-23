@@ -757,6 +757,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'https://www.schule.example/' }, highlight: 'PC 1' },
       { highlight: 'PC 1' },
     ] },
+  { id: 'https-proxy', file: 'https-proxy.json', topic: 'security', layers: [7], actions: [{ at: 1500, device: 'PC 1', browse: 'https://shop.schule.example/index.html' }], check: { kind: 'httpsSecure', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Proxy', window: { device: 'Proxy', tab: 'services' } },
+      { highlight: 'Backend', window: { device: 'Backend', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'https://shop.schule.example/index.html' }, highlight: 'PC 1' },
+      { highlight: 'Proxy' },
+    ] },
 ];
 
 /** Projektdatei einer Demo (Text, wie in docs/beispiele/). */
