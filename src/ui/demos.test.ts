@@ -127,6 +127,9 @@ describe('Demo-Netze', () => {
       case 'fileshare':
         expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'smb.listing' || l.code === 'nfs.listing')).toBe(true);
         break;
+      case 'btSend':
+        expect(codes(check.device)).toContain('bt.send.done');
+        break;
       case 'securedns':
         expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'doh.answer' || l.code === 'dot.answer')).toBe(true);
         break;

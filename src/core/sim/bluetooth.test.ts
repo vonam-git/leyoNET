@@ -26,6 +26,31 @@ group('Bluetooth im Mitschnitt', () => {
     expect(log.filter((l) => l.includes('BLUETOOTH Paging')).length).toBe(1);
   });
 
+  it('Dateiversand erscheint als OBEX-Steuermeldungen', () => {
+    const net = paired();
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    const nb = net.topology.devices.find((d) => d.name === 'NB')!;
+    sim.runCommand(nb.id, 'bluetooth send Phone bericht.pdf');
+    sim.runUntil(200);
+    const log = sim.getPacketLog().map((e) => describe(net.topology, e));
+    expect(log.some((l) => l.includes('BLUETOOTH OBEX Connect'))).toBe(true);
+    expect(log.some((l) => l.includes('BLUETOOTH OBEX Put'))).toBe(true);
+    expect(log.some((l) => l.includes('BLUETOOTH OBEX Success'))).toBe(true);
+    const out = sim.getDeviceState(nb.id).console.map((l) => l.code);
+    expect(out).toContain('bt.send.done');
+  });
+
+  it('Dateiversand an ein nicht gekoppeltes Gerät meldet einen Fehler', () => {
+    const net = paired();
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    const nb = net.topology.devices.find((d) => d.name === 'NB')!;
+    sim.runCommand(nb.id, 'bluetooth send Unbekannt datei.txt');
+    const out = sim.getDeviceState(nb.id).console.map((l) => l.code);
+    expect(out).toContain('bt.send.noPeer');
+  });
+
   it('ohne Kopplung kein Verbindungsaufbau', () => {
     const net = new NetBuilder();
     const nb = net.add('notebook', 'NB');

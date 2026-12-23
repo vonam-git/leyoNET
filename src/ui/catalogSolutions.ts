@@ -490,6 +490,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
     return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
   },
+  'bluetooth-datei': (t) => {
+    // Gleiche Vorbereitung wie beim Koppeln: einschalten und koppeln, dann kann die Datei fliessen.
+    t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));
+    t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
+    return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
+  },
   vlans: (t) => {
     const sw = byName(t, 'Switch');
     for (const p of [0, 1]) t = unwrap(setPortVlan(t, sw, p, 10));

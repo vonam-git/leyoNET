@@ -451,6 +451,33 @@ export class HostNode extends IpNode {
     else this.#start();
   }
 
+  /** Aktive, gekoppelte Bluetooth-Verbindungen dieses Geräts in Reichweite. */
+  #bluetoothLinks(): { port: number; src: string; peer: Device; peerMac: string }[] {
+    const device = this.ctx.device();
+    if (!device?.bluetooth?.on) return [];
+    const topology = this.ctx.topology();
+    const links: { port: number; src: string; peer: Device; peerMac: string }[] = [];
+    for (const iface of device.interfaces) {
+      const cable = cableAt(topology, { device: device.id, iface: iface.index });
+      if (!cable || cable.medium !== 'bluetooth' || !this.ctx.isConnected(iface.index)) continue;
+      const end = otherEnd(cable, device.id);
+      const peer = getDevice(topology, end.device);
+      const peerMac = peer?.interfaces[end.iface]?.mac;
+      if (peer && peerMac) links.push({ port: iface.index, src: iface.mac, peer, peerMac });
+    }
+    return links;
+  }
+
+  /** Eine Folge von Bluetooth-Steuermeldungen über einen Anschluss senden (für Mitschnitt). */
+  #bluetoothEmit(port: number, src: string, peerMac: string, steps: { message: string; fields?: Record<string, string> }[]) {
+    steps.forEach((step, i) => {
+      this.ctx.schedule(i + 1, () => {
+        if (!this.ctx.isConnected(port)) return;
+        this.ctx.transmit(port, { src, dst: peerMac, payload: { kind: 'link', tech: 'bluetooth', message: step.message, ...(step.fields ? { fields: step.fields } : {}) } });
+      });
+    });
+  }
+
   /**
    * Bluetooth-Verbindungsaufbau sichtbar machen: Der Initiator (kleinere Geräte-Nummer) baut zu jedem
    * gekoppelten Nachbarn in Reichweite die Verbindung auf (Paging, Connection Request, Authentisierung
@@ -458,32 +485,32 @@ export class HostNode extends IpNode {
    */
   #bluetoothStart() {
     const device = this.ctx.device();
-    if (!device?.bluetooth?.on) return;
-    const topology = this.ctx.topology();
-    for (const iface of device.interfaces) {
-      const cable = cableAt(topology, { device: device.id, iface: iface.index });
-      if (!cable || cable.medium !== 'bluetooth' || !this.ctx.isConnected(iface.index)) continue;
-      const end = otherEnd(cable, device.id);
-      const peer = getDevice(topology, end.device);
-      const peerMac = peer?.interfaces[end.iface]?.mac;
-      if (!peer || !peerMac) continue;
+    if (!device) return;
+    for (const link of this.#bluetoothLinks()) {
       // Nur der Initiator baut auf, damit der Ablauf nicht doppelt läuft.
-      if (deviceSeq(device.id) > deviceSeq(peer.id)) continue;
-      const steps: { message: string; fields?: Record<string, string> }[] = [
-        { message: 'Paging', fields: { bd_addr: peerMac } },
+      if (deviceSeq(device.id) > deviceSeq(link.peer.id)) continue;
+      this.#bluetoothEmit(link.port, link.src, link.peerMac, [
+        { message: 'Paging', fields: { bd_addr: link.peerMac } },
         { message: 'Connection Request' },
         { message: 'Authentication (Link Key)' },
         { message: 'Connection Complete', fields: { status: 'success' } },
-      ];
-      const src = iface.mac;
-      const port = iface.index;
-      steps.forEach((step, i) => {
-        this.ctx.schedule(i + 1, () => {
-          if (!this.ctx.isConnected(port)) return;
-          this.ctx.transmit(port, { src, dst: peerMac, payload: { kind: 'link', tech: 'bluetooth', message: step.message, ...(step.fields ? { fields: step.fields } : {}) } });
-        });
-      });
+      ]);
     }
+  }
+
+  /**
+   * Datei an ein gekoppeltes Gerät senden (Bluetooth OBEX Object Push, vereinfacht). Im Mitschnitt
+   * erscheinen OBEX Connect, OBEX Put (Name, Grösse) und OBEX Success.
+   */
+  bluetoothSend(peerName: string, file: string, sizeKb = 256) {
+    const link = this.#bluetoothLinks().find((l) => l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('bt.send.noPeer', { peer: peerName });
+    this.#bluetoothEmit(link.port, link.src, link.peerMac, [
+      { message: 'OBEX Connect' },
+      { message: 'OBEX Put', fields: { name: file, length: `${sizeKb} KB` } },
+      { message: 'OBEX Success' },
+    ]);
+    this.ctx.schedule(4, () => this.ctx.print('bt.send.done', { file, peer: link.peer.name }));
   }
 
   #storeSyslog(msg: SyslogMessage, from: string) {

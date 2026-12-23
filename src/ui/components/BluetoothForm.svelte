@@ -5,6 +5,7 @@
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
   import { editor } from '../state/editor.svelte';
+  import { simStore } from '../state/sim.svelte';
 
   /** Bluetooth eines Geräts: ein/aus, Name, Kopplungscode und gekoppelte Gegenstellen. */
   let { device }: { device: Device } = $props();
@@ -12,6 +13,7 @@
   let on = $state(false);
   let name = $state('');
   let pin = $state('');
+  let file = $state('bericht.pdf');
   let error = $state<string | null>(null);
 
   const sync = new DraftSync<{ on: boolean; name: string; pin: string }>();
@@ -63,6 +65,12 @@
     editor.unpairBluetooth(device.id, other.id);
     error = null;
   }
+
+  /** Datei an ein gekoppeltes Gerät senden (nur bei laufender Simulation). */
+  function send(other: Device) {
+    const f = file.trim().replace(/\s+/g, '_');
+    if (f) simStore.runCommand(device.id, `bluetooth send ${other.name} ${f}`);
+  }
 </script>
 
 <h3>{t('bluetooth.title')}</h3>
@@ -106,6 +114,20 @@
       <p class="muted">{t('bluetooth.noDevices')}</p>
     {/if}
     <p class="muted">{t('bluetooth.hint')}</p>
+
+    {#if editor.acting && bonded.length}
+      <h4>{t('bluetooth.send.title')}</h4>
+      <label class="row">
+        <span>{t('bluetooth.send.file')}</span>
+        <input bind:value={file} maxlength="40" placeholder="bericht.pdf" />
+      </label>
+      <ul>
+        {#each bonded as d (d.id)}
+          <li><span>{d.bluetooth?.name || d.name}</span><button type="button" class="link" onclick={() => send(d)}>{t('bluetooth.send.button')}</button></li>
+        {/each}
+      </ul>
+      <p class="muted">{t('bluetooth.send.hint')}</p>
+    {/if}
   </section>
 {:else}
   <p class="muted">{t('bluetooth.offHint')}</p>

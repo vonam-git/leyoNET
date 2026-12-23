@@ -12,7 +12,26 @@ import { ocspClient } from './pki';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'bluetooth', 'cls', 'help'] as const;
+
+/**
+ * Bluetooth über die Befehlszeile: «bluetooth send <Gerät> <Datei>» schickt eine Datei an ein
+ * gekoppeltes Gerät in Reichweite (OBEX). Der Gerätename darf mehrere Wörter haben, die Datei ist
+ * das letzte Wort.
+ */
+function bluetooth(host: HostNode, args: string[]) {
+  const ctx = host.ctx;
+  const sub = args[0]?.toLowerCase();
+  if (sub === 'send') {
+    const rest = args.slice(1);
+    if (rest.length < 2) return ctx.print('cmd.usage.bluetooth');
+    const file = rest[rest.length - 1]!;
+    const peer = rest.slice(0, -1).join(' ');
+    host.bluetoothSend(peer, file);
+    return;
+  }
+  ctx.print('cmd.usage.bluetooth');
+}
 
 /**
  * Anschluss eines Endgeräts ab- oder einschalten, wie unter Windows oder Linux:
@@ -175,6 +194,10 @@ export function runCommand(host: HostNode, line: string) {
       ocspClient(host, { target, serial });
       return;
     }
+    case 'bluetooth':
+    case 'bt':
+      bluetooth(host, args);
+      return;
     case 'cls':
     case 'clear':
       ctx.clearConsole();

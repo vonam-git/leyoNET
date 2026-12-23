@@ -67,6 +67,8 @@ export type DemoCheck =
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   | { kind: 'fileshare'; device: string }
+  /** Das Gerät hat per Bluetooth eine Datei verschickt (OBEX). */
+  | { kind: 'btSend'; device: string }
   /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
   | { kind: 'securedns'; device: string }
   /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
@@ -357,6 +359,11 @@ export const DEMOS: readonly Demo[] = [
     tour: [
       { sim: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
       { sim: false, highlight: 'Smartphone', window: { device: 'Smartphone', tab: 'bluetooth' } },
+    ] },
+  { id: 'bluetoothFile', file: 'bluetooth.json', topic: 'access', layers: [1, 2], actions: [{ at: 2000, device: 'Notebook', command: 'bluetooth send Smartphone bericht.pdf' }], check: { kind: 'btSend', device: 'Notebook' }, until: 9000,
+    tour: [
+      { sim: true, pause: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { highlight: 'Smartphone' },
     ] },
   { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
     tour: [

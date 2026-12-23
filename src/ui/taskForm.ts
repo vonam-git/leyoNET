@@ -78,6 +78,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'from', kind: 'device', label: 'mailFrom' },
     { key: 'to', kind: 'text', label: 'mailTo' },
   ],
+  btFile: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'pingTo' },
+  ],
   port: [
     { key: 'from', kind: 'device' },
     { key: 'to', kind: 'device', label: 'pingTo' },

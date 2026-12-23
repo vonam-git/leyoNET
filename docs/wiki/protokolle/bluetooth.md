@@ -4,8 +4,8 @@ kurz: Nahbereichsfunk zwischen zwei gekoppelten Geräten – ohne Access Point. 
 reihenfolge: 5.5
 schicht: 1 und 2
 hilfe: [bluetooth]
-demos: [bluetooth]
-uebungen: [bluetooth-pair]
+demos: [bluetooth, bluetoothFile]
+uebungen: [bluetooth-pair, bluetooth-datei]
 normen: [IEEE 802.15.1]
 protokolle: [Bluetooth BR/EDR]
 verwandt: [wlan, access-point, ethernet-mac, rahmen-und-pakete]
@@ -32,6 +32,7 @@ Erst ein **gekoppeltes** Paar in Reichweite baut eine Verbindung auf; dann flies
 - Eine **Bluetooth-Verbindung** (Kabelwerkzeug → Bluetooth) zwischen zwei Geräten ist nur aktiv, wenn beide eingeschaltet, **gekoppelt** und in Reichweite sind – sonst zeigt die Leitung den Grund (nicht gekoppelt, Bluetooth aus, ausser Reichweite).
 - Die Reichweite ist deutlich kürzer als beim WLAN: schiebt man ein Gerät weg, bricht die Verbindung ab.
 - **Im Mitschnitt sichtbar:** Beim Einschalten baut die Gegenstelle mit der kleineren Gerätenummer die Verbindung auf. Im Paketmitschnitt (Filter «BLUETOOTH») erscheinen die Steuermeldungen **Paging**, **Connection Request**, **Authentication (Link Key)** und **Connection Complete** – so sieht man, was zwischen Kopplung und Datenfluss passiert.
+- **Datei senden:** Bei laufender Simulation gibt es im Reiter «Bluetooth» einen Knopf «Datei senden» (oder den Befehl `bluetooth send <Gerät> <Datei>`). Die Datei geht per **OBEX Object Push** ans gekoppelte Gerät; im Mitschnitt stehen **OBEX Connect**, **OBEX Put** (Name und Grösse) und **OBEX Success**.
 
 ## Abgrenzung
 

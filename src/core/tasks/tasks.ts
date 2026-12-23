@@ -48,6 +48,8 @@ export type Check =
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
   | { type: 'mail'; from: string; to: string }
+  /** `from` schickt `to` per Bluetooth eine Datei (OBEX); setzt richtige Kopplung und Reichweite voraus. */
+  | { type: 'btFile'; from: string; to: string }
   /** TCP-Port von `to`, gesehen von `from`: offen (Standard), geschlossen, gefiltert oder «blocked» (nicht offen). */
   | { type: 'port'; from: string; to: string; port: number; state?: PortCheckState }
   /** Das Netz widersteht diesem Angriff (virtueller Angreifer, siehe attacks.ts). */
@@ -197,6 +199,7 @@ export const CHECK_TYPES = [
   'certIssued',
   'dhcpLease',
   'mail',
+  'btFile',
   'port',
   'resist',
   'logged',
@@ -626,6 +629,17 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const sent = sim.getDeviceState(from.id).mail?.sent.at(-1);
       return sent?.ok ? { id, passed: true } : fail(id, 'mailFailed', { from: from.name, to: check.to });
+    }
+    case 'btFile': {
+      const from = need(check.from);
+      const to = need(check.to);
+      if (!from) return missing(check.from);
+      if (!to) return missing(check.to);
+      const sim = bootedSimulation(topology);
+      sim.runCommand(from.id, `bluetooth send ${to.name} pruefung.pdf`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'bt.send.done');
+      return done ? { id, passed: true } : fail(id, 'btFileFailed', { from: from.name, to: to.name });
     }
     case 'packetSeen': {
       // Prüft, was die Lernenden selbst in der Simulation ausgelöst haben.
@@ -1429,6 +1443,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           break;
         }
         case 'mail':
+        case 'btFile':
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`) };
           break;
         case 'packetSeen': {
