@@ -388,6 +388,7 @@ LLDP (IEEE 802.1AB) lässt sich auf Switches, Routern, Access Points und Endger�
 | Unbegrenztes Wachstum der Nachbartabelle (Speicher) | Der Agent hält **höchstens einen Eintrag je lokalem Anschluss** (Map nach Portindex) und entfernt abgelaufene (TTL) sowie Einträge getrennter Ports. Die Anschlusszahl ist durch das Gerät begrenzt. Reine Client-Simulation, kein Server. |
 | LLDP als Verstärker/Leck über Switches hinweg | Die Meldung bleibt auf der Leitung (Ziel-MAC 01:80:C2:00:00:0E, Nearest Bridge): der Switch nimmt sie an und **leitet sie nie weiter** (`switch.ts`). Ein Gerät sieht nur seine direkten Nachbarn. Empfangen und Senden nur, wenn LLDP am Gerät eingeschaltet ist. |
 | Manipulierte Projektdatei (`lldp`-Feld, Nachbarnamen) | `lldp` wird beim Einlesen als Boolean geprüft und nur auf passenden Gerätetypen übernommen (`canLldp`). Angezeigte Werte (System-Name, Port) stammen aus Gerätenamen (längenbegrenzt) und werden in Svelte escaped bzw. als reiner Text in der Befehlszeile ausgegeben – keine Injection. |
+| Netzkarte im Dienst «Überwachung» als Leck | Die Karte (`sim/topomap.ts`, `lldpMap`) ist eine reine Auswertung der ohnehin im Simulator vorhandenen Nachbartabellen und des Plans – kein Netzzugriff, kein Abruf der LLDP-MIB. Sie zeigt nur, was LLDP auf der Leitung meldet; Namen werden escaped. Abweichungen (fehlendes LLDP) markiert sie, legt aber keine zusätzlichen Daten offen. |
 
 ## Port-Mirroring (SPAN) (ab 1.22.0)
 

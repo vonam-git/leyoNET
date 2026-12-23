@@ -29,7 +29,7 @@ The message **stays on the link**: destination MAC `01:80:C2:00:00:0E`, EtherTyp
 - Both ends of a link need LLDP so the two devices see each other in their tables.
 - In the capture the filter `lldp` shows the messages (every 30 s).
 
-An NMS can draw a **network map** from the neighbour tables and compare it with the drawn plan – so miscabling stands out (fits “keep the documentation up to date”).
+The **Monitoring** service (SNMP manager, see [[snmp]]) assembles the neighbour tables into a **network map** and compares it with the drawn plan: a link that LLDP does not see (because a device has LLDP off) appears red as “update documentation”. That is how a monitoring gap stands out. Because end devices and access points take part too, the map covers the whole network.
 
 ## Scope
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Simulation, formatIp, parseProject, wlcReport, type Topology } from '../core';
+import { Simulation, formatIp, lldpMap, parseProject, wlcReport, type Topology } from '../core';
 import de from '../i18n/de.json';
 import en from '../i18n/en.json';
 import { DEMOS, demoProject, type Demo } from './demos';
@@ -139,6 +139,12 @@ describe('Demo-Netze', () => {
       case 'lldp':
         expect(sim.getDeviceState(id(check.device)).lldp?.some((n) => n.system === check.neighbor)).toBe(true);
         break;
+      case 'topologyMatches': {
+        const map = lldpMap(topology, (did) => sim.getDeviceState(did).lldp ?? []);
+        expect(map.expected.length, 'erwartete LLDP-Kanten').toBeGreaterThan(0);
+        expect(map.matches, `Abweichungen: ${map.missing.length}`).toBe(true);
+        break;
+      }
       case 'mirror': {
         const srcMac = macOf(check.source);
         const dstMac = macOf(check.target);

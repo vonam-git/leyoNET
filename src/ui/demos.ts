@@ -58,6 +58,8 @@ export type DemoCheck =
   | { kind: 'netconf'; device: string }
   /** Das Gerät sieht diesen Nachbarn in seiner LLDP-Tabelle (IEEE 802.1AB). */
   | { kind: 'lldp'; device: string; neighbor: string }
+  /** Die aus LLDP entdeckte Netzkarte deckt sich mit dem gezeichneten Plan (keine Lücke). */
+  | { kind: 'topologyMatches' }
   /** Der Analyse-Rechner schneidet am SPAN-Zielport einen Unicast von `source` an `target` mit (Port-Mirroring). */
   | { kind: 'mirror'; analyzer: string; source: string; target: string }
   /** `device` misst `target` per IP SLA als erreichbar (ICMP-Echo-Probe antwortet). */
@@ -701,6 +703,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, highlight: 'SW-Kern', window: { device: 'SW-Kern', tab: 'operations' } },
       { highlight: 'Router', window: { device: 'Router', tab: 'operations' } },
       { highlight: 'SW-Links', window: { device: 'SW-Links', tab: 'operations' } },
+    ] },
+  { id: 'nmsMap', file: 'nms-map.json', topic: 'services', layers: [2], actions: [], check: { kind: 'topologyMatches' }, until: 10_000,
+    tour: [
+      { sim: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
+      { sim: true, pause: false, highlight: 'Überwachung', window: { device: 'Überwachung', tab: 'services' } },
+      { highlight: 'Access Point', window: { device: 'Access Point', tab: 'operations' } },
+      { highlight: 'Notebook', window: { device: 'Notebook', tab: 'operations' } },
     ] },
   { id: 'span', file: 'span.json', topic: 'services', layers: [2], actions: [{ at: 1500, device: 'PC 1', command: 'ping 192.168.10.30' }], check: { kind: 'mirror', analyzer: 'Analyse', source: 'PC 1', target: 'Server' }, until: 8000,
     tour: [
