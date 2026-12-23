@@ -126,6 +126,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('tool.snapshots', 'tools', 1),
   f('tool.addressBadges', 'tools', 2),
   f('tool.floors', 'tools', 2),
+  f('tool.mark', 'tools', 5),
   f('tool.costs', 'tools', 2),
   f('tool.prices', 'tools', 3),
   f('tool.racks', 'tools', 3),

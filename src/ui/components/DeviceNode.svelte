@@ -176,9 +176,11 @@
     </g>
   {/if}
   {#if device.color && !racked}
-    <circle class="tag-dot" cx="26" cy="26" r="6" fill={TAG_HEX[device.color]} role="img" aria-label={t('inspector.color')}>
+    <!-- Farbmarkierung: kleiner Viertelkreis in der unteren rechten Ecke, am Rahmen zugeschnitten (bleibt innerhalb). -->
+    <clipPath id="mark-{device.id}"><rect x="-36" y="-30" width="72" height="60" rx="10" /></clipPath>
+    <path class="tag-corner" clip-path="url(#mark-{device.id})" d="M 20 30 A 16 16 0 0 0 36 14 L 36 30 Z" fill={TAG_HEX[device.color]} role="img" aria-label={t('inspector.color')}>
       <title>{t(`color.${device.color}`)}</title>
-    </circle>
+    </path>
   {/if}
   {#if device.locked}
     <g class="lock-badge" transform="translate(-28 26)" role="img" aria-label={t('inspector.locked')}>
@@ -324,9 +326,10 @@
   .ip.scope-cgnat {
     fill: #d97706;
   }
-  .tag-dot {
+  .tag-corner {
     stroke: var(--bg);
-    stroke-width: 2;
+    stroke-width: 1.5;
+    opacity: 0.95;
   }
   .lock-badge circle {
     fill: var(--muted);
