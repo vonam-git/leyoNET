@@ -52,6 +52,8 @@ export type Check =
   | { type: 'btFile'; from: string; to: string }
   /** `from` druckt auf dem gekoppelten Bluetooth-Drucker `to` (BPP). */
   | { type: 'btPrint'; from: string; to: string }
+  /** `device` ist Master eines Piconets: mindestens `min` (Standard 2) aktive Bluetooth-Verbindungen. */
+  | { type: 'btPiconet'; device: string; min?: number }
   /** TCP-Port von `to`, gesehen von `from`: offen (Standard), geschlossen, gefiltert oder «blocked» (nicht offen). */
   | { type: 'port'; from: string; to: string; port: number; state?: PortCheckState }
   /** Das Netz widersteht diesem Angriff (virtueller Angreifer, siehe attacks.ts). */
@@ -203,6 +205,7 @@ export const CHECK_TYPES = [
   'mail',
   'btFile',
   'btPrint',
+  'btPiconet',
   'port',
   'resist',
   'logged',
@@ -654,6 +657,13 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'bt.print.done');
       return done ? { id, passed: true } : fail(id, 'btPrintFailed', { from: from.name, to: to.name });
+    }
+    case 'btPiconet': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      const min = check.min ?? 2;
+      const links = cablesOf(topology, device.id).filter((c) => mediumOf(c) === 'bluetooth' && linkStatus(topology, c).up).length;
+      return links >= min ? { id, passed: true } : fail(id, 'piconetTooSmall', { name: device.name, min: String(min) });
     }
     case 'packetSeen': {
       // Prüft, was die Lernenden selbst in der Simulation ausgelöst haben.
@@ -1461,6 +1471,11 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'btPrint':
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`) };
           break;
+        case 'btPiconet': {
+          const min = optNum(c.min, `${cp}.min`);
+          check = { type, device: str(c.device, `${cp}.device`), ...(min !== undefined ? { min } : {}) };
+          break;
+        }
         case 'packetSeen': {
           const from = optStr(c.from, `${cp}.from`);
           const to = optStr(c.to, `${cp}.to`);

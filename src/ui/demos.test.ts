@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Simulation, formatIp, lldpMap, parseProject, wlcReport, type Topology } from '../core';
+import { Simulation, cablesOf, formatIp, linkStatus, lldpMap, mediumOf, parseProject, wlcReport, type Topology } from '../core';
 import de from '../i18n/de.json';
 import en from '../i18n/en.json';
 import { DEMOS, demoProject, type Demo } from './demos';
@@ -133,6 +133,11 @@ describe('Demo-Netze', () => {
       case 'btPrint':
         expect(codes(check.device)).toContain('bt.print.done');
         break;
+      case 'piconet': {
+        const up = cablesOf(topology, id(check.device)).filter((c) => mediumOf(c) === 'bluetooth' && linkStatus(topology, c).up).length;
+        expect(up).toBeGreaterThanOrEqual(check.min);
+        break;
+      }
       case 'securedns':
         expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'doh.answer' || l.code === 'dot.answer')).toBe(true);
         break;

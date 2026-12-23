@@ -1,0 +1,151 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "notebook",
+        "name": "Notebook",
+        "position": {
+          "x": 390,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.4.10",
+            "mask": "255.255.255.0"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:01:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:01:02"
+          }
+        ],
+        "bluetooth": {
+          "on": true,
+          "name": "Notebook",
+          "bonded": [
+            "02:00:00:00:02:00",
+            "02:00:00:00:03:00",
+            "02:00:00:00:04:00"
+          ]
+        }
+      },
+      {
+        "id": "d2",
+        "type": "smartphone",
+        "name": "Smartphone",
+        "position": {
+          "x": 260,
+          "y": 200
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          }
+        ],
+        "bluetooth": {
+          "on": true,
+          "name": "Smartphone",
+          "bonded": [
+            "02:00:00:00:01:00"
+          ]
+        }
+      },
+      {
+        "id": "d3",
+        "type": "printer",
+        "name": "Drucker",
+        "position": {
+          "x": 520,
+          "y": 200
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00"
+          }
+        ],
+        "bluetooth": {
+          "on": true,
+          "name": "Drucker",
+          "bonded": [
+            "02:00:00:00:01:00"
+          ]
+        }
+      },
+      {
+        "id": "d4",
+        "type": "smartphone",
+        "name": "Tablet",
+        "position": {
+          "x": 390,
+          "y": 370
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00"
+          }
+        ],
+        "bluetooth": {
+          "on": true,
+          "name": "Tablet",
+          "bonded": [
+            "02:00:00:00:01:00"
+          ]
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c5",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        },
+        "medium": "bluetooth"
+      },
+      {
+        "id": "c6",
+        "a": {
+          "device": "d1",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        },
+        "medium": "bluetooth"
+      },
+      {
+        "id": "c7",
+        "a": {
+          "device": "d1",
+          "iface": 2
+        },
+        "b": {
+          "device": "d4",
+          "iface": 0
+        },
+        "medium": "bluetooth"
+      }
+    ],
+    "nextId": 8
+  },
+  "configuration": {}
+}
+

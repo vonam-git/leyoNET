@@ -27,6 +27,13 @@ Only a **paired** couple in range sets up a link; then data flows.
 - **Send a file:** while the simulation runs, the "Bluetooth" tab has a "Send file" button (or the command `bluetooth send <device> <file>`). The file is pushed to the paired device via **OBEX Object Push**; the capture shows **OBEX Connect**, **OBEX Put** (name and size) and **OBEX Success**.
 - **Print:** if the peer is a **Bluetooth printer**, the button is "Print" (or `bluetooth print <printer> <document>`). The print job uses the **Basic Printing Profile (BPP)**; the capture shows OBEX Connect (service BPP), **Print Job** and **Job Complete**.
 
+## Piconet
+
+One device (the **master**) can be connected to several devices at the same time (the **slaves**). This small star topology is a **piconet**: one master and up to seven active slaves. Each slave has only one link – to the master.
+
+- In leyoNET you give the master several interfaces (device settings) and pair it with each slave.
+- In the capture the master sets up the link to each slave (Paging … Connection Complete), recognisable by the same source address (the master's BD_ADDR).
+
 ## Boundaries
 
-"Bluetooth" is a trademark of the Bluetooth SIG; the technology used here matches the old IEEE standard 802.15.1, while the current technology is in the **Bluetooth Core Specification**. leyoNET uses no logo and models only the **principle**: pairing, short range, direct radio. Simplified: one radio channel per pairing, no real frequency hopping (FHSS) and no payload encryption. More devices on one master (**piconet**) and low-power **Bluetooth Low Energy** come later.
+"Bluetooth" is a trademark of the Bluetooth SIG; the technology used here matches the old IEEE standard 802.15.1, while the current technology is in the **Bluetooth Core Specification**. leyoNET uses no logo and models only the **principle**: pairing, short range, direct radio. Simplified: one radio channel per pairing, no real frequency hopping (FHSS) and no payload encryption. Low-power **Bluetooth Low Energy** comes later.

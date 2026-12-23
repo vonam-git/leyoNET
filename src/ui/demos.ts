@@ -71,6 +71,8 @@ export type DemoCheck =
   | { kind: 'btSend'; device: string }
   /** Das Gerät hat auf einem Bluetooth-Drucker gedruckt (BPP). */
   | { kind: 'btPrint'; device: string }
+  /** Das Gerät ist Master eines Piconets mit mindestens `min` aktiven Bluetooth-Verbindungen. */
+  | { kind: 'piconet'; device: string; min: number }
   /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
   | { kind: 'securedns'; device: string }
   /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
@@ -371,6 +373,12 @@ export const DEMOS: readonly Demo[] = [
     tour: [
       { sim: true, pause: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
       { highlight: 'Drucker' },
+    ] },
+  { id: 'bluetoothPiconet', file: 'bluetooth-piconet.json', topic: 'access', layers: [1, 2], actions: [], check: { kind: 'piconet', device: 'Notebook', min: 3 }, until: 6000,
+    tour: [
+      { sim: true, pause: true, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { highlight: 'Smartphone' },
+      { highlight: 'Tablet' },
     ] },
   { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
     tour: [

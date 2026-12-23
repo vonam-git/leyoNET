@@ -36,8 +36,10 @@ export const MAX_GROUP_SIZE = 500;
 export const DEFAULT_GROUP_SIZE = 20;
 
 export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
-  notebook: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
-  pc: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  // Bluetooth-fähige Endgeräte: bis zu 8 Anschlüsse, damit ein Gerät als Piconet-Master mehrere
+  // Bluetooth-Verbindungen (Master zu mehreren Slaves) halten kann. Standard bleibt ein Anschluss.
+  notebook: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 8 },
+  pc: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 8 },
   server: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   // NAS (Netzwerkspeicher): server-ähnliches Endgerät mit 1–4 Anschlüssen. Die Anschlüsse lassen sich
   // einzeln adressieren (Multihoming) oder zu einem LACP-Team bündeln (eine gemeinsame Adresse).
@@ -47,8 +49,8 @@ export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
   camera: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   // Weitere Endgeräte für die Netzdokumentation: Drucker, Smartphone/Tablet, Fernseher/Display.
   // Gewöhnliche Hosts mit einem Anschluss; sie antworten auf ping wie jedes Endgerät.
-  printer: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
-  smartphone: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  printer: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 8 },
+  smartphone: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 8 },
   display: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   clientgroup: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   switch: { role: 'distribution', sfpSlots: 0, defaultInterfaces: 8, minInterfaces: 2, maxInterfaces: 24 },

@@ -807,6 +807,29 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'bluetooth-piconet',
+    stars: 3,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', 0, 0, { ports: 3 })
+        .add('smartphone', 'Smartphone', -90, -40)
+        .add('printer', 'Drucker', 90, -40)
+        .add('smartphone', 'Tablet', 0, 70)
+        .link('Notebook', 'Smartphone', 'bluetooth')
+        .link('Notebook', 'Drucker', 'bluetooth')
+        .link('Notebook', 'Tablet', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth überall aus, nichts gekoppelt. Das Notebook hat drei Anschlüsse.
+          return unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothPiconet', 3, [goal('bluetoothPiconet', 1, { type: 'btPiconet', device: 'Notebook', min: 3 })]),
+      };
+    },
+  },
+  {
     id: 'vlans',
     stars: 3,
     features: ['net.vlan', 'net.stp', 'net.subinterfaces', 'device.l3switch'],

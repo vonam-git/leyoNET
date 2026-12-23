@@ -4,8 +4,8 @@ kurz: Nahbereichsfunk zwischen zwei gekoppelten Geräten – ohne Access Point. 
 reihenfolge: 5.5
 schicht: 1 und 2
 hilfe: [bluetooth]
-demos: [bluetooth, bluetoothFile, bluetoothPrint]
-uebungen: [bluetooth-pair, bluetooth-datei, bluetooth-druck]
+demos: [bluetooth, bluetoothFile, bluetoothPrint, bluetoothPiconet]
+uebungen: [bluetooth-pair, bluetooth-datei, bluetooth-druck, bluetooth-piconet]
 normen: [IEEE 802.15.1]
 protokolle: [Bluetooth BR/EDR]
 verwandt: [wlan, access-point, ethernet-mac, rahmen-und-pakete]
@@ -35,6 +35,13 @@ Erst ein **gekoppeltes** Paar in Reichweite baut eine Verbindung auf; dann flies
 - **Datei senden:** Bei laufender Simulation gibt es im Reiter «Bluetooth» einen Knopf «Datei senden» (oder den Befehl `bluetooth send <Gerät> <Datei>`). Die Datei geht per **OBEX Object Push** ans gekoppelte Gerät; im Mitschnitt stehen **OBEX Connect**, **OBEX Put** (Name und Grösse) und **OBEX Success**.
 - **Drucken:** Ist die Gegenstelle ein **Bluetooth-Drucker**, heisst der Knopf «Drucken» (oder `bluetooth print <Drucker> <Dokument>`). Der Druckauftrag läuft über das **Basic Printing Profile (BPP)**; im Mitschnitt stehen OBEX Connect (Dienst BPP), **Print Job** und **Job Complete**.
 
+## Piconet
+
+Ein Gerät (der **Master**) kann mit mehreren Geräten gleichzeitig verbunden sein (den **Slaves**). Diese kleine Sterntopologie heisst **Piconet**: ein Master und bis zu sieben aktive Slaves. Jeder Slave hat nur eine Verbindung – zum Master.
+
+- In leyoNET gibt man dem Master dafür mehrere Anschlüsse (Geräteeinstellungen) und koppelt ihn mit jedem Slave.
+- Im Mitschnitt baut der Master zu jedem Slave die Verbindung auf (Paging … Connection Complete), erkennbar an derselben Absenderadresse (BD_ADDR des Masters).
+
 ## Abgrenzung
 
-«Bluetooth» ist eine Marke der Bluetooth SIG; die hier verwendete Technik entspricht dem alten IEEE-Standard 802.15.1, die aktuelle Technik steht in der **Bluetooth Core Specification**. leyoNET nutzt kein Logo und bildet nur das **Prinzip** ab: Kopplung, kurze Reichweite, direkter Funk. Vereinfacht: ein Funkkanal je Kopplung, kein echter Frequenzsprung (FHSS) und keine Verschlüsselung der Nutzdaten. Mehr Geräte an einem Master (**Piconet**) und das stromsparende **Bluetooth Low Energy** kommen später dazu.
+«Bluetooth» ist eine Marke der Bluetooth SIG; die hier verwendete Technik entspricht dem alten IEEE-Standard 802.15.1, die aktuelle Technik steht in der **Bluetooth Core Specification**. leyoNET nutzt kein Logo und bildet nur das **Prinzip** ab: Kopplung, kurze Reichweite, direkter Funk. Vereinfacht: ein Funkkanal je Kopplung, kein echter Frequenzsprung (FHSS) und keine Verschlüsselung der Nutzdaten. Das stromsparende **Bluetooth Low Energy** kommt später dazu.

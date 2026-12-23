@@ -502,6 +502,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setBluetooth(t, byName(t, 'Drucker'), { on: true }));
     return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Drucker'), '0000'));
   },
+  'bluetooth-piconet': (t) => {
+    // Bluetooth überall einschalten und das Notebook (Master) mit jedem Slave koppeln.
+    for (const name of ['Notebook', 'Smartphone', 'Drucker', 'Tablet']) t = unwrap(setBluetooth(t, byName(t, name), { on: true }));
+    for (const slave of ['Smartphone', 'Drucker', 'Tablet']) t = unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, slave), '0000'));
+    return t;
+  },
   vlans: (t) => {
     const sw = byName(t, 'Switch');
     for (const p of [0, 1]) t = unwrap(setPortVlan(t, sw, p, 10));
