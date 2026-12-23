@@ -50,6 +50,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('device.clientgroup', 'devices', 3),
   f('device.modem', 'devices', 3),
   f('device.cpe', 'devices', 2),
+  f('device.cloud', 'devices', 4),
   f('device.l3switch', 'devices', 4),
   f('device.wlc', 'devices', 4),
   // Verbindungen

@@ -35,7 +35,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
   { id: 'switching', topics: ['switching', 'vlan', 'trunk', 'stp', 'rstp', 'lag', 'qos', 'vxlan', 'routerOnAStick'] },
   { id: 'routing', topics: ['routing', 'autoRouting', 'ospf', 'rip', 'bgp', 'ospf6', 'ripng', 'vrf', 'loopback', 'ecmp', 'vrrp'] },
   { id: 'nat', topics: ['nat', 'staticNat', 'portForward', 'cgnat', 'dsLite'] },
-  { id: 'security', topics: ['firewall', 'acl', 'l2security', 'dot1x', 'directory', 'syslog', 'vpn', 'ravpn', 'wireguard', 'attacks', 'response'] },
+  { id: 'security', topics: ['firewall', 'acl', 'l2security', 'dot1x', 'directory', 'syslog', 'vpn', 'ravpn', 'wireguard', 'cloud', 'attacks', 'response'] },
   { id: 'operations', topics: ['ntp', 'snmp', 'flow', 'metrics', 'lldp', 'span', 'sla', 'telemetry', 'monitoring', 'netconf', 'tftp', 'backup'] },
   { id: 'services', topics: ['web', 'loadbalancer', 'reverseproxy', 'certs', 'fileshare', 'mail', 'voip', 'pbx', 'cli', 'ssh'] },
   { id: 'analysis', topics: ['sniffer', 'osi', 'osiStep', 'filter', 'pcap', 'scanner'] },

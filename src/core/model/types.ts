@@ -30,6 +30,7 @@ export type DeviceType =
   | 'wlc'
   | 'modem'
   | 'cpe'
+  | 'cloud'
   | 'internet';
 
 /**

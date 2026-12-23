@@ -29,6 +29,7 @@ export const DEVICE_TYPES: readonly DeviceType[] = [
   'wlc',
   'modem',
   'cpe',
+  'cloud',
   'internet',
 ];
 
@@ -68,6 +69,10 @@ export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
   modem: { role: 'routing', defaultInterfaces: 2, minInterfaces: 2, maxInterfaces: 2 },
   // CPE (Internet-Box): Anschluss 0 ist WAN zum Provider, 1–4 sind LAN-Buchsen (ein Netz, interner Switch).
   cpe: { role: 'routing', defaultInterfaces: 5, minInterfaces: 5, maxInterfaces: 5 },
+  // Cloud: generischer Standort beim Anbieter (eigenes Netz hinter einem Gateway), per Site-to-Site-VPN
+  // (WireGuard/IPsec) ans Firmennetz angebunden. Anschluss 0 ist die öffentliche Seite (WAN/Tunnel),
+  // 1–3 sind das Cloud-interne Netz; routet und kann VPN/NAT wie ein Router.
+  cloud: { role: 'routing', defaultInterfaces: 2, minInterfaces: 1, maxInterfaces: 4 },
   internet: { role: 'routing', defaultInterfaces: 4, minInterfaces: 2, maxInterfaces: 8 },
 };
 
@@ -82,7 +87,7 @@ export function isRouterType(type: DeviceType): boolean {
 
 /** Router und Firewall: voller Funktionsumfang eines Routers (NAT, VPN, Relay, Subinterfaces, Befehlszeile). */
 export function isRouterLike(type: DeviceType): boolean {
-  return type === 'router' || type === 'firewall';
+  return type === 'router' || type === 'firewall' || type === 'cloud';
 }
 
 /** Switches im engeren Sinn: lernen MAC-Adressen, kennen VLANs und Spanning Tree. */
@@ -92,7 +97,7 @@ export function isSwitchType(type: DeviceType): boolean {
 
 /** Geräte mit eigener Routingtabelle (statische Routen). */
 export function hasRoutingTable(type: DeviceType): boolean {
-  return isRouterType(type) || type === 'l3switch' || type === 'cpe';
+  return isRouterType(type) || type === 'l3switch' || type === 'cpe' || type === 'cloud';
 }
 
 /** Geräte mit wählbarer Routing-Art (automatisch, statisch, dynamisch). */

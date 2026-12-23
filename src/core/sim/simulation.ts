@@ -551,7 +551,7 @@ export class Simulation {
           ? new ModemNode(ctx)
           : device.type === 'cpe'
             ? new CpeNode(ctx)
-          : device.type === 'router' || device.type === 'firewall'
+          : device.type === 'router' || device.type === 'firewall' || device.type === 'cloud'
             ? new RouterNode(ctx)
             : device.type === 'internet'
               ? new InternetNode(ctx)

@@ -562,6 +562,16 @@ Die Präfix-Delegation (IA_PD, RFC 9915) läuft vollständig im Simulationskern 
 | Ungültiges Delegationspräfix | Das Präfix wird beim Speichern geprüft (gültige, nicht link-lokale/Multicast-Unicast-Adresse, Länge 1–64) und beim Laden erneut streng über die Allowlist des Projekt-Parsers geführt. |
 | Falsche Rückroute | Der delegierende Router trägt die Route zum delegierten Präfix nur beim Request ein, und nur über die Link-Local-Quelle des anfragenden Routers am empfangenden Anschluss. |
 
+## Cloud-Knoten / Site-to-Cloud-VPN (ab 1.25.0)
+
+Der neue Gerätetyp `cloud` ist ein router-ähnliches Gerät (eigenes Netz, Routing, NAT, VPN); er nutzt denselben Simulationskern wie ein Router und bringt keine eigenen Protokolle mit.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Unbekannter Typ in einer Projektdatei | Der Typ wird beim Laden gegen die feste Liste geprüft; nur bekannte Typen sind erlaubt. |
+| VPN-Felder an einem Gerät, das keines sein darf | Der Parser erlaubt `vpn`, `vpnServer` und `wgServer` nur an router-ähnlichen Geräten (Router, Firewall, Cloud); an anderen schlägt das Laden fehl. |
+| Tunnel ohne passenden Schlüssel/Gegenstelle | Wie beim Site-to-Site-VPN: Der Tunnel kommt nur zustande, wenn beide Seiten gespiegelt passen; sonst bleibt das Cloud-Netz unerreichbar. |
+
 ## NAT64 / DNS64 (ab 1.25.0)
 
 NAT64 (RFC 6146) und DNS64 (RFC 6147) laufen vollständig im Simulationskern.

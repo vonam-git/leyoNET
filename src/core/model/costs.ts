@@ -108,6 +108,8 @@ export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'varian
       return device.modem ? PRICES.modem[device.modem.kind] : PRICES.legacyModem;
     case 'cpe':
       return PRICES.cpe + (device.modem ? PRICES.modem[device.modem.kind] : 0);
+    case 'cloud':
+      return 0;
     case 'internet':
       return 0;
   }

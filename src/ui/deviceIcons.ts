@@ -55,6 +55,7 @@ const ICONS: Record<string, IconShape[]> = {
   // Internet-Box: Gehäuse in Hausform (Heimanschluss), Zugang oben, vier LAN-Buchsen unten.
   cpe: [path('M-22 13 V-3 L0 -17 L22 -3 V13 Z'), line('M0 -17 V-23 M-4 -21 Q0 -25 4 -21'), line('M-14 7 H-10 M-5 7 H-1 M4 7 H8 M13 7 H17'), circle(0, -3, 2.4, 'fill')],
   internet: [path('M-16 12 H16 A10 10 0 0 0 15 -7 A13 13 0 0 0 -9 -11 A11 11 0 0 0 -16 12 Z'), line('M-9 3 H9 M0 -6 V12 M-6 -3 Q0 3 -6 9 M6 -3 Q0 3 6 9')],
+  cloud: [path('M-16 12 H16 A9 9 0 0 0 14 -5 A11 11 0 0 0 -3 -11 A10 10 0 0 0 -17 -1 A8 8 0 0 0 -16 12 Z'), rect(-5, 1, 10, 9, 1.5), path('M-2.6 1 V-1.6 A2.6 2.6 0 0 1 2.6 -1.6 V1'), circle(0, 5, 1.1, 'fill')],
   // Alles Übrige (Modem): flaches Gehäuse mit Signal.
   other: [rect(-23, -6, 46, 18, 4), line('M-9 -12 Q0 -20 9 -12 M-5 -10 Q0 -14 5 -10'), line('M-14 3 H-12 M-7 3 H-5 M0 3 H2')],
 };

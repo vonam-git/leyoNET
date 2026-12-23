@@ -1231,7 +1231,7 @@ function readDevice(v: unknown, path: string): Device {
     });
   }
   if (o.vpn !== undefined) {
-    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.vpn`);
+    if (!isRouterLike(type)) throw new Invalid(`${path}.vpn`);
     const tunnels: VpnTunnel[] = [];
     arr(o.vpn, `${path}.vpn`).forEach((raw, i) => {
       const p = `${path}.vpn[${i}]`;
@@ -1243,7 +1243,7 @@ function readDevice(v: unknown, path: string): Device {
     if (tunnels.length) device.vpn = tunnels;
   }
   if (o.vpnServer !== undefined) {
-    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.vpnServer`);
+    if (!isRouterLike(type)) throw new Invalid(`${path}.vpnServer`);
     const p = `${path}.vpnServer`;
     const v = obj(o.vpnServer, p);
     const users: VpnUser[] = arr(v.users ?? [], `${p}.users`).map((raw, i) => {
@@ -1262,7 +1262,7 @@ function readDevice(v: unknown, path: string): Device {
     device.vpnClient = checked.value;
   }
   if (o.wgServer !== undefined) {
-    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.wgServer`);
+    if (!isRouterLike(type)) throw new Invalid(`${path}.wgServer`);
     const p = `${path}.wgServer`;
     const v = obj(o.wgServer, p);
     const peers = arr(v.peers ?? [], `${p}.peers`).map((raw, i) => {

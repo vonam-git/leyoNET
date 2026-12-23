@@ -709,6 +709,13 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Router Zürich', window: { device: 'Router Zürich', tab: 'vpn' } },
       { action: { at: 0, device: 'PC Zürich', browse: 'http://192.168.2.20/' }, highlight: 'Server Bern' },
     ] },
+  { id: 'cloud', file: 'cloud.json', topic: 'security', layers: [3, 4], actions: [{ at: 1500, device: 'PC Firma', command: 'ping 10.0.0.20' }], check: { kind: 'ping', device: 'PC Firma', min: 3 }, until: 11_000,
+    tour: [
+      { sim: false, highlight: 'Cloud', window: { device: 'Cloud', tab: 'vpn' } },
+      { highlight: 'Firmen-Router', window: { device: 'Firmen-Router', tab: 'vpn' } },
+      { highlight: 'Server Cloud', window: { device: 'Server Cloud', tab: 'state' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC Firma', command: 'ping 10.0.0.20' }, highlight: 'Cloud' },
+    ] },
   { id: 'wireguard', file: 'wireguard.json', topic: 'security', layers: [3, 7], actions: [{ at: 3000, device: 'Notebook Homeoffice', command: 'ping 10.0.0.20' }], check: { kind: 'ping', device: 'Notebook Homeoffice', min: 3 }, until: 12_000,
     tour: [
       { sim: false, highlight: 'Internet' },
