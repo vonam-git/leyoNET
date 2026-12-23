@@ -42,6 +42,7 @@ export type Check =
   | { type: 'http'; from: string; url: string; status?: number }
   /** `from` verbindet die Freigabe `share` auf `to` (NAS/Server) über SMB (Standard) oder NFS. */
   | { type: 'shareMounted'; from: string; to: string; share: string; protocol?: 'smb' | 'nfs' }
+  | { type: 'secureDns'; from: string; server: string; name: string; protocol?: 'doh' | 'dot' }
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
   | { type: 'mail'; from: string; to: string }
@@ -188,6 +189,7 @@ export const CHECK_TYPES = [
   'faultFixed',
   'http',
   'shareMounted',
+  'secureDns',
   'dhcpLease',
   'mail',
   'port',
@@ -555,6 +557,19 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const seen = sim.getDeviceState(from.id).console.some((l) => l.code === `${protocol}.listing`);
       return seen ? { id, passed: true } : fail(id, 'shareNotMounted', { from: from.name, share: check.share, to: check.to });
+    }
+    case 'secureDns': {
+      const from = need(check.from);
+      if (!from) return missing(check.from);
+      const server = need(check.server);
+      const protocol = check.protocol ?? 'doh';
+      const sim = bootedSimulation(topology);
+      const address = server ? (staticIpv4(server) ?? sim.getDeviceState(server.id).address?.ip) : check.server;
+      if (!address) return fail(id, 'noAddress', { name: check.server });
+      sim.runCommand(from.id, `${protocol} ${address} ${check.name}`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const seen = sim.getDeviceState(from.id).console.some((l) => l.code === `${protocol}.answer`);
+      return seen ? { id, passed: true } : fail(id, 'dnsNotResolved', { from: from.name, name: check.name, protocol });
     }
     case 'logged': {
       const result = attackLogged(topology, check.attack);
@@ -1360,6 +1375,12 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           const protocol = optStr(c.protocol, `${cp}.protocol`);
           if (protocol !== undefined && protocol !== 'smb' && protocol !== 'nfs') invalid(`${cp}.protocol`);
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`), share: str(c.share, `${cp}.share`), ...(protocol ? { protocol } : {}) };
+          break;
+        }
+        case 'secureDns': {
+          const protocol = optStr(c.protocol, `${cp}.protocol`);
+          if (protocol !== undefined && protocol !== 'doh' && protocol !== 'dot') invalid(`${cp}.protocol`);
+          check = { type, from: str(c.from, `${cp}.from`), server: str(c.server, `${cp}.server`), name: str(c.name, `${cp}.name`), ...(protocol ? { protocol } : {}) };
           break;
         }
         case 'dhcpLease': {

@@ -467,3 +467,14 @@ Ein NAS oder Server teilt Ordner über **SMB** (TCP 445) und/oder **NFS** (TCP 2
 | Manipulierte Freigabe-Konfiguration in der Projektdatei | `parseProject` prüft beim Einlesen (`checkFileShare`): mindestens SMB oder NFS an, höchstens 16 Freigaben, Namen ≤ 40 Zeichen und eindeutig, höchstens 32 Dateinamen je Freigabe (≤ 64 Zeichen). Eine Dateifreigabe gibt es nur auf NAS und Servern (`canFileShare`), sonst ein Fehler statt einer Ausnahme. |
 | Dienst standardmässig offen | SMB und NFS sind aus, bis sie eingeschaltet werden; eine Verbindung zu 445/2049 erreicht das Gerät nur, wenn das jeweilige Protokoll läuft (sonst RST → der Client meldet «Freigabe nicht gefunden»). |
 | Vorgetäuschte Sicherheit | Die Freigabe ist bewusst vereinfacht (keine Rechte, keine Sperren, keine Verschlüsselung); Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) sagt das ausdrücklich. SMB ist ein offenes Microsoft-Protokoll ohne RFC, NFS folgt RFC 8881. |
+
+## Verschlüsseltes DNS (DoH/DoT, ab 1.22.0)
+
+Ein DNS-Server bietet die Namensauflösung zusätzlich verschlüsselt an: **DoH** (DNS over HTTPS, TCP 443) und **DoT** (DNS over TLS, TCP 853). Beide nutzen dieselbe Zonen- und Weiterleitungslogik wie der klassische Dienst (`DnsServer.query`), laufen aber über eine als TLS markierte TCP-Verbindung (`sim/encdns.ts`). Lerneffekt: Der gefragte Name ist im Mitschnitt nicht mehr lesbar.
+
+| Angriff | Abwehr |
+|---|---|
+| Server lahmlegen (überlange/kaputte Anfragen, viele Verbindungen) | Je Verbindung wird eine kurze erste Zeile gelesen (Name auf Gültigkeit geprüft, `isValidName`), danach genau eine Antwort und Schluss. Die Auflösung läuft über dieselbe begrenzte Weiterleitungslogik wie UDP-DNS (höchstens 50 offene Weiterleitungen, Schleifenschutz). Keine Verstärkung. |
+| Manipulierte Konfiguration in der Projektdatei | `parseProject` liest `doh`/`dot` nur als Boolean (`bool`) und nur innerhalb eines gültigen `dnsServer`-Blocks; `setDnsEncrypted` verlangt einen laufenden DNS-Dienst (sonst `serviceDisabled`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Dienst standardmässig offen | DoH und DoT sind aus, bis sie eingeschaltet werden; eine Verbindung zu 443/853 erreicht den Server nur, wenn das jeweilige Protokoll läuft (sonst RST → der Client meldet «Dienst aus»). RESTCONF (ebenfalls 443) läuft nur auf Router/Firewall, DoH nur auf dem DNS-Server (Endgerät) – kein Port-Konflikt. |
+| Vorgetäuschte Sicherheit | Der Mitschnitt zeigt ehrlich nur TLS mit Geheimtext; dass keine echte TLS-Aushandlung und keine Zertifikatsprüfung dahintersteht, sagt die Doku (F1-Hilfe, Wiki, `docs/protokolle.md`) ausdrücklich. |

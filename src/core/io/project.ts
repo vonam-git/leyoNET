@@ -593,6 +593,8 @@ function readDevice(v: unknown, path: string): Device {
       if (parseIp(forwarder) === null && parseIp6(forwarder) === null) throw new Invalid(`${p}.forwarder`);
       device.dnsServer.forwarder = forwarder;
     }
+    if (dns.doh !== undefined && bool(dns.doh, `${p}.doh`)) device.dnsServer.doh = true;
+    if (dns.dot !== undefined && bool(dns.dot, `${p}.dot`)) device.dnsServer.dot = true;
   }
   for (const key of ['arpGuard', 'synCookies'] as const) {
     if (o[key] === undefined) continue;

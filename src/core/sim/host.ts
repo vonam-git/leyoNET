@@ -14,6 +14,7 @@ import type { Ip6State } from './ip6';
 import type { FirewallState } from './firewall';
 import { DhcpClient, DhcpServer, type LeaseRecord } from './dhcp';
 import { DnsResolver, DnsServer, type DnsCacheEntry } from './dns';
+import { startEncryptedDns } from './encdns';
 import { ALERT_MSGID, MAX_SYSLOG, parseSyslog, SYSLOG_PORT, SYSLOG_SEVERITY, SYSLOG_TLS_PORT, type SyslogEntry, type SyslogMessage } from './syslog';
 import { CAPWAP_CONTROL_PORT, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, DNS_PORT, IKE_PORT, IPERF_PORT, WG_PORT, type CapwapMessage, type EspPacket, type IcmpMessage, type Ipv4Packet, type Ipv6Packet, type TcpSegment, type UdpDatagram } from './frames';
 import { HttpClient, HttpServer, type BrowserState } from './http';
@@ -216,6 +217,8 @@ export class HostNode extends IpNode {
     // Dateifreigabe (NAS oder Server): SMB (TCP 445) und NFS (TCP 2049), falls eingeschaltet.
     this.tcp.listen(SMB_PORT, () => fileShareServe(this, 'smb'));
     this.tcp.listen(NFS_PORT, () => fileShareServe(this, 'nfs'));
+    // Verschlüsseltes DNS: DoH (TCP 443) und DoT (TCP 853), falls der DNS-Dienst sie anbietet.
+    startEncryptedDns(this);
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {

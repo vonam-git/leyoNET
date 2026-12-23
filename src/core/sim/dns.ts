@@ -181,12 +181,12 @@ export class DnsResolver {
   }
 }
 
+/** Wie eine fertige Antwort an den Fragenden geht (UDP 53, oder verschlüsselt über TCP). */
+export type DnsDeliver = (answers: DnsRecord[], rcode: DnsMessage['rcode'], authoritative: boolean) => void;
+
 /** Eine weitergeleitete Anfrage: wem die Antwort gehört. */
 interface Forwarded {
-  client: string;
-  clientPort: number;
-  clientId: number;
-  local: string;
+  deliver: DnsDeliver;
   question: DnsMessage['question'];
   /** Aliase aus der eigenen Zone, die der Antwort vorangestellt werden. */
   prefix: DnsRecord[];
@@ -211,38 +211,48 @@ export class DnsServer {
 
   onQuery(packet: Addresses, datagram: UdpDatagram) {
     const message = datagram.payload;
-    const config = this.#ctx.device()?.dnsServer;
-    if (!config || message.kind !== 'dns' || message.response) return;
-    const { name, type } = message.question;
-    const zone = answerFromZone(config, name, type);
-    const reply = (answers: DnsRecord[], rcode: DnsMessage['rcode'], authoritative: boolean) => {
+    if (message.kind !== 'dns' || message.response) return;
+    const deliver: DnsDeliver = (answers, rcode, authoritative) => {
       const response: DnsMessage = { kind: 'dns', id: message.id, response: true, question: message.question, answers, rcode, authoritative };
       this.host.sendIp(packet.src, { kind: 'udp', srcPort: DNS_PORT, dstPort: datagram.srcPort, payload: response }, { src: packet.dst });
     };
+    this.query(message.question, packet.src, deliver);
+  }
+
+  /**
+   * Eine Frage beantworten und das Ergebnis über `deliver` zurückgeben. So nutzen der
+   * klassische UDP-Dienst (Port 53) und das verschlüsselte DNS (DoH/DoT über TCP) dieselbe
+   * Zonen- und Weiterleitungslogik. `client` dient nur der Meldung auf der Konsole.
+   */
+  query(question: DnsMessage['question'], client: string, deliver: DnsDeliver) {
+    const config = this.#ctx.device()?.dnsServer;
+    if (!config) return deliver([], 'servfail', false);
+    const { name, type } = question;
+    const zone = answerFromZone(config, name, type);
     if (zone.kind === 'answer' || zone.kind === 'nodata') {
-      this.#ctx.print(zone.kind === 'answer' ? 'dnsServer.answer' : 'dnsServer.nodata', { name, type, client: packet.src, value: zone.records.filter((r) => r.type === type).map(show).join(', ') });
-      return reply(zone.records, 'ok', true);
+      this.#ctx.print(zone.kind === 'answer' ? 'dnsServer.answer' : 'dnsServer.nodata', { name, type, client, value: zone.records.filter((r) => r.type === type).map(show).join(', ') });
+      return deliver(zone.records, 'ok', true);
     }
     // Nicht in der eigenen Zone (oder ein Alias zeigt hinaus): weiterleiten, falls eingestellt.
     const forwarder = config.forwarder;
     if (!forwarder) {
-      this.#ctx.print('dnsServer.unknown', { name, type, client: packet.src });
-      return reply(zone.records, zone.records.length ? 'ok' : 'nxdomain', true);
+      this.#ctx.print('dnsServer.unknown', { name, type, client });
+      return deliver(zone.records, zone.records.length ? 'ok' : 'nxdomain', true);
     }
     // Schutz vor Schleifen (A leitet an B, B an A) und Fluten: keine Anfrage des eigenen
     // Weiterleiters erneut weiterleiten, höchstens 50 offene Weiterleitungen.
-    if (packet.src === forwarder || this.#forwarded.size >= MAX_FORWARDS) {
+    if (client === forwarder || this.#forwarded.size >= MAX_FORWARDS) {
       this.#ctx.print('dnsServer.loop', { name, forwarder });
-      return reply(zone.records, 'servfail', false);
+      return deliver(zone.records, 'servfail', false);
     }
     const follow = zone.follow ?? normalizeName(name);
     const cached = this.#cache.get(`${type} ${follow}`);
     if (cached && cached.expires > this.#ctx.now) {
-      this.#ctx.print('dnsServer.cached', { name: follow, type, client: packet.src });
-      return reply([...zone.records, ...cached.message.answers], cached.message.rcode, false);
+      this.#ctx.print('dnsServer.cached', { name: follow, type, client });
+      return deliver([...zone.records, ...cached.message.answers], cached.message.rcode, false);
     }
     const id = ++this.#nextId;
-    this.#forwarded.set(id, { client: packet.src, clientPort: datagram.srcPort, clientId: message.id, local: packet.dst, question: message.question, prefix: zone.records, attempts: 0 });
+    this.#forwarded.set(id, { deliver, question, prefix: zone.records, attempts: 0 });
     this.#ctx.print('dnsServer.forward', { name: follow, type, forwarder });
     this.#forward(id, follow, type, forwarder);
   }
@@ -266,12 +276,7 @@ export class DnsServer {
     if (!entry) return;
     this.#forwarded.delete(id);
     this.#ctx.print('dnsServer.forwardFailed', { name: entry.question.name });
-    this.#send(entry, entry.prefix, 'servfail');
-  }
-
-  #send(entry: Forwarded, answers: DnsRecord[], rcode: DnsMessage['rcode']) {
-    const response: DnsMessage = { kind: 'dns', id: entry.clientId, response: true, question: entry.question, answers, rcode, authoritative: false };
-    this.host.sendIp(entry.client, { kind: 'udp', srcPort: DNS_PORT, dstPort: entry.clientPort, payload: response }, { src: entry.local });
+    entry.deliver(entry.prefix, 'servfail', false);
   }
 
   /** Antwort des Weiterleiters (an Port 53 dieses Servers). */
@@ -281,7 +286,7 @@ export class DnsServer {
     this.#forwarded.delete(message.id);
     const ttl = message.answers.length ? Math.min(...message.answers.map((a) => a.ttl)) : 0;
     if (ttl > 0) this.#cache.set(`${message.question.type} ${message.question.name}`, { message, expires: this.#ctx.now + ttl * 1000 });
-    this.#send(entry, [...entry.prefix, ...message.answers], message.rcode);
+    entry.deliver([...entry.prefix, ...message.answers], message.rcode, false);
   }
 }
 

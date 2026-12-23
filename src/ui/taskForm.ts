@@ -59,6 +59,12 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'share', kind: 'text' },
     { key: 'protocol', kind: 'text', optional: true },
   ],
+  secureDns: [
+    { key: 'from', kind: 'device' },
+    { key: 'server', kind: 'device', label: 'dnsServerDevice' },
+    { key: 'name', kind: 'text', label: 'dnsName' },
+    { key: 'protocol', kind: 'text', optional: true },
+  ],
   dhcpLease: [
     { key: 'device', kind: 'device' },
     { key: 'ip', kind: 'text', optional: true, label: 'leaseIp' },

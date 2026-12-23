@@ -59,6 +59,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   // Dienste
   f('service.dhcp', 'services', 1),
   f('service.dns', 'services', 2),
+  f('service.encdns', 'services', 4),
   f('service.web', 'services', 2),
   f('service.mail', 'services', 3),
   f('service.voip', 'services', 3),
@@ -180,6 +181,7 @@ export function usedFeatures(t: Topology): string[] {
     used.add(deviceFeature(d.type));
     if (d.dhcpServer) used.add('service.dhcp');
     if (d.dnsServer) used.add('service.dns');
+    if (d.dnsServer?.doh || d.dnsServer?.dot) used.add('service.encdns');
     if (d.webServer) used.add('service.web');
     if (d.scanner) used.add('tool.scanner');
     if (d.attack || d.arpGuard || d.synCookies || d.variant === 'attacker') used.add('tool.security');

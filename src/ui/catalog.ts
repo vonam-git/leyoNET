@@ -18,6 +18,7 @@ import {
   setPortRate,
   setSipServer,
   setVoip,
+  addDnsRecord,
   setDnsServerEnabled,
   setHostService,
   setCliConfig,
@@ -225,6 +226,29 @@ const ENTRIES: CatalogEntry[] = [
       return {
         topology: s.topology,
         tasks: task('fileShare', 2, [goal('fileShare', 1, { type: 'shareMounted', from: 'PC 1', to: 'NAS', share: 'projekte' })]),
+      };
+    },
+  },
+  {
+    id: 'secure-dns',
+    stars: 3,
+    features: ['service.encdns'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -200, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('server', 'DNS', 200, 0)
+        .link('PC 1', 'Switch')
+        .link('DNS', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('DNS', '192.168.10.53', '24')
+        .apply((topology, id) => {
+          const next = unwrap(setDnsServerEnabled(topology, id('DNS'), true));
+          return unwrap(addDnsRecord(next, id('DNS'), { name: 'web.schule.example', type: 'A', value: '192.168.10.80', ttl: 300 }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('secureDns', 3, [goal('secureDns', 1, { type: 'secureDns', from: 'PC 1', server: 'DNS', name: 'web.schule.example', protocol: 'doh' })]),
       };
     },
   },

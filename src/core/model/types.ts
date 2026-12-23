@@ -1035,6 +1035,10 @@ export interface DnsServerConfig {
    * bei diesem DNS-Server nach (rekursive Auflösung, z.B. Schul-DNS → Provider).
    */
   forwarder?: string;
+  /** Verschlüsseltes DNS zusätzlich anbieten: DNS over HTTPS (RFC 8484, TCP 443). */
+  doh?: boolean;
+  /** Verschlüsseltes DNS zusätzlich anbieten: DNS over TLS (RFC 7858, TCP 853). */
+  dot?: boolean;
 }
 
 export interface WebFile {

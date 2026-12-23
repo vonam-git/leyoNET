@@ -2064,6 +2064,22 @@ export function setDnsForwarder(t: Topology, id: string, address: string): Resul
   );
 }
 
+/** Verschlüsseltes DNS (DoH/DoT) am DNS-Server ein- oder ausschalten. */
+export function setDnsEncrypted(t: Topology, id: string, which: 'doh' | 'dot', on: boolean): Result<Topology> {
+  const device = serverDevice(t, id);
+  if (!device.ok) return device;
+  const config = device.value.dnsServer;
+  if (!config) return fail('serviceDisabled');
+  return ok(
+    updateDevice(t, id, (d) => {
+      const next = { ...config };
+      if (on) next[which] = true;
+      else delete next[which];
+      return { ...d, dnsServer: next };
+    }),
+  );
+}
+
 /** Geräte, auf denen sich Programme wie der Netzscanner installieren lassen. */
 export const canInstall = (type: DeviceType): boolean => type === 'pc' || type === 'notebook' || type === 'server';
 

@@ -17,6 +17,7 @@ import {
   addDevice,
   addDnsRecord,
   setDnsForwarder,
+  setDnsEncrypted,
   addMailbox,
   addStaticRoute,
   removeDnsRecord,
@@ -689,6 +690,12 @@ class Editor {
 
   setDnsForwarder(id: string, address: string): TopologyError | null {
     return this.#applyForm(setDnsForwarder(this.topology, id, address));
+  }
+
+  setDnsEncrypted(id: string, which: 'doh' | 'dot', on: boolean) {
+    if (!this.editable) return;
+    const next = this.#check(setDnsEncrypted(this.topology, id, which, on));
+    if (next) this.#commit(next);
   }
 
   removeDnsRecord(id: string, index: number) {

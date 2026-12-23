@@ -5,6 +5,7 @@
   import { t } from '../../i18n';
   import { autosave } from '../autosave';
   import { editor } from '../state/editor.svelte';
+  import { ui } from '../state/ui.svelte';
 
   /** Entwurfsmodus, Rechner: DNS-Server mit seiner Zone und allenfalls einer Weiterleitung. */
   let { device }: { device: Device } = $props();
@@ -143,6 +144,21 @@
     {#if forwarderError}<p class="error" role="alert">{forwarderError}</p>{/if}
   </form>
   <p class="muted">{t(device.dnsServer.forwarder ? 'dnsServer.explainForward' : 'dnsServer.explain')}</p>
+
+  {#if ui.has('service.encdns')}
+  <fieldset class="enc">
+    <legend>{t('dnsServer.encrypted')}</legend>
+    <label class="toggle">
+      <input type="checkbox" checked={!!device.dnsServer.doh} onchange={(e) => editor.setDnsEncrypted(device.id, 'doh', e.currentTarget.checked)} />
+      {t('dnsServer.doh')}
+    </label>
+    <label class="toggle">
+      <input type="checkbox" checked={!!device.dnsServer.dot} onchange={(e) => editor.setDnsEncrypted(device.id, 'dot', e.currentTarget.checked)} />
+      {t('dnsServer.dot')}
+    </label>
+    <p class="muted">{t('dnsServer.encryptedHint')}</p>
+  </fieldset>
+  {/if}
 {/if}
 
 <style>
@@ -222,5 +238,19 @@
     margin: 6px 0 0;
     font-size: 0.75rem;
     color: var(--muted);
+  }
+  .enc {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px 10px;
+  }
+  .enc legend {
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+  .enc .toggle {
+    margin-bottom: 2px;
   }
 </style>

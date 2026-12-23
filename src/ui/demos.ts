@@ -65,6 +65,8 @@ export type DemoCheck =
   /** Auf dem Gerät liegt eine Datei dieser Art (TFTP-Konfiguration, Sicherung). */
   | { kind: 'file'; device: string; file: 'config' | 'backup' }
   | { kind: 'fileshare'; device: string }
+  /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
+  | { kind: 'securedns'; device: string }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
   | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
 
@@ -720,6 +722,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: false, highlight: 'NAS', window: { device: 'NAS', tab: 'services' } },
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'smb 192.168.10.20 projekte' }, highlight: 'PC 1' },
       { highlight: 'NAS', window: { device: 'NAS', tab: 'services' } },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'securedns', file: 'securedns.json', topic: 'services', layers: [7], actions: [{ at: 1500, device: 'PC 1', command: 'nslookup web.schule.example 192.168.10.53' }, { at: 4000, device: 'PC 1', command: 'doh 192.168.10.53 web.schule.example' }], check: { kind: 'securedns', device: 'PC 1' }, until: 11000,
+    tour: [
+      { sim: false, highlight: 'DNS', window: { device: 'DNS', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'nslookup web.schule.example 192.168.10.53' }, highlight: 'PC 1' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'doh 192.168.10.53 web.schule.example' }, highlight: 'PC 1' },
       { highlight: 'PC 1' },
     ] },
 ];

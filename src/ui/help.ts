@@ -30,7 +30,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
     ],
   },
   { id: 'links', topics: ['cables', 'poe', 'sfp', 'serial', 'wlan', 'roaming', 'wlc', 'access'] },
-  { id: 'addressing', topics: ['ip', 'duplicates', 'subnetting', 'ipv6', 'ipcalc', 'scopes', 'dhcp', 'dns'] },
+  { id: 'addressing', topics: ['ip', 'duplicates', 'subnetting', 'ipv6', 'ipcalc', 'scopes', 'dhcp', 'dns', 'encdns'] },
   { id: 'switching', topics: ['switching', 'vlan', 'trunk', 'stp', 'rstp', 'lag', 'qos', 'vxlan', 'routerOnAStick'] },
   { id: 'routing', topics: ['routing', 'autoRouting', 'ospf', 'rip', 'bgp', 'ospf6', 'ripng', 'vrf', 'loopback', 'ecmp', 'vrrp'] },
   { id: 'nat', topics: ['nat', 'staticNat', 'portForward', 'cgnat', 'dsLite'] },

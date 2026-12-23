@@ -7,10 +7,11 @@ import { parsePing } from './apps';
 import type { HostNode } from './host';
 import { netconfClient } from './netconf';
 import { fileShareClient } from './fileshare';
+import { encDnsClient } from './encdns';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
 
 /**
  * Anschluss eines Endgeräts ab- oder einschalten, wie unter Windows oder Linux:
@@ -158,6 +159,12 @@ export function runCommand(host: HostNode, line: string) {
     case 'nfs':
       share(host, args, 'nfs');
       return;
+    case 'doh':
+      encDns(host, args, 'doh');
+      return;
+    case 'dot':
+      encDns(host, args, 'dot');
+      return;
     case 'cls':
     case 'clear':
       ctx.clearConsole();
@@ -222,6 +229,13 @@ function share(host: HostNode, args: string[], protocol: 'smb' | 'nfs') {
   const [target, shareName] = args;
   if (!target || !shareName) return host.ctx.print(`cmd.usage.${protocol}`);
   fileShareClient(host, { protocol, target, share: shareName });
+}
+
+function encDns(host: HostNode, args: string[], protocol: 'doh' | 'dot') {
+  const [target, name, type] = args;
+  if (!target || !name) return host.ctx.print(`cmd.usage.${protocol}`);
+  const wanted = (type ?? 'A').toUpperCase();
+  encDnsClient(host, { protocol, target, name, type: wanted === 'AAAA' ? 'AAAA' : 'A' });
 }
 
 function netconf(host: HostNode, args: string[], protocol: 'netconf' | 'restconf') {
