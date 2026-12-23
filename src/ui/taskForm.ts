@@ -82,6 +82,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'from', kind: 'device' },
     { key: 'to', kind: 'device', label: 'pingTo' },
   ],
+  btPrint: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'pingTo' },
+  ],
   port: [
     { key: 'from', kind: 'device' },
     { key: 'to', kind: 'device', label: 'pingTo' },

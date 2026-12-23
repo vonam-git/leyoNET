@@ -788,6 +788,25 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'bluetooth-druck',
+    stars: 2,
+    features: ['medium.bluetooth'],
+    build() {
+      const s = new Start()
+        .add('notebook', 'Notebook', -60, 0)
+        .add('printer', 'Drucker', 60, 0)
+        .link('Notebook', 'Drucker', 'bluetooth')
+        .apply((topology, id) => {
+          // Ausgangslage: Bluetooth ist an beiden Geräten aus, sie sind nicht gekoppelt.
+          return unwrap(configureHost(topology, id('Notebook'), { ip: '192.168.4.10', mask: '24' }));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bluetoothPrint', 2, [goal('bluetoothPrint', 1, { type: 'btPrint', from: 'Notebook', to: 'Drucker' })]),
+      };
+    },
+  },
+  {
     id: 'vlans',
     stars: 3,
     features: ['net.vlan', 'net.stp', 'net.subinterfaces', 'device.l3switch'],

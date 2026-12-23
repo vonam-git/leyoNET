@@ -496,6 +496,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     t = unwrap(setBluetooth(t, byName(t, 'Smartphone'), { on: true }));
     return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Smartphone'), '0000'));
   },
+  'bluetooth-druck': (t) => {
+    // Bluetooth am Notebook und am Drucker einschalten und koppeln, dann kann gedruckt werden.
+    t = unwrap(setBluetooth(t, byName(t, 'Notebook'), { on: true }));
+    t = unwrap(setBluetooth(t, byName(t, 'Drucker'), { on: true }));
+    return unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, 'Drucker'), '0000'));
+  },
   vlans: (t) => {
     const sw = byName(t, 'Switch');
     for (const p of [0, 1]) t = unwrap(setPortVlan(t, sw, p, 10));

@@ -22,12 +22,13 @@ export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'a
 function bluetooth(host: HostNode, args: string[]) {
   const ctx = host.ctx;
   const sub = args[0]?.toLowerCase();
-  if (sub === 'send') {
+  if (sub === 'send' || sub === 'print') {
     const rest = args.slice(1);
     if (rest.length < 2) return ctx.print('cmd.usage.bluetooth');
-    const file = rest[rest.length - 1]!;
+    const item = rest[rest.length - 1]!;
     const peer = rest.slice(0, -1).join(' ');
-    host.bluetoothSend(peer, file);
+    if (sub === 'print') host.bluetoothPrint(peer, item);
+    else host.bluetoothSend(peer, item);
     return;
   }
   ctx.print('cmd.usage.bluetooth');

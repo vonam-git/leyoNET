@@ -51,6 +51,32 @@ group('Bluetooth im Mitschnitt', () => {
     expect(out).toContain('bt.send.noPeer');
   });
 
+  it('Drucken auf einem Bluetooth-Drucker erscheint als BPP/OBEX', () => {
+    const net = new NetBuilder();
+    const nb = net.add('notebook', 'NB');
+    const pr = net.add('printer', 'Drucker');
+    net.apply((t) => setBluetooth(t, nb, { on: true }));
+    net.apply((t) => setBluetooth(t, pr, { on: true }));
+    net.apply((t) => pairBluetooth(t, nb, pr, '0000'));
+    net.link(nb, pr, 'bluetooth');
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    sim.runCommand(nb, 'bluetooth print Drucker rechnung.pdf');
+    sim.runUntil(200);
+    const log = sim.getPacketLog().map((e) => describe(net.topology, e));
+    expect(log.some((l) => l.includes('BLUETOOTH Print Job'))).toBe(true);
+    expect(sim.getDeviceState(nb).console.map((l) => l.code)).toContain('bt.print.done');
+  });
+
+  it('Drucken an ein Nicht-Drucker-Gerät meldet einen Fehler', () => {
+    const net = paired();
+    const sim = new Simulation(net.topology);
+    sim.runUntil(100);
+    const nb = net.topology.devices.find((d) => d.name === 'NB')!;
+    sim.runCommand(nb.id, 'bluetooth print Phone x.pdf');
+    expect(sim.getDeviceState(nb.id).console.map((l) => l.code)).toContain('bt.print.notPrinter');
+  });
+
   it('ohne Kopplung kein Verbindungsaufbau', () => {
     const net = new NetBuilder();
     const nb = net.add('notebook', 'NB');

@@ -513,6 +513,22 @@ export class HostNode extends IpNode {
     this.ctx.schedule(4, () => this.ctx.print('bt.send.done', { file, peer: link.peer.name }));
   }
 
+  /**
+   * Ein Dokument an einen gekoppelten Bluetooth-Drucker schicken (Basic Printing Profile, vereinfacht).
+   * Im Mitschnitt erscheinen OBEX Connect, Print Job (Dokument) und Job Complete.
+   */
+  bluetoothPrint(peerName: string, doc = 'dokument.pdf') {
+    const link = this.#bluetoothLinks().find((l) => l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('bt.print.noPeer', { peer: peerName });
+    if (link.peer.type !== 'printer') return this.ctx.print('bt.print.notPrinter', { peer: link.peer.name });
+    this.#bluetoothEmit(link.port, link.src, link.peerMac, [
+      { message: 'OBEX Connect', fields: { service: 'BPP' } },
+      { message: 'Print Job', fields: { document: doc } },
+      { message: 'Job Complete', fields: { status: 'success' } },
+    ]);
+    this.ctx.schedule(4, () => this.ctx.print('bt.print.done', { doc, peer: link.peer.name }));
+  }
+
   #storeSyslog(msg: SyslogMessage, from: string) {
     if (this.ctx.device()?.syslogServer) this.#syslog = [...this.#syslog, { ...msg, from, received: this.ctx.now }].slice(-MAX_SYSLOG);
   }

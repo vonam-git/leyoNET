@@ -130,6 +130,9 @@ describe('Demo-Netze', () => {
       case 'btSend':
         expect(codes(check.device)).toContain('bt.send.done');
         break;
+      case 'btPrint':
+        expect(codes(check.device)).toContain('bt.print.done');
+        break;
       case 'securedns':
         expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'doh.answer' || l.code === 'dot.answer')).toBe(true);
         break;

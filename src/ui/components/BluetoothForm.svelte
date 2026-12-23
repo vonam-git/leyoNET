@@ -66,10 +66,10 @@
     error = null;
   }
 
-  /** Datei an ein gekoppeltes Gerät senden (nur bei laufender Simulation). */
+  /** Datei an ein gekoppeltes Gerät senden bzw. auf einem Drucker drucken (nur bei laufender Simulation). */
   function send(other: Device) {
     const f = file.trim().replace(/\s+/g, '_');
-    if (f) simStore.runCommand(device.id, `bluetooth send ${other.name} ${f}`);
+    if (f) simStore.runCommand(device.id, `bluetooth ${other.type === 'printer' ? 'print' : 'send'} ${other.name} ${f}`);
   }
 </script>
 
@@ -123,7 +123,7 @@
       </label>
       <ul>
         {#each bonded as d (d.id)}
-          <li><span>{d.bluetooth?.name || d.name}</span><button type="button" class="link" onclick={() => send(d)}>{t('bluetooth.send.button')}</button></li>
+          <li><span>{d.bluetooth?.name || d.name}</span><button type="button" class="link" onclick={() => send(d)}>{t(d.type === 'printer' ? 'bluetooth.send.print' : 'bluetooth.send.button')}</button></li>
         {/each}
       </ul>
       <p class="muted">{t('bluetooth.send.hint')}</p>

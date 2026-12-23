@@ -25,6 +25,7 @@ Only a **paired** couple in range sets up a link; then data flows.
 - The range is much shorter than Wi-Fi: move a device away and the link drops.
 - **Visible in the capture:** on power-on the device with the smaller number sets up the link. The packet capture (filter "BLUETOOTH") shows the control messages **Paging**, **Connection Request**, **Authentication (Link Key)** and **Connection Complete** – so you can see what happens between pairing and data flow.
 - **Send a file:** while the simulation runs, the "Bluetooth" tab has a "Send file" button (or the command `bluetooth send <device> <file>`). The file is pushed to the paired device via **OBEX Object Push**; the capture shows **OBEX Connect**, **OBEX Put** (name and size) and **OBEX Success**.
+- **Print:** if the peer is a **Bluetooth printer**, the button is "Print" (or `bluetooth print <printer> <document>`). The print job uses the **Basic Printing Profile (BPP)**; the capture shows OBEX Connect (service BPP), **Print Job** and **Job Complete**.
 
 ## Boundaries
 

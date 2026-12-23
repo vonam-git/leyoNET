@@ -69,6 +69,8 @@ export type DemoCheck =
   | { kind: 'fileshare'; device: string }
   /** Das Gerät hat per Bluetooth eine Datei verschickt (OBEX). */
   | { kind: 'btSend'; device: string }
+  /** Das Gerät hat auf einem Bluetooth-Drucker gedruckt (BPP). */
+  | { kind: 'btPrint'; device: string }
   /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
   | { kind: 'securedns'; device: string }
   /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
@@ -364,6 +366,11 @@ export const DEMOS: readonly Demo[] = [
     tour: [
       { sim: true, pause: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
       { highlight: 'Smartphone' },
+    ] },
+  { id: 'bluetoothPrint', file: 'bluetooth-druck.json', topic: 'access', layers: [1, 2], actions: [{ at: 2000, device: 'Notebook', command: 'bluetooth print Drucker rechnung.pdf' }], check: { kind: 'btPrint', device: 'Notebook' }, until: 9000,
+    tour: [
+      { sim: true, pause: false, highlight: 'Notebook', window: { device: 'Notebook', tab: 'bluetooth' } },
+      { highlight: 'Drucker' },
     ] },
   { id: 'wlc', file: 'wlan-controller.json', topic: 'access', layers: [2, 7], actions: [{ at: 9000, device: 'Notebook Büro', command: 'ping 10.0.10.50' }], check: { kind: 'wlc', device: 'WLC', aps: 3, vlans: [10, 30] }, until: 16_000,
     tour: [
