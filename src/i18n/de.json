@@ -1,6 +1,5 @@
 {
   "app.title": "leyoNET",
-
   "mode.label": "Betriebsmodus",
   "deviceDialog.simLocked": "Simulationsmodus an: Die Einstellungen sind hier nur zum Ansehen. Zum Ändern zuerst in den Entwurfsmodus wechseln.",
   "deviceDialog.toDesign": "Zum Entwurf wechseln",
@@ -9,7 +8,6 @@
   "mode.design": "Entwurf",
   "mode.action": "Simulation",
   "mode.actionHint": "Simulation: Die Geräte laufen und senden echte Pakete. Endgerät wählen, um zu pingen, zu surfen oder die Befehlszeile zu öffnen.",
-
   "toolbar.new": "Neu",
   "toolbar.open": "Öffnen …",
   "toolbar.save": "Speichern",
@@ -21,10 +19,8 @@
   "toolbar.zoomOut": "Verkleinern",
   "toolbar.fit": "Alles anzeigen",
   "toolbar.center": "Auswahl zentrieren",
-
   "palette.title": "Geräte",
   "palette.hint": "Auf die Zeichenfläche ziehen oder anklicken.",
-
   "device.notebook": "Notebook",
   "device.pc": "Rechner",
   "device.switch": "Switch",
@@ -41,8 +37,8 @@
   "device.printer": "Drucker",
   "device.smartphone": "Smartphone",
   "device.display": "Display",
+  "device.sensor": "Sensor",
   "device.clientgroup": "Client-Gruppe",
-
   "defaultName.notebook": "Notebook",
   "defaultName.pc": "PC",
   "defaultName.switch": "Switch",
@@ -55,22 +51,19 @@
   "defaultName.printer": "Drucker",
   "defaultName.smartphone": "Phone",
   "defaultName.display": "Display",
+  "defaultName.sensor": "Sensor",
   "defaultName.cpe": "Internet-Box",
-
   "role.endpoint": "Endgerät",
   "role.distribution": "Verteiler",
   "role.routing": "Vermittler",
-
   "iface.eth": "eth{index}",
   "iface.port": "Port {n}",
   "iface.portShort": "P{n}",
-
   "canvas.label": "Zeichenfläche",
   "canvas.device": "{name}, {type}",
   "canvas.cable": "Kabel {a} – {b}",
   "canvas.empty": "Ziehe Geräte aus der Palette hierher.",
   "canvas.cableTarget": "Kabel von {name}: Zielgerät anklicken oder mit Tab wählen und Enter drücken. Esc bricht ab.",
-
   "inspector.title": "Eigenschaften",
   "inspector.name": "Name",
   "inspector.color": "Farbmarkierung",
@@ -113,6 +106,7 @@
   "deviceDialog.tab.switching": "VLAN & STP",
   "deviceDialog.tab.wlan": "WLAN",
   "deviceDialog.tab.bluetooth": "Bluetooth",
+  "deviceDialog.tab.ble": "BLE",
   "deviceDialog.tab.wlans": "WLANs",
   "deviceDialog.tab.aps": "Access Points",
   "deviceDialog.tab.clients": "Clients",
@@ -248,7 +242,6 @@
   "selection.hint": "Ziehen verschiebt alles zusammen, die Pfeiltasten ebenso. Umschalt+Klick nimmt Elemente dazu oder heraus.",
   "clipboard.copied": "Auswahl kopiert ({n}). Mit Strg+V einfügen.",
   "inspector.shortcuts": "Tastenkürzel",
-
   "shortcut.cable": "Kabelwerkzeug",
   "shortcut.move": "Auswahl verschieben (Gerät, Bereich oder Mehrfachauswahl)",
   "shortcut.moveFar": "Auswahl weiter verschieben",
@@ -264,12 +257,10 @@
   "shortcut.zoom": "Zoomen / alles anzeigen",
   "shortcut.file": "Speichern / Öffnen",
   "shortcut.cancel": "Abbrechen",
-
   "status.saved": "Projekt gespeichert als {file}.",
   "status.loaded": "Projekt «{file}» geladen.",
   "status.restored": "Letzter Stand wiederhergestellt.",
   "status.cleared": "Neues, leeres Projekt. «Rückgängig» holt das alte zurück.",
-
   "error.unknownDevice": "Dieses Gerät gibt es nicht mehr.",
   "error.deviceLocked": "Dieses Gerät ist gesperrt und lässt sich nicht ändern.",
   "error.notAFlowExporter": "Flussdaten exportieren nur Router, Firewalls und Layer-3-Switches.",
@@ -287,7 +278,6 @@
   "error.nameTaken": "Der Name «{name}» ist schon vergeben. Gerätenamen müssen eindeutig sein.",
   "error.interfaceCountOutOfRange": "Erlaubt sind {min} bis {max} Anschlüsse.",
   "error.interfaceConnected": "{device}: Anschluss {index} ist noch verkabelt und kann nicht entfernt werden.",
-
   "error.notAnEndpoint": "Nur Endgeräte haben eine eigene IP-Konfiguration.",
   "error.unknownInterface": "Diesen Anschluss gibt es nicht.",
   "error.invalidIp": "«{value}» ist keine gültige IPv4-Adresse. Erwartet werden vier Zahlen von 0 bis 255, getrennt durch Punkte, z.B. 192.168.0.10.",
@@ -298,13 +288,11 @@
   "error.verbundNotSupported": "Nur Modem, Internet-Box, Router oder Firewall können den Standort anschliessen; Provider kann nur ein Internet-Gerät sein.",
   "error.maskRequired": "Zu einer IP-Adresse gehört eine Subnetzmaske. Sie legt fest, welcher Teil der Adresse das Netz bezeichnet.",
   "error.gatewayWithoutAddress": "Ein Standardgateway funktioniert nur, wenn das Gerät selbst eine IP-Adresse hat.",
-
   "warning.reservedAddress": "{ip} ist reserviert (0.x, 127.x für Loopback oder ab 224.x für Multicast) und eignet sich nicht für ein Gerät.",
   "warning.networkAddress": "{ip} ist die Netzadresse von {net}. Sie bezeichnet das ganze Netz und kann keinem Gerät zugewiesen werden.",
   "warning.broadcastAddress": "{ip} ist die Broadcastadresse von {net}. Pakete an diese Adresse gehen an alle Geräte im Netz.",
   "warning.gatewayOutsideSubnet": "Das Gateway {gateway} liegt nicht im eigenen Netz {net}. Das Gerät kann es so nicht erreichen.",
   "warning.gatewayIsSelf": "Das Gerät ist als sein eigenes Standardgateway eingetragen.",
-
   "config.title": "IP-Konfiguration",
   "beta.label": "Testversion",
   "beta.text": "Hier laufen die neuesten Funktionen zum Ausprobieren. Für Klassen und Prüfungen die stabile Version verwenden.",
@@ -341,7 +329,6 @@
   "subnet.summary": "Netz {net}: Geräteadressen {first} bis {last} ({hosts} Stück), Broadcast {broadcast}",
   "subnet.pointToPoint": "Netz {net}: Punkt-zu-Punkt-Verbindung mit {hosts} Adresse(n), ohne Netz- und Broadcastadresse",
   "config.none": "Noch keine IP-Adresse konfiguriert.",
-
   "actions.ping": "Ping senden an",
   "actions.target": "Ziel-IP, z.B. 192.168.0.2",
   "actions.send": "Senden",
@@ -359,7 +346,6 @@
   "switch.macEmpty": "Noch leer. Der Switch lernt aus den Absenderadressen der Rahmen, die er empfängt.",
   "switch.port": "Port",
   "modem.explain": "Das Modem überträgt Rahmen unverändert zwischen seinen beiden Anschlüssen (vereinfachte WAN-Strecke).",
-
   "router.interfaces": "Interfaces",
   "router.ifaceIp": "IP-Adresse von {iface}",
   "router.ifaceMask": "Subnetzmaske von {iface}",
@@ -456,7 +442,6 @@
   "vpn.error.noAnswer": "keine Antwort",
   "vpn.error.authFailed": "falscher Schlüssel",
   "vpn.error.tsMismatch": "Netze passen nicht",
-
   "ravpn.status.down": "nicht eingewählt",
   "ravpn.status.connecting": "wählt sich ein …",
   "ravpn.status.up": "eingewählt",
@@ -494,7 +479,6 @@
   "ravpn.server.defaultName": "Mitarbeiter",
   "ravpn.server.connected": "Eingewählte Clients",
   "ravpn.server.peer": "Öffentliche Adresse",
-
   "wg.status.down": "nicht verbunden",
   "wg.status.connecting": "Handshake läuft …",
   "wg.status.up": "verbunden",
@@ -537,7 +521,6 @@
   "wg.server.connected": "Verbundene Clients",
   "wg.server.endpoint": "Öffentliche Adresse",
   "router.routeUnusable": "Nicht nutzbar: Das Gateway liegt in keinem angeschlossenen Netz.",
-
   "routing.title": "Routingtabelle",
   "routing.empty": "Leer. Zuerst Interfaces mit IP-Adressen versehen.",
   "routing.legend": "Legende",
@@ -552,7 +535,6 @@
   "routing.kind.connected": "Direkt angeschlossenes Netz",
   "routing.kind.static": "Statische Route",
   "routing.kind.default": "Standardgateway",
-
   "canvas.dhcp": "DHCP",
   "canvas.noPower": "Ohne Strom: kein PoE (Einstellungen → PoE)",
   "canvas.duplicateIp": "Adresse doppelt vergeben: {ip}. Zwei Geräte im selben Netz dürfen nicht dieselbe IP-Adresse haben.",
@@ -731,6 +713,11 @@
   "demo.bluetoothPiconet.tour.0": "Das Notebook ist der Master: Es ist mit mehreren Geräten gleichzeitig gekoppelt und verbunden.",
   "demo.bluetoothPiconet.tour.1": "Das Smartphone ist einer der Slaves. Jeder Slave hat nur eine Verbindung – zum Master.",
   "demo.bluetoothPiconet.tour.2": "Auch das Tablet ist ein Slave. Zusammen mit dem Master bilden alle ein Piconet.",
+  "demo.ble.title": "Bluetooth Low Energy: Sensor lesen",
+  "demo.ble.text": "Ein BLE-Temperatursensor meldet seine Messwerte an ein Smartphone (Zentrale) – stromsparend, ohne Pairing, über GATT.",
+  "demo.ble.show": "Im Mitschnitt (Filter «BLE») erscheinen das Advertising (ADV_IND) des Sensors, der Verbindungsaufbau der Zentrale, die GATT-Lesezugriffe und die Benachrichtigungen (Notify). In der Konsole des Smartphones steht der gelesene Wert.",
+  "demo.ble.tour.0": "Der Sensor ist das Peripheriegerät: Er sendet laufend Advertising und bietet die GATT-Dienste Temperatur und Batterie an.",
+  "demo.ble.tour.1": "Das Smartphone ist die Zentrale: Es verbindet sich, liest die Werte und abonniert Benachrichtigungen. Beides braucht BLE eingeschaltet und Reichweite.",
   "demo.wlc.title": "WLAN-Controller",
   "demo.wlc.text": "Ein Controller verwaltet drei Access Points am PoE-Switch: SSID «Büro» im VLAN 10, «Gäste» im VLAN 30.",
   "demo.wlc.show": "Die Access Points holen per DHCP ihre Adresse und mit Option 43 die Adresse des Controllers, treten per CAPWAP bei und strahlen danach beide SSIDs aus. Das Notebook im Büro landet im VLAN 10, das Gast-Notebook im VLAN 30.",
@@ -1024,7 +1011,6 @@
   "portPicker.mode": "Anschluss:",
   "portPicker.auto": "nächster freier",
   "portPicker.ask": "aus Liste wählen",
-
   "address.mode": "Adressvergabe",
   "address.mode.static": "statisch",
   "address.mode.dhcp": "per DHCP",
@@ -1032,7 +1018,6 @@
   "address.server": "DHCP-Server",
   "address.lease": "Lease gültig noch",
   "config.dhcpExplain": "Beim Start der Simulation fragt das Gerät per Broadcast nach einem DHCP-Server und erhält Adresse, Maske, Gateway und DNS-Server zugewiesen. Der Server muss im selben Netz stehen, ausser ein Router ist als DHCP-Relay eingerichtet.",
-
   "dhcpServer.title": "DHCP-Server",
   "dhcpServer.enable": "DHCP-Server-Dienst auf diesem Rechner",
   "dhcpServer.foreign.title": "Anderes Netz.",
@@ -1052,7 +1037,6 @@
   "dhcpServer.noLeases": "Noch keine.",
   "dhcpServer.log": "Protokoll",
   "dhcpServer.notConfigured": "Auf diesem Rechner ist kein DHCP-Server eingerichtet.",
-
   "desktop.title": "Desktop von {name}",
   "desktop.close": "Desktop schliessen",
   "desktop.minimize": "Minimieren",
@@ -1068,7 +1052,6 @@
   "terminal.welcome": "Befehle: ping (-t, -n, -i), tracert, ipconfig (/release, /renew), ifdown/ifup, arp, cls. «help» zeigt alle mit Beschreibung.",
   "terminal.input": "Befehl eingeben",
   "terminal.placeholder": "z.B. ping 192.168.0.1",
-
   "sim.controls": "Zeitlauf",
   "sim.pause": "Anhalten",
   "sim.resume": "Weiter",
@@ -1089,7 +1072,6 @@
   "sim.speed.slower": "Sehr langsam",
   "sim.clock": "t = {time} s",
   "console.cmd.echo": "C:\\> {line}",
-
   "console.help.ping": "ping <IP>        Erreichbarkeit prüfen (4 Echo-Anfragen); -t bis Strg+C, -n/-c <Anzahl>, -i <TTL>",
   "console.help.tracert": "tracert <IP>     Weg über die Router verfolgen",
   "console.help.ipconfig": "ipconfig         Adresseinstellungen anzeigen; /release und /renew für DHCP (Linux: ip addr, dhclient -r, dhclient)",
@@ -1105,7 +1087,12 @@
   "console.help.netsh": "netsh interface ipv6 show neighbors  IPv6-Nachbarn anzeigen (Neighbor Discovery)",
   "console.cmd.usage.netsh": "Aufruf: netsh interface ipv6 show neighbors",
   "console.help.bluetooth": "bluetooth send|print <Gerät> <Datei>  Datei senden (OBEX) bzw. auf einem Bluetooth-Drucker drucken",
+  "console.help.ble": "ble read|notify <Sensor>  BLE-Sensor lesen bzw. Benachrichtigungen abonnieren (GATT)",
   "console.cmd.usage.bluetooth": "Aufruf: bluetooth send <Gerät> <Datei> · bluetooth print <Drucker> <Dokument>   (Gerät/Drucker = Name der gekoppelten Gegenstelle)",
+  "console.cmd.usage.ble": "Aufruf: ble read <Sensor> · ble notify <Sensor>   (Sensor = Name des BLE-Geräts in Reichweite)",
+  "console.ble.reading": "{sensor}: Temperatur {temperature}, Batterie {battery}",
+  "console.ble.noSensor": "Kein BLE-Sensor «{sensor}» in Reichweite (eingeschaltet?).",
+  "console.ble.notify.on": "Benachrichtigungen von {sensor} abonniert (Notify).",
   "console.bt.send.done": "Datei «{file}» an {peer} gesendet (OBEX).",
   "console.bt.send.noPeer": "Kein gekoppeltes Gerät «{peer}» in Reichweite.",
   "console.bt.print.done": "Dokument «{doc}» auf {peer} gedruckt (BPP).",
@@ -1118,7 +1105,6 @@
   "console.cmd.usage.tracert": "Aufruf: tracert <IP-Adresse>",
   "console.cmd.usage.ipconfig": "Aufruf: ipconfig [/release | /renew]",
   "console.cmd.usage.arp": "Aufruf: arp [-a | -d]",
-
   "console.ipconfig.adapter": "Ethernet-Adapter von {name} (MAC {mac})",
   "console.ipconfig.mode.static": "   Adressvergabe . . . . . : statisch",
   "console.ipconfig.mode.dhcp": "   Adressvergabe . . . . . : DHCP",
@@ -1137,7 +1123,6 @@
   "console.ipconfig.dns6": "   IPv6-DNS-Server . . . . : {dns}",
   "console.ipconfig.dns": "   DNS-Server  . . . . . . : {dns}",
   "console.ipconfig.lease": "   DHCP-Server . . . . . . : {server}, Lease noch {remaining} s",
-
   "console.arp.empty": "Keine ARP-Einträge.",
   "console.ndp.empty": "Keine IPv6-Nachbarn.",
   "console.ndp.header": "IPv6-Adresse                   Physische Adresse",
@@ -1145,14 +1130,12 @@
   "console.arp.header": "Internetadresse      Physische Adresse",
   "console.arp.entry": "{ip}  →  {mac}",
   "console.arp.cleared": "ARP-Tabelle geleert.",
-
   "console.tracert.start": "Route zu {target} verfolgen (höchstens {max} Abschnitte):",
   "console.tracert.hop": "{hop}   {time} ms   {from}",
   "console.tracert.timeout": "{hop}   *   Zeitüberschreitung",
   "console.tracert.netUnreachable": "{hop}   {from} meldet: Zielnetz nicht erreichbar",
   "console.tracert.hostUnreachable": "{hop}   {from} meldet: Zielhost nicht erreichbar",
   "console.tracert.done": "Ablaufverfolgung beendet.",
-
   "console.dhcp.discover": "DHCP: Suche DHCP-Server (Discover per Broadcast) …",
   "console.dhcp.bound": "DHCP: Adresse {ip} von Server {server} erhalten (Lease {lease} s).",
   "console.dhcp.renewed": "DHCP: Lease für {ip} bei {server} erneuert.",
@@ -1168,7 +1151,6 @@
   "console.dhcpServer.exhausted": "Keine freie Adresse mehr für {mac}",
   "console.dhcpServer.release": "Freigegeben: {ip} von {mac}",
   "console.ping.noLease": "Dieses Gerät hat noch keine Adresse vom DHCP-Server erhalten.",
-
   "services.title": "Dienste",
   "services.dhcp": "DHCP-Server",
   "services.dns": "DNS-Server",
@@ -1176,7 +1158,6 @@
   "services.on": "aktiv",
   "services.off": "aus",
   "services.activeCount": "{n} von {total} aktiv",
-
   "dnsServer.enable": "DNS-Server-Dienst auf diesem Rechner",
   "dnsServer.noRecords": "Noch keine Einträge in der Zone.",
   "dnsServer.name": "Name",
@@ -1210,7 +1191,6 @@
   "dnsServer.remove": "Entfernen",
   "dnsServer.removeRecord": "Eintrag {name} entfernen",
   "dnsServer.explain": "Clients tragen diesen Rechner als DNS-Server ein (statisch oder per DHCP). Ohne Weiterleitung kennt der Server nur seine eigene Zone.",
-
   "web.enable": "Webserver-Dienst auf diesem Rechner (Port 80)",
   "web.defaultPage": "<h1>Willkommen auf <!--#echo var=\"SERVER_NAME\" --></h1>\n<p>Diese Seite liefert der simulierte Webserver aus.</p>\n<ul>\n<li>Webserver: <!--#echo var=\"SERVER_NAME\" --></li>\n<li>Adresse des Webservers: <!--#echo var=\"SERVER_ADDR\" --></li>\n<li>Zugriff von: <!--#echo var=\"REMOTE_ADDR\" --></li>\n</ul>\n<p><a href=\"seite2.html\">Zur zweiten Seite</a></p>",
   "web.newPage": "<h1>Neue Seite</h1>\n<p>Text …</p>\n<p><a href=\"index.html\">Zurück zur Startseite</a></p>",
@@ -1221,7 +1201,6 @@
   "web.save": "Speichern",
   "web.cancel": "Abbrechen",
   "web.explain": "Aufruf im Webbrowser eines anderen Geräts, z.B. über einen DNS-Namen oder direkt per IP-Adresse. Skripte in den Seiten werden nicht ausgeführt. <!--#echo var=\"SERVER_NAME\" --> (auch SERVER_ADDR, REMOTE_ADDR) ersetzt der Server bei jedem Abruf.",
-
   "browser.address": "Adresse",
   "browser.go": "Laden",
   "browser.view": "Ansicht",
@@ -1235,7 +1214,6 @@
   "desktop.app.browser": "Webbrowser",
   "desktop.app.dnsServer": "DNS-Server",
   "desktop.app.webServer": "Webserver",
-
   "console.browser.resolve": "DNS: Frage den DNS-Server nach der Adresse von «{host}» …",
   "console.browser.resolved": "DNS: «{host}» hat die Adresse {ip} (Antwort von {server}).",
   "console.browser.resolvedCached": "DNS: «{host}» hat die Adresse {ip} (aus dem eigenen DNS-Cache).",
@@ -1292,7 +1270,6 @@
   "console.browser.tcp.noRoute": "TCP: Keine Route zu {ip}.",
   "console.browser.tcp.hostUnreachable": "TCP: {ip} nicht erreichbar (keine ARP-Antwort).",
   "console.browser.tcp.gatewayUnreachable": "TCP: Standardgateway antwortet nicht; {ip} nicht erreichbar.",
-
   "console.ping.startNamed": "Ping wird ausgeführt für {name} [{target}] mit {size} Bytes Daten:",
   "console.ping.unknownHost": "Bei der Ping-Anforderung konnte der Host «{name}» nicht gefunden werden.",
   "console.ping.dns.noDnsServer": "Kein DNS-Server eingetragen: Der Name «{name}» kann nicht aufgelöst werden.",
@@ -1309,7 +1286,6 @@
   "console.tracert.dns.noRoute": "Keine Route zum DNS-Server {server}.",
   "console.tracert.dns.hostUnreachable": "DNS-Server {server} nicht erreichbar.",
   "console.tracert.dns.gatewayUnreachable": "Standardgateway antwortet nicht; DNS-Server {server} nicht erreichbar.",
-
   "console.cmd.usage.nslookup": "Aufruf: nslookup [-type=A|AAAA|CNAME|MX|TXT|NS|PTR] <Name oder Adresse> [DNS-Server]",
   "console.help.nslookup": "nslookup <Name>  DNS-Server direkt nach einem Namen fragen",
   "console.help.netstat": "netstat          Offene TCP-Verbindungen anzeigen",
@@ -1344,7 +1320,6 @@
   "console.dnsServer.forward": "{name} ({type}) steht nicht in der Zone → weitergeleitet an {forwarder}",
   "console.dnsServer.forwardFailed": "Weiterleitung für {name} ohne Antwort → SERVFAIL",
   "console.http.request": "{client}: {method} {path} → {status}",
-
   "packets.tcp.numbers": "Seq={seq} Ack={ack} Len={len}",
   "packets.tcp.continuation": "Fortsetzung der Daten",
   "packets.dns.query": "DNS-Anfrage {type} {name}",
@@ -1352,7 +1327,6 @@
   "packets.dns.nxdomain": "DNS-Antwort: «{name}» unbekannt (NXDOMAIN)",
   "packets.dns.servfail": "DNS-Antwort: {name} SERVFAIL",
   "packets.dns.nodata": "DNS-Antwort: {name} hat keinen {type}-Eintrag",
-
   "layer.tcp": "TCP (Schicht 4, Segment)",
   "layer.dns": "DNS (Anwendung)",
   "layer.appData": "Anwendungsdaten",
@@ -1370,7 +1344,6 @@
   "layer.field.answer": "Antwort",
   "layer.note.tcp": "Vereinfacht: Sequenznummern zählen Zeichen statt Bytes; kein Fenster, keine Staukontrolle, Prüfsumme fehlt.",
   "layer.note.dns": "Vereinfacht: nur A- und MX-Einträge, keine Rekursion.",
-
   "services.mail": "Mailserver",
   "services.syslog": "Syslog",
   "services.loadbalancer": "Load Balancer",
@@ -1473,7 +1446,6 @@
   "mailServer.add": "Postfach anlegen",
   "mailServer.explain": "Post an Adressen dieser Domain landet in den Postfächern. Post an andere Domains leitet der Server über deren MX-Eintrag im DNS weiter. Keine echten Passwörter verwenden: Sie stehen im Klartext in der Projektdatei.",
   "mailServer.boxSummary": "{address}: {count} Nachricht(en)",
-
   "mailAccount.title": "E-Mail-Konto",
   "mailAccount.enable": "E-Mail-Programm auf diesem Gerät einrichten",
   "mailAccount.address": "E-Mail-Adresse",
@@ -1486,7 +1458,6 @@
   "mailAccount.placeholder.incomingServer": "mail.schule.example oder IP",
   "mailAccount.protocol": "Abholen per",
   "mailAccount.explain": "POP3 lädt die Nachrichten herunter und löscht sie auf dem Server; bei IMAP bleiben sie dort.",
-
   "mailApp.noAccount": "Auf diesem Gerät ist kein E-Mail-Konto eingerichtet. Im Entwurf unter «E-Mail-Konto» einrichten.",
   "mailApp.fetch": "Abrufen ({protocol})",
   "mailApp.view.inbox": "Posteingang",
@@ -1502,7 +1473,6 @@
   "mailApp.logEmpty": "Noch nichts gesendet oder abgerufen.",
   "desktop.app.mail": "E-Mail",
   "desktop.app.mailServer": "Mailserver",
-
   "console.mail.dialog": "{dir}: {line}",
   "console.mail.resolve": "DNS: Frage nach der Adresse von «{host}» …",
   "console.mail.resolved": "DNS: «{host}» hat die Adresse {ip}.",
@@ -1540,7 +1510,6 @@
   "console.pop3.loginFailed": "POP3: Anmeldung von {user} ({client}) fehlgeschlagen.",
   "console.imap.login": "IMAP: {user} angemeldet von {client}.",
   "console.imap.loginFailed": "IMAP: Anmeldung von {user} ({client}) fehlgeschlagen.",
-
   "tasks.title": "Aufgabe",
   "tasks.enlarge": "Gross anzeigen",
   "tasks.shrink": "Fenster schliessen",
@@ -1843,10 +1812,10 @@
   "tasks.reason.mailFailed": "Eine Nachricht von {from} an {to} wird nicht angenommen.",
   "tasks.reason.btFileFailed": "{from} kann {to} keine Datei per Bluetooth senden (Kopplung, eingeschaltet, in Reichweite?).",
   "tasks.reason.btPrintFailed": "{from} kann auf dem Bluetooth-Drucker {to} nicht drucken (Kopplung, eingeschaltet, in Reichweite?).",
+  "tasks.reason.bleReadFailed": "{from} kann den BLE-Sensor {to} nicht lesen (beide eingeschaltet, in Reichweite?).",
   "tasks.reason.piconetTooSmall": "{name} hat weniger als {min} aktive Bluetooth-Verbindungen (Piconet).",
   "tasks.reason.packetNotSeen": "In der Simulation wurde noch kein passendes {protocol}-Paket gesendet.",
   "status.loadedTask": "Aufgabe «{title}» geladen.",
-
   "packets.selectHint": "Eine Zeile anklicken oder mit Enter auswählen, um die Schichten des Pakets zu sehen.",
   "packets.dhcp.discover": "DHCP Discover: Gibt es einen DHCP-Server? (Transaktion {xid})",
   "packets.dhcp.offer": "DHCP Offer: Angebot {ip}",
@@ -1865,7 +1834,6 @@
   "packets.dhcp.ack": "DHCP Ack: {ip} zugewiesen",
   "packets.dhcp.nak": "DHCP Nak: Anfrage abgelehnt",
   "packets.dhcp.release": "DHCP Release: Adresse wird freigegeben",
-
   "layer.title": "Rahmen Nr. {id}",
   "layer.close": "Details schliessen",
   "layer.ethernet": "Ethernet II (Schicht 2, Rahmen)",
@@ -1919,7 +1887,6 @@
   "layer.note.ipv4": "Vereinfacht: Kopf-Prüfsumme, Fragmentierung und Optionen fehlen.",
   "layer.note.udp": "Vereinfacht: Länge und Prüfsumme werden nicht simuliert.",
   "layer.note.dhcp": "Vereinfacht: Nur die wichtigsten Felder und Optionen sind dargestellt.",
-
   "console.ping.start": "Ping wird ausgeführt für {target} mit {size} Bytes Daten:",
   "console.ping.reply": "Antwort von {from}: Bytes={size} Zeit={time}ms TTL={ttl}",
   "console.ping.timeout": "Zeitüberschreitung der Anforderung.",
@@ -2481,7 +2448,6 @@
   "tasks.reason.portNoScan": "{from} kann {to} nicht prüfen (keine Adresse oder keine Route).",
   "help.scanner.title": "Netzscanner",
   "help.scanner.body": "Der Netzscanner ist ein Programm für PC, Notebook und Server. Installieren: in der Simulation den Desktop öffnen, Reiter **Programme**, «Installieren». Danach gibt es den Reiter **Netzscanner** und in der [[hostConsole]] den Befehl `nmap`.\n\n- **Ziel:** eine Adresse (`192.168.1.20`), ein Bereich (`192.168.1.10-20`) oder ein Netz (`192.168.1.0/24`, höchstens 256 Adressen); IPv6 als Adresse, Bereich in der letzten Gruppe (`2001:db8::1-20`) oder ab /120\n- **Suche:** Im eigenen Netz zeigt sich jedes Gerät per ARP, in fremden Netzen per Ping. Die Adresskarte färbt jede Adresse ein.\n- **TCP-Ports:** Der Scanner sendet ein TCP-SYN. **offen** = SYN/ACK, **geschlossen** = RST, **gefiltert** = keine Antwort (oft eine [[firewall]]).\n- **UDP-Ports** (Protokoll «UDP», `nmap -sU`): **offen** = Antwort (z.B. DNS), **geschlossen** = ICMP «Port unreachable», **offen oder gefiltert** = keine Antwort (viele UDP-Dienste antworten nicht auf ein leeres Datagramm).\n- **TTL:** Aus der TTL der Antwort schätzt er, wie viele Router dazwischen liegen.\n\nAlles ist in der [[sniffer]] zu sehen. In echten Netzen nur mit Erlaubnis scannen.",
-
   "packets.title": "Paketliste",
   "packets.stream.title": "TCP-Verbindung {pair}",
   "packets.stream.handshake": "Aufbau (SYN, SYN/ACK, ACK)",
@@ -2548,7 +2514,6 @@
   "packets.icmp.timeExceeded": "TTL abgelaufen für Paket an {target}",
   "packets.unreachable.net": "Netz",
   "packets.unreachable.host": "Host",
-
   "error.switchLoop": "{a} und {b} sind über Switches bereits verbunden. Ein weiteres Kabel würde eine Schleife bilden: Broadcasts kreisten dann endlos (Broadcast-Sturm). Für redundante Verbindungen auf allen beteiligten Switches Spanning Tree aktivieren.",
   "error.notARouter": "Statische Routen gibt es nur auf Vermittlungsrechnern.",
   "error.unknownRoute": "Diese Route gibt es nicht mehr.",
@@ -2557,7 +2522,6 @@
   "error.duplicateRoute": "Für {net} gibt es bereits eine Route.",
   "error.duplicateUser": "Den Benutzer {value} gibt es schon.",
   "error.invalidDistance": "Distanz: 1 bis 255 (1 = normal, grösser = Reserve-Route, 255 = nie verwenden).",
-
   "error.dhcpServerNeedsStatic": "Ein DHCP-Server braucht selbst eine feste Adresse. Entferne zuerst den DHCP-Server-Dienst.",
   "error.notAServer": "Server-Dienste gibt es nur auf Rechnern, nicht auf Notebooks.",
   "error.noShareProtocol": "Mindestens SMB oder NFS muss eingeschaltet sein.",
@@ -2581,7 +2545,6 @@
   "error.dhcpReservationDuplicateMac": "Für {mac} gibt es schon eine Zuweisung.",
   "error.dhcpReservationDuplicateIp": "{ip} ist schon einem anderen Gerät zugewiesen.",
   "error.dhcpLeaseTime": "Die Lease-Dauer muss zwischen {min} und {max} Sekunden liegen.",
-
   "error.invalidDnsName": "«{value}» ist kein gültiger Name. Erlaubt sind Buchstaben, Ziffern und Bindestriche, Teile getrennt durch Punkte (z.B. www.schule.example).",
   "error.dnsTtl": "Die TTL muss eine ganze Zahl zwischen 0 und {max} Sekunden sein.",
   "error.duplicateRecord": "Diesen Eintrag für {name} gibt es schon.",
@@ -2597,14 +2560,12 @@
   "error.duplicatePath": "Eine Seite mit dem Pfad {path} gibt es schon.",
   "error.unknownFile": "Diese Seite gibt es nicht mehr.",
   "error.serviceDisabled": "Schalte den Dienst zuerst ein.",
-
   "error.invalidMailUser": "«{value}» ist kein gültiger Postfachname (Kleinbuchstaben, Ziffern, . _ -).",
   "error.passwordRequired": "Bitte ein Passwort angeben.",
   "error.duplicateMailbox": "Das Postfach {user} gibt es schon.",
   "error.unknownMailbox": "Dieses Postfach gibt es nicht mehr.",
   "error.invalidMailAddress": "«{value}» ist keine gültige E-Mail-Adresse, z.B. anna@schule.example.",
   "error.invalidHost": "«{value}» ist weder ein gültiger Name noch eine IP-Adresse.",
-
   "error.interfaceInUse": "{device}: Dieser Anschluss ist schon belegt.",
   "switch.stp": "Spanning Tree",
   "switch.stpEnable": "Spanning Tree (STP) aktiv",
@@ -2868,7 +2829,6 @@
   "cable.lossHint": "Für Fehlersuche-Übungen: Ein beschädigtes Kabel verliert zufällig Rahmen. TCP wiederholt verlorene Segmente, Ping zeigt Zeitüberschreitungen.",
   "error.invalidLoss": "Der Paketverlust muss zwischen 0 und 100 % liegen.",
   "error.invalidLength": "Die Kabellänge muss zwischen 0 und 100000 m liegen.",
-
   "error.invalidJson": "Die Datei ist keine gültige JSON-Datei.",
   "error.emptyProject": "Es wurde kein Netz übergeben.",
   "error.notAProject": "Die Datei ist kein Projekt von leyoNET.",
@@ -2876,7 +2836,6 @@
   "error.invalidStructure": "Die Datei ist beschädigt (Problem bei {path}).",
   "error.readFailed": "Die Datei konnte nicht gelesen werden.",
   "error.noTasks": "Die Datei enthält keine Aufgabe, und im Simulator ist keine geladen.",
-
   "review.open": "Abgaben auswerten …",
   "review.openHint": "Für Lehrpersonen: mehrere Projektdateien der Lernenden gegen die Aufgabe prüfen",
   "review.sheetOf": "Aufgabenblatt von {name}",
@@ -3034,7 +2993,6 @@
   "review.color.checked": "von Hand geprüft",
   "review.color.own": "eigene Punkte oder Bemerkung",
   "review.empty": "Noch keine Dateien gewählt.",
-
   "taskForm.form": "Formular",
   "taskForm.json": "JSON",
   "taskForm.help": "Lernziele zusammenstellen: Prüfbaustein wählen, Felder ausfüllen. Bausteine mit «(simuliert)» prüfen in einer eigenen Simulation, ob es wirklich funktioniert. Ohne Lernziel-Text wird der Vorschlag verwendet. Danach mit «Speichern» als Aufgabendatei weitergeben.",
@@ -3071,6 +3029,7 @@
   "taskForm.type.btFile": "Datei per Bluetooth senden (OBEX, simuliert)",
   "taskForm.type.btPrint": "Auf Bluetooth-Drucker drucken (BPP, simuliert)",
   "taskForm.type.btPiconet": "Piconet-Master (mehrere Bluetooth-Verbindungen)",
+  "taskForm.type.bleRead": "BLE-Sensor lesen (GATT, simuliert)",
   "taskForm.type.packetSeen": "Selbst ausgelöstes Paket",
   "taskForm.field.deviceType": "Gerätetyp",
   "taskForm.field.min": "Mindestens",
@@ -3104,7 +3063,7 @@
   "taskForm.field.url": "URL",
   "taskForm.field.share": "Freigabename",
   "taskForm.field.dnsServerDevice": "DNS-Server (Gerät)",
-  "taskForm.field.dnsName": "Aufzulösender Name",
+  "taskForm.field.dnsName": "Name, z.B. intranet.example",
   "taskForm.field.caDevice": "Zertifizierungsstelle (CA)",
   "taskForm.field.certSubject": "Name im Zertifikat",
   "taskForm.field.shareTo": "Freigabe auf (NAS/Server)",
@@ -3130,12 +3089,11 @@
   "taskForm.text.btFile": "{from} kann {to} eine Datei per Bluetooth senden.",
   "taskForm.text.btPrint": "{from} kann auf dem Bluetooth-Drucker {to} drucken.",
   "taskForm.text.btPiconet": "{device} ist Master eines Piconets mit mehreren Bluetooth-Verbindungen.",
+  "taskForm.text.bleRead": "{from} liest den BLE-Sensor {to} (Temperatur, Batterie).",
   "taskForm.text.packetSeen": "Du hast selbst ein {protocol}-Paket ausgelöst.",
-
   "key.ctrl": "Strg",
   "key.delete": "Entf",
   "toolbar.language": "Sprache",
-
   "toolbar.about": "Über leyoNET",
   "about.version": "Version {version}",
   "about.intro": "Freie Software für den Informatik-Unterricht. Läuft im Browser oder installiert auf dem eigenen Gerät, ohne Konten und ohne Tracking.",
@@ -3151,7 +3109,6 @@
   "about.supportLink": "Auf Patreon unterstützen",
   "about.supportMenu": "leyoNET unterstützen (Patreon) …",
   "about.close": "Schliessen",
-
   "console.cmd.usage.ssh": "Aufruf: ssh <benutzer>@<IP-Adresse>",
   "console.help.ssh": "ssh              Per SSH an einem Router oder Layer-3-Switch anmelden",
   "console.help.call": "call <Nr|IP> [s]  IP-Telefon: Rufnummer oder IP-Adresse anrufen (SIP)",
@@ -3264,7 +3221,6 @@
   "console.netconf.server.denied": "NETCONF/RESTCONF: Anmeldung von {user} ({from}) abgelehnt",
   "console.netconf.server.edit": "NETCONF/RESTCONF: {path} von {from} gesetzt",
   "console.netconf.server.editFail": "NETCONF/RESTCONF: {path} von {from} abgelehnt",
-
   "mode.doc": "Entwurf",
   "device.l3switch": "Layer-3-Switch",
   "device.accesspoint": "Access Point",
@@ -3283,6 +3239,8 @@
   "medium.wireless.hint": "Nur mit Access Point",
   "medium.bluetooth": "Bluetooth",
   "medium.bluetooth.hint": "Nahbereichsfunk zwischen gekoppelten Geräten",
+  "medium.ble": "Bluetooth LE",
+  "medium.ble.hint": "Stromsparfunk zwischen einem BLE-Sensor und einer Zentrale",
   "bluetooth.title": "Bluetooth",
   "bluetooth.on": "Bluetooth einschalten",
   "bluetooth.name": "Gerätename",
@@ -3300,6 +3258,17 @@
   "bluetooth.send.button": "Senden",
   "bluetooth.send.print": "Drucken",
   "bluetooth.send.hint": "Schickt die Datei per OBEX an das gekoppelte Gerät. Im Mitschnitt (Filter «BLUETOOTH») erscheinen OBEX Connect, Put und Success.",
+  "ble.title": "Bluetooth Low Energy",
+  "ble.on": "Bluetooth LE einschalten",
+  "ble.name": "Gerätename",
+  "ble.sensorHint": "Sensor eingeschaltet: Er sendet Advertising und bietet die GATT-Dienste Temperatur und Batterie an. Eine Zentrale (Smartphone, Notebook, PC) in Reichweite kann ihn lesen.",
+  "ble.sensors": "Sensoren in Reichweite",
+  "ble.read": "Lesen",
+  "ble.notify": "Abonnieren",
+  "ble.readHint": "«Lesen» liest Temperatur und Batterie (GATT Read), «Abonnieren» schaltet Benachrichtigungen ein (Notify). Im Mitschnitt (Filter «BLE») sichtbar.",
+  "ble.actHint": "Simulation starten, um den Sensor zu lesen.",
+  "ble.noSensors": "kein BLE-Sensor in der Nähe (eingeschaltet).",
+  "ble.offHint": "Bluetooth LE ist aus. Einschalten, um zu senden (Sensor) oder zu lesen (Zentrale).",
   "canvas.cableStart.tp": "TP-Kabel: erstes Gerät anklicken.",
   "canvas.ipv6Auto": "IPv6 automatisch",
   "ipv6.mode": "IPv6-Adresse",
@@ -3355,6 +3324,7 @@
   "canvas.cableStart.fiber": "Glasfaser: erstes Gerät anklicken.",
   "canvas.cableStart.wireless": "Funk: Access Point oder Endgerät anklicken.",
   "canvas.cableStart.bluetooth": "Bluetooth: erstes Gerät anklicken (Smartphone, Notebook, PC, Drucker).",
+  "canvas.cableStart.ble": "Bluetooth LE: zuerst den Sensor oder die Zentrale anklicken (Sensor, Smartphone, Notebook, PC).",
   "canvas.areaDraw": "Bereich aufziehen: mit gedrückter Maustaste ein Rechteck zeichnen.",
   "canvas.docHint": "Dokumentation: «Bereich» wählen und Subnetze, Räume oder VLANs farbig einteilen.",
   "cable.medium": "Medium",
@@ -3374,6 +3344,8 @@
   "link.down.btUnsupported": "Aus: Gerät kann kein Bluetooth",
   "link.down.btOff": "Aus: Bluetooth ist an einem Gerät ausgeschaltet",
   "link.down.btNotPaired": "Aus: Geräte sind nicht gekoppelt (Pairing fehlt)",
+  "link.down.bleUnsupported": "Aus: Gerät kann kein Bluetooth LE",
+  "link.down.bleOff": "Aus: Bluetooth LE ist an einem Gerät ausgeschaltet",
   "link.down.unknown": "Aus",
   "ports.port": "Anschluss",
   "ports.tag": "Farbe",
@@ -3567,6 +3539,8 @@
   "error.bluetoothOff": "Beide Geräte müssen Bluetooth eingeschaltet haben.",
   "error.bluetoothPinMismatch": "Der Kopplungscode stimmt nicht überein.",
   "error.bluetoothSameDevice": "Ein Gerät kann sich nicht mit sich selbst koppeln.",
+  "error.bleUnsupported": "Bluetooth LE gibt es nur bei Sensor, Smartphone, Notebook und PC.",
+  "error.bleNeedsPeripheral": "Eine BLE-Verbindung braucht genau ein Peripheriegerät (Sensor) und eine Zentrale.",
   "error.radioPortNeedsWireless": "Am Access Point: Funk nur auf Funkplätzen, Kabel nur an der LAN-Buchse.",
   "error.invalidSsid": "Die SSID braucht 1 bis 32 Zeichen.",
   "error.invalidChannel": "Dieser Kanal passt nicht zum Frequenzband.",
@@ -3580,9 +3554,7 @@
   "error.textTooLong": "Der Text ist zu lang (höchstens {max} Zeichen).",
   "error.macGroup": "{value} ist eine Gruppenadresse (Multicast oder Broadcast) und kann keinem Anschluss gehören. Das erste Byte muss gerade sein, z.B. 02:…",
   "error.macZero": "00:00:00:00:00:00 ist keine gültige MAC-Adresse.",
-
   "packets.ssh.encrypted": "Verschlüsselte Daten ({len} Zeichen)",
-
   "panel.title": "Frontansicht",
   "panel.hideLeft": "Shop einfahren",
   "panel.showLeft": "Shop ausfahren",
@@ -3596,7 +3568,6 @@
   "panel.hint": "Umverkabeln: belegten Port anklicken, dann einen freien.",
   "panel.hintMoving": "{port} gewählt: jetzt einen freien Port anklicken (gestrichelt).",
   "panel.hintLocked": "Umverkabeln ist im Entwurf möglich.",
-
   "toolbar.rack": "Rack",
   "toolbar.rackHint": "Netzwerkgeräte als Einschübe im 19-Zoll-Rack anzeigen und umstecken",
   "rack.title": "Rack-Ansicht",
@@ -3604,7 +3575,6 @@
   "rack.empty": "Noch keine Switches, Router oder Modems im Projekt.",
   "rack.single": "Rack",
   "rack.label": "Rack {name}",
-
   "settings.title": "Einstellungen",
   "settings.theme": "Darstellung",
   "settings.theme.auto": "Automatisch",
@@ -4554,13 +4524,11 @@
   "admin.markDone": "Erledigt",
   "admin.reopen": "Wieder öffnen",
   "admin.openProject": "Netzwerk öffnen",
-
   "taskForm.type.noPing": "Ping darf NICHT ankommen (simuliert)",
   "taskForm.text.noPing": "{from} erreicht {to} NICHT (getrennt).",
-  "taskForm.type.faultFixed": "St\u00f6rung behoben: wieder erreichbar (simuliert)",
+  "taskForm.type.faultFixed": "Störung behoben: wieder erreichbar (simuliert)",
   "taskForm.text.faultFixed": "{from} erreicht {to} wieder; kein defektes Kabel/Anschluss mehr.",
   "tasks.reason.pingReached": "{from} erreicht {to} noch – die Netze sind nicht getrennt.",
-
   "area.copied": "Bereich «{title}» kopiert. Mit Strg+V einfügen.",
   "area.copyTitle": "{title} (Kopie)",
   "area.duplicate": "Duplizieren",
@@ -4618,7 +4586,6 @@
   "error.copperNeedsRj45": "Kupferkabel gehören an {device} in eine RJ45-Buchse, nicht in einen SFP-Einschub.",
   "error.notRackable": "Nur Switches, Router und Modems werden in ein Rack eingebaut.",
   "error.notARack": "Dieser Bereich ist kein Rack.",
-
   "catalog.open": "Aufgaben-Katalog …",
   "catalog.openHint": "Vorbereitete Aufgaben von leicht (★) bis anspruchsvoll (★★★★★)",
   "catalog.title": "Aufgaben-Katalog",
@@ -4846,14 +4813,11 @@
   "catalog.l3.goal7": "Notebook A erreicht Notebook B.",
   "catalog.l3.hint2": "Gleiche SFP-Module auf beiden Seiten, Verbindungsart «Glasfaser», Uplinks als Trunk.",
   "catalog.l3.hint4": "SVIs vlan10/vlan20 mit ip helper-address 10.99.0.10; am Server je einen Bereich pro Netz.",
-
   "admin.menu": "Admin-Konsole …",
   "admin.chip": "Admin",
   "admin.chipHint": "Admin-Konsole öffnen. Die Anmeldung mit Passwort oder Zugangsschlüssel bleibt nötig.",
   "admin.chipSigned": "Admin-Konsole öffnen. In diesem Tab bist du angemeldet; beim Schliessen des Tabs endet die Anmeldung.",
-
   "admin.loadFailed": "Die Übersicht konnte nicht geladen werden.",
-
   "console.bgp.holdExpired": "BGP: Nachbar {peer} meldet sich nicht mehr (Hold-Timer abgelaufen)",
   "console.bgp.down": "BGP: Sitzung mit {peer} getrennt",
   "console.bgp.badPeerAs": "BGP: {peer} meldet AS {got}, erwartet ist AS {expected} – Sitzung abgelehnt",
@@ -4890,7 +4854,6 @@
   "console.cgnat.new": "CGNAT: {protocol} {inside} erscheint im Internet als {outside}",
   "console.dslite.new": "DS-Lite (AFTR): {protocol} {inside} aus dem Tunnel von {b4} erscheint im Internet als {outside}",
   "console.dslite.noTunnel": "DS-Lite: Der AFTR {aftr} ist über IPv6 nicht erreichbar (WAN-Adresse und Route prüfen).",
-
   "mode.simulation": "Simulation",
   "mode.design.hint": "Entwurf: Geräte einfügen, verkabeln, konfigurieren und dokumentieren (M oder F5 wechselt).",
   "mode.simulation.hint": "Simulation: Das Netz läuft. Geräte lassen sich verschieben (WLAN-Roaming), Ports abschalten und Pakete mitschneiden (M oder F5 wechselt).",
@@ -5216,7 +5179,6 @@
   "packets.ospf.hello": "Hello, Nachbarn: {neighbors}",
   "packets.ospf.lsu": "Link State Update ({n} LSAs)",
   "packets.ospf.dbd": "Database Description ({n} Einträge)",
-
   "error.mediumNotSupported": "{device} hat keinen Anschluss für diese Verbindungsart.",
   "error.aiLimit": "Zu viele Einträge (höchstens {max}).",
   "error.aiUnknownDevice": "Das Gerät «{name}» steht nicht im Startnetz.",
@@ -5268,6 +5230,8 @@
   "feature.device.smartphone.hint": "Smartphone oder Tablet, meist per WLAN",
   "feature.device.display": "Display",
   "feature.device.display.hint": "Fernseher oder Bildschirm am Netz (z.B. Digital Signage)",
+  "feature.device.sensor": "BLE-Sensor",
+  "feature.device.sensor.hint": "Stromsparendes Bluetooth-Low-Energy-Peripheriegerät (Temperatursensor)",
   "feature.device.internet": "Internet",
   "feature.device.internet.hint": "Provider mit öffentlichen Adressen und Webseiten",
   "feature.device.clientgroup": "Client-Gruppe",
@@ -5290,6 +5254,8 @@
   "feature.medium.serial.hint": "WAN-Leitungen zwischen Routern (HDLC/PPP)",
   "feature.medium.bluetooth": "Bluetooth",
   "feature.medium.bluetooth.hint": "Nahbereichsfunk zwischen gekoppelten Geräten (IEEE 802.15.1)",
+  "feature.medium.ble": "Bluetooth LE",
+  "feature.medium.ble.hint": "Stromsparfunk mit GATT zwischen Sensor und Zentrale (Bluetooth Low Energy)",
   "feature.service.dhcp": "DHCP",
   "feature.service.dhcp.hint": "Adressen automatisch verteilen",
   "feature.service.dns": "DNS",
@@ -5710,6 +5676,8 @@
   "shop.smartphone.hint": "Smartphone oder Tablet, meist per WLAN",
   "shop.display": "Display",
   "shop.display.hint": "Fernseher oder Bildschirm am Netz",
+  "shop.sensor": "BLE-Sensor",
+  "shop.sensor.hint": "Bluetooth-Low-Energy-Sensor (Temperatur, Batterie)",
   "shop.group10": "Client-Gruppe 10",
   "shop.group10.hint": "10 PCs als ein Symbol, per DHCP",
   "shop.group25": "Client-Gruppe 25",
@@ -6043,7 +6011,6 @@
   "taskForm.field.cidrAddress": "Adresse mit Präfix, z.B. 10.0.0.1/24 oder 2001:db8:1::1/64",
   "taskForm.field.rangeStart": "Bereich von",
   "taskForm.field.rangeEnd": "Bereich bis",
-  "taskForm.field.dnsName": "Name, z.B. intranet.example",
   "taskForm.field.dnsValue": "IP-Adresse",
   "taskForm.field.port": "Port",
   "taskForm.field.forwardTo": "Interne IP-Adresse",
@@ -6184,7 +6151,6 @@
   "wire.note.adsl": "ADSL2+ (ITU-T G.992.5): PPPoE über die Telefonleitung.",
   "wire.note.vdsl": "VDSL2 (ITU-T G.993.2): PPPoE über die Telefonleitung.",
   "wire.note.phyEthernet": "Auf der Leitung: Präambel (7 Byte) und SFD (1 Byte), dann der Rahmen samt FCS, danach eine Pause von 12 Byte (Interframe Gap).",
-
   "help.group.start": "Erste Schritte",
   "help.group.devices": "Geräte",
   "help.group.links": "Verbindungen",
@@ -6244,6 +6210,8 @@
   "help.device.smartphone.body": "Smartphone oder Tablet als Endgerät, meist per [[wlan]] über einen [[device.accesspoint]] verbunden (ein Kabel geht auch). Es braucht eine IP-Adresse, üblicherweise per [[dhcp]]. In der Netzdokumentation ein gewöhnlicher Host; in der Simulation mit «ping» erreichbar.",
   "help.device.display.title": "Display",
   "help.device.display.body": "Fernseher oder Bildschirm mit Netzwerkanschluss (z.B. für Digital Signage oder Präsentationen). Lässt sich per Kabel oder [[wlan]] verbinden und braucht eine IP-Adresse (fest oder per [[dhcp]]). In der Dokumentation ein Endgerät wie ein Rechner.",
+  "help.device.sensor.title": "BLE-Sensor",
+  "help.device.sensor.body": "Kleines, stromsparendes [[ble|Bluetooth-Low-Energy]]-Gerät (z.B. ein Temperatursensor). Es ist ein **Peripheriegerät**: Es sendet Advertising und bietet seine Messwerte als GATT-Dienste (Temperatur, Batterie) an. Eine **Zentrale** – Smartphone, Notebook oder PC – verbindet sich, liest die Werte und abonniert Benachrichtigungen. Ein Sensor hat kein Kabel und keine IP-Adresse; er spricht nur BLE.",
   "help.device.clientgroup.title": "Client-Gruppe",
   "help.device.clientgroup.body": "Steht für viele gleiche Clients (2 bis 500), z.B. ein Schulzimmer mit 25 PCs. Alle holen ihre Adresse per [[dhcp]]; das Netz und der DHCP-Bereich müssen also gross genug sein.\n\nIn der Simulation lässt sich ein einzelnes Mitglied wählen, um zu pingen. Das Gerät zählt beim Preis mehrfach.",
   "help.device.switch.title": "Switch",
@@ -6281,6 +6249,8 @@
   "help.serial.title": "Serielle Leitungen",
   "help.serial.body": "Klassische WAN-Leitung zwischen zwei Routern. Es gibt kein Ethernet und keine MAC-Adressen; statt ARP reicht die Gegenseite.\n\n- Port im Router auf **seriell** umstellen\n- **Kapselung** auf beiden Seiten gleich: HDLC (Cisco) oder PPP\n- PPP handelt die Verbindung mit LCP aus und prüft die Adressen mit IPCP\n\nIn der CLI: `interface serial0`, `encapsulation ppp`.",
   "help.bluetooth.title": "Bluetooth",
+  "help.ble.title": "Bluetooth Low Energy (BLE)",
+  "help.ble.body": "**Bluetooth Low Energy** (BLE) ist der stromsparende Teil von Bluetooth für Sensoren und kleine Geräte. Anders als beim klassischen [[bluetooth|Bluetooth]] gibt es **kein Pairing**: Ein [[device.sensor|Sensor]] (Peripheriegerät) sendet laufend **Advertising** (ADV_IND) und bietet seine Daten als **GATT**-Dienste an. Eine **Zentrale** (Smartphone, Notebook, PC) verbindet sich und liest.\n\n- Am Sensor und an der Zentrale im Reiter **BLE** einschalten.\n- In Reichweite kommt die BLE-[[cables|Verbindung]] zustande (ohne Pairing).\n- Bei laufender Simulation die Zentrale öffnen und beim Sensor **Lesen** (GATT Read: Temperatur, Batterie) oder **Abonnieren** (Notify) – oder in der Konsole «ble read <Sensor>».\n- Im **Mitschnitt** (Filter «BLE») erscheinen Advertising, Connect Request, ATT Read und ATT Notification.\n\nVereinfacht: feste Messwerte, ein Dienstprofil (Temperatur + Batterie).",
   "help.bluetooth.body": "**Bluetooth** ist Nahbereichsfunk (IEEE 802.15.1 «klassisch») zwischen zwei Geräten – Smartphone, Notebook, PC und Drucker. Anders als beim [[wlan|WLAN]] gibt es keinen Access Point: zwei Geräte reden direkt miteinander, sobald sie **gekoppelt** (gebondet) sind.\n\n- Im Reiter **Bluetooth** einschalten, Name und **Kopplungscode** (PIN, Standard «0000») setzen.\n- **Koppeln:** Ein Gerät in Reichweite auswählen und «Koppeln». Das klappt nur, wenn beide **denselben Code** haben; danach merken sich beide die Adresse der Gegenstelle.\n- Erst nach der Kopplung und in Reichweite (deutlich kürzer als WLAN) kommt die Bluetooth-[[cables|Verbindung]] zustande; dann fliessen Daten wie über jede Leitung.\n- Beim Einschalten baut die Gegenstelle mit der kleineren Nummer die Verbindung auf; im **Mitschnitt** (Filter «BLUETOOTH») erscheinen Paging, Connection Request, Authentisierung (Link Key) und Connection Complete.\n- Bei laufender Simulation lässt sich mit «Datei senden» eine Datei per OBEX an ein gekoppeltes Gerät schicken; ist die Gegenstelle ein Drucker, heisst der Knopf «Drucken» (BPP).\n\nVereinfacht: ein Funkkanal je Kopplung, keine echte Frequenzsprung-Verschlüsselung.",
   "help.wlan.title": "WLAN",
   "help.wlan.body": "Ein Client verbindet sich mit einem Access Point, wenn SSID und Passwort stimmen und er in Reichweite ist. Die Signalstärke hängt vom Abstand ab. Die Anmeldung zeigt die Paketliste: Authentication, Association und der EAPOL-4-Way-Handshake von WPA2.",
@@ -6410,7 +6380,6 @@
   "help.floors.body": "Grosse Netze lassen sich auf Stockwerke verteilen. Kabel zwischen Stockwerken erscheinen als Steigleitung.",
   "help.snapshots.title": "Snapshots",
   "help.snapshots.body": "Ein Snapshot hält einen Zwischenstand fest. Automatisch entsteht einer beim Start der Simulation und alle fünf Minuten, solange sich etwas ändert. Wiederherstellen lässt sich jeder im Entwurf (rückgängig mit Strg+Z). Snapshots werden mit dem Projekt gespeichert.",
-
   "iface.serial": "serial{n}",
   "iface.wan": "WAN",
   "storm.device": "Broadcast-Sturm: Dieser Switch leitet {rate} Rahmen pro 100 ms weiter. STP einschalten oder die Schleife auftrennen.",
@@ -6440,7 +6409,6 @@
   "web.removeImage": "{path} entfernen",
   "web.uploadImage": "Bild hochladen …",
   "web.imageHint": "Bilder werden auf höchstens 480 Pixel verkleinert, damit die Projektdatei klein bleibt. Einbinden mit <img src=\"/bild.jpg\">.",
-
   "checks.category.privacy": "Datenschutz",
   "checks.category.security": "Sicherheit",
   "checks.category.licenses": "Lizenzen",
@@ -6469,7 +6437,6 @@
   "checks.standards.registered": "Zitierte Normen im Verzeichnis",
   "checks.standards.reviewed": "Normen auf aktuellem Stand geprüft",
   "checks.standards.prices": "Richtpreise plausibel und geprüft",
-
   "catalog.sniffArp.title": "Pakete mitschneiden",
   "catalog.sniffArp.description": "Die beiden PCs sind schon fertig eingerichtet. Wechsle in die Simulation, öffne die Paketliste und pinge von PC 1 aus PC 2 an. Beobachte, wie PC 1 zuerst per ARP nach der MAC-Adresse fragt und dann die ICMP-Pakete schickt. Klicke ein Paket an und sieh dir die Schichten an.",
   "catalog.sniffArp.goal1": "PC 1 fragt per ARP nach der MAC-Adresse.",
@@ -7225,7 +7192,6 @@
   "catalog.bgpTwoAs.goal3": "PC Firma erreicht PC Provider.",
   "catalog.bgpTwoAs.hint1": "R Firma: AS 65001, Nachbar 172.16.12.2 mit AS 65002. R Provider umgekehrt.",
   "catalog.bgpTwoAs.hint2": "Ohne angekündigte Netze steht die Sitzung, aber es kommen keine Routen.",
-
   "catalog.portShutdown.title": "Gast aussperren",
   "catalog.portShutdown.description": "Am Switch hängt ein fremdes Notebook. Schalte seinen Switch-Port ab, ohne das Kabel zu entfernen. Das geht auch in der Simulation: Port in der Porttabelle des Switches ausschalten.",
   "catalog.portShutdown.goal1": "PC 1 erreicht den Gast nicht mehr.",
@@ -7250,10 +7216,8 @@
   "catalog.ripChain.goal1": "R1 kennt das Netz von PC 3 per RIP.",
   "catalog.ripChain.goal2": "PC 1 erreicht PC 3.",
   "catalog.ripChain.hint1": "Router anklicken → Routing-Protokolle → RIP einschalten → «Eigene Netze eintragen».",
-
   "features.unlocked": "Auswahl entsperrt.",
   "features.unlockFailed": "Das ist nicht die Datei, mit der die Auswahl gesperrt wurde.",
-
   "about.open": "Über leyoNET",
   "about.tagline": "Netzwerke bauen, simulieren und verstehen",
   "about.storyTitle": "Wie leyoNET entstand",
@@ -7264,13 +7228,11 @@
   "about.license": "leyoNET ist freie Software unter der GNU Affero General Public License, Version 3 oder neuer (AGPL-3.0-or-later). Du darfst es nutzen, kopieren, verändern und weitergeben. Wer eine veränderte Fassung weitergibt oder als Webversion anbietet, muss deren Quellcode unter derselben Lizenz zugänglich machen. leyoNET kommt ohne jede Gewährleistung.",
   "about.trademark": "Name und Logo «leyoNET» sind nicht Teil der Lizenz: Veränderte Fassungen brauchen einen eigenen Namen.",
   "about.source": "Quellcode:",
-
   "tasks.reason.addressNotLearned": "{name} hat im Netz {network} keine Adresse per {origin} bezogen.",
   "taskForm.field.addressOrigin": "Herkunft (nur IPv6, optional)",
   "taskForm.option.manual": "von Hand eingetragen",
   "taskForm.option.slaac": "per SLAAC bezogen",
   "taskForm.option.dhcpv6": "per DHCPv6 bezogen",
-
   "catalog.series.ipv6": "IPv6-Grundkurs (Adressen, ICMPv6, NDP, SLAAC, DHCPv6, Laborarbeit) – mit Videos und Theorie auf leyonet.ch",
   "catalog.seriesShort.ipv6": "IPv6 GK",
   "catalog.ipv6Gk1.title": "IPv6 GK 1: Aufbau einer IPv6-Adresse",
@@ -7404,7 +7366,6 @@
   "catalog.ipv6Gk7.q6.3": "Gar nicht, mit DS-Lite gibt es nur IPv6",
   "catalog.ipv6Gk7.q6.4": "Über NAT64 im Heimnetz",
   "catalog.ipv6Gk7.hint3": "Router eth1 braucht 2001:db8:acad:41::1/64. Der Webserver braucht Adresse und Gateway 2001:db8:acad:41::1.",
-
   "catalog.linkHidden": "Die Übung aus dem Link ist in dieser Klasse ausgeblendet.",
   "suggest.section.connections": "Verbindungen",
   "suggest.section.devices": "Geräte",
@@ -7531,7 +7492,6 @@
   "exam.result.error.rateLimited": "Zu viele Versuche. Bitte kurz warten.",
   "exam.result.error.offline": "Keine Verbindung zum Server.",
   "exam.result.error.other": "Das Resultat liess sich nicht laden.",
-
   "deviceDialog.tab.operations": "Betrieb",
   "services.ntp": "Zeitserver",
   "services.snmp": "Überwachung",
@@ -7837,7 +7797,7 @@
   "help.span.title": "Port-Mirroring (SPAN)",
   "help.span.body": "Ein Switch stellt einen Rahmen normalerweise nur an den Port zu, an dem das Ziel hängt. Ein **Analyse-Rechner** an einem anderen Port sieht diesen Verkehr darum nicht. **Port-Mirroring** (SPAN, Switched Port Analyzer) löst das: Der Switch **kopiert** die Rahmen eines **Quellports** auf einen **Zielport**, an dem der Analyse-Rechner mitschneidet.\n\n- **Richtung:** empfangene (rx), gesendete (tx) oder **beide** Rahmen des Quellports.\n- **Zielport:** nur zum Mitschneiden; das normale Weiterleiten läuft dort nicht.\n\nEinrichten (Reiter **Betrieb** des Switches oder Befehlszeile):\n\n- `monitor session 1 source interface <Port> [rx|tx|both]`\n- `monitor session 1 destination interface <Port>`\n- `show monitor` zeigt die Sitzungen, `no monitor session 1` entfernt sie.\n\nSo untersucht man Verkehr, ohne ihn umzuleiten. Mit dem [[sniffer]] am Zielport wird der kopierte Verkehr im [[pcap]]-Mitschnitt sichtbar. SPAN kopiert innerhalb eines Switches; für Verkehr über mehrere Switches braucht es RSPAN/ERSPAN (hier nicht nachgebildet).\n\nVereinfacht: ein Quellport je Sitzung, kein VLAN-weites Spiegeln.",
   "help.lldp.title": "LLDP-Nachbarn (IEEE 802.1AB)",
-  "help.lldp.body": "**LLDP** (Link Layer Discovery Protocol, IEEE 802.1AB) ist der normierte Weg, wie sich benachbarte Ger\u00e4te **vorstellen**: Jeder Switch und Router schickt an jedem Anschluss regelm\u00e4ssig (alle 30 s) eine kurze Meldung mit **Chassis-ID** (Basis-MAC), **Port-ID**, **System-Name**, **Verwaltungsadresse** und **F\u00e4higkeiten** (Bridge, Router). Die Meldung bleibt auf der Leitung (Ziel-MAC 01:80:C2:00:00:0E, EtherType 0x88CC) \u2013 kein Switch leitet sie weiter.\n\nSo baut jedes Ger\u00e4t eine **Nachbartabelle**: Welcher Nachbar h\u00e4ngt an welchem eigenen Anschluss? Ein NMS kann daraus eine **Netzkarte** zeichnen und mit dem gezeichneten Plan vergleichen \u2013 so f\u00e4llt eine falsche Verkabelung auf.\n\n- **Einschalten** (Reiter **Betrieb** des Ger\u00e4ts oder Befehlszeile): `lldp run`. Anzeigen mit `show lldp neighbors` (Nachbar, eigener Anschluss, Haltezeit, F\u00e4higkeit, dessen Port).\n- Beide Seiten brauchen LLDP, damit sich die zwei in ihren Tabellen sehen.\n\nIm Mitschnitt erscheint die Meldung als LLDP-Rahmen (Filter: `lldp`). Verwandt: [[voip]] nutzt die **LLDP-MED**-Erweiterung, damit IP-Telefone ihr Voice-VLAN lernen.\n\nVereinfacht: die wichtigsten TLVs (kein vollst\u00e4ndiger Satz optionaler TLVs), eine Meldung je Leitung.",
+  "help.lldp.body": "**LLDP** (Link Layer Discovery Protocol, IEEE 802.1AB) ist der normierte Weg, wie sich benachbarte Geräte **vorstellen**: Jeder Switch und Router schickt an jedem Anschluss regelmässig (alle 30 s) eine kurze Meldung mit **Chassis-ID** (Basis-MAC), **Port-ID**, **System-Name**, **Verwaltungsadresse** und **Fähigkeiten** (Bridge, Router). Die Meldung bleibt auf der Leitung (Ziel-MAC 01:80:C2:00:00:0E, EtherType 0x88CC) – kein Switch leitet sie weiter.\n\nSo baut jedes Gerät eine **Nachbartabelle**: Welcher Nachbar hängt an welchem eigenen Anschluss? Ein NMS kann daraus eine **Netzkarte** zeichnen und mit dem gezeichneten Plan vergleichen – so fällt eine falsche Verkabelung auf.\n\n- **Einschalten** (Reiter **Betrieb** des Geräts oder Befehlszeile): `lldp run`. Anzeigen mit `show lldp neighbors` (Nachbar, eigener Anschluss, Haltezeit, Fähigkeit, dessen Port).\n- Beide Seiten brauchen LLDP, damit sich die zwei in ihren Tabellen sehen.\n\nIm Mitschnitt erscheint die Meldung als LLDP-Rahmen (Filter: `lldp`). Verwandt: [[voip]] nutzt die **LLDP-MED**-Erweiterung, damit IP-Telefone ihr Voice-VLAN lernen.\n\nVereinfacht: die wichtigsten TLVs (kein vollständiger Satz optionaler TLVs), eine Meldung je Leitung.",
   "help.tftp.title": "Konfiguration sichern (TFTP)",
   "help.tftp.body": "Die Konfiguration eines Routers oder Switches sollte auch ausserhalb des Geräts liegen. Dafür gibt es **TFTP** (Trivial File Transfer Protocol, RFC 1350, **UDP 69**).\n\n1. Ein **Rechner** erhält den Dienst **TFTP** (Gerätefenster → Dienste).\n2. Auf der Befehlszeile des Routers in der Simulation: `copy running-config tftp://192.168.1.10/R1-confg`. Die Datei erscheint beim Server unter **Abgelegte Konfigurationen** und bleibt im Projekt.\n3. Zurückholen: `copy tftp://192.168.1.10/R1-confg running-config` führt die Zeilen aus und **ergänzt** die laufende Konfiguration (wie auf echten Geräten). Mit `… startup-config` wird sie als gespeicherte Konfiguration abgelegt.\n\nSo läuft TFTP: Anfrage an Port 69 (**WRQ** zum Schreiben, **RRQ** zum Lesen), der Server antwortet von einem neuen Port. Die Datei geht in **Blöcken zu 512 Bytes**, jeder wird mit **ACK** bestätigt; ein kürzerer Block beendet die Übertragung. Bleibt die Bestätigung aus, wird der Block wiederholt.\n\nTFTP kennt weder Anmeldung noch Verschlüsselung: Jeder, der den Server erreicht, kann Dateien lesen und schreiben. Den Server darum nur im Verwaltungsnetz betreiben. Filter: `tftp`. Siehe auch [[backup]].",
   "help.backup.title": "Datensicherung",
@@ -8333,5 +8293,9 @@
   "demo.sipCrypto.tour.1": "Auch Telefon 201 ist auf «Verschlüsselt (TLS/SRTP)» gestellt. Beide Seiten müssen es können.",
   "demo.sipCrypto.tour.2": "201 ruft 202 an. Schau in die Paketliste: Die Signalisierung ist TLS, die Sprache SRTP – ein Mitschnitt zeigt nur unlesbare Bytes.",
   "demo.sipCrypto.tour.3": "Das Gespräch funktioniert normal, mit denselben Messwerten. Nur mitlesen kann niemand mehr.",
-  "console.sip.refer": "REFER: {from} verbindet weiter an {to}."
+  "console.sip.refer": "REFER: {from} verbindet weiter an {to}.",
+  "catalog.bleRead.title": "Einen BLE-Sensor lesen",
+  "catalog.bleRead.description": "Das Smartphone soll einen Bluetooth-Low-Energy-Sensor auslesen (Temperatur, Batterie) – stromsparend und ohne Pairing. Beide sind schon per Bluetooth LE verbunden gezeichnet, aber die Funktion ist an beiden noch aus.\n\n- Schalte Bluetooth LE am Sensor und am Smartphone ein (Reiter «BLE»).\n- Starte die Simulation und lies den Sensor im Reiter «BLE» des Smartphones («Lesen») oder mit «ble read Sensor».",
+  "catalog.bleRead.goal1": "Das Smartphone liest den BLE-Sensor (Temperatur, Batterie).",
+  "catalog.bleRead.hint1": "Im Reiter «BLE» beider Geräte einschalten – ein Pairing wie bei klassischem Bluetooth braucht es nicht. Dann bei laufender Simulation im Reiter «BLE» des Smartphones beim Sensor «Lesen». Es geht nur, wenn beide eingeschaltet und in Reichweite sind."
 }

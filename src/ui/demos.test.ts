@@ -133,6 +133,9 @@ describe('Demo-Netze', () => {
       case 'btPrint':
         expect(codes(check.device)).toContain('bt.print.done');
         break;
+      case 'bleRead':
+        expect(codes(check.device)).toContain('ble.reading');
+        break;
       case 'piconet': {
         const up = cablesOf(topology, id(check.device)).filter((c) => mediumOf(c) === 'bluetooth' && linkStatus(topology, c).up).length;
         expect(up).toBeGreaterThanOrEqual(check.min);

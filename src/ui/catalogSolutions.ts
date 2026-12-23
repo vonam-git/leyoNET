@@ -72,6 +72,7 @@ import {
   setWifiClient,
   setWlan,
   setBluetooth,
+  setBle,
   pairBluetooth,
   setSipServer,
   setVoip,
@@ -507,6 +508,11 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
     for (const name of ['Notebook', 'Smartphone', 'Drucker', 'Tablet']) t = unwrap(setBluetooth(t, byName(t, name), { on: true }));
     for (const slave of ['Smartphone', 'Drucker', 'Tablet']) t = unwrap(pairBluetooth(t, byName(t, 'Notebook'), byName(t, slave), '0000'));
     return t;
+  },
+  'ble-sensor': (t) => {
+    // Bluetooth LE am Sensor und am Smartphone einschalten – ohne Pairing. Dann kann die Zentrale lesen.
+    t = unwrap(setBle(t, byName(t, 'Sensor'), { on: true }));
+    return unwrap(setBle(t, byName(t, 'Smartphone'), { on: true }));
   },
   vlans: (t) => {
     const sw = byName(t, 'Switch');

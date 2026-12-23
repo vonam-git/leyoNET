@@ -518,3 +518,14 @@ Bluetooth («klassisch») ist Nahbereichsfunk zwischen zwei gekoppelten Geräten
 | Bluetooth-Leitung an fremde Gerätetypen | `connect`/`checkMedium` lehnt eine Bluetooth-Leitung ab, wenn eine Seite kein Bluetooth kann (`bluetoothUnsupported`); das Internet nimmt sie nicht an (`portAccepts`). |
 | Vorgetäuschte Sicherheit | Doku und Wiki sagen offen, dass es kein echtes Frequenzsprung-Verfahren (FHSS) und keine Nutzdaten-Verschlüsselung gibt – nur das Prinzip (Kopplung, Reichweite, direkter Funk). «Bluetooth» ist eine Marke der Bluetooth SIG; es wird kein Logo verwendet. |
 | Dateiversand/Drucken (OBEX/BPP) als Angriffsweg | «bluetooth send» (`host.bluetoothSend`) und «bluetooth print» (`host.bluetoothPrint`, nur auf Drucker, sonst `bt.print.notPrinter`) senden nur, wenn eine gekoppelte Leitung in Reichweite besteht; andernfalls `bt.send.noPeer`/`bt.print.noPeer`. Es wird kein echter Dateiinhalt übertragen oder gespeichert – nur Name und Grösse als Anzeige im Mitschnitt (OBEX Connect/Put/Success bzw. Print Job/Job Complete). Rein simulationsintern, kein Server, kein Zugriff aufs Dateisystem. |
+
+## Bluetooth Low Energy (BLE, ab 1.24.0)
+
+BLE ist der stromsparende Teil von Bluetooth: ein Sensor (Peripheriegerät) sendet Advertising und bietet GATT-Dienste (Temperatur, Batterie), eine Zentrale (Smartphone, Notebook, PC) liest. Ein-/Ausschalten und Name stehen im Feld `ble` (`setBle`); eine BLE-Leitung ist nur aktiv, wenn beide eingeschaltet und in Reichweite sind (`bleStatus` in `model/links.ts`). Kein Pairing, kein Server.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Manipulierte Projektdatei (`ble`-Feld) | `parseProject` prüft `ble` streng: `on` als Boolean, `name` ≤ 40 Zeichen; übernommen nur auf BLE-fähigen Typen (`canBle`: Sensor, Smartphone, Notebook, PC). Falsche Werte ergeben einen Fehler statt einer Ausnahme; Namen werden in Svelte escaped. |
+| BLE-Leitung an fremde/unpassende Gerätetypen | `connect`/`checkMedium` verlangt genau ein Peripheriegerät (Sensor) und eine Zentrale (`bleUnsupported`/`bleNeedsPeripheral`); zwei Sensoren oder zwei Zentralen werden abgelehnt, ebenso Kabel an einem Sensor (`portAccepts` lässt am Sensor nur `ble` zu). |
+| GATT-Lesen (`ble read`/`notify`) als Angriffsweg | `host.bleRead`/`host.bleNotify` liefern nur, wenn eine aktive BLE-Leitung zu einem Sensor in Reichweite besteht; sonst `ble.noSensor`. Die Messwerte sind fest und simulationsintern – kein Dateizugriff, keine echten Sensordaten, kein Server. |
+| Vorgetäuschte Sicherheit | Doku und Wiki sagen offen, dass BLE hier ohne Verschlüsselung und mit festen Messwerten nur das Prinzip (Advertising, GATT, Notify) abbildet. |

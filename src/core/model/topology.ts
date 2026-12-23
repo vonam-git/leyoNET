@@ -30,6 +30,7 @@ import type {
   WifiClient,
   WlanConfig,
   BluetoothConfig,
+  BleConfig,
   DhcpScope,
   DhcpReservation,
   DhcpServerConfig,
@@ -231,6 +232,8 @@ export type ErrorCode =
   | 'bluetoothOff'
   | 'bluetoothPinMismatch'
   | 'bluetoothSameDevice'
+  | 'bleUnsupported'
+  | 'bleNeedsPeripheral'
   | 'invalidSsid'
   | 'invalidChannel'
   | 'invalidPassword'
@@ -601,8 +604,10 @@ export function portAccepts(device: Device, iface: number, medium: Medium): bool
   if (!port) return false;
   const fixed = portMedium(device, iface);
   if (fixed) return fixed === medium && (!port.sfpSlot || !!port.sfp);
-  if (device.type === 'internet') return medium !== 'wireless' && medium !== 'bluetooth';
-  return medium === 'tp' || (medium === 'wireless' && isWifiCapable(device.type)) || (medium === 'bluetooth' && canBluetooth(device.type));
+  if (device.type === 'internet') return medium !== 'wireless' && medium !== 'bluetooth' && medium !== 'ble';
+  // BLE-Sensor: nur Bluetooth Low Energy, kein Kabel.
+  if (device.type === 'sensor') return medium === 'ble';
+  return medium === 'tp' || (medium === 'wireless' && isWifiCapable(device.type)) || (medium === 'bluetooth' && canBluetooth(device.type)) || (medium === 'ble' && canBle(device.type));
 }
 
 /** Passender freier Anschluss für ein Medium. */
@@ -631,6 +636,11 @@ function checkMedium(a: Device, b: Device, medium: Medium): ErrorCode | null {
     if (!modem || other.type !== 'internet') return 'accessLineNeedsModem';
   }
   if (medium === 'bluetooth' && (!canBluetooth(a.type) || !canBluetooth(b.type))) return 'bluetoothUnsupported';
+  if (medium === 'ble') {
+    if (!canBle(a.type) || !canBle(b.type)) return 'bleUnsupported';
+    // Genau eine Seite ist das Peripheriegerät (Sensor); zwei Zentralen oder zwei Sensoren gehen nicht.
+    if ((a.type === 'sensor') === (b.type === 'sensor')) return 'bleNeedsPeripheral';
+  }
   return null;
 }
 
@@ -1088,6 +1098,11 @@ export function canLldp(type: DeviceType): boolean {
 /** Geräte mit Bluetooth (Nahbereichsfunk, IEEE 802.15.1 «klassisch»): Smartphone, Notebook, PC, Drucker. */
 export function canBluetooth(type: DeviceType): boolean {
   return type === 'smartphone' || type === 'notebook' || type === 'pc' || type === 'printer';
+}
+
+/** Geräte mit Bluetooth Low Energy: Sensor (Peripheriegerät) und die Zentralen Smartphone, Notebook, PC. */
+export function canBle(type: DeviceType): boolean {
+  return type === 'sensor' || type === 'smartphone' || type === 'notebook' || type === 'pc';
 }
 
 /** LLDP (IEEE 802.1AB) am Switch/Router ein- oder ausschalten: stellt sich am Port vor und sammelt Nachbarn. */
@@ -2726,6 +2741,24 @@ export function setBluetooth(t: Topology, id: string, config: BluetoothConfig | 
       const bonded = config.bonded ?? d.bluetooth?.bonded;
       if (bonded?.length) bluetooth.bonded = [...bonded];
       return { ...rest, bluetooth };
+    }),
+  );
+}
+
+/** Bluetooth Low Energy eines Geräts einstellen (ein/aus, Name) oder entfernen (null). */
+export function setBle(t: Topology, id: string, config: BleConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canBle(device.type)) return fail('bleUnsupported');
+  if (config?.name && config.name.length > 40) return { ok: false, error: { code: 'nameTooLong', field: 'name' } };
+  return ok(
+    updateDevice(t, id, (d) => {
+      const { ble: _b, ...rest } = d;
+      if (!config) return rest;
+      const ble: BleConfig = {};
+      if (config.on) ble.on = true;
+      if (config.name?.trim()) ble.name = config.name.trim();
+      return { ...rest, ble };
     }),
   );
 }

@@ -44,4 +44,4 @@ Ein Gerät (der **Master**) kann mit mehreren Geräten gleichzeitig verbunden se
 
 ## Abgrenzung
 
-«Bluetooth» ist eine Marke der Bluetooth SIG; die hier verwendete Technik entspricht dem alten IEEE-Standard 802.15.1, die aktuelle Technik steht in der **Bluetooth Core Specification**. leyoNET nutzt kein Logo und bildet nur das **Prinzip** ab: Kopplung, kurze Reichweite, direkter Funk. Vereinfacht: ein Funkkanal je Kopplung, kein echter Frequenzsprung (FHSS) und keine Verschlüsselung der Nutzdaten. Das stromsparende **Bluetooth Low Energy** kommt später dazu.
+«Bluetooth» ist eine Marke der Bluetooth SIG; die hier verwendete Technik entspricht dem alten IEEE-Standard 802.15.1, die aktuelle Technik steht in der **Bluetooth Core Specification**. leyoNET nutzt kein Logo und bildet nur das **Prinzip** ab: Kopplung, kurze Reichweite, direkter Funk. Vereinfacht: ein Funkkanal je Kopplung, kein echter Frequenzsprung (FHSS) und keine Verschlüsselung der Nutzdaten. Das stromsparende [[ble|Bluetooth Low Energy]] ist eine eigene Betriebsart (Sensoren, GATT).

@@ -131,6 +131,7 @@ export const SHOP: readonly ShopItem[] = [
   device('printer', 'endpoints', 'printer'),
   device('smartphone', 'endpoints', 'smartphone'),
   device('display', 'endpoints', 'display'),
+  device('sensor', 'endpoints', 'sensor'),
   device('group10', 'endpoints', 'clientgroup', { options: { groupSize: 10 } }),
   device('group25', 'endpoints', 'clientgroup', { options: { groupSize: 25 } }),
   device('group50', 'endpoints', 'clientgroup', { options: { groupSize: 50 } }),
@@ -184,7 +185,7 @@ export const SHOP: readonly ShopItem[] = [
   ...(['cable', 'fiber', 'vdsl'] as ModemKind[]).map((kind) => device(`cpe-${kind}`, 'internet', 'cpe', { options: { modem: kind }, features: ['medium.access'] })),
   ...(['cable', 'fiber', 'mobile', 'vdsl', 'adsl'] as ModemKind[]).map((kind) => device(`modem-${kind}`, 'internet', 'modem', { options: { modem: kind }, features: ['medium.access'] })),
 
-  ...(['tp', 'fiber', 'wireless', 'serial', 'coax', 'dsl', 'cellular', 'bluetooth'] as Medium[]).map(
+  ...(['tp', 'fiber', 'wireless', 'serial', 'coax', 'dsl', 'cellular', 'bluetooth', 'ble'] as Medium[]).map(
     (medium): MediumItem => ({ id: `medium-${medium}`, category: 'links', kind: 'medium', medium, features: mediumFeature(medium) ? [mediumFeature(medium)!] : [] }),
   ),
 

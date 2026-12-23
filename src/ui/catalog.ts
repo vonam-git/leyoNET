@@ -830,6 +830,25 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'ble-sensor',
+    stars: 2,
+    features: ['medium.ble'],
+    build() {
+      const s = new Start()
+        .add('smartphone', 'Smartphone', -60, 0)
+        .add('sensor', 'Sensor', 60, 0)
+        .link('Smartphone', 'Sensor', 'ble')
+        .apply((topology) => {
+          // Ausgangslage: Bluetooth LE ist an beiden Geräten aus.
+          return topology;
+        });
+      return {
+        topology: s.topology,
+        tasks: task('bleRead', 2, [goal('bleRead', 1, { type: 'bleRead', from: 'Smartphone', to: 'Sensor' })]),
+      };
+    },
+  },
+  {
     id: 'vlans',
     stars: 3,
     features: ['net.vlan', 'net.stp', 'net.subinterfaces', 'device.l3switch'],

@@ -43,6 +43,7 @@ export const PRICES = {
   printer: 350,
   smartphone: 700,
   display: 650,
+  sensor: 35,
   /** Zuschlag je Kupferport für PoE (Typ 1/2, Typ 3/4). */
   poePort: { af: 8, at: 12, bt3: 25, bt4: 35 } as Record<PoeStandard, number>,
   rack: 900,
@@ -50,7 +51,7 @@ export const PRICES = {
   legacyModem: 100,
   /** CPE (Internet-Box): Grundpreis, Zugangstechnik als Zuschlag (eingebautes Modem). */
   cpe: 160,
-  cable: { tp: 8, fiber: 25, wireless: 0, serial: 90, coax: 15, dsl: 5, cellular: 0, bluetooth: 0 } as Record<Medium, number>,
+  cable: { tp: 8, fiber: 25, wireless: 0, serial: 90, coax: 15, dsl: 5, cellular: 0, bluetooth: 0, ble: 0 } as Record<Medium, number>,
   sfp: { '1G-SX': 35, '1G-LX': 60, '10G-SR': 80, '10G-LR': 150 } as Record<SfpModule, number>,
 } as const;
 
@@ -82,6 +83,8 @@ export function devicePrice(device: Pick<Device, 'type' | 'interfaces' | 'varian
       return PRICES.smartphone;
     case 'display':
       return PRICES.display;
+    case 'sensor':
+      return PRICES.sensor;
     case 'server':
       return device.variant === 'rack' ? PRICES.serverRack : device.variant === 'loadbalancer' ? PRICES.loadBalancer : PRICES.server;
     case 'nas':

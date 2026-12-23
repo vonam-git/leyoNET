@@ -36,4 +36,4 @@ One device (the **master**) can be connected to several devices at the same time
 
 ## Boundaries
 
-"Bluetooth" is a trademark of the Bluetooth SIG; the technology used here matches the old IEEE standard 802.15.1, while the current technology is in the **Bluetooth Core Specification**. leyoNET uses no logo and models only the **principle**: pairing, short range, direct radio. Simplified: one radio channel per pairing, no real frequency hopping (FHSS) and no payload encryption. Low-power **Bluetooth Low Energy** comes later.
+"Bluetooth" is a trademark of the Bluetooth SIG; the technology used here matches the old IEEE standard 802.15.1, while the current technology is in the **Bluetooth Core Specification**. leyoNET uses no logo and models only the **principle**: pairing, short range, direct radio. Simplified: one radio channel per pairing, no real frequency hopping (FHSS) and no payload encryption. Low-power [[ble|Bluetooth Low Energy]] is a separate mode of operation (sensors, GATT).

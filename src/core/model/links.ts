@@ -1,5 +1,5 @@
 import { isPowered } from './poe';
-import { cableAt, canBluetooth, getDevice } from './topology';
+import { cableAt, canBle, canBluetooth, getDevice } from './topology';
 import type { Cable, Device, Endpoint, Medium, ModemKind, Topology } from './types';
 import { servedWlans, wlanSecurity, isPersonalWlan, isEnterpriseWlan } from './wlc';
 
@@ -20,6 +20,8 @@ export type LinkDownReason =
   | 'btUnsupported'
   | 'btOff'
   | 'btNotPaired'
+  | 'bleUnsupported'
+  | 'bleOff'
   | 'noSfp'
   | 'sfpMismatch'
   | 'wrongPort'
@@ -175,6 +177,15 @@ function bluetoothStatus(a: Device, b: Device): LinkStatus {
   return { up: true, signal };
 }
 
+/** Bluetooth Low Energy: aktiv, wenn beide eingeschaltet, eine Seite Sensor ist und in Reichweite. Kein Pairing nötig. */
+function bleStatus(a: Device, b: Device): LinkStatus {
+  if (!canBle(a.type) || !canBle(b.type)) return { up: false, reason: 'bleUnsupported' };
+  if (!a.ble?.on || !b.ble?.on) return { up: false, reason: 'bleOff' };
+  const signal = bluetoothSignal(a, b);
+  if (signal < MIN_SIGNAL) return { up: false, reason: 'outOfRange', signal };
+  return { up: true, signal };
+}
+
 export function linkStatus(t: Topology, cable: Cable): LinkStatus {
   const a = getDevice(t, cable.a.device);
   const b = getDevice(t, cable.b.device);
@@ -219,6 +230,7 @@ export function linkStatus(t: Topology, cable: Cable): LinkStatus {
     return { up: true };
   }
   if (medium === 'bluetooth') return bluetoothStatus(a, b);
+  if (medium === 'ble') return bleStatus(a, b);
   if (ia?.sfpSlot || ib?.sfpSlot) return { up: false, reason: 'wrongPort' };
   if (medium === 'wireless') return wirelessStatus(t, a, b);
   return { up: true };

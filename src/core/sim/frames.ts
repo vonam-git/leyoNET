@@ -636,7 +636,7 @@ export interface PppControl {
  */
 export interface LinkControl {
   kind: 'link';
-  tech: 'docsis' | 'gpon' | 'dsl' | 'pppoe' | 'lte' | 'wlan' | 'bluetooth';
+  tech: 'docsis' | 'gpon' | 'dsl' | 'pppoe' | 'lte' | 'wlan' | 'bluetooth' | 'ble';
   /** Name der Meldung, wie sie in der Norm heisst, z.B. "RNG-REQ" oder "Association Request". */
   message: string;
   /** Felder für die Detailansicht. */

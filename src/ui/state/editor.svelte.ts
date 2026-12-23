@@ -144,6 +144,7 @@ import {
   setTrunkNative,
   setWifiClient,
   setBluetooth,
+  setBle,
   pairBluetooth,
   unpairBluetooth,
   setWlan,
@@ -174,6 +175,7 @@ import {
   type WifiClient,
   type WlanConfig,
   type BluetoothConfig,
+  type BleConfig,
   addStaticNat,
   applyRoaming,
   removeStaticNat,
@@ -1142,6 +1144,10 @@ class Editor {
 
   setBluetooth(id: string, config: BluetoothConfig | null): TopologyError | null {
     return this.#applyForm(setBluetooth(this.topology, id, config));
+  }
+
+  setBle(id: string, config: BleConfig | null): TopologyError | null {
+    return this.#applyForm(setBle(this.topology, id, config));
   }
 
   pairBluetooth(idA: string, idB: string, pin: string): TopologyError | null {

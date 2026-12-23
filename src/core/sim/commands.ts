@@ -12,7 +12,7 @@ import { ocspClient } from './pki';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'bluetooth', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'bluetooth', 'ble', 'cls', 'help'] as const;
 
 /**
  * Bluetooth über die Befehlszeile: «bluetooth send <Gerät> <Datei>» schickt eine Datei an ein
@@ -32,6 +32,16 @@ function bluetooth(host: HostNode, args: string[]) {
     return;
   }
   ctx.print('cmd.usage.bluetooth');
+}
+
+/** BLE über die Befehlszeile: «ble read <Sensor>» liest Temperatur/Batterie, «ble notify <Sensor>» abonniert. */
+function ble(host: HostNode, args: string[]) {
+  const ctx = host.ctx;
+  const sub = args[0]?.toLowerCase();
+  const peer = args.slice(1).join(' ');
+  if (sub === 'read' && peer) return host.bleRead(peer);
+  if ((sub === 'notify' || sub === 'subscribe') && peer) return host.bleNotify(peer);
+  ctx.print('cmd.usage.ble');
 }
 
 /**
@@ -198,6 +208,9 @@ export function runCommand(host: HostNode, line: string) {
     case 'bluetooth':
     case 'bt':
       bluetooth(host, args);
+      return;
+    case 'ble':
+      ble(host, args);
       return;
     case 'cls':
     case 'clear':

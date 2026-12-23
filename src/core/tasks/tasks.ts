@@ -52,6 +52,7 @@ export type Check =
   | { type: 'btFile'; from: string; to: string }
   /** `from` druckt auf dem gekoppelten Bluetooth-Drucker `to` (BPP). */
   | { type: 'btPrint'; from: string; to: string }
+  | { type: 'bleRead'; from: string; to: string }
   /** `device` ist Master eines Piconets: mindestens `min` (Standard 2) aktive Bluetooth-Verbindungen. */
   | { type: 'btPiconet'; device: string; min?: number }
   /** TCP-Port von `to`, gesehen von `from`: offen (Standard), geschlossen, gefiltert oder «blocked» (nicht offen). */
@@ -205,6 +206,7 @@ export const CHECK_TYPES = [
   'mail',
   'btFile',
   'btPrint',
+  'bleRead',
   'btPiconet',
   'port',
   'resist',
@@ -657,6 +659,17 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'bt.print.done');
       return done ? { id, passed: true } : fail(id, 'btPrintFailed', { from: from.name, to: to.name });
+    }
+    case 'bleRead': {
+      const from = need(check.from);
+      const to = need(check.to);
+      if (!from) return missing(check.from);
+      if (!to) return missing(check.to);
+      const sim = bootedSimulation(topology);
+      sim.runCommand(from.id, `ble read ${to.name}`);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const done = sim.getDeviceState(from.id).console.some((l) => l.code === 'ble.reading');
+      return done ? { id, passed: true } : fail(id, 'bleReadFailed', { from: from.name, to: to.name });
     }
     case 'btPiconet': {
       const device = need(check.device);
@@ -1469,6 +1482,7 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'mail':
         case 'btFile':
         case 'btPrint':
+        case 'bleRead':
           check = { type, from: str(c.from, `${cp}.from`), to: str(c.to, `${cp}.to`) };
           break;
         case 'btPiconet': {

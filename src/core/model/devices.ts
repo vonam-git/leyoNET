@@ -19,6 +19,7 @@ export const DEVICE_TYPES: readonly DeviceType[] = [
   'printer',
   'smartphone',
   'display',
+  'sensor',
   'clientgroup',
   'switch',
   'l3switch',
@@ -52,6 +53,8 @@ export const DEVICE_SPECS: Record<DeviceType, DeviceSpec> = {
   printer: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 8 },
   smartphone: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 8 },
   display: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
+  // BLE-Sensor/Beacon: stromsparendes Bluetooth-Low-Energy-Peripheriegerät mit einem Anschluss.
+  sensor: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   clientgroup: { role: 'endpoint', defaultInterfaces: 1, minInterfaces: 1, maxInterfaces: 1 },
   switch: { role: 'distribution', sfpSlots: 0, defaultInterfaces: 8, minInterfaces: 2, maxInterfaces: 24 },
   l3switch: { role: 'distribution', sfpSlots: 0, defaultInterfaces: 8, minInterfaces: 2, maxInterfaces: 48 },

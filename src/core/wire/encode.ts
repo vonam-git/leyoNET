@@ -1568,7 +1568,7 @@ function linkControl(frame: EthernetFrame, c: LinkControl): { part: Part; linkTy
   // GPON-PLOAM/OMCI, DSL-Handshake und LTE-Signalisierung: angezeigt, aber ohne pcap-Format.
   const p = tlvs(c.fields);
   const osi = c.tech === 'dsl' && !c.message.startsWith('G.hs') ? 1 : c.tech === 'lte' && !c.message.startsWith('RRC') ? 3 : 2;
-  const name = { gpon: 'GPON', dsl: 'DSL', lte: 'LTE', docsis: 'DOCSIS', bluetooth: 'Bluetooth' }[c.tech as 'gpon' | 'dsl' | 'lte' | 'docsis' | 'bluetooth'] ?? c.tech;
+  const name = { gpon: 'GPON', dsl: 'DSL', lte: 'LTE', docsis: 'DOCSIS', bluetooth: 'Bluetooth', ble: 'BLE' }[c.tech as 'gpon' | 'dsl' | 'lte' | 'docsis' | 'bluetooth' | 'ble'] ?? c.tech;
   p.close(osi as 1 | 2 | 3, `${name} ${c.message}`, 0, { note: `note.${c.tech}` });
   return { part: p, linkType: null };
 }
@@ -1587,6 +1587,7 @@ export function physicalLayer(medium: Medium, frameLength: number, frame: Ethern
     dsl: { standard: frame.access === 'adsl' ? 'ADSL2+ (G.992.5)' : 'VDSL2 (G.993.2)', rate: frame.access === 'adsl' ? '16/1 Mbit/s' : '100/40 Mbit/s', signal: 'DMT on telephone copper pair' },
     cellular: { standard: 'LTE (3GPP Rel. 8+)', rate: '150/50 Mbit/s', signal: 'OFDMA ↓ / SC-FDMA ↑, radio' },
     bluetooth: { standard: 'Bluetooth BR/EDR (IEEE 802.15.1)', rate: '1–3 Mbit/s', signal: 'GFSK, 2.4 GHz ISM, FHSS' },
+    ble: { standard: 'Bluetooth Low Energy (Bluetooth Core)', rate: '125 kbit/s – 2 Mbit/s', signal: 'GFSK, 2.4 GHz ISM, 40 Kanäle' },
   };
   const info = describe[frame.access === 'gpon' ? 'fiber' : medium];
   const standard = frame.access === 'gpon' ? 'GPON (ITU-T G.984)' : info.standard;

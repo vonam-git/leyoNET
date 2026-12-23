@@ -86,6 +86,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'from', kind: 'device' },
     { key: 'to', kind: 'device', label: 'pingTo' },
   ],
+  bleRead: [
+    { key: 'from', kind: 'device' },
+    { key: 'to', kind: 'device', label: 'pingTo' },
+  ],
   btPiconet: [
     { key: 'device', kind: 'device' },
     { key: 'min', kind: 'number', optional: true },

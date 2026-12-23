@@ -447,6 +447,7 @@ export class HostNode extends IpNode {
 
   boot() {
     this.#bluetoothStart();
+    this.#bleStart();
     if (this.#wirelessPeer() && !this.#wlan) this.wlanConnect(false, () => this.#start());
     else this.#start();
   }
@@ -527,6 +528,69 @@ export class HostNode extends IpNode {
       { message: 'Job Complete', fields: { status: 'success' } },
     ]);
     this.ctx.schedule(4, () => this.ctx.print('bt.print.done', { doc, peer: link.peer.name }));
+  }
+
+  // --- Bluetooth Low Energy (GATT) --------------------------------------------
+  /** Aktive BLE-Verbindungen dieses Geräts (Sensor ↔ Zentrale). */
+  #bleLinks(): { port: number; src: string; peer: Device; peerMac: string }[] {
+    const device = this.ctx.device();
+    if (!device?.ble?.on) return [];
+    const topology = this.ctx.topology();
+    const links: { port: number; src: string; peer: Device; peerMac: string }[] = [];
+    for (const iface of device.interfaces) {
+      const cable = cableAt(topology, { device: device.id, iface: iface.index });
+      if (!cable || cable.medium !== 'ble' || !this.ctx.isConnected(iface.index)) continue;
+      const end = otherEnd(cable, device.id);
+      const peer = getDevice(topology, end.device);
+      const peerMac = peer?.interfaces[end.iface]?.mac;
+      if (peer && peerMac) links.push({ port: iface.index, src: iface.mac, peer, peerMac });
+    }
+    return links;
+  }
+
+  #bleEmit(port: number, src: string, peerMac: string, message: string, fields?: Record<string, string>) {
+    if (!this.ctx.isConnected(port)) return;
+    this.ctx.transmit(port, { src, dst: peerMac, payload: { kind: 'link', tech: 'ble', message, ...(fields ? { fields } : {}) } });
+  }
+
+  /**
+   * BLE beim Einschalten: Ein Sensor (Peripheriegerät) sendet Advertising und – einmal verbunden –
+   * periodische Benachrichtigungen (Notify). Eine Zentrale verbindet sich und liest die GATT-Werte.
+   */
+  #bleStart() {
+    const device = this.ctx.device();
+    if (!device?.ble?.on) return;
+    const links = this.#bleLinks();
+    if (device.type === 'sensor') {
+      const name = device.ble.name || device.name;
+      for (const link of links) {
+        this.ctx.schedule(1, () => this.#bleEmit(link.port, link.src, link.peerMac, 'ADV_IND', { name, services: 'Temperature, Battery' }));
+        // Benachrichtigungen (Notify): die Temperatur ändert sich und wird gepusht.
+        [2500, 4500, 6500].forEach((at, i) => this.ctx.schedule(at, () => this.#bleEmit(link.port, link.src, link.peerMac, 'ATT Notification', { characteristic: 'Temperature', value: `${(21.5 + i * 0.1).toFixed(1)} °C` })));
+      }
+      return;
+    }
+    for (const link of links) {
+      if (link.peer.type !== 'sensor') continue;
+      ['Connect Request', 'ATT Read (Temperature)', 'ATT Read (Battery)'].forEach((m, i) => this.ctx.schedule(i + 2, () => this.#bleEmit(link.port, link.src, link.peerMac, m)));
+      this.ctx.schedule(5, () => this.ctx.print('ble.reading', { sensor: link.peer.ble?.name || link.peer.name, temperature: '21.5 °C', battery: '87 %' }));
+    }
+  }
+
+  /** BLE-Sensor von der Zentrale lesen (GATT Read Temperatur + Batterie). */
+  bleRead(peerName: string) {
+    const link = this.#bleLinks().find((l) => l.peer.type === 'sensor' && l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('ble.noSensor', { sensor: peerName });
+    ['ATT Read (Temperature)', 'ATT Read (Battery)'].forEach((m, i) => this.ctx.schedule(i + 1, () => this.#bleEmit(link.port, link.src, link.peerMac, m)));
+    this.ctx.schedule(3, () => this.ctx.print('ble.reading', { sensor: link.peer.ble?.name || link.peer.name, temperature: '21.5 °C', battery: '87 %' }));
+  }
+
+  /** Benachrichtigungen eines BLE-Sensors abonnieren (ATT Write auf das CCCD). */
+  bleNotify(peerName: string) {
+    const link = this.#bleLinks().find((l) => l.peer.type === 'sensor' && l.peer.name.toLowerCase() === peerName.toLowerCase());
+    if (!link) return this.ctx.print('ble.noSensor', { sensor: peerName });
+    this.ctx.schedule(1, () => this.#bleEmit(link.port, link.src, link.peerMac, 'ATT Write (CCCD notify)'));
+    this.ctx.schedule(2, () => this.ctx.print('ble.notify.on', { sensor: link.peer.ble?.name || link.peer.name }));
   }
 
   #storeSyslog(msg: SyslogMessage, from: string) {
