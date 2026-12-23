@@ -8,10 +8,11 @@ import type { HostNode } from './host';
 import { netconfClient } from './netconf';
 import { fileShareClient } from './fileshare';
 import { encDnsClient } from './encdns';
+import { ocspClient } from './pki';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'cls', 'help'] as const;
 
 /**
  * Anschluss eines Endgeräts ab- oder einschalten, wie unter Windows oder Linux:
@@ -165,6 +166,15 @@ export function runCommand(host: HostNode, line: string) {
     case 'dot':
       encDns(host, args, 'dot');
       return;
+    case 'ocsp': {
+      const [target, serial] = args;
+      if (!target || !serial) {
+        ctx.print('cmd.usage.ocsp');
+        return;
+      }
+      ocspClient(host, { target, serial });
+      return;
+    }
     case 'cls':
     case 'clear':
       ctx.clearConsole();

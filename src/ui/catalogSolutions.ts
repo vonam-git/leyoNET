@@ -49,6 +49,8 @@ import {
   setDnsEncrypted,
   setFileShare,
   setReverseProxy,
+  setCertAuthority,
+  issueCertificate,
   setLldp,
   setMonitorSource,
   setMonitorDestination,
@@ -399,6 +401,10 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   'file-share': (t) => unwrap(setFileShare(t, byName(t, 'NAS'), { smb: true, shares: [{ name: 'projekte', files: ['konzept.txt', 'plan.pdf'] }] })),
   'secure-dns': (t) => unwrap(setDnsEncrypted(t, byName(t, 'DNS'), 'doh', true)),
   'reverse-proxy': (t) => unwrap(setReverseProxy(t, byName(t, 'Proxy'), { rules: [{ host: 'shop.schule.example', backend: '192.168.10.101' }] })),
+  certificate: (t) => {
+    const ca = byName(t, 'CA');
+    return unwrap(issueCertificate(unwrap(setCertAuthority(t, ca, true)), ca, 'www.schule.example', 365));
+  },
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {
     const sw = byName(t, 'SW');

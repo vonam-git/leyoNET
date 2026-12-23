@@ -432,6 +432,12 @@ export interface Device {
   /** Nur Server: Load Balancer, verteilt Verbindungen auf mehrere Server dahinter. */
   loadBalancer?: LoadBalancerConfig;
   reverseProxy?: ReverseProxyConfig;
+  /** Nur Server: Zertifizierungsstelle (CA), stellt Zertifikate aus und beantwortet OCSP. */
+  ca?: CaConfig;
+  /** Rechner: installiertes Server-Zertifikat, das TLS-Dienste (HTTPS, DoH/DoT, Reverse Proxy, Syslog/TLS) vorzeigen. */
+  serverCert?: Certificate;
+  /** Endgeräte und Dienste: Namen der CAs, deren Wurzel als vertrauenswürdig gilt (Trust Store). */
+  trustedCas?: string[];
   /** Nur NAS: Dateifreigabe über SMB und/oder NFS mit ihren Freigaben. */
   fileShare?: FileShareConfig;
   /** Notebook als Angreifer (nur für Sicherheits-Szenarien in der Simulation). */
@@ -1072,6 +1078,46 @@ export interface ReverseProxyConfig {
 }
 
 /**
+ * Ein X.509-Zertifikat (RFC 5280), stark vereinfacht: Es bindet einen Namen (Common Name) an einen
+ * Aussteller und eine Gültigkeit. Statt echter Schlüssel und Signaturen genügt für den Unterricht der
+ * Name der ausstellenden CA; die Prüfung folgt der Kette bis zu einer vertrauten Wurzel-CA.
+ */
+export interface Certificate {
+  /** Wem das Zertifikat gehört (Common Name), z.B. «www.schule.example» oder der Name der CA. */
+  subject: string;
+  /** Name der ausstellenden CA; bei der Wurzel gleich dem subject (selbstsigniert). */
+  issuer: string;
+  /** Von der CA vergebene Seriennummer, eindeutig innerhalb der CA. */
+  serial: string;
+  /** Gültig ab/bis als Tag «JJJJ-MM-TT» (RFC 5280, Validity). */
+  notBefore: string;
+  notAfter: string;
+  /** true beim selbstsignierten Wurzelzertifikat einer CA. */
+  ca?: true;
+}
+
+/** Ein von der CA ausgestelltes Zertifikat samt Widerrufszustand (für CRL/OCSP). */
+export interface IssuedCert {
+  cert: Certificate;
+  /** Widerrufen: die CA meldet es über OCSP/CRL als «revoked». */
+  revoked?: true;
+}
+
+/**
+ * Zertifizierungsstelle (CA) auf einem Server: eigene selbstsignierte Wurzel, eine laufende
+ * Seriennummer und die Liste der ausgestellten Zertifikate. Die CA beantwortet Statusabfragen
+ * (OCSP, RFC 6960) über das Netz.
+ */
+export interface CaConfig {
+  /** Selbstsigniertes Wurzelzertifikat dieser CA. */
+  root: Certificate;
+  /** Nächste freie Seriennummer. */
+  nextSerial: number;
+  /** Ausgestellte Zertifikate (ohne die Wurzel). */
+  issued: IssuedCert[];
+}
+
+/**
  * Eine Freigabe (geteilter Ordner) auf dem NAS: Name und ein paar Beispiel-Dateien zur Anschauung.
  * `readOnly` = nur lesen. Die Dateinamen dienen der Veranschaulichung, es wird kein echter Inhalt übertragen.
  */
@@ -1269,6 +1315,8 @@ export interface Topology {
   title?: string;
   /** IP-Version des Projekts; fehlt = nur IPv4 (wie alle älteren Projekte). */
   ipMode?: IpMode;
+  /** Simuliertes «heute» für die Gültigkeit von Zertifikaten «JJJJ-MM-TT»; fehlt = Standarddatum. */
+  pkiDate?: string;
   devices: Device[];
   cables: Cable[];
   /** Nächste freie Nummer für Geräte- und Kabel-IDs, wird nie wiederverwendet. */

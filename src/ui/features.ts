@@ -65,6 +65,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('service.voip', 'services', 3),
   f('service.loadbalancer', 'services', 4),
   f('service.reverseproxy', 'services', 4),
+  f('service.certs', 'services', 4),
   f('service.fileshare', 'services', 2),
   f('service.backup', 'services', 3),
   f('service.tftp', 'services', 4),
@@ -198,6 +199,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.vrrp?.length) used.add('net.vrrp');
     if (d.loadBalancer || d.variant === 'loadbalancer') used.add('service.loadbalancer');
     if (d.reverseProxy) used.add('service.reverseproxy');
+    if (d.ca || d.serverCert || d.trustedCas?.length) used.add('service.certs');
     if (d.fileShare) used.add('service.fileshare');
     if (d.poe || d.power === 'poe') used.add('net.poe');
     if (d.qos || d.interfaces.some((i) => i.rate)) used.add('net.qos');

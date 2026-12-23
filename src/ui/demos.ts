@@ -67,6 +67,8 @@ export type DemoCheck =
   | { kind: 'fileshare'; device: string }
   /** Das Gerät hat einen Namen verschlüsselt (DoH/DoT) aufgelöst. */
   | { kind: 'securedns'; device: string }
+  /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
+  | { kind: 'ocsp'; device: string; status: 'good' | 'revoked' | 'unknown' }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
   | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
 
@@ -737,6 +739,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: false, highlight: 'DNS', window: { device: 'DNS', tab: 'services' } },
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'nslookup web.schule.example 192.168.10.53' }, highlight: 'PC 1' },
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'doh 192.168.10.53 web.schule.example' }, highlight: 'PC 1' },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'certificates', file: 'certificates.json', topic: 'security', layers: [7], actions: [{ at: 1500, device: 'PC 1', command: 'ocsp 192.168.10.9 2' }, { at: 4000, device: 'PC 1', command: 'ocsp 192.168.10.9 3' }], check: { kind: 'ocsp', device: 'PC 1', status: 'revoked' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'CA', window: { device: 'CA', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ocsp 192.168.10.9 2' }, highlight: 'PC 1' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ocsp 192.168.10.9 3' }, highlight: 'CA' },
       { highlight: 'PC 1' },
     ] },
 ];

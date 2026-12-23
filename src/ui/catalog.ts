@@ -284,6 +284,25 @@ const ENTRIES: CatalogEntry[] = [
     },
   },
   {
+    id: 'certificate',
+    stars: 3,
+    features: ['service.certs'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -160, 0)
+        .add('switch', 'Switch', 0, 0)
+        .add('server', 'CA', 160, 0)
+        .link('PC 1', 'Switch')
+        .link('CA', 'Switch')
+        .host('PC 1', '192.168.10.10', '24')
+        .host('CA', '192.168.10.9', '24');
+      return {
+        topology: s.topology,
+        tasks: task('certificate', 3, [goal('certificate', 1, { type: 'certIssued', ca: 'CA', subject: 'www.schule.example' })]),
+      };
+    },
+  },
+  {
     id: 'lldp-map',
     stars: 2,
     features: ['net.lldp'],

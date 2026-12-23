@@ -8,6 +8,7 @@ export * from './model/duplicates';
 export * from './model/fragment';
 export * from './model/federation';
 export * from './model/security';
+export * from './model/pki';
 export * from './io/project';
 export * from './net/ipv4';
 export * from './net/qos';

@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.10.10",
+            "mask": "255.255.255.0"
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d3",
+        "type": "server",
+        "name": "CA",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.168.10.9",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "ca": {
+          "root": {
+            "subject": "CA Root CA",
+            "issuer": "CA Root CA",
+            "serial": "1",
+            "notBefore": "2025-01-01",
+            "notAfter": "2034-12-30",
+            "ca": true
+          },
+          "nextSerial": 4,
+          "issued": [
+            {
+              "cert": {
+                "subject": "www.schule.example",
+                "issuer": "CA Root CA",
+                "serial": "2",
+                "notBefore": "2025-01-01",
+                "notAfter": "2026-01-01"
+              }
+            },
+            {
+              "cert": {
+                "subject": "alt.schule.example",
+                "issuer": "CA Root CA",
+                "serial": "3",
+                "notBefore": "2025-01-01",
+                "notAfter": "2026-01-01"
+              },
+              "revoked": true
+            }
+          ]
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c4",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c5",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      }
+    ],
+    "nextId": 6
+  },
+  "configuration": {}
+}
+

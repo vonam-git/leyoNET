@@ -7,7 +7,7 @@ import { attackEffect, attackLogged } from './attacks';
 import { matchesAddress } from '../model/security';
 import { ATTACK_KINDS, type AttackKind } from '../model/types';
 import { DEVICE_TYPES, isRouterLike, isSwitchType } from '../model/devices';
-import { cableAt, cablesOf, otherEnd, vlanColor, vlanExists } from '../model/topology';
+import { cableAt, cablesOf, otherEnd, pkiToday, vlanColor, vlanExists } from '../model/topology';
 import { linkStatus, mediumOf } from '../model/links';
 import { costOf } from '../model/costs';
 import { poeReport } from '../model/poe';
@@ -43,6 +43,7 @@ export type Check =
   /** `from` verbindet die Freigabe `share` auf `to` (NAS/Server) über SMB (Standard) oder NFS. */
   | { type: 'shareMounted'; from: string; to: string; share: string; protocol?: 'smb' | 'nfs' }
   | { type: 'secureDns'; from: string; server: string; name: string; protocol?: 'doh' | 'dot' }
+  | { type: 'certIssued'; ca: string; subject: string }
   /** Gerät bezieht per DHCP eine Adresse (optional genau diese, optional mit diesem DNS-Server). */
   | { type: 'dhcpLease'; device: string; ip?: string; dns?: string }
   | { type: 'mail'; from: string; to: string }
@@ -190,6 +191,7 @@ export const CHECK_TYPES = [
   'http',
   'shareMounted',
   'secureDns',
+  'certIssued',
   'dhcpLease',
   'mail',
   'port',
@@ -570,6 +572,14 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const seen = sim.getDeviceState(from.id).console.some((l) => l.code === `${protocol}.answer`);
       return seen ? { id, passed: true } : fail(id, 'dnsNotResolved', { from: from.name, name: check.name, protocol });
+    }
+    case 'certIssued': {
+      const ca = need(check.ca);
+      if (!ca) return missing(check.ca);
+      const want = check.subject.trim().toLowerCase();
+      const today = pkiToday(topology);
+      const good = ca.ca?.issued.some((i) => !i.revoked && i.cert.subject.toLowerCase() === want && today >= i.cert.notBefore && today <= i.cert.notAfter);
+      return good ? { id, passed: true } : fail(id, 'certNotIssued', { ca: ca.name, subject: check.subject });
     }
     case 'logged': {
       const result = attackLogged(topology, check.attack);
@@ -1383,6 +1393,9 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
           check = { type, from: str(c.from, `${cp}.from`), server: str(c.server, `${cp}.server`), name: str(c.name, `${cp}.name`), ...(protocol ? { protocol } : {}) };
           break;
         }
+        case 'certIssued':
+          check = { type, ca: str(c.ca, `${cp}.ca`), subject: str(c.subject, `${cp}.subject`) };
+          break;
         case 'dhcpLease': {
           const ip = optStr(c.ip, `${cp}.ip`);
           const dns = optStr(c.dns, `${cp}.dns`);

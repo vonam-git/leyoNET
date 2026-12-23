@@ -35,6 +35,7 @@ import { SnmpManager, type SnmpManagerState } from './snmp';
 import { FlowCollector } from './flow';
 import { feedTelemetry, TelemetryCollector } from './telemetry';
 import { fileShareServe, SMB_PORT, NFS_PORT } from './fileshare';
+import { ocspServe, OCSP_PORT } from './pki';
 import { TELEMETRY_PORT } from '../net/telemetry';
 import { Backup, type BackupState } from './backup';
 import type { ClockState } from './clock';
@@ -221,6 +222,8 @@ export class HostNode extends IpNode {
     this.tcp.listen(NFS_PORT, () => fileShareServe(this, 'nfs'));
     // Verschlüsseltes DNS: DoH (TCP 443) und DoT (TCP 853), falls der DNS-Dienst sie anbietet.
     startEncryptedDns(this);
+    // Zertifizierungsstelle: OCSP-Statusabfragen (TCP 2560), falls das Gerät eine CA ist.
+    this.tcp.listen(OCSP_PORT, () => ocspServe(this));
     this.mailServer = new MailServer(this);
     this.mail = new MailClient(this);
     const voipHost: VoipHost = {

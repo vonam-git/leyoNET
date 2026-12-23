@@ -367,6 +367,10 @@
       "titel": "IPv4 Address Conflict Detection",
       "verwendung": "Gratuitous ARP, Adresskonflikte"
     },
+    "5280": {
+      "titel": "Internet X.509 Public Key Infrastructure Certificate and CRL Profile",
+      "verwendung": "Zertifikate (Aussteller, Betreff, Gültigkeit, Seriennummer) und Vertrauenskette, stark vereinfacht"
+    },
     "5321": {
       "titel": "Simple Mail Transfer Protocol",
       "verwendung": "SMTP im Mailserver"
@@ -411,6 +415,10 @@
       "titel": "The YANG 1.1 Data Modeling Language",
       "verwendung": "Vereinfachtes, lesbares Datenmodell (nach Art von OpenConfig) für Streaming-Telemetrie und die API-Konfiguration; Grundlage der Modellpfade (Zustand und Konfiguration)"
     },
+    "6125": {
+      "titel": "Representation and Verification of Domain-Based Application Service Identity within Internet Public Key Infrastructure Using X.509 (PKIX) Certificates in the Context of Transport Layer Security (TLS)",
+      "verwendung": "Abgleich des Zertifikatsnamens mit dem Host, inklusive Platzhalter *.domain (eine Ebene)"
+    },
     "6241": {
       "titel": "Network Configuration Protocol (NETCONF)",
       "verwendung": "Modellbasierte Konfiguration per API (vereinfacht): get-config liest die Konfiguration als Modellpfade, edit-config setzt ein schreibbares Blatt"
@@ -422,6 +430,10 @@
     "8040": {
       "titel": "RESTCONF Protocol",
       "verwendung": "Modellbasierte Konfiguration per HTTPS (vereinfacht): GET/PUT auf /restconf/data; dasselbe YANG-Modell wie NETCONF, über TLS"
+    },
+    "8446": {
+      "titel": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "verwendung": "Wiki: TLS sichert Dienste mit Zertifikaten (Handschlag, Sitzungsschlüssel); in leyoNET als TLS-Markierung vereinfacht"
     },
     "8881": {
       "titel": "Network File System (NFS) Version 4 Minor Version 1 Protocol",
@@ -502,6 +514,10 @@
     "6890": {
       "titel": "Special-Purpose IP Address Registries",
       "verwendung": "Besondere IPv4- und IPv6-Adressbereiche (Grundlagen im Wiki)"
+    },
+    "6960": {
+      "titel": "X.509 Internet Public Key Infrastructure Online Certificate Status Protocol - OCSP",
+      "verwendung": "Widerruf-Abfrage (good/revoked/unknown) bei der CA, als Textprotokoll vereinfacht"
     },
     "6996": {
       "titel": "Autonomous System (AS) Reservation for Private Use",

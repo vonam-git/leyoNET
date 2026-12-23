@@ -130,6 +130,9 @@ describe('Demo-Netze', () => {
       case 'securedns':
         expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === 'doh.answer' || l.code === 'dot.answer')).toBe(true);
         break;
+      case 'ocsp':
+        expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === `ocsp.${check.status}`)).toBe(true);
+        break;
       case 'lldp':
         expect(sim.getDeviceState(id(check.device)).lldp?.some((n) => n.system === check.neighbor)).toBe(true);
         break;

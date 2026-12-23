@@ -85,7 +85,9 @@ import type {
   TelemetryConfig,
   MetricsServerConfig,
   AlertRule,
+  Certificate,
 } from './types';
+import { DEFAULT_PKI_DATE, addDays, isValidDate, issue, makeRoot } from './pki';
 import { FLOW_ACTIVE_TIMEOUT, FLOW_IDLE_TIMEOUT, FLOW_PROTOCOLS } from '../net/flow';
 import { MAX_TELEMETRY_PATHS, TELEMETRY_INTERVAL } from '../net/telemetry';
 import { TELEMETRY_ROOTS } from '../net/yang';
@@ -168,6 +170,14 @@ export type ErrorCode =
   | 'fileShareUnsupported'
   | 'noProxyRule'
   | 'reverseProxyUnsupported'
+  | 'caUnsupported'
+  | 'noCa'
+  | 'certSubjectInvalid'
+  | 'certValidityInvalid'
+  | 'tooManyCerts'
+  | 'unknownSerial'
+  | 'invalidPkiDate'
+  | 'tooManyTrusted'
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
@@ -1304,6 +1314,103 @@ export function setReverseProxy(t: Topology, id: string, config: ReverseProxyCon
   const checked = checkReverseProxy(config);
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, reverseProxy: checked.value })));
+}
+
+export const MAX_ISSUED_CERTS = 32;
+export const MAX_TRUSTED_CAS = 16;
+const MAX_CERT_SUBJECT = 60;
+
+/** Das simulierte «heute» des Projekts (für die Gültigkeit von Zertifikaten). */
+export function pkiToday(t: Topology): string {
+  return t.pkiDate ?? DEFAULT_PKI_DATE;
+}
+
+/** Geräte, die eine Zertifizierungsstelle (CA) betreiben können. */
+export function canCa(type: Device['type']): boolean {
+  return type === 'server';
+}
+
+/** Zertifizierungsstelle auf einem Server ein- oder ausschalten; beim Einschalten entsteht die selbstsignierte Wurzel. */
+export function setCertAuthority(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canCa(device.type)) return fail('caUnsupported');
+  if (!on) return ok(updateDevice(t, id, (d) => without(d, 'ca')));
+  if (device.ca) return ok(t);
+  const root = makeRoot(`${device.name} Root CA`, pkiToday(t));
+  return ok(updateDevice(t, id, (d) => ({ ...d, ca: { root, nextSerial: 2, issued: [] } })));
+}
+
+/** Die CA stellt ein Zertifikat für `subject` aus (optional gleich auf einem Gerät installiert). */
+export function issueCertificate(
+  t: Topology,
+  caId: string,
+  subject: string,
+  validDays: number,
+  installOn?: string,
+): Result<Topology> {
+  const ca = getDevice(t, caId);
+  if (!ca) return fail('unknownDevice');
+  if (!ca.ca) return fail('noCa');
+  const name = subject.trim();
+  if (!name || name.length > MAX_CERT_SUBJECT) return fail('certSubjectInvalid', { value: name });
+  if (!Number.isInteger(validDays) || validDays < 1 || validDays > 3650) return fail('certValidityInvalid');
+  if (ca.ca.issued.length >= MAX_ISSUED_CERTS) return fail('tooManyCerts');
+  const serial = String(ca.ca.nextSerial);
+  const cert = issue(ca.ca.root.subject, name, serial, pkiToday(t), validDays);
+  let next = updateDevice(t, caId, (d) => ({
+    ...d,
+    ca: { ...d.ca!, nextSerial: d.ca!.nextSerial + 1, issued: [...d.ca!.issued, { cert }] },
+  }));
+  if (installOn) {
+    const target = getDevice(next, installOn);
+    if (!target) return fail('unknownDevice');
+    if (!canInstall(target.type)) return fail('notAComputer');
+    next = updateDevice(next, installOn, (d) => ({ ...d, serverCert: cert }));
+  }
+  return ok(next);
+}
+
+/** Ein ausgestelltes Zertifikat widerrufen (die CA meldet es fortan per OCSP/CRL als «revoked»). */
+export function revokeCertificate(t: Topology, caId: string, serial: string, revoked = true): Result<Topology> {
+  const ca = getDevice(t, caId);
+  if (!ca) return fail('unknownDevice');
+  if (!ca.ca) return fail('noCa');
+  if (!ca.ca.issued.some((i) => i.cert.serial === serial)) return fail('unknownSerial', { value: serial });
+  return ok(
+    updateDevice(t, caId, (d) => ({
+      ...d,
+      ca: { ...d.ca!, issued: d.ca!.issued.map((i) => (i.cert.serial === serial ? (revoked ? { ...i, revoked: true as const } : { cert: i.cert }) : i)) },
+    })),
+  );
+}
+
+/** Ein Server-Zertifikat auf einem Rechner installieren (für TLS-Dienste) oder entfernen. */
+export function installServerCert(t: Topology, id: string, cert: Certificate | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!canInstall(device.type)) return fail('notAComputer');
+  return ok(updateDevice(t, id, (d) => (cert ? { ...d, serverCert: cert } : without(d, 'serverCert'))));
+}
+
+/** Die Wurzel einer CA im Trust Store eines Geräts eintragen oder entfernen. */
+export function setCaTrust(t: Topology, id: string, caName: string, trust: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  const name = caName.trim();
+  if (!name) return fail('certSubjectInvalid', { value: name });
+  const current = device.trustedCas ?? [];
+  if (trust && current.length >= MAX_TRUSTED_CAS && !current.includes(name)) return fail('tooManyTrusted');
+  const nextList = trust ? [...new Set([...current, name])] : current.filter((c) => c !== name);
+  return ok(updateDevice(t, id, (d) => (nextList.length ? { ...d, trustedCas: nextList } : without(d, 'trustedCas'))));
+}
+
+/** Das simulierte «heute» für die Zertifikatsgültigkeit setzen. */
+export function setPkiDate(t: Topology, day: string): Result<Topology> {
+  const value = day.trim();
+  if (!isValidDate(value)) return fail('invalidPkiDate', { value });
+  if (value === DEFAULT_PKI_DATE) return ok(without(t, 'pkiDate'));
+  return ok({ ...t, pkiDate: value });
 }
 
 /** Syslog-Server-Dienst auf einem Rechner ein- oder ausschalten. */

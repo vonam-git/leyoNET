@@ -1,4 +1,5 @@
-import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type FileShareConfig, type ReverseProxyConfig, type LbMethod, type WlcConfig, type WlanSecurity, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe } from '../model/types';
+import { ATTACK_KINDS, type AttackKind, type VrrpGroup, type LoadBalancerConfig, type FileShareConfig, type ReverseProxyConfig, type LbMethod, type WlcConfig, type WlanSecurity, type FlowProtocol, type AlertRule, type AlertOp, type AlertSeverity, type MonitorSession, type SlaProbe, type Certificate, type CaConfig } from '../model/types';
+import { DEFAULT_PKI_DATE, isValidDate } from '../model/pki';
 import { WLAN_SECURITY_MODES, checkWlanSecurity } from '../model/wlc';
 import { MAX_RATE, MIN_RATE } from '../net/qos';
 import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from '../model/poe';
@@ -8,7 +9,7 @@ import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
 import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect, setFileShare, setReverseProxy } from '../model/topology';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect, setFileShare, setReverseProxy, canCa, MAX_ISSUED_CERTS, MAX_TRUSTED_CAS } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel, type VpnUser } from '../model/security';
 import { MAX_GROUP_SIZE } from '../model/devices';
@@ -222,6 +223,29 @@ function bool(v: unknown, path: string): boolean {
   return v;
 }
 
+/** Ein Zertifikat aus der Projektdatei prüfen (Namen ≤ 60 Zeichen, gültige Datumsangaben). */
+function readCertificate(v: unknown, path: string): Certificate {
+  const c = obj(v, path);
+  const name = (field: string) => {
+    const s = str(c[field], `${path}.${field}`).trim();
+    if (!s || s.length > 60) throw new Invalid(`${path}.${field}`);
+    return s;
+  };
+  const day = (field: string) => {
+    const s = str(c[field], `${path}.${field}`);
+    if (!isValidDate(s)) throw new Invalid(`${path}.${field}`);
+    return s;
+  };
+  return {
+    subject: name('subject'),
+    issuer: name('issuer'),
+    serial: name('serial'),
+    notBefore: day('notBefore'),
+    notAfter: day('notAfter'),
+    ...(c.ca === true ? { ca: true as const } : {}),
+  };
+}
+
 function color(v: unknown, path: string): TagColor {
   if (!(TAG_COLORS as readonly unknown[]).includes(v)) throw new Invalid(path);
   return v as TagColor;
@@ -339,10 +363,13 @@ function readTopology(v: unknown): Topology {
   const nextId = typeof t.nextId === 'number' && Number.isInteger(t.nextId) && t.nextId > highestAll ? t.nextId : highestAll + 1;
   if (t.ipMode !== undefined && !IP_MODES.includes(t.ipMode as IpMode)) throw new Invalid('topology.ipMode');
   const ipMode = t.ipMode as IpMode | undefined;
+  if (t.pkiDate !== undefined && (typeof t.pkiDate !== 'string' || !isValidDate(t.pkiDate))) throw new Invalid('topology.pkiDate');
+  const pkiDate = t.pkiDate !== undefined && t.pkiDate !== DEFAULT_PKI_DATE ? (t.pkiDate as string) : undefined;
   const title = t.title !== undefined ? text(t.title, 'topology.title', MAX_TITLE_LENGTH).trim() : '';
   return {
     ...(title ? { title } : {}),
     ...(ipMode && ipMode !== 'ipv4' ? { ipMode } : {}),
+    ...(pkiDate ? { pkiDate } : {}),
     devices,
     cables,
     nextId,
@@ -1415,6 +1442,35 @@ function readDevice(v: unknown, path: string): Device {
     const r = setReverseProxy({ devices: [device], cables: [], nextId: 0 }, device.id, config);
     if (!r.ok || !r.value.devices[0]?.reverseProxy) throw new Invalid(`${path}.reverseProxy`);
     device.reverseProxy = r.value.devices[0].reverseProxy;
+  }
+  // Zertifizierungsstelle (CA): Wurzel, laufende Seriennummer und ausgestellte Zertifikate.
+  if (o.ca !== undefined) {
+    if (!canCa(device.type)) throw new Invalid(`${path}.ca`);
+    const c = obj(o.ca, `${path}.ca`);
+    const issued = arr(c.issued, `${path}.ca.issued`);
+    if (issued.length > MAX_ISSUED_CERTS) throw new Invalid(`${path}.ca.issued`);
+    const nextSerial = num(c.nextSerial, `${path}.ca.nextSerial`);
+    if (!Number.isInteger(nextSerial) || nextSerial < 1) throw new Invalid(`${path}.ca.nextSerial`);
+    const config: CaConfig = {
+      root: readCertificate(c.root, `${path}.ca.root`),
+      nextSerial,
+      issued: issued.map((raw, i) => {
+        const e = obj(raw, `${path}.ca.issued[${i}]`);
+        return { cert: readCertificate(e.cert, `${path}.ca.issued[${i}].cert`), ...(e.revoked === true ? { revoked: true as const } : {}) };
+      }),
+    };
+    device.ca = config;
+  }
+  // Installiertes Server-Zertifikat für TLS-Dienste.
+  if (o.serverCert !== undefined) {
+    if (!canInstall(device.type)) throw new Invalid(`${path}.serverCert`);
+    device.serverCert = readCertificate(o.serverCert, `${path}.serverCert`);
+  }
+  // Trust Store: Namen der vertrauten CAs.
+  if (o.trustedCas !== undefined) {
+    const list = arr(o.trustedCas, `${path}.trustedCas`).map((v, i) => str(v, `${path}.trustedCas[${i}]`).trim()).filter(Boolean);
+    if (list.length > MAX_TRUSTED_CAS) throw new Invalid(`${path}.trustedCas`);
+    if (list.length) device.trustedCas = [...new Set(list)];
   }
   // Unmanaged Switch: nur beim Layer-2-Switch; Verwaltungs-Einstellungen aus der Datei fallen weg.
   if (o.unmanaged !== undefined) {

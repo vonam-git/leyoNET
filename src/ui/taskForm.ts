@@ -65,6 +65,10 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
     { key: 'name', kind: 'text', label: 'dnsName' },
     { key: 'protocol', kind: 'text', optional: true },
   ],
+  certIssued: [
+    { key: 'ca', kind: 'device', label: 'caDevice' },
+    { key: 'subject', kind: 'text', label: 'certSubject' },
+  ],
   dhcpLease: [
     { key: 'device', kind: 'device' },
     { key: 'ip', kind: 'text', optional: true, label: 'leaseIp' },
