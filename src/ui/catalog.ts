@@ -63,6 +63,7 @@ import { M129_CASES } from './catalogM129Cases';
 import { IPV6_GK } from './catalogIpv6';
 import { WLAN_GK } from './catalogWlan';
 import { IPV4_GK } from './catalogIpv4';
+import { ELEKTRONIK_GK } from './catalogElektronik';
 import { TELEPHONY } from './catalogTelephony';
 import { VERBUND_HUB_IP, VERBUND_HUB_NAME } from './verbundTemplate';
 import { VERBUND_FAULT_ENTRIES } from './catalogVerbundFaults';
@@ -1825,6 +1826,7 @@ const ENTRIES: CatalogEntry[] = [
   ...IPV6_GK,
   ...WLAN_GK,
   ...IPV4_GK,
+  ...ELEKTRONIK_GK,
   ...TELEPHONY,
   ...M145,
 ];

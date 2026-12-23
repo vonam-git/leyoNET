@@ -529,3 +529,13 @@ BLE ist der stromsparende Teil von Bluetooth: ein Sensor (Peripheriegerät) send
 | BLE-Leitung an fremde/unpassende Gerätetypen | `connect`/`checkMedium` verlangt genau ein Peripheriegerät (Sensor) und eine Zentrale (`bleUnsupported`/`bleNeedsPeripheral`); zwei Sensoren oder zwei Zentralen werden abgelehnt, ebenso Kabel an einem Sensor (`portAccepts` lässt am Sensor nur `ble` zu). |
 | GATT-Lesen (`ble read`/`notify`) als Angriffsweg | `host.bleRead`/`host.bleNotify` liefern nur, wenn eine aktive BLE-Leitung zu einem Sensor in Reichweite besteht; sonst `ble.noSensor`. Die Messwerte sind fest und simulationsintern – kein Dateizugriff, keine echten Sensordaten, kein Server. |
 | Vorgetäuschte Sicherheit | Doku und Wiki sagen offen, dass BLE hier ohne Verschlüsselung und mit festen Messwerten nur das Prinzip (Advertising, GATT, Notify) abbildet. |
+
+## Kurse: Prüfbaustein «cable» (ab 1.24.0)
+
+Für den Elektronik-Grundkurs (leyoSCOPE) prüft der Baustein `cable` {a, b, length?, loss?}, ob das Kabel zwischen zwei Geräten mindestens eine bestimmte Länge (Meter) bzw. Dämpfung (Prozent) hat. Reine Leseprüfung auf der unveränderlichen Topologie; keine Serverbeteiligung.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Manipulierte Aufgabendatei (`cable`-Felder) | `parseProject` prüft die Felder streng: `a`/`b` als Gerätenamen (`str`), `length`/`loss` als Zahl (`optNum`); fehlt eines oder hat es den falschen Typ, ergibt das einen Fehler statt einer Ausnahme. |
+| Verweis auf ein fehlendes Gerät oder Kabel | Der Evaluator meldet `deviceMissing` bzw. `cableMissing` und liefert ein sauberes Ergebnis, statt zu werfen. |
+| Kein ausführbarer Code | Wie alle Prüfbausteine ist `cable` fest definiert; Aufgabendateien enthalten nur Daten, keinen Code. |

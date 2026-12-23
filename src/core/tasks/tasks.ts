@@ -36,6 +36,8 @@ export type Check =
   | { type: 'sameNetwork'; devices: string[] }
   | { type: 'differentNetworks'; devices: string[] }
   | { type: 'gateway'; device: string; gateway?: string }
+  /** Das Kabel zwischen zwei Geräten hat mindestens diese Länge (Meter) bzw. Dämpfung (Prozent) – für den Elektronik-Kurs (leyoSCOPE). */
+  | { type: 'cable'; a: string; b: string; length?: number; loss?: number }
   | { type: 'ping'; from: string; to: string }
   /** Gegenprobe: Der Ping darf NICHT ankommen (z.B. VLANs trennen). */
   | { type: 'noPing'; from: string; to: string }
@@ -197,6 +199,7 @@ export const CHECK_TYPES = [
   'sameNetwork',
   'differentNetworks',
   'gateway',
+  'cable',
   'ping',
   'noPing',
   'faultFixed',
@@ -508,6 +511,17 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       if (check.gateway && !gatewayMatches(topology, device, device.gateway, check.gateway)) {
         return fail(id, 'wrongGateway', { name: device.name, actual: device.gateway, expected: check.gateway });
       }
+      return { id, passed: true };
+    }
+    case 'cable': {
+      const a = need(check.a);
+      if (!a) return missing(check.a);
+      const b = need(check.b);
+      if (!b) return missing(check.b);
+      const cable = cablesOf(topology, a.id).find((c) => c.a.device === b.id || c.b.device === b.id);
+      if (!cable) return fail(id, 'cableMissing', { a: a.name, b: b.name });
+      if (check.length !== undefined && (cable.length ?? 0) < check.length) return fail(id, 'cableShort', { expected: check.length, actual: cable.length ?? 0 });
+      if (check.loss !== undefined && (cable.loss ?? 0) < check.loss) return fail(id, 'cableLoss', { expected: check.loss, actual: cable.loss ?? 0 });
       return { id, passed: true };
     }
     case 'ping': {
@@ -1443,6 +1457,12 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'gateway': {
           const gateway = optStr(c.gateway, `${cp}.gateway`);
           check = { type, device: str(c.device, `${cp}.device`), ...(gateway ? { gateway } : {}) };
+          break;
+        }
+        case 'cable': {
+          const length = optNum(c.length, `${cp}.length`);
+          const loss = optNum(c.loss, `${cp}.loss`);
+          check = { type, a: str(c.a, `${cp}.a`), b: str(c.b, `${cp}.b`), ...(length !== undefined ? { length } : {}), ...(loss !== undefined ? { loss } : {}) };
           break;
         }
         case 'ping':
