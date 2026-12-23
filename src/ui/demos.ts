@@ -69,6 +69,8 @@ export type DemoCheck =
   | { kind: 'securedns'; device: string }
   /** Das Gerät hat per OCSP den erwarteten Zertifikatsstatus (good/revoked/unknown) erhalten. */
   | { kind: 'ocsp'; device: string; status: 'good' | 'revoked' | 'unknown' }
+  /** Das Gerät hat eine Seite über HTTPS sicher geladen (Zertifikat geprüft, Schloss). */
+  | { kind: 'httpsSecure'; device: string }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
   | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
 
@@ -746,6 +748,13 @@ export const DEMOS: readonly Demo[] = [
       { sim: false, highlight: 'CA', window: { device: 'CA', tab: 'services' } },
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ocsp 192.168.10.9 2' }, highlight: 'PC 1' },
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ocsp 192.168.10.9 3' }, highlight: 'CA' },
+      { highlight: 'PC 1' },
+    ] },
+  { id: 'https', file: 'https.json', topic: 'security', layers: [7], actions: [{ at: 1500, device: 'PC 1', browse: 'https://www.schule.example/' }], check: { kind: 'httpsSecure', device: 'PC 1' }, until: 9000,
+    tour: [
+      { sim: false, highlight: 'Webserver', window: { device: 'Webserver', tab: 'services' } },
+      { highlight: 'CA', window: { device: 'CA', tab: 'services' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC 1', browse: 'https://www.schule.example/' }, highlight: 'PC 1' },
       { highlight: 'PC 1' },
     ] },
 ];

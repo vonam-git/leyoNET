@@ -12,7 +12,10 @@
   const ca = $derived(device.ca);
   const locked = $derived(editor.viewOnly);
   let error = $state<string | null>(null);
-  let draft = $state({ subject: '', days: 365 });
+  let draft = $state({ subject: '', days: 365, installOn: '' });
+
+  // Rechner, auf denen sich ein Server-Zertifikat installieren lässt (TLS-Dienste).
+  const targets = $derived(editor.topology.devices.filter((d) => ['pc', 'notebook', 'server'].includes(d.type)));
 
   function run(result: { ok: true; value: unknown } | { ok: false; error: { code: string; params?: Record<string, string | number> } }): boolean {
     if (!result.ok) {
@@ -32,7 +35,7 @@
     event.preventDefault();
     const subject = draft.subject.trim();
     if (!subject) return;
-    if (run(issueCertificate(editor.topology, device.id, subject, Number(draft.days) || 0))) draft = { subject: '', days: 365 };
+    if (run(issueCertificate(editor.topology, device.id, subject, Number(draft.days) || 0, draft.installOn || undefined))) draft = { subject: '', days: 365, installOn: '' };
   }
 
   function revoke(serial: string, on: boolean) {
@@ -72,6 +75,12 @@
       <form class="issue" onsubmit={issue}>
         <input placeholder={t('ca.subject')} bind:value={draft.subject} maxlength="60" spellcheck="false" autocomplete="off" />
         <label class="days">{t('ca.days')} <input type="number" min="1" max="3650" bind:value={draft.days} /></label>
+        <label class="install">{t('ca.installOn')}
+          <select bind:value={draft.installOn}>
+            <option value="">{t('ca.installNone')}</option>
+            {#each targets as target (target.id)}<option value={target.id}>{target.name}</option>{/each}
+          </select>
+        </label>
         <button type="submit" disabled={!draft.subject.trim()}>{t('ca.issueBtn')}</button>
       </form>
     {/if}

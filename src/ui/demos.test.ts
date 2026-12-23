@@ -133,6 +133,9 @@ describe('Demo-Netze', () => {
       case 'ocsp':
         expect(sim.getDeviceState(id(check.device)).console.some((l) => l.code === `ocsp.${check.status}`)).toBe(true);
         break;
+      case 'httpsSecure':
+        expect(sim.getDeviceState(id(check.device)).browser?.secure).toBe(true);
+        break;
       case 'lldp':
         expect(sim.getDeviceState(id(check.device)).lldp?.some((n) => n.system === check.neighbor)).toBe(true);
         break;

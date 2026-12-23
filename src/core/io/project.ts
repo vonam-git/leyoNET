@@ -243,6 +243,7 @@ function readCertificate(v: unknown, path: string): Certificate {
     notBefore: day('notBefore'),
     notAfter: day('notAfter'),
     ...(c.ca === true ? { ca: true as const } : {}),
+    ...(c.ocsp !== undefined ? { ocsp: name('ocsp') } : {}),
   };
 }
 

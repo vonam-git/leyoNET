@@ -10,17 +10,21 @@ export interface Url {
   host: string;
   port: number;
   path: string;
+  /** true bei https: Verbindung über TLS, Standard-Port 443, Server weist ein Zertifikat vor. */
+  secure?: boolean;
 }
 
 export type UrlError = 'invalidUrl' | 'httpsUnsupported';
 
-/** Versteht "http://webserver1/index.html", "webserver1/seite.html" und "192.168.0.10". */
+/** Versteht "http://webserver1/index.html", "https://www.example/", "webserver1/seite.html" und "192.168.0.10". */
 export function parseUrl(text: string): Url | UrlError {
   let rest = text.trim();
+  let secure = false;
   const scheme = /^([a-z]+):\/\//i.exec(rest);
   if (scheme) {
-    if (scheme[1]!.toLowerCase() === 'https') return 'httpsUnsupported';
-    if (scheme[1]!.toLowerCase() !== 'http') return 'invalidUrl';
+    const name = scheme[1]!.toLowerCase();
+    if (name === 'https') secure = true;
+    else if (name !== 'http') return 'invalidUrl';
     rest = rest.slice(scheme[0].length);
   }
   const slash = rest.indexOf('/');
@@ -42,10 +46,10 @@ export function parseUrl(text: string): Url | UrlError {
     portText = parts[1];
     if (!host || (parseIp(host) === null && !isValidName(host))) return 'invalidUrl';
   }
-  const port = portText === undefined ? 80 : Number(portText);
+  const port = portText === undefined ? (secure ? 443 : 80) : Number(portText);
   if (!Number.isInteger(port) || port < 1 || port > 65535) return 'invalidUrl';
   if (!/^\/[\x21-\x7e]*$/.test(path)) return 'invalidUrl';
-  return { host, port, path };
+  return { host, port, path, ...(secure ? { secure: true } : {}) };
 }
 
 /** Host für URL und Host-Kopf: IPv6 in eckigen Klammern. */
@@ -54,7 +58,9 @@ export function urlHost(host: string): string {
 }
 
 export function formatUrl(url: Url): string {
-  return `http://${urlHost(url.host)}${url.port === 80 ? '' : `:${url.port}`}${url.path}`;
+  const scheme = url.secure ? 'https' : 'http';
+  const standard = url.secure ? 443 : 80;
+  return `${scheme}://${urlHost(url.host)}${url.port === standard ? '' : `:${url.port}`}${url.path}`;
 }
 
 /** Relativer Link (z.B. aus einer Seite) zur absoluten URL, ausgehend von `base`. */

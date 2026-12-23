@@ -7,10 +7,12 @@ describe('URLs', () => {
     expect(parseUrl('http://Webserver1/index.html')).toEqual({ host: 'webserver1', port: 80, path: '/index.html' });
     expect(parseUrl('webserver1')).toEqual({ host: 'webserver1', port: 80, path: '/' });
     expect(parseUrl('192.168.0.3:8080/a/b.html')).toEqual({ host: '192.168.0.3', port: 8080, path: '/a/b.html' });
-    expect(parseUrl('https://x/')).toBe('httpsUnsupported');
+    expect(parseUrl('https://x/')).toEqual({ host: 'x', port: 443, path: '/', secure: true });
+    expect(parseUrl('https://x:8443/a')).toEqual({ host: 'x', port: 8443, path: '/a', secure: true });
     expect(parseUrl('ftp://x/')).toBe('invalidUrl');
     expect(parseUrl('http://a b/')).toBe('invalidUrl');
     expect(formatUrl({ host: 'w', port: 80, path: '/' })).toBe('http://w/');
+    expect(formatUrl({ host: 'w', port: 443, path: '/', secure: true })).toBe('https://w/');
   });
 
   it('löst relative Links auf', () => {

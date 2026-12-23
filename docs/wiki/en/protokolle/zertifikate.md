@@ -42,8 +42,12 @@ If one is missing, the browser shows a warning instead of the padlock. In large 
 
 If a private key is stolen or a server is shut down, its certificate must be **revoked** before it expires. The verifier asks the CA: is serial X still valid? The answer is **good**, **revoked** or **unknown**. In leyoNET this happens as a short text line `OCSP <serial>` over TCP 2560 – so the exchange is visible in the [[rahmen-und-pakete|capture]]. (Real OCSP is binary, signed and runs over HTTP; the alternative is a **CRL**, a revocation list.)
 
+## HTTPS: the certificate in action
+
+A web server with an installed server certificate also listens on **port 443** (HTTPS). When a browser opens `https://www.schule.example/`, a simplified **TLS handshake** runs: the server presents its certificate, the browser checks the **chain of trust**, **name** and **validity**, and asks via **OCSP** whether it is **revoked**. If everything holds, the page loads encrypted and the browser shows the **padlock**; otherwise it shows a **warning** (untrusted, expired, wrong name, revoked) and does not load the page.
+
 ## In leyoNET
 
-On a server under **Services → Certificates and CA**: switch the CA on (the root is created automatically), then **issue** certificates for names and **revoke** them when needed. Every endpoint has a **trust store** (trusted CAs). The simulated «today» for validity is stored in the project and can be moved forward to show an **expiry**. From a host, `ocsp <CA> <serial>` checks the status. The certificates secure [[http|HTTPS]], the [[reverse-proxy|reverse proxy]], [[verschluesseltes-dns|DoH/DoT]] and syslog over TLS.
+On a server under **Services → Certificates and CA**: switch the CA on (the root is created automatically), then **issue** certificates for names, **install** them directly on a device, or **revoke** them when needed. Every endpoint has a **trust store** under **Services → Trust (CAs)**. The simulated «today» for validity is stored in the project and can be moved forward to show an **expiry**. From a host, `ocsp <CA> <serial>` checks the status; opening `https://…` in the browser shows the check with a padlock or a warning. The certificates secure [[http|HTTPS]], the [[reverse-proxy|reverse proxy]], [[verschluesseltes-dns|DoH/DoT]] and syslog over TLS.
 
 > **Simplified:** no real keys, signatures or ASN.1/DER encoding; OCSP as text instead of over HTTP and unsigned. It is about the **principle** – chain of trust, validity, revocation – not the bit representation.

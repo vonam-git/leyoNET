@@ -4,8 +4,8 @@ kurz: Zertifikate binden einen Namen an eine Zertifizierungsstelle (CA) und mach
 reihenfolge: 27
 schicht: 7 (Anwendung)
 hilfe: [certs]
-demos: [certificates]
-uebungen: [certificate]
+demos: [certificates, https]
+uebungen: [certificate, https]
 normen: [RFC 5280, RFC 6960, RFC 8446]
 protokolle: [Zertifikate und CA (PKI)]
 verwandt: [http, reverse-proxy, verschluesseltes-dns, dns, rahmen-und-pakete]
@@ -50,8 +50,19 @@ Fehlt eines, zeigt der Browser eine Warnung statt des Schlosses. In grossen PKIs
 
 Wird ein privater Schlüssel gestohlen oder ein Server abgeschaltet, muss sein Zertifikat vor Ablauf **widerrufen** werden. Dafür fragt der Prüfer die CA: Ist Seriennummer X noch gültig? Die Antwort ist **good**, **revoked** oder **unknown**. In leyoNET geschieht das als kurze Textzeile `OCSP <Seriennummer>` über TCP 2560 – so ist der Austausch im [[rahmen-und-pakete|Mitschnitt]] sichtbar. (Echtes OCSP ist binär, signiert und läuft über HTTP; die Alternative ist eine **CRL**, eine Sperrliste.)
 
+## HTTPS: das Zertifikat im Einsatz
+
+Ein Webserver mit installiertem Server-Zertifikat hört zusätzlich auf **Port 443** (HTTPS). Ruft ein Browser `https://www.schule.example/` auf, läuft ein vereinfachter **TLS-Handschlag** ab:
+
+1. Der Server zeigt sein Zertifikat vor.
+2. Der Browser prüft die **Vertrauenskette** (CA im Trust Store), den **Namen** und die **Gültigkeit**.
+3. Per **OCSP** fragt er, ob das Zertifikat **widerrufen** ist.
+4. Stimmt alles, lädt die Seite verschlüsselt – der Browser zeigt das **Schloss**. Sonst erscheint eine **Warnung** (nicht vertraut, abgelaufen, falscher Name, widerrufen) und die Seite wird nicht geladen.
+
+So wird aus einem Zertifikat sichtbarer Nutzen: Dasselbe Verfahren sichert auch den [[reverse-proxy|Reverse Proxy]], [[verschluesseltes-dns|DoH/DoT]] und Syslog über TLS.
+
 ## In leyoNET
 
-Auf einem Server unter **Dienste → Zertifikate und CA**: die CA einschalten (die Wurzel entsteht automatisch), dann Zertifikate für Namen **ausstellen** und bei Bedarf **widerrufen**. Jedes Endgerät hat einen **Trust Store** (vertraute CAs). Das simulierte «heute» für die Gültigkeit steht im Projekt und lässt sich vorstellen, um einen **Ablauf** zu zeigen. Von einem Rechner aus prüft `ocsp <CA> <Seriennummer>` den Status. Die Zertifikate sichern [[http|HTTPS]], den [[reverse-proxy|Reverse Proxy]], [[verschluesseltes-dns|DoH/DoT]] und Syslog über TLS.
+Auf einem Server unter **Dienste → Zertifikate und CA**: die CA einschalten (die Wurzel entsteht automatisch), dann Zertifikate für Namen **ausstellen** und dabei direkt **auf einem Gerät installieren** oder bei Bedarf **widerrufen**. Jedes Endgerät hat unter **Dienste → Vertrauen (CAs)** einen **Trust Store** (vertraute CAs). Das simulierte «heute» für die Gültigkeit steht im Projekt und lässt sich vorstellen, um einen **Ablauf** zu zeigen. Von einem Rechner aus prüft `ocsp <CA> <Seriennummer>` den Status; ein Aufruf von `https://…` im Browser zeigt die Prüfung mit Schloss oder Warnung. Die Zertifikate sichern [[http|HTTPS]], den [[reverse-proxy|Reverse Proxy]], [[verschluesseltes-dns|DoH/DoT]] und Syslog über TLS.
 
 > **Vereinfacht:** keine echten Schlüssel, Signaturen oder ASN.1/DER-Kodierung; OCSP als Text statt über HTTP und unsigniert. Es geht um das **Prinzip** – Vertrauenskette, Gültigkeit, Widerruf – nicht um die Bitdarstellung.

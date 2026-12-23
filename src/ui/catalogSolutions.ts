@@ -51,6 +51,7 @@ import {
   setReverseProxy,
   setCertAuthority,
   issueCertificate,
+  setCaTrust,
   setLldp,
   setMonitorSource,
   setMonitorDestination,
@@ -404,6 +405,12 @@ export const SOLUTIONS: Record<string, (t: Topology) => Topology> = {
   certificate: (t) => {
     const ca = byName(t, 'CA');
     return unwrap(issueCertificate(unwrap(setCertAuthority(t, ca, true)), ca, 'www.schule.example', 365));
+  },
+  https: (t) => {
+    const ca = byName(t, 'CA');
+    // Zertifikat für den Webserver ausstellen und dort installieren, dann der CA auf PC 1 vertrauen.
+    const issued = unwrap(issueCertificate(t, ca, 'www.schule.example', 365, byName(t, 'Webserver')));
+    return unwrap(setCaTrust(issued, byName(issued, 'PC 1'), 'CA Root CA', true));
   },
   'lldp-map': (t) => ['SW Büro', 'SW Kern', 'Router'].reduce((acc, n) => unwrap(setLldp(acc, byName(acc, n), true)), t),
   'span-mirror': (t) => {

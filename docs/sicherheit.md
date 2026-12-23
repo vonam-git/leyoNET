@@ -492,11 +492,12 @@ Ein Server nimmt HTTP (Port 80) an und leitet jede Anfrage nach Host-Kopf und Pf
 
 ## Verschlüsselung und Zertifikate (CA/PKI, ab 1.22.0)
 
-Ein Server arbeitet als Zertifizierungsstelle (CA), stellt Zertifikate aus und widerruft sie; Statusabfragen laufen über OCSP (TCP 2560, `sim/pki.ts`). Alles läuft nur in der Simulation.
+Ein Server arbeitet als Zertifizierungsstelle (CA), stellt Zertifikate aus und widerruft sie; Statusabfragen laufen über OCSP (TCP 2560, `sim/pki.ts`). Ein Webserver mit Server-Zertifikat hört auf Port 443; der Browser prüft das vorgezeigte Zertifikat (`verifyPresented` in `model/pki.ts`) und danach den Widerruf über OCSP, bevor er die Seite lädt. Alles läuft nur in der Simulation.
 
 | Angriff | Abwehr |
 |---|---|
 | Server lahmlegen (überlange/kaputte OCSP-Anfragen) | Der Responder puffert je Verbindung höchstens 256 Zeichen bis zur ersten Zeile, antwortet einmal (`good`/`revoked`/`unknown`/`error`) und sonst nicht; keine Rekursion, keine Weiterleitung. |
+| Ungeprüftes HTTPS (Browser akzeptiert jedes Zertifikat) | Vor dem Senden der Anfrage prüft der Browser Vertrauenskette, Name und Gültigkeit (`verifyPresented`) und fragt per OCSP den Widerruf ab; bei jedem Fehler bricht er mit einer Warnung ab (`browser.cert.*`), statt die Seite zu laden. Tests in `src/core/sim/https.test.ts`. |
 | Manipulierte Zertifikate/CA in der Projektdatei | `parseProject` prüft jedes Zertifikat (`readCertificate`): Betreff/Aussteller/Seriennummer 1–60 Zeichen, gültige Datumsangaben (JJJJ-MM-TT). Eine CA gibt es nur auf Servern (`canCa`), höchstens 16 ausgestellte Zertifikate und 16 vertraute CAs; ein Server-Zertifikat nur auf Rechnern. Falsche Werte ergeben einen Fehler statt einer Ausnahme. |
 | Vorgetäuschte Sicherheit | Der Mitschnitt und die Doku sagen offen, dass es keine echten Schlüssel/Signaturen, keine ASN.1-Kodierung und kein echtes OCSP über HTTP gibt. Die Prüfung der Kette (`verifyChain`) ist bewusst sichtbar: Name, Gültigkeit, Aussteller, Trust Store – damit Lernende verstehen, worauf Vertrauen beruht. |
 | Falsches Vertrauen | Ohne passenden Trust-Store-Eintrag gilt ein Zertifikat als `untrusted`; ein widerrufenes gibt OCSP als `revoked` zurück. Der Schleifen-/Selbstbezug entsteht nicht, weil OCSP ein eigener, einfacher Dienst ohne Weiterleitung ist. |

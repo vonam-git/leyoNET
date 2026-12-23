@@ -30,8 +30,8 @@ export function makeRoot(name: string, today: string, serial = '1'): Certificate
 }
 
 /** Von einer CA ausgestelltes Zertifikat für `subject`, `validDays` Tage gültig ab `today`. */
-export function issue(caName: string, subject: string, serial: string, today: string, validDays: number): Certificate {
-  return { subject, issuer: caName, serial, notBefore: today, notAfter: addDays(today, validDays) };
+export function issue(caName: string, subject: string, serial: string, today: string, validDays: number, ocsp?: string): Certificate {
+  return { subject, issuer: caName, serial, notBefore: today, notAfter: addDays(today, validDays), ...(ocsp ? { ocsp } : {}) };
 }
 
 /** Gültigkeit eines Zertifikats bezogen auf das simulierte Datum (ohne Widerruf). */
@@ -55,6 +55,21 @@ export function nameMatches(subject: string, host: string): boolean {
 }
 
 export type ChainVerdict = 'ok' | 'untrusted' | 'expired' | 'notYet' | 'nameMismatch' | 'issuerUnknown';
+
+export type PresentedVerdict = 'ok' | 'untrusted' | 'expired' | 'notYet' | 'nameMismatch';
+
+/**
+ * Prüfung eines vom Server vorgezeigten Zertifikats durch einen Client (Browser), ohne Widerruf
+ * (der kommt danach über OCSP). Vertraut wird nach dem **Namen** der ausstellenden CA im Trust Store –
+ * echte Browser prüfen hier die Signatur gegen den gespeicherten Wurzelschlüssel.
+ */
+export function verifyPresented(cert: Certificate, host: string, today: string, trusted: readonly string[]): PresentedVerdict {
+  if (!nameMatches(cert.subject, host)) return 'nameMismatch';
+  const status = dateStatus(cert, today);
+  if (status !== 'valid') return status;
+  if (!trusted.includes(cert.issuer)) return 'untrusted';
+  return 'ok';
+}
 
 /**
  * Statische Prüfung der Zertifikatskette (ohne Widerruf, der kommt über OCSP):

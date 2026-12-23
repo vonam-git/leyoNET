@@ -1357,7 +1357,8 @@ export function issueCertificate(
   if (!Number.isInteger(validDays) || validDays < 1 || validDays > 3650) return fail('certValidityInvalid');
   if (ca.ca.issued.length >= MAX_ISSUED_CERTS) return fail('tooManyCerts');
   const serial = String(ca.ca.nextSerial);
-  const cert = issue(ca.ca.root.subject, name, serial, pkiToday(t), validDays);
+  const ocspAddr = ca.interfaces.find((i) => i.ip)?.ip?.split('/')[0];
+  const cert = issue(ca.ca.root.subject, name, serial, pkiToday(t), validDays, ocspAddr);
   let next = updateDevice(t, caId, (d) => ({
     ...d,
     ca: { ...d.ca!, nextSerial: d.ca!.nextSerial + 1, issued: [...d.ca!.issued, { cert }] },

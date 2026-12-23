@@ -1094,6 +1094,8 @@ export interface Certificate {
   notAfter: string;
   /** true beim selbstsignierten Wurzelzertifikat einer CA. */
   ca?: true;
+  /** Adresse des OCSP-Responders der ausstellenden CA (wie die AIA-Erweiterung in RFC 5280). */
+  ocsp?: string;
 }
 
 /** Ein von der CA ausgestelltes Zertifikat samt Widerrufszustand (für CRL/OCSP). */

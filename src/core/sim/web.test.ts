@@ -137,11 +137,9 @@ group('Fehlerfälle beim Abruf', () => {
     expect(steps(sim, client).at(-1)).toBe('browser.tcp.timeout');
   });
 
-  it('lehnt https und unlesbare Adressen ab', () => {
+  it('lehnt unlesbare Adressen ab', () => {
     const { net, client } = network();
     const sim = new Simulation(net.topology);
-    sim.browse(client, 'https://webserver1/');
-    expect(steps(sim, client)).toEqual(['browser.httpsUnsupported']);
     sim.browse(client, 'http://web server/');
     expect(steps(sim, client)).toEqual(['browser.invalidUrl']);
   });

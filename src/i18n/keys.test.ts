@@ -52,6 +52,10 @@ describe('Sprachdatei', () => {
       ...['refused', 'timeout', 'reset', ...sendErrors].map((e) => `console.browser.tcp.${e}`),
       'console.browser.invalidUrl',
       'console.browser.httpsUnsupported',
+      'console.browser.tls',
+      'console.browser.ocsp',
+      'console.browser.secure',
+      ...['none', 'untrusted', 'expired', 'notYet', 'nameMismatch', 'revoked'].map((e) => `console.browser.cert.${e}`),
       ...dnsErrors.concat('invalidName', 'nxdomain').map((e) => `console.mail.dns.${e}`),
       ...['refused', 'timeout', 'reset', ...sendErrors].map((e) => `console.mail.tcp.${e}`),
       // OSPFv2 und OSPFv3 teilen den Ablauf: ospf.* bzw. ospf6.*

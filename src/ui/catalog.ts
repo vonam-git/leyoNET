@@ -19,6 +19,7 @@ import {
   setSipServer,
   setVoip,
   addDnsRecord,
+  setCertAuthority,
   setDnsServerEnabled,
   setHostService,
   setCliConfig,
@@ -299,6 +300,38 @@ const ENTRIES: CatalogEntry[] = [
       return {
         topology: s.topology,
         tasks: task('certificate', 3, [goal('certificate', 1, { type: 'certIssued', ca: 'CA', subject: 'www.schule.example' })]),
+      };
+    },
+  },
+  {
+    id: 'https',
+    stars: 3,
+    features: ['service.certs'],
+    build() {
+      const s = new Start()
+        .add('pc', 'PC 1', -300, 0)
+        .add('switch', 'Switch', -80, 0)
+        .add('server', 'Webserver', 160, -140)
+        .add('server', 'DNS', 160, 0)
+        .add('server', 'CA', 160, 140)
+        .link('PC 1', 'Switch')
+        .link('Webserver', 'Switch')
+        .link('DNS', 'Switch')
+        .link('CA', 'Switch')
+        .host('PC 1', '10.1.1.10', '24', undefined, '10.1.1.53')
+        .host('Webserver', '10.1.1.80', '24')
+        .host('DNS', '10.1.1.53', '24')
+        .host('CA', '10.1.1.9', '24')
+        .apply((topology, id) => {
+          let next = unwrap(setWebServerEnabled(topology, id('Webserver'), true));
+          next = unwrap(saveWebFile(next, id('Webserver'), { path: '/index.html', content: t('catalog.https.page') }));
+          next = unwrap(setDnsServerEnabled(next, id('DNS'), true));
+          next = unwrap(addDnsRecord(next, id('DNS'), { name: 'www.schule.example', type: 'A', value: '10.1.1.80', ttl: 300 }));
+          return unwrap(setCertAuthority(next, id('CA'), true));
+        });
+      return {
+        topology: s.topology,
+        tasks: task('https', 3, [goal('https', 1, { type: 'http', from: 'PC 1', url: 'https://www.schule.example/index.html' })]),
       };
     },
   },
