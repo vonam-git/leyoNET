@@ -551,3 +551,12 @@ Ein Server hält Benutzer und Gruppen zentral (Realm, Hauptgeheimnis, Benutzer m
 | Gefälschtes Ticket | Der KDC prüft das Ticket-Granting Ticket gegen den aus dem Geheimnis abgeleiteten krbtgt-Schlüssel; ein erfundenes Ticket wird abgelehnt (Pre-Auth-Fehler). |
 | Verzeichnis-Daten aus der Datei als Einschleusung oder Bremse | `parseProject` prüft streng: Dienst nur auf Rechnern (`canHostServices`); Realm/Geheimnis 1–64 Zeichen und vorhanden; mindestens ein Benutzer; Benutzername/Passwort/Gruppen je 1–64 Zeichen; die zentrale Anmeldung mit IPv4-Adresse (`parseIp`), Realm, Benutzer, Passwort und einem erlaubten Verfahren (`ldap`/`kerberos`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
 | Kein ausführbarer Code | LDAP- und Kerberos-Server sind reine Rechenschritte über die Konfiguration; es gibt keine echte Verzeichnis- oder KDC-Software und keinen Netzzugriff nach aussen. |
+
+## Monitoring-Dashboard (ab 1.25.0)
+
+Der Reiter «Monitoring» ist eine reine **Live-Ansicht**: Er aggregiert die Zustände, die die Überwachungsstation über ihre bestehenden Dienste (SNMP-Manager, Metrik-Server, Flussdaten-/Telemetrie-Collector) ohnehin erhebt, und leitet daraus Kennzahlen und eine Alarmliste ab.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Keine neue Angriffsfläche | Das Dashboard liest nur bereits berechnete Zustände (`getDeviceState`) und ändert nichts an der Konfiguration; es gibt keine neuen Operationen, Endpunkte oder Netznachrichten. |
+| Unbegrenztes Wachstum | Die zugrunde liegenden Collectoren begrenzen schon Zahl der Ziele, Proben und Verlaufswerte; das Dashboard schneidet die Zeitleiste zusätzlich auf die letzten Punkte zu. |
