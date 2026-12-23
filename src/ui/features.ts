@@ -111,6 +111,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.vpn', 'network', 4),
   f('net.verbund', 'network', 2),
   f('net.ipv6', 'network', 4),
+  f('net.dhcpv6pd', 'network', 4),
   f('net.dsLite', 'network', 4),
   f('net.cli', 'network', 3),
   f('net.ssh', 'network', 4),
@@ -253,6 +254,7 @@ export function usedFeatures(t: Topology): string[] {
       if (i.cgnat) used.add('net.cgnat');
       if (i.sfp) used.add('medium.fiber');
       if (i.ipv6) used.add('net.ipv6');
+      if (i.pd6Pool || i.pd6Client || i.pd6Lan) (used.add('net.ipv6'), used.add('net.dhcpv6pd'));
     }
   }
   for (const c of t.cables) {

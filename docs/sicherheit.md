@@ -552,6 +552,16 @@ Ein Server hält Benutzer und Gruppen zentral (Realm, Hauptgeheimnis, Benutzer m
 | Verzeichnis-Daten aus der Datei als Einschleusung oder Bremse | `parseProject` prüft streng: Dienst nur auf Rechnern (`canHostServices`); Realm/Geheimnis 1–64 Zeichen und vorhanden; mindestens ein Benutzer; Benutzername/Passwort/Gruppen je 1–64 Zeichen; die zentrale Anmeldung mit IPv4-Adresse (`parseIp`), Realm, Benutzer, Passwort und einem erlaubten Verfahren (`ldap`/`kerberos`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
 | Kein ausführbarer Code | LDAP- und Kerberos-Server sind reine Rechenschritte über die Konfiguration; es gibt keine echte Verzeichnis- oder KDC-Software und keinen Netzzugriff nach aussen. |
 
+## DHCPv6-Präfixdelegation (ab 1.25.0)
+
+Die Präfix-Delegation (IA_PD, RFC 9915) läuft vollständig im Simulationskern und erzeugt keine echten Netzzugriffe.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Unbegrenzte Delegation | Delegierte Präfixe werden je Client-MAC genau einmal vergeben (Map), nicht bei jeder Nachricht neu; die Zahl ist durch die Zahl der Geräte im Plan begrenzt. |
+| Ungültiges Delegationspräfix | Das Präfix wird beim Speichern geprüft (gültige, nicht link-lokale/Multicast-Unicast-Adresse, Länge 1–64) und beim Laden erneut streng über die Allowlist des Projekt-Parsers geführt. |
+| Falsche Rückroute | Der delegierende Router trägt die Route zum delegierten Präfix nur beim Request ein, und nur über die Link-Local-Quelle des anfragenden Routers am empfangenden Anschluss. |
+
 ## Monitoring-Dashboard (ab 1.25.0)
 
 Der Reiter «Monitoring» ist eine reine **Live-Ansicht**: Er aggregiert die Zustände, die die Überwachungsstation über ihre bestehenden Dienste (SNMP-Manager, Metrik-Server, Flussdaten-/Telemetrie-Collector) ohnehin erhebt, und leitet daraus Kennzahlen und eine Alarmliste ab.

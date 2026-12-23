@@ -3178,9 +3178,9 @@ function hasLink6(device: Device, index: number): boolean {
 }
 
 /** Ein IPv6-Feld eines Ports oder SVIs setzen (undefined = entfernen). */
-function updateLink6<K extends 'ipv6' | 'dhcp6' | 'dns6'>(t: Topology, id: string, index: number, key: K, value: (K extends 'dhcp6' ? true : string) | undefined): Topology {
+function updateLink6<K extends 'ipv6' | 'dhcp6' | 'dns6' | 'pd6Pool' | 'pd6Len' | 'pd6Client' | 'pd6Lan'>(t: Topology, id: string, index: number, key: K, value: (K extends 'dhcp6' | 'pd6Client' | 'pd6Lan' ? true : K extends 'pd6Len' ? number : string) | undefined): Topology {
   const ref = decodeIface(index);
-  const apply = <T extends Partial<Record<'ipv6' | 'dhcp6' | 'dns6', unknown>>>(item: T): T => (value === undefined ? (without(item, key) as T) : { ...item, [key]: value });
+  const apply = <T extends Partial<Record<'ipv6' | 'dhcp6' | 'dns6' | 'pd6Pool' | 'pd6Len' | 'pd6Client' | 'pd6Lan', unknown>>>(item: T): T => (value === undefined ? (without(item, key) as T) : { ...item, [key]: value });
   return updateDevice(t, id, (d) =>
     ref.kind === 'svi' ? { ...d, svis: (d.svis ?? []).map((s) => (s.vlan === ref.vlan ? apply(s) : s)) } : { ...d, interfaces: d.interfaces.map((i) => (i.index === index ? apply(i) : i)) },
   );
@@ -3221,6 +3221,46 @@ export function setInterfaceDns6(t: Topology, id: string, index: number, dns: st
   const checked = checkDns6(dns, 'dns6');
   if (!checked.ok) return checked;
   return ok(updateLink6(t, id, index, 'dns6', checked.value ?? undefined));
+}
+
+/** Präfix-Delegation, Server (RFC 9915): aus diesem Präfix delegiert der Anschluss Teilpräfixe. */
+export function setInterfacePd6Pool(t: Topology, id: string, index: number, text: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  if (!text?.trim()) return ok(updateLink6(t, id, index, 'pd6Pool', undefined));
+  const parsed = parseCidr6(text);
+  if (!parsed || isMulticast6(parsed.address) || isLinkLocal6(parsed.address) || parsed.address === 0n) return { ok: false, error: { code: 'invalidIp6', params: { value: text.trim() }, field: 'pd6Pool' } };
+  return ok(updateLink6(t, id, index, 'pd6Pool', formatCidr6(parsed.address, parsed.prefix)));
+}
+
+/** Präfix-Delegation, Server: Länge der delegierten Teilpräfixe (z.B. 56). */
+export function setInterfacePd6Len(t: Topology, id: string, index: number, len: number | undefined): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  const value = len && len >= 1 && len <= 64 ? Math.floor(len) : undefined;
+  return ok(updateLink6(t, id, index, 'pd6Len', value));
+}
+
+/** Präfix-Delegation, Client: dieser Anschluss fordert ein Präfix an. */
+export function setInterfacePd6Client(t: Topology, id: string, index: number, enabled: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  return ok(updateLink6(t, id, index, 'pd6Client', enabled ? true : undefined));
+}
+
+/** Präfix-Delegation, Client: dieser Anschluss erhält ein /64 aus dem delegierten Präfix. */
+export function setInterfacePd6Lan(t: Topology, id: string, index: number, enabled: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  return ok(updateLink6(t, id, index, 'pd6Lan', enabled ? true : undefined));
 }
 
 /** IPv6 eines Endgeräts: automatisch oder feste Adresse mit Standardgateway. */

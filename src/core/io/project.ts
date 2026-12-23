@@ -515,6 +515,18 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (io.dhcp6 !== undefined && bool(io.dhcp6, `${p}.dhcp6`)) iface.dhcp6 = true;
     if (io.dns6 !== undefined) iface.dns6 = ip6(io.dns6, `${p}.dns6`);
+    if (io.pd6Pool !== undefined) {
+      const c = parseCidr6(str(io.pd6Pool, `${p}.pd6Pool`));
+      if (!c || isMulticast6(c.address) || isLinkLocal6(c.address) || c.address === 0n) throw new Invalid(`${p}.pd6Pool`);
+      iface.pd6Pool = formatCidr6(c.address, c.prefix);
+    }
+    if (io.pd6Len !== undefined) {
+      const n = int(io.pd6Len, `${p}.pd6Len`);
+      if (n < 1 || n > 64) throw new Invalid(`${p}.pd6Len`);
+      iface.pd6Len = n;
+    }
+    if (io.pd6Client !== undefined && bool(io.pd6Client, `${p}.pd6Client`)) iface.pd6Client = true;
+    if (io.pd6Lan !== undefined && bool(io.pd6Lan, `${p}.pd6Lan`)) iface.pd6Lan = true;
     return iface;
   });
 

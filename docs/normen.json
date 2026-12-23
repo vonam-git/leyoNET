@@ -637,7 +637,7 @@
     },
     "9915": {
       "titel": "Dynamic Host Configuration Protocol for IPv6 (DHCPv6)",
-      "verwendung": "DHCPv6: Solicit, Advertise, Request, Reply"
+      "verwendung": "DHCPv6: Solicit, Advertise, Request, Reply; Präfix-Delegation (IA_PD)"
     }
   },
   "weitere": [

@@ -84,7 +84,8 @@ export type DemoCheck =
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
   | { kind: 'wlc'; device: string; aps: number; vlans: number[] }
   /** Das Endgerät hat sich zentral am Verzeichnisdienst angemeldet (optional mit dieser Gruppe). */
-  | { kind: 'directory'; device: string; group?: string };
+  | { kind: 'directory'; device: string; group?: string }
+  | { kind: 'prefixDelegation'; device: string; prefix: string };
 
 /**
  * Schritt einer geführten Demo. Den Text spricht der Avatar
@@ -430,6 +431,13 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'PC 2', window: { device: 'PC 2', tab: 'general' } },
       { sim: true, pause: false, highlight: 'PC 1' },
       { highlight: 'PC 2' },
+    ] },
+  { id: 'dhcpv6-pd', file: 'dhcpv6-pd.json', topic: 'routing', layers: [3, 7], actions: [], check: { kind: 'prefixDelegation', device: 'Heimrouter', prefix: '2001:db8:ff00::/56' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'Provider', window: { device: 'Provider', tab: 'addresses' } },
+      { highlight: 'Heimrouter', window: { device: 'Heimrouter', tab: 'addresses' } },
+      { sim: true, pause: false, highlight: 'Heimrouter', window: { device: 'Heimrouter', tab: 'state' } },
+      { highlight: 'PC', window: { device: 'PC', tab: 'state' } },
     ] },
   {
     id: 'vxlan',

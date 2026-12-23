@@ -102,6 +102,12 @@ export interface Dhcpv6Message {
   /** Gültigkeit in Sekunden. */
   lifetime?: number;
   dns?: string;
+  /** Präfix-Delegation (IA_PD, RFC 9915): Der Client fordert ein Präfix an. */
+  pd?: boolean;
+  /** Präfix-Delegation: das vom Server delegierte Präfix (Netzadresse). */
+  delegated?: string;
+  /** Präfix-Delegation: Länge des delegierten Präfixes (z.B. 56). */
+  delegatedLength?: number;
 }
 
 /**

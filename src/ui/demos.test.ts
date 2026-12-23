@@ -194,6 +194,10 @@ describe('Demo-Netze', () => {
         if (check.group) expect(login?.groups ?? []).toContain(check.group);
         break;
       }
+      case 'prefixDelegation': {
+        expect(sim.getDeviceState(id(check.device)).ipv6?.delegatedPrefix).toBe(check.prefix);
+        break;
+      }
     }
   });
 });

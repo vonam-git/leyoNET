@@ -112,6 +112,10 @@ import {
   setInterfaceIpv6,
   setInterfaceDhcp6,
   setInterfaceDns6,
+  setInterfacePd6Pool,
+  setInterfacePd6Len,
+  setInterfacePd6Client,
+  setInterfacePd6Lan,
   configureHost6,
   addStaticRoute6,
   removeStaticRoute6,
@@ -1246,6 +1250,22 @@ class Editor {
 
   setInterfaceDns6(id: string, index: number, dns: string): TopologyError | null {
     return this.#applyForm(setInterfaceDns6(this.topology, id, index, dns));
+  }
+
+  setInterfacePd6Pool(id: string, index: number, text: string): TopologyError | null {
+    return this.#applyForm(setInterfacePd6Pool(this.topology, id, index, text));
+  }
+
+  setInterfacePd6Len(id: string, index: number, len: number | undefined) {
+    this.#edit(setInterfacePd6Len(this.topology, id, index, len));
+  }
+
+  setInterfacePd6Client(id: string, index: number, enabled: boolean) {
+    this.#edit(setInterfacePd6Client(this.topology, id, index, enabled));
+  }
+
+  setInterfacePd6Lan(id: string, index: number, enabled: boolean) {
+    this.#edit(setInterfacePd6Lan(this.topology, id, index, enabled));
   }
 
   configureHost6(id: string, input: Host6Input): TopologyError | null {

@@ -27,27 +27,32 @@
 
   let drafts = $state<Record<number, string>>({});
   let dnsDrafts = $state<Record<number, string>>({});
+  let poolDrafts = $state<Record<number, string>>({});
   let dnsError = $state<{ index: number; text: string } | null>(null);
   let error = $state<{ index: number; text: string } | null>(null);
+  let poolError = $state<{ index: number; text: string } | null>(null);
   let aftr = $state('');
   let aftrError = $state<string | null>(null);
 
-  const sync = new DraftSync<{ drafts: Record<number, string>; dnsDrafts: Record<number, string>; aftr: string }>();
+  const sync = new DraftSync<{ drafts: Record<number, string>; dnsDrafts: Record<number, string>; poolDrafts: Record<number, string>; aftr: string }>();
   $effect(() => {
     const next = {
       drafts: Object.fromEntries(ports.map((i) => [i.index, i.ipv6 ?? ''])),
       dnsDrafts: Object.fromEntries(ports.map((i) => [i.index, i.dns6 ?? ''])),
+      poolDrafts: Object.fromEntries(ports.map((i) => [i.index, i.pd6Pool ?? ''])),
       aftr: device.dsLite?.aftr ?? '',
     };
     const id = device.id;
     untrack(() => {
-      const r = sync.sync(id, { drafts, dnsDrafts, aftr }, next);
+      const r = sync.sync(id, { drafts, dnsDrafts, poolDrafts, aftr }, next);
       drafts = { ...r.draft.drafts };
       dnsDrafts = { ...r.draft.dnsDrafts };
+      poolDrafts = { ...r.draft.poolDrafts };
       aftr = r.draft.aftr;
       if (r.changed) {
         dnsError = null;
         error = null;
+        poolError = null;
         aftrError = null;
       }
     });
@@ -75,6 +80,19 @@
       return false;
     }
     if (dnsError?.index === index) dnsError = null;
+    return true;
+  }
+
+  /** Präfix-Delegation, Server: das Präfix, aus dem delegiert wird. */
+  function savePool(index: number, quiet: boolean): boolean {
+    const draft = (poolDrafts[index] ?? '').trim();
+    if (draft === (byIndex(index)?.pd6Pool ?? '')) return true;
+    const failure = editor.setInterfacePd6Pool(device.id, index, draft);
+    if (failure) {
+      if (!quiet) poolError = { index, text: t(`error.${failure.code}`, failure.params) };
+      return false;
+    }
+    if (poolError?.index === index) poolError = null;
     return true;
   }
 
@@ -120,6 +138,26 @@
         </form>
         {#if dnsError?.index === iface.index}<p class="error" role="alert">{dnsError.text}</p>{/if}
       {/if}
+    {/if}
+    {#if !compact && announces && ui.has('net.dhcpv6pd') && !(device.type === 'cpe' && iface.index === CPE_LAN)}
+      <div class="pd" data-help="dhcpv6pd">
+        <label class="check">
+          <input type="checkbox" checked={!!iface.pd6Client} disabled={!editor.editable} onchange={(e) => editor.setInterfacePd6Client(device.id, iface.index, e.currentTarget.checked)} />
+          {t('ipv6.pd.client')}
+        </label>
+        <label class="check">
+          <input type="checkbox" checked={!!iface.pd6Lan} disabled={!editor.editable} onchange={(e) => editor.setInterfacePd6Lan(device.id, iface.index, e.currentTarget.checked)} />
+          {t('ipv6.pd.lanRecv')}
+        </label>
+        <form class="iface" use:autosave={(quiet) => savePool(iface.index, quiet)} onsubmit={(e) => (e.preventDefault(), savePool(iface.index, false))}>
+          <span class="label">{t('ipv6.pd.pool')}</span>
+          <input bind:value={poolDrafts[iface.index]} placeholder="2001:db8:ff00::/40" disabled={!editor.editable} aria-label={t('ipv6.pd.poolOf', { iface: interfaceLabel(device, iface.index) })} aria-invalid={poolError?.index === iface.index} spellcheck="false" autocomplete="off" />
+        </form>
+        {#if poolError?.index === iface.index}<p class="error" role="alert">{poolError.text}</p>{/if}
+        {#if iface.pd6Pool}
+          <label class="len">{t('ipv6.pd.len')} <input type="number" min="1" max="64" value={iface.pd6Len ?? 56} disabled={!editor.editable} onchange={(e) => editor.setInterfacePd6Len(device.id, iface.index, Number(e.currentTarget.value) || undefined)} /></label>
+        {/if}
+      </div>
     {/if}
   {/each}
 
@@ -187,6 +225,20 @@
   }
   .check input {
     width: auto;
+  }
+  .pd {
+    margin: 2px 0 8px;
+    padding-left: 8px;
+    border-left: 2px solid var(--border);
+  }
+  .len {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+  .len input {
+    width: 4em;
   }
   .muted {
     margin: 0 0 4px;

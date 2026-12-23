@@ -274,6 +274,14 @@ export interface NetInterface {
   dhcp6?: boolean;
   /** Nur Router/Internet-Box: IPv6-DNS-Server, den dieses Netz im Router Advertisement (RDNSS) und per DHCPv6 erhält. */
   dns6?: string;
+  /** Präfix-Delegation (RFC 9915): aus diesem Präfix (z.B. "2001:db8:ff00::/40") delegiert dieser Anschluss Teilpräfixe an anfragende Router. */
+  pd6Pool?: string;
+  /** Präfix-Delegation: Länge der delegierten Teilpräfixe (Standard 56). */
+  pd6Len?: number;
+  /** Präfix-Delegation: dieser Anschluss (zum Provider) fordert per DHCPv6 ein Präfix an. */
+  pd6Client?: boolean;
+  /** Präfix-Delegation: dieser Anschluss (ins eigene Netz) erhält ein /64 aus dem delegierten Präfix und kündigt es per Router Advertisement an. */
+  pd6Lan?: boolean;
 }
 
 /**
