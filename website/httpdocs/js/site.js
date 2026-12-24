@@ -115,6 +115,22 @@
     video.addEventListener('play', show);
     video.addEventListener('pause', show);
     show();
+    /* Ton an/aus: Browser starten den Film stumm (Pflicht), ein Klick schaltet den Ton dazu. */
+    const sound = film.querySelector('.dc-sound');
+    if (sound) {
+      const showSound = () => {
+        sound.classList.toggle('on', !video.muted);
+        sound.setAttribute('aria-label', video.muted ? sound.dataset.labelOn : sound.dataset.labelOff);
+        sound.title = sound.getAttribute('aria-label');
+      };
+      sound.addEventListener('click', () => {
+        video.muted = !video.muted;
+        if (!video.muted) video.play().catch(() => {});
+        showSound();
+      });
+      video.addEventListener('volumechange', showSound);
+      showSound();
+    }
   }
 
   /* --- Schulung: ein Video nach dem anderen, Kapitel zum Anspringen -------------------------------
