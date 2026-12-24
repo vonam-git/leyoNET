@@ -8,7 +8,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
+import { cleanPbx, checkContainerHost, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect, setFileShare, setReverseProxy, canCa, MAX_ISSUED_CERTS, MAX_TRUSTED_CAS } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel, type VpnUser } from '../model/security';
@@ -16,6 +16,9 @@ import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
 import { logicalInterfaces, sviId, vrfOfIface } from '../net/routing';
 import type {
+  SdwanPolicy,
+  Container,
+  ContainerHostConfig,
   DhcpPool,
   PoeStandard,
   Cable,
@@ -29,6 +32,9 @@ import type {
   Floor,
   NetInterface,
   RadiusUser,
+  DirectoryUser,
+  DirectoryServerConfig,
+  DirectoryClientConfig,
   SfpModule,
   StaticRoute,
   SubInterface,
@@ -512,6 +518,18 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (io.dhcp6 !== undefined && bool(io.dhcp6, `${p}.dhcp6`)) iface.dhcp6 = true;
     if (io.dns6 !== undefined) iface.dns6 = ip6(io.dns6, `${p}.dns6`);
+    if (io.pd6Pool !== undefined) {
+      const c = parseCidr6(str(io.pd6Pool, `${p}.pd6Pool`));
+      if (!c || isMulticast6(c.address) || isLinkLocal6(c.address) || c.address === 0n) throw new Invalid(`${p}.pd6Pool`);
+      iface.pd6Pool = formatCidr6(c.address, c.prefix);
+    }
+    if (io.pd6Len !== undefined) {
+      const n = int(io.pd6Len, `${p}.pd6Len`);
+      if (n < 1 || n > 64) throw new Invalid(`${p}.pd6Len`);
+      iface.pd6Len = n;
+    }
+    if (io.pd6Client !== undefined && bool(io.pd6Client, `${p}.pd6Client`)) iface.pd6Client = true;
+    if (io.pd6Lan !== undefined && bool(io.pd6Lan, `${p}.pd6Lan`)) iface.pd6Lan = true;
     return iface;
   });
 
@@ -623,6 +641,7 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (dns.doh !== undefined && bool(dns.doh, `${p}.doh`)) device.dnsServer.doh = true;
     if (dns.dot !== undefined && bool(dns.dot, `${p}.dot`)) device.dnsServer.dot = true;
+    if (dns.dns64 !== undefined && bool(dns.dns64, `${p}.dns64`)) device.dnsServer.dns64 = true;
   }
   for (const key of ['arpGuard', 'synCookies'] as const) {
     if (o[key] === undefined) continue;
@@ -650,6 +669,37 @@ function readDevice(v: unknown, path: string): Device {
       return { path: filePath, content: text(f.content, `${fp}.content`, MAX_WEB_FILE) };
     });
     device.webServer = { files };
+  }
+  if (o.containerHost !== undefined) {
+    if (type !== 'server') throw new Invalid(`${path}.containerHost`);
+    const cp = `${path}.containerHost`;
+    const v = obj(o.containerHost, cp);
+    const containers: Container[] = arr(v.containers, `${cp}.containers`).map((raw, i) => {
+      const p2 = `${cp}.containers[${i}]`;
+      const c = obj(raw, p2);
+      const web = c.web === undefined ? undefined : arr(c.web, `${p2}.web`).map((raw2, j): WebFile => {
+        const fp = `${p2}.web[${j}]`;
+        const f = obj(raw2, fp);
+        const filePath = str(f.path, `${fp}.path`);
+        if (!isValidPath(filePath)) throw new Invalid(`${fp}.path`);
+        return { path: filePath, content: text(f.content, `${fp}.content`, MAX_WEB_FILE) };
+      });
+      const publish = c.publish === undefined ? undefined : arr(c.publish, `${p2}.publish`).map((raw3, k) => {
+        const pp = `${p2}.publish[${k}]`;
+        const e = obj(raw3, pp);
+        return { hostPort: int(e.hostPort, `${pp}.hostPort`), containerPort: int(e.containerPort, `${pp}.containerPort`) };
+      });
+      return {
+        name: str(c.name, `${p2}.name`).slice(0, 40),
+        ...(c.image !== undefined ? { image: str(c.image, `${p2}.image`).slice(0, 40) } : {}),
+        ip: str(c.ip, `${p2}.ip`),
+        ...(publish ? { publish } : {}),
+        ...(web ? { web } : {}),
+      };
+    });
+    const config: ContainerHostConfig = { subnet: str(v.subnet, `${cp}.subnet`), gateway: str(v.gateway, `${cp}.gateway`), containers };
+    if (checkContainerHost(config) !== null) throw new Invalid(cp);
+    device.containerHost = config;
   }
   if (o.stp !== undefined) {
     if (typeof o.stp !== 'boolean') throw new Invalid(`${path}.stp`);
@@ -787,6 +837,50 @@ function readDevice(v: unknown, path: string): Device {
     const secret = str(r.secret, `${path}.radius.secret`).trim();
     if (parseIp(server) === null || !secret || secret.length > 64) throw new Invalid(`${path}.radius`);
     device.radius = { server, secret };
+  }
+  if (o.directoryServer !== undefined) {
+    if (!canHostServices(device.type)) throw new Invalid(`${path}.directoryServer`);
+    const r = obj(o.directoryServer, `${path}.directoryServer`);
+    const realm = str(r.realm, `${path}.directoryServer.realm`).trim();
+    const secret = str(r.secret, `${path}.directoryServer.secret`).trim();
+    if (!realm || realm.length > 64 || !secret || secret.length > 64) throw new Invalid(`${path}.directoryServer`);
+    const users = arr(r.users, `${path}.directoryServer.users`).map((raw, i): DirectoryUser => {
+      const up = `${path}.directoryServer.users[${i}]`;
+      const u = obj(raw, up);
+      const user = str(u.user, `${up}.user`).trim();
+      const pass = str(u.pass, `${up}.pass`);
+      if (!user || user.length > 64 || pass.length > 64) throw new Invalid(up);
+      const entry: DirectoryUser = { user, pass };
+      if (u.groups !== undefined) {
+        const groups = arr(u.groups, `${up}.groups`).map((g, j) => {
+          const gg = str(g, `${up}.groups[${j}]`).trim();
+          if (!gg || gg.length > 64) throw new Invalid(`${up}.groups[${j}]`);
+          return gg;
+        });
+        if (groups.length) entry.groups = groups;
+      }
+      return entry;
+    });
+    if (!users.length) throw new Invalid(`${path}.directoryServer.users`);
+    const cfg: DirectoryServerConfig = { realm, secret, users };
+    if (r.ldap !== undefined && bool(r.ldap, `${path}.directoryServer.ldap`) === false) cfg.ldap = false;
+    if (r.kerberos !== undefined && bool(r.kerberos, `${path}.directoryServer.kerberos`) === false) cfg.kerberos = false;
+    device.directoryServer = cfg;
+  }
+  if (o.directory !== undefined) {
+    const r = obj(o.directory, `${path}.directory`);
+    const server = str(r.server, `${path}.directory.server`).trim();
+    const realm = str(r.realm, `${path}.directory.realm`).trim();
+    const user = str(r.user, `${path}.directory.user`).trim();
+    const pass = str(r.pass, `${path}.directory.pass`);
+    if (parseIp(server) === null || !realm || realm.length > 64 || !user || user.length > 64 || pass.length > 64) throw new Invalid(`${path}.directory`);
+    const cfg: DirectoryClientConfig = { server, realm, user, pass };
+    if (r.method !== undefined) {
+      const m = str(r.method, `${path}.directory.method`);
+      if (m !== 'ldap' && m !== 'kerberos') throw new Invalid(`${path}.directory.method`);
+      if (m === 'kerberos') cfg.method = 'kerberos';
+    }
+    device.directory = cfg;
   }
   if (o.dot1x !== undefined) {
     if (!canInstall(device.type)) throw new Invalid(`${path}.dot1x`);
@@ -1171,7 +1265,7 @@ function readDevice(v: unknown, path: string): Device {
     });
   }
   if (o.vpn !== undefined) {
-    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.vpn`);
+    if (!isRouterLike(type)) throw new Invalid(`${path}.vpn`);
     const tunnels: VpnTunnel[] = [];
     arr(o.vpn, `${path}.vpn`).forEach((raw, i) => {
       const p = `${path}.vpn[${i}]`;
@@ -1182,8 +1276,28 @@ function readDevice(v: unknown, path: string): Device {
     });
     if (tunnels.length) device.vpn = tunnels;
   }
+  if (o.sdwan !== undefined) {
+    if (!isRouterLike(type)) throw new Invalid(`${path}.sdwan`);
+    const policies: SdwanPolicy[] = arr(o.sdwan, `${path}.sdwan`).map((raw, i) => {
+      const p = `${path}.sdwan[${i}]`;
+      const v = obj(raw, p);
+      const proto = v.proto === undefined ? undefined : str(v.proto, `${p}.proto`);
+      if (proto !== undefined && proto !== 'tcp' && proto !== 'udp' && proto !== 'icmp') throw new Invalid(`${p}.proto`);
+      const prefer = arr(v.prefer, `${p}.prefer`).map((n, j) => int(n, `${p}.prefer[${j}]`));
+      if (!prefer.length) throw new Invalid(`${p}.prefer`);
+      if (prefer.some((idx) => !interfaces.some((f) => f.index === idx))) throw new Invalid(`${p}.prefer`);
+      return {
+        name: str(v.name, `${p}.name`).slice(0, 40),
+        ...(proto ? { proto: proto as 'tcp' | 'udp' | 'icmp' } : {}),
+        ...(v.dstPort !== undefined ? { dstPort: int(v.dstPort, `${p}.dstPort`) } : {}),
+        ...(v.dscp !== undefined ? { dscp: int(v.dscp, `${p}.dscp`) } : {}),
+        prefer,
+      };
+    });
+    if (policies.length) device.sdwan = policies;
+  }
   if (o.vpnServer !== undefined) {
-    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.vpnServer`);
+    if (!isRouterLike(type)) throw new Invalid(`${path}.vpnServer`);
     const p = `${path}.vpnServer`;
     const v = obj(o.vpnServer, p);
     const users: VpnUser[] = arr(v.users ?? [], `${p}.users`).map((raw, i) => {
@@ -1202,7 +1316,7 @@ function readDevice(v: unknown, path: string): Device {
     device.vpnClient = checked.value;
   }
   if (o.wgServer !== undefined) {
-    if (type !== 'router' && type !== 'firewall') throw new Invalid(`${path}.wgServer`);
+    if (!isRouterLike(type)) throw new Invalid(`${path}.wgServer`);
     const p = `${path}.wgServer`;
     const v = obj(o.wgServer, p);
     const peers = arr(v.peers ?? [], `${p}.peers`).map((raw, i) => {
@@ -1253,6 +1367,10 @@ function readDevice(v: unknown, path: string): Device {
   if (o.aftr !== undefined && bool(o.aftr, `${path}.aftr`)) {
     if (type !== 'internet') throw new Invalid(`${path}.aftr`);
     device.aftr = true;
+  }
+  if (o.nat64 !== undefined && bool(o.nat64, `${path}.nat64`)) {
+    if (!isRouterLike(type)) throw new Invalid(`${path}.nat64`);
+    device.nat64 = true;
   }
   if (o.ospf !== undefined) {
     const p = `${path}.ospf`;

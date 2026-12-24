@@ -539,3 +539,75 @@ Für den Elektronik-Grundkurs (leyoSCOPE) prüft der Baustein `cable` {a, b, len
 | Manipulierte Aufgabendatei (`cable`-Felder) | `parseProject` prüft die Felder streng: `a`/`b` als Gerätenamen (`str`), `length`/`loss` als Zahl (`optNum`); fehlt eines oder hat es den falschen Typ, ergibt das einen Fehler statt einer Ausnahme. |
 | Verweis auf ein fehlendes Gerät oder Kabel | Der Evaluator meldet `deviceMissing` bzw. `cableMissing` und liefert ein sauberes Ergebnis, statt zu werfen. |
 | Kein ausführbarer Code | Wie alle Prüfbausteine ist `cable` fest definiert; Aufgabendateien enthalten nur Daten, keinen Code. |
+
+## Verzeichnisdienst: LDAP und Kerberos (ab 1.25.0)
+
+Ein Server hält Benutzer und Gruppen zentral (Realm, Hauptgeheimnis, Benutzer mit Passwort und Gruppen). Endgeräte melden sich zentral an: per LDAP (einfache Anmeldung + Gruppen-Suche, RFC 4511) oder per Kerberos-KDC (AS → Ticket-Granting Ticket, TGS → Service-Ticket, RFC 4120). Alles läuft in der Simulation, ohne echte Kryptografie.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Passwörter im Mitschnitt | Bei Kerberos reist nur ein Pre-Authentication-Nachweis (Hash aus dem Passwort-Schlüssel), nie das Passwort; Tickets sind SHA-256-Werte, aus dem KDC-Geheimnis abgeleitet, und nicht fälschbar ohne dieses. Bei LDAP reist das Passwort zur einfachen Anmeldung – wie beim echten simple bind und wie bei der SIP-/EAP-Anmeldung; der Dissektor zeigt es **nicht** im Klartext. Realm, Geheimnis und Benutzerpasswörter stehen im Projekt wie jede andere Gerätekonfiguration (keine echten Zugangsdaten); der Auftrag sagt das. |
+| Keine Preisgabe, ob Benutzer oder Passwort falsch | LDAP antwortet bei falschem Passwort und bei unbekanntem Benutzer gleich mit `invalidCredentials` (49); Kerberos unterscheidet nur die Protokollfehler (unbekannter Principal vs. Pre-Auth), wie in RFC 4120. |
+| Gefälschtes Ticket | Der KDC prüft das Ticket-Granting Ticket gegen den aus dem Geheimnis abgeleiteten krbtgt-Schlüssel; ein erfundenes Ticket wird abgelehnt (Pre-Auth-Fehler). |
+| Verzeichnis-Daten aus der Datei als Einschleusung oder Bremse | `parseProject` prüft streng: Dienst nur auf Rechnern (`canHostServices`); Realm/Geheimnis 1–64 Zeichen und vorhanden; mindestens ein Benutzer; Benutzername/Passwort/Gruppen je 1–64 Zeichen; die zentrale Anmeldung mit IPv4-Adresse (`parseIp`), Realm, Benutzer, Passwort und einem erlaubten Verfahren (`ldap`/`kerberos`). Falsche Typen ergeben einen Fehler statt einer Ausnahme. |
+| Kein ausführbarer Code | LDAP- und Kerberos-Server sind reine Rechenschritte über die Konfiguration; es gibt keine echte Verzeichnis- oder KDC-Software und keinen Netzzugriff nach aussen. |
+
+## DHCPv6-Präfixdelegation (ab 1.25.0)
+
+Die Präfix-Delegation (IA_PD, RFC 9915) läuft vollständig im Simulationskern und erzeugt keine echten Netzzugriffe.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Unbegrenzte Delegation | Delegierte Präfixe werden je Client-MAC genau einmal vergeben (Map), nicht bei jeder Nachricht neu; die Zahl ist durch die Zahl der Geräte im Plan begrenzt. |
+| Ungültiges Delegationspräfix | Das Präfix wird beim Speichern geprüft (gültige, nicht link-lokale/Multicast-Unicast-Adresse, Länge 1–64) und beim Laden erneut streng über die Allowlist des Projekt-Parsers geführt. |
+| Falsche Rückroute | Der delegierende Router trägt die Route zum delegierten Präfix nur beim Request ein, und nur über die Link-Local-Quelle des anfragenden Routers am empfangenden Anschluss. |
+
+## Container-Netze (ab 1.25.0)
+
+Der Container-Host läuft vollständig im Simulationskern; Container sind ein interner Dienst eines Servers, keine eigenen Geräte.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Container-Host an einem Gerät, das keiner ist | Nur ein **Server** darf einen Container-Host haben; Op und Parser lehnen andere Typen ab. |
+| Ungültiges Bridge-Netz / fremde Container-Adresse | Beim Speichern und Laden geprüft: gültiges Subnetz (/1–/30), Gateway und jede Container-Adresse im Subnetz, keine Adresse gleich dem Gateway. |
+| Doppelte veröffentlichte Ports | Jeder Host-Port darf nur einmal vorkommen; Port- und Namensdoppelungen werden abgewiesen. Höchstens 20 Container. |
+| Zu grosse Daten | Container-Webseiten unterliegen derselben Grössenbegrenzung wie Webserver-Dateien (Allowlist des Projekt-Parsers). |
+
+## SD-WAN (ab 1.25.0)
+
+SD-WAN läuft vollständig im Simulationskern und lenkt nur bereits weitergeleiteten Verkehr.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Lenkung auf einen ungültigen Anschluss | Beim Speichern wird geprüft, dass jeder bevorzugte Anschluss am Gerät existiert; beim Laden erneut streng über die Allowlist des Projekt-Parsers. |
+| SD-WAN an einem Gerät, das keines sein darf | Richtlinien gibt es nur an router-ähnlichen Geräten; der Parser lehnt sie an anderen ab. |
+| Umgehung des Routings | SD-WAN wählt nur unter den bereits gültigen Standardrouten einen Weg; es erzeugt keine neuen Wege und greift nicht bei spezifischeren Routen. |
+
+## Cloud-Knoten / Site-to-Cloud-VPN (ab 1.25.0)
+
+Der neue Gerätetyp `cloud` ist ein router-ähnliches Gerät (eigenes Netz, Routing, NAT, VPN); er nutzt denselben Simulationskern wie ein Router und bringt keine eigenen Protokolle mit.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Unbekannter Typ in einer Projektdatei | Der Typ wird beim Laden gegen die feste Liste geprüft; nur bekannte Typen sind erlaubt. |
+| VPN-Felder an einem Gerät, das keines sein darf | Der Parser erlaubt `vpn`, `vpnServer` und `wgServer` nur an router-ähnlichen Geräten (Router, Firewall, Cloud); an anderen schlägt das Laden fehl. |
+| Tunnel ohne passenden Schlüssel/Gegenstelle | Wie beim Site-to-Site-VPN: Der Tunnel kommt nur zustande, wenn beide Seiten gespiegelt passen; sonst bleibt das Cloud-Netz unerreichbar. |
+
+## NAT64 / DNS64 (ab 1.25.0)
+
+NAT64 (RFC 6146) und DNS64 (RFC 6147) laufen vollständig im Simulationskern.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Unbegrenzte Zuordnungen | NAT64 vergibt je Verbindung (Protokoll, Client, Port, Ziel) genau eine Zuordnung und räumt abgelaufene auf; der Portbereich ist begrenzt und wird umgebrochen. |
+| Fremde Antworten einschleusen | Eine IPv4-Antwort wird nur dann nach IPv6 übersetzt, wenn sie an die eigene Adresse geht und genau zu einer gemerkten, noch gültigen Zuordnung passt (Protokoll und Port/Kennung). |
+| DNS64-Fehlgebrauch | DNS64 bildet eine AAAA nur, wenn es wirklich keinen AAAA-, aber einen A-Eintrag gibt, und nur bei eingeschaltetem Schalter; es verändert keine vorhandenen AAAA-Antworten. |
+
+## Monitoring-Dashboard (ab 1.25.0)
+
+Der Reiter «Monitoring» ist eine reine **Live-Ansicht**: Er aggregiert die Zustände, die die Überwachungsstation über ihre bestehenden Dienste (SNMP-Manager, Metrik-Server, Flussdaten-/Telemetrie-Collector) ohnehin erhebt, und leitet daraus Kennzahlen und eine Alarmliste ab.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Keine neue Angriffsfläche | Das Dashboard liest nur bereits berechnete Zustände (`getDeviceState`) und ändert nichts an der Konfiguration; es gibt keine neuen Operationen, Endpunkte oder Netznachrichten. |
+| Unbegrenztes Wachstum | Die zugrunde liegenden Collectoren begrenzen schon Zahl der Ziele, Proben und Verlaufswerte; das Dashboard schneidet die Zeitleiste zusätzlich auf die letzten Punkte zu. |

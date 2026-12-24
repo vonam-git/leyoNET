@@ -13,6 +13,7 @@ import type { ScanError, ScanRequest, ScanState } from './scan';
 import type { LeaseRecord } from './dhcp';
 import type { AccessTech, EthernetFrame } from './frames';
 import type { LldpNeighbor } from './lldp';
+import type { DirectoryLoginState } from './directory';
 import type { SlaResult } from './sla';
 import { ACCESS_PROFILES } from './access';
 import { isModemWan } from '../model/links';
@@ -132,6 +133,8 @@ export interface DeviceState {
   channels?: ChannelState[];
   /** Switch: 802.1X-Sitzungen je Port (angemeldet oder gesperrt). */
   dot1x?: { port: number; mac: string; user?: string; authorized: boolean; vlan?: number }[];
+  /** Endgerät mit zentraler Anmeldung: Ergebnis der Verzeichnis-Anmeldung (LDAP bzw. Kerberos). */
+  directory?: DirectoryLoginState;
   /** Switch/Router mit LLDP: die am Port gesehenen Nachbarn (IEEE 802.1AB). */
   lldp?: LldpNeighbor[];
   /** Router/Firewall mit IP SLA: je Probe Verfügbarkeit, Laufzeit, Jitter und Verlust. */
@@ -294,7 +297,7 @@ export class Simulation {
     for (const device of [...this.#topology.devices].sort((a, b) => order(a) - order(b))) {
       const operations = !!(device.ntp || device.snmp?.trapHost || device.snmpManager || device.backupJob || device.metricsServer);
       const teamed = device.interfaces.some((i) => i.channel);
-      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.vpnClient && !device.wgClient && !device.lldp && !device.bluetooth?.on && !device.ble?.on && !operations && !teamed) continue;
+      if (DEVICE_SPECS[device.type].role === 'endpoint' && device.type !== 'wlc' && !device.dhcp && !device.wifi && !device.voip && !device.attack && !device.loadBalancer && !device.pbx?.trunk && !device.dot1x && !device.radiusServer && !device.directory && !device.directoryServer && !device.vpnClient && !device.wgClient && !device.lldp && !device.bluetooth?.on && !device.ble?.on && !operations && !teamed) continue;
       this.#node(device.id)?.boot?.();
     }
   }
@@ -548,7 +551,7 @@ export class Simulation {
           ? new ModemNode(ctx)
           : device.type === 'cpe'
             ? new CpeNode(ctx)
-          : device.type === 'router' || device.type === 'firewall'
+          : device.type === 'router' || device.type === 'firewall' || device.type === 'cloud'
             ? new RouterNode(ctx)
             : device.type === 'internet'
               ? new InternetNode(ctx)

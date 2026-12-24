@@ -1,0 +1,204 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "pc",
+        "name": "PC Firma",
+        "position": {
+          "x": 100,
+          "y": 220
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.168.1.20",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.1.1"
+      },
+      {
+        "id": "d2",
+        "type": "router",
+        "name": "Firmen-Router",
+        "position": {
+          "x": 300,
+          "y": 220
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ip": "192.168.1.1",
+            "mask": "255.255.255.0"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01",
+            "ip": "198.51.100.1",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "routes": [
+          {
+            "network": "0.0.0.0",
+            "mask": "0.0.0.0",
+            "gateway": "198.51.100.2"
+          }
+        ],
+        "vpn": [
+          {
+            "name": "Firma – Cloud",
+            "peer": "203.0.113.1",
+            "local": "192.168.1.0/24",
+            "remote": "10.0.0.0/24",
+            "key": "Schulnetz2026"
+          }
+        ]
+      },
+      {
+        "id": "d3",
+        "type": "internet",
+        "name": "Internet",
+        "position": {
+          "x": 480,
+          "y": 220
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "198.51.100.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:03:01",
+            "ip": "203.0.113.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:03:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:03:03"
+          }
+        ]
+      },
+      {
+        "id": "d4",
+        "type": "cloud",
+        "name": "Cloud",
+        "position": {
+          "x": 660,
+          "y": 220
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "203.0.113.1",
+            "mask": "255.255.255.252"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:04:01",
+            "ip": "10.0.0.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "routes": [
+          {
+            "network": "0.0.0.0",
+            "mask": "0.0.0.0",
+            "gateway": "203.0.113.2"
+          }
+        ],
+        "vpn": [
+          {
+            "name": "Cloud – Firma",
+            "peer": "198.51.100.1",
+            "local": "10.0.0.0/24",
+            "remote": "192.168.1.0/24",
+            "key": "Schulnetz2026"
+          }
+        ]
+      },
+      {
+        "id": "d5",
+        "type": "server",
+        "name": "Server Cloud",
+        "position": {
+          "x": 840,
+          "y": 220
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:05:00",
+            "ip": "10.0.0.20",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.0.1"
+      }
+    ],
+    "cables": [
+      {
+        "id": "c6",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c7",
+        "a": {
+          "device": "d2",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c8",
+        "a": {
+          "device": "d3",
+          "iface": 1
+        },
+        "b": {
+          "device": "d4",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c9",
+        "a": {
+          "device": "d4",
+          "iface": 1
+        },
+        "b": {
+          "device": "d5",
+          "iface": 0
+        }
+      }
+    ],
+    "nextId": 10
+  },
+  "configuration": {}
+}
+

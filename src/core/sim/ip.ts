@@ -4,6 +4,7 @@ import { poolScopeFor } from '../net/dhcp';
 import type { Device, StaticNat, Topology } from '../model/types';
 import { routingModeOf } from '../model/devices';
 import { autoRoutes } from '../net/autoroute';
+import { sdwanSteer } from './sdwan';
 import { LIMITED_BROADCAST, broadcastOf, formatIp, isCgnatRange, isPrivate, parseIp } from '../net/ipv4';
 import { buildRoutes, decodeIface, flowHash, interfaceAddresses, lookupRoute, lookupRoutes, macOfIface, pickPath, relayOf, subifId, vrfOfIface, type IfaceAddress, type Route } from '../net/routing';
 import {
@@ -48,7 +49,8 @@ import { Ospf6, Ripng, type Routing6Host, type Source6 } from './routing6';
 import { Bgp } from './bgp';
 import type { RoutingHost } from './routing-host';
 import { IPV4_ENABLED, Ip6Stack, type Route6 } from './ip6';
-import { formatIp6, normalizeIp6, parseIp6 } from '../net/ipv6';
+import { formatIp6, nat64Embedded, normalizeIp6, parseIp6 } from '../net/ipv6';
+import { Nat64Table } from './nat64';
 import { asIpv4View } from './frames';
 import { DeviceClock, isoTime } from './clock';
 import { SnmpAgent } from './snmp';
@@ -197,6 +199,7 @@ export class IpNode implements SimNode {
           return local ? this.firewall.allowsLocal(asIpv4View(packet, p), inIndex) : this.firewall.allows(asIpv4View(packet, p), inIndex);
         },
         onTunnel: (packet, inner, index) => this.onTunnel(packet, inner, index),
+        onNat64Out: (packet) => this.nat64Out(packet),
         acl6: (packet, index, direction) => this.aclAllows(index, direction, packet),
       },
       () => this.effectiveDevice(),
@@ -647,6 +650,8 @@ export class IpNode implements SimNode {
     // Router-ACL «in»: vor NAT und Routing (Reihenfolge wie bei Cisco), Broadcasts gehen immer durch.
     if (this.forwarding && !broadcast && !this.aclAllows(index, 'in', packet)) return;
     if (this.forwarding && iface && this.intercept(iface, packet)) return;
+    // NAT64: Antwort an die eigene Adresse, die zu einer übersetzten IPv6-Verbindung gehört.
+    if (this.forwarding && iface && this.isOwn(dst) && this.nat64In(iface, packet)) return;
     // NAT: Antworten an die Internet-Adresse des Routers gehen an den internen Rechner weiter.
     const translated = this.forwarding && iface ? this.inbound(iface, packet) : null;
     if (translated && iface) this.#forward(iface, translated);
@@ -695,6 +700,16 @@ export class IpNode implements SimNode {
     return false;
   }
 
+  /** NAT64 (RFC 6146): IPv6-Paket an 64:ff9b::v4 nach IPv4 übersetzen und senden. true = erledigt. */
+  protected nat64Out(_packet: Ipv6Packet): boolean {
+    return false;
+  }
+
+  /** NAT64: IPv4-Antwort an die eigene Adresse zurück nach IPv6 übersetzen. true = erledigt. */
+  protected nat64In(_iface: IfaceAddress, _packet: Ipv4Packet): boolean {
+    return false;
+  }
+
   /**
    * Aus dem Tunnel ausgepacktes IPv4-Paket: zustellen oder weiterleiten, als
    * käme es über ein eigenes Interface mit der Tunneladresse `via` (RFC 6333:
@@ -736,8 +751,12 @@ export class IpNode implements SimNode {
     if (this.vpnRoute({ ...packet, ttl: packet.ttl - 1 })) return;
     const dst = parseIp(packet.dst)!;
     // VRF: Das Paket bleibt in der Tabelle des Anschlusses, über den es kam.
-    // Mehrere gleich gute Wege (ECMP): je Datenfluss einer, nach dem Hash der Verbindung (RFC 2992).
-    const route = pickPath(lookupRoutes(this.routesIn(this.vrfOf(inIface.index)), dst), flowHash(flowKey(packet.src, packet.dst, packet.payload)));
+    const matching = lookupRoutes(this.routesIn(this.vrfOf(inIface.index)), dst);
+    // SD-WAN: Richtlinien lenken Standard-gebundenen Verkehr über einen bevorzugten Uplink;
+    // sonst mehrere gleich gute Wege (ECMP) je Datenfluss nach dem Hash der Verbindung (RFC 2992).
+    const sdwan = this.ctx.device()?.sdwan;
+    const route = (sdwan?.length ? sdwanSteer(sdwan, matching, packet, (i) => this.ctx.isConnected(i)) : null)
+      ?? pickPath(matching, flowHash(flowKey(packet.src, packet.dst, packet.payload)));
     const out = route && this.interfaces().find((i) => i.index === route.iface);
     if (!route || !out) {
       this.#icmpError(inIface, packet, 'destUnreachable', 'net');
@@ -1356,6 +1375,7 @@ const QUIET = new WeakMap<Device, Device>();
 /** Vermittlungsrechner: leitet weiter, kann als DHCP-Relay arbeiten und Adressen übersetzen (NAT). */
 export class RouterNode extends ForwardingNode {
   readonly nat: PatTable;
+  readonly nat64: Nat64Table;
 
   #ping: IcmpApp | null = null;
   #pingId = 0x4000;
@@ -1407,6 +1427,7 @@ export class RouterNode extends ForwardingNode {
     super(ctx);
     const seq = deviceSeq(ctx.device()?.id ?? 'd0');
     this.nat = new PatTable(ctx, 'pat');
+    this.nat64 = new Nat64Table(ctx);
     this.vpn = new Vpn(
       {
         ctx,
@@ -1558,6 +1579,30 @@ export class RouterNode extends ForwardingNode {
   /** Statische Regel für eine Adresse; `kinds`: welche Arten in Frage kommen (undefined = 1:1). */
   #staticFor(field: 'inside' | 'outside', ip: string, kinds: (StaticNat['kind'])[]) {
     return this.ctx.device()?.staticNat?.find((r) => r[field] === ip && kinds.includes(r.kind));
+  }
+
+  /** NAT64 (RFC 6146): IPv6-Paket an 64:ff9b::v4 nach IPv4 übersetzen und selbst versenden. */
+  protected override nat64Out(packet: Ipv6Packet): boolean {
+    if (!this.ctx.device()?.nat64) return false;
+    const dst6 = parseIp6(packet.dst);
+    if (dst6 === null) return false;
+    const embedded = nat64Embedded(dst6);
+    if (embedded === null) return false;
+    const pool = this.localIpFor(formatIp(embedded));
+    if (pool === null) return false;
+    const v4 = this.nat64.translateOut(packet, pool);
+    if (!v4) return false;
+    this.sendIp(v4.dst, v4.payload, { src: pool });
+    return true;
+  }
+
+  /** NAT64: IPv4-Antwort an die eigene Adresse zurück nach IPv6 übersetzen und zustellen. */
+  protected override nat64In(_iface: IfaceAddress, packet: Ipv4Packet): boolean {
+    if (!this.ctx.device()?.nat64) return false;
+    const v6 = this.nat64.translateIn(packet);
+    if (!v6) return false;
+    this.v6.send(v6.dst, v6.payload, { src: v6.src });
+    return true;
   }
 
   /** Proxy-ARP: Der Router antwortet für die öffentlichen Adressen des statischen NAT (alle Arten). */

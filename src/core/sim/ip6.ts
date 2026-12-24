@@ -10,6 +10,7 @@ import {
   isMulticast6,
   linkLocal,
   multicastMac6,
+  nat64Embedded,
   networkOf6,
   parseCidr6,
   parseIp6,
@@ -44,7 +45,7 @@ export const RA_LIFETIME = 1800;
 export const PREFIX_VALID = 86_400;
 export const DEFAULT_HOP_LIMIT = 64;
 
-export type AddressOrigin = 'link-local' | 'manual' | 'slaac' | 'dhcpv6';
+export type AddressOrigin = 'link-local' | 'manual' | 'slaac' | 'dhcpv6' | 'dhcpv6-pd';
 
 export interface Address6 {
   address: bigint;
@@ -87,6 +88,8 @@ export interface Ip6State {
   config?: 'manual' | 'slaac' | 'dhcpv6' | 'waiting';
   /** Endgeräte mit automatischer Konfiguration: DNS-Server aus RDNSS bzw. DHCPv6. */
   dns?: string;
+  /** Präfix-Delegation (RFC 9915): das vom Provider delegierte Präfix, falls bezogen. */
+  delegatedPrefix?: string;
 }
 
 export type Send6Error = 'noRoute' | 'hostUnreachable' | 'gatewayUnreachable';
@@ -114,6 +117,7 @@ export interface Ip6Host {
   dynamicRoutes6?(): Route6[];
   /** DS-Lite: getunneltes IPv4-Paket an eine eigene Adresse. true = erledigt. */
   onTunnel?(packet: Ipv6Packet, inner: Ipv4Packet, index: number): boolean;
+  onNat64Out?(packet: Ipv6Packet): boolean;
   /** Router-ACL am Anschluss: «in» beim Empfang, «out» beim Weiterleiten; false = verwerfen. */
   acl6?(packet: Ipv6Packet, index: number, direction: 'in' | 'out'): boolean;
 }
@@ -142,6 +146,10 @@ export interface Link6 {
   dhcp6?: boolean;
   dns6?: string;
   shutdown?: boolean;
+  pd6Pool?: string;
+  pd6Len?: number;
+  pd6Client?: boolean;
+  pd6Lan?: boolean;
 }
 
 /** Mögliche IPv6-Anschlüsse: Endgerät der erste Port, Layer-3-Switch seine SVIs, Router alle Ethernet-Ports. */
@@ -159,7 +167,8 @@ export function ipv6Links(device: Device): Link6[] {
 export function ipv6Ports(device: Device): number[] {
   const links = ipv6Links(device);
   if (DEVICE_SPECS[device.type].role === 'endpoint') return links.map((l) => l.index);
-  return links.filter((l) => l.ipv6).map((l) => l.index);
+  // Anschlüsse mit Adresse, plus solche, die per Präfix-Delegation ein /64 bekommen (RFC 9915).
+  return links.filter((l) => l.ipv6 || l.pd6Lan).map((l) => l.index);
 }
 
 /** Konfigurierte (statische) IPv6-Adressen der Anschlüsse, z.B. für das automatische Routing. */
@@ -185,6 +194,15 @@ export class Ip6Stack {
   #leases = new Map<string, bigint>();
   #dhcpXid = 0;
   #dhcpState: 'idle' | 'soliciting' | 'requesting' | 'bound' = 'idle';
+  /** Präfix-Delegation, Server: delegiertes Teilpräfix je Client-MAC (RFC 9915). */
+  #pdLeases = new Map<string, bigint>();
+  /** Präfix-Delegation, Server: Routen zu delegierten Präfixen (Netz → anfragender Router). */
+  #pdRoutes = new Map<string, { network: bigint; prefix: number; via: bigint; iface: number }>();
+  /** Präfix-Delegation, Client: Zustand und delegiertes Präfix. */
+  #pdState: 'idle' | 'soliciting' | 'requesting' | 'bound' = 'idle';
+  #pdXid = 0;
+  #pdIface = -1;
+  #pdDelegated: { network: bigint; prefix: number } | undefined;
   #booted = false;
   #raTimer = 0;
 
@@ -251,7 +269,7 @@ export class Ip6Stack {
     const device = this.device();
     const groups = [parseIp6(ALL_NODES)!, ...iface.addresses.map((a) => solicitedNode(a.address))];
     if (this.host.forwarding && device && !this.#hostLike(device, iface.index)) groups.push(parseIp6(ALL_ROUTERS)!);
-    if (device && this.#link(device, iface.index)?.dhcp6) groups.push(parseIp6(ALL_DHCP6)!);
+    if (device && (this.#link(device, iface.index)?.dhcp6 || this.#link(device, iface.index)?.pd6Pool)) groups.push(parseIp6(ALL_DHCP6)!);
     for (const g of this.host.groups6?.(iface.index) ?? []) groups.push(parseIp6(g)!);
     return groups;
   }
@@ -304,6 +322,10 @@ export class Ip6Stack {
         routes.push({ network: net.address, prefix: net.prefix, iface, via, kind: 'static', distance: ADMIN_DISTANCE.static });
       }
     }
+    // Präfix-Delegation, Server: Route zum delegierten Präfix über den anfragenden Router.
+    for (const r of this.#pdRoutes.values()) {
+      if (ifaces.some((i) => i.index === r.iface)) routes.push({ network: r.network, prefix: r.prefix, iface: r.iface, via: r.via, kind: 'static', distance: ADMIN_DISTANCE.static });
+    }
     return routes;
   }
 
@@ -319,6 +341,11 @@ export class Ip6Stack {
       for (const a of iface.addresses) this.#sendDad(iface, a.address);
       if (this.#hostLike(device, iface.index) && (device.ipv6Auto || device.type === 'cpe')) {
         this.#ctx.schedule(20, () => this.#sendRs(iface.index));
+      }
+      // Präfix-Delegation (RFC 9915): Anschluss zum Provider fordert ein Präfix an.
+      if (this.#link(device, iface.index)?.pd6Client) {
+        this.#pdIface = iface.index;
+        this.#ctx.schedule(30, () => this.#sendPdSolicit(iface.index));
       }
     }
     if (this.host.forwarding) this.#scheduleRa(80);
@@ -350,7 +377,7 @@ export class Ip6Stack {
     const device = this.device();
     if (!device || this.#hostLike(device, index)) return;
     const iface = this.interfaces().find((i) => i.index === index);
-    const global = iface?.addresses.find((a) => a.origin === 'manual');
+    const global = iface?.addresses.find((a) => a.origin === 'manual' || a.origin === 'dhcpv6-pd');
     if (!iface || !global || !this.#up(index)) return;
     const link = this.#link(device, index);
     const managed = !!link?.dhcp6;
@@ -621,6 +648,8 @@ export class Ip6Stack {
     if (packet.hopLimit <= 1) return this.#error(inIface, packet, 'timeExceeded');
     if ((packet.payload.kind === 'tcp' || packet.payload.kind === 'udp') && this.host.filter6 && !this.host.filter6(packet, inIface.index, true)) return;
     const dst = parseIp6(packet.dst)!;
+    // NAT64 (RFC 6146): Ziel im Präfix 64:ff9b::/96 wird nach IPv4 übersetzt statt geroutet.
+    if (nat64Embedded(dst) !== null && this.host.onNat64Out?.(packet)) return;
     const route = lookupRoute6(this.routes(), dst);
     const out = route && this.interfaces().find((i) => i.index === route.iface);
     if (!route || !out) return this.#error(inIface, packet, 'destUnreachable', 'net');
@@ -658,6 +687,31 @@ export class Ip6Stack {
     this.#sendDhcp(index, ALL_DHCP6, { kind: 'dhcpv6', type: 'solicit', xid: this.#dhcpXid, clientMac: iface.mac }, DHCP6_CLIENT_PORT, DHCP6_SERVER_PORT);
   }
 
+  /** Präfix-Delegation, Client: ein Präfix beim Provider anfordern (RFC 9915). */
+  #sendPdSolicit(index: number) {
+    const iface = this.interfaces().find((i) => i.index === index);
+    if (!iface || !this.#up(index)) return;
+    this.#pdState = 'soliciting';
+    this.#pdXid = (this.#pdXid + 0x2468) & 0xffffff;
+    this.#sendDhcp(index, ALL_DHCP6, { kind: 'dhcpv6', type: 'solicit', xid: this.#pdXid, clientMac: iface.mac, pd: true }, DHCP6_CLIENT_PORT, DHCP6_SERVER_PORT);
+  }
+
+  /** Präfix-Delegation, Client: delegiertes Präfix auf die eigenen Netz-Anschlüsse verteilen. */
+  #applyDelegatedPrefix(network: bigint, length: number) {
+    this.#pdDelegated = { network, prefix: length };
+    const device = this.device();
+    if (!device) return;
+    let k = 0;
+    for (const link of ipv6Links(device)) {
+      if (!link.pd6Lan || link.shutdown) continue;
+      const sub = network + (BigInt(k) << 64n);
+      this.#learned.set(link.index, { address: sub + 1n, prefix: 64, origin: 'dhcpv6-pd' });
+      this.#ctx.print('ipv6.pd.lan', { prefix: `${formatIp6(sub)}/64`, port: String(link.index) });
+      this.#ctx.schedule(5, () => this.#sendRa(link.index, null));
+      k++;
+    }
+  }
+
   #sendDhcp(index: number, dst: string, message: Dhcpv6Message, srcPort: number, dstPort: number, dstMac?: string) {
     const iface = this.interfaces().find((i) => i.index === index);
     const d = parseIp6(dst);
@@ -669,23 +723,61 @@ export class Ip6Stack {
   #onDhcp(index: number, packet: Ipv6Packet, m: Dhcpv6Message, srcMac: string) {
     const device = this.device();
     if (!device) return;
-    // Server (Router-Anschluss mit DHCPv6).
+    // Server (Router-Anschluss mit DHCPv6 und/oder Präfix-Delegation).
     if (m.type === 'solicit' || m.type === 'request') {
       const iface = this.interfaces().find((i) => i.index === index);
-      const global = iface?.addresses.find((a) => a.origin === 'manual');
-      if (!iface || !global || !this.#link(device, index)?.dhcp6) return;
-      let address = this.#leases.get(m.clientMac);
-      if (address === undefined) {
-        address = networkOf6(global.address, global.prefix) + 0x100n + BigInt(this.#leases.size);
-        this.#leases.set(m.clientMac, address);
+      const link = this.#link(device, index);
+      if (!iface || !link) return;
+      const doAddr = !!link.dhcp6;
+      const doPd = !!(m.pd && link.pd6Pool);
+      if (!doAddr && !doPd) return;
+      const reply: Dhcpv6Message = { kind: 'dhcpv6', type: m.type === 'solicit' ? 'advertise' : 'reply', xid: m.xid, clientMac: m.clientMac, serverMac: iface.mac, lifetime: PREFIX_VALID };
+      const global = iface.addresses.find((a) => a.origin === 'manual');
+      if (doAddr && global) {
+        let address = this.#leases.get(m.clientMac);
+        if (address === undefined) {
+          address = networkOf6(global.address, global.prefix) + 0x100n + BigInt(this.#leases.size);
+          this.#leases.set(m.clientMac, address);
+        }
+        reply.address = formatIp6(address);
+        if (link.dns6) reply.dns = link.dns6;
       }
-      const dns = this.#link(device, index)?.dns6;
-      const reply: Dhcpv6Message = { kind: 'dhcpv6', type: m.type === 'solicit' ? 'advertise' : 'reply', xid: m.xid, clientMac: m.clientMac, serverMac: iface.mac, address: formatIp6(address), lifetime: PREFIX_VALID, ...(dns ? { dns } : {}) };
+      if (doPd) {
+        const pool = parseCidr6(link.pd6Pool!);
+        if (pool) {
+          const len = link.pd6Len ?? 56;
+          let net = this.#pdLeases.get(m.clientMac);
+          if (net === undefined) {
+            net = networkOf6(pool.address, pool.prefix) + (BigInt(this.#pdLeases.size) << BigInt(128 - len));
+            this.#pdLeases.set(m.clientMac, net);
+          }
+          reply.delegated = formatIp6(net);
+          reply.delegatedLength = len;
+          const via = parseIp6(packet.src);
+          if (via !== null && m.type === 'request') this.#pdRoutes.set(m.clientMac, { network: net, prefix: len, via, iface: index });
+        }
+      }
+      if (reply.address === undefined && reply.delegated === undefined) return;
       this.#learn(packet.src, srcMac, index, false);
       this.#sendDhcp(index, packet.src, reply, DHCP6_SERVER_PORT, DHCP6_CLIENT_PORT, srcMac);
       return;
     }
-    // Client.
+    // Client, Präfix-Delegation (eigener Austausch, eigene Transaktionsnummer).
+    if (this.#pdState !== 'idle' && m.xid === this.#pdXid && m.delegated) {
+      const net = parseIp6(m.delegated);
+      if (net === null) return;
+      if (m.type === 'advertise' && this.#pdState === 'soliciting') {
+        this.#pdState = 'requesting';
+        this.#sendDhcp(index, ALL_DHCP6, { kind: 'dhcpv6', type: 'request', xid: m.xid, clientMac: m.clientMac, serverMac: m.serverMac, pd: true, delegated: m.delegated, delegatedLength: m.delegatedLength }, DHCP6_CLIENT_PORT, DHCP6_SERVER_PORT);
+      } else if (m.type === 'reply' && this.#pdState === 'requesting') {
+        this.#pdState = 'bound';
+        this.#learn(packet.src, srcMac, index, true);
+        this.#ctx.print('ipv6.pd.ok', { prefix: `${m.delegated}/${m.delegatedLength ?? 56}`, server: packet.src });
+        this.#applyDelegatedPrefix(net, m.delegatedLength ?? 56);
+      }
+      return;
+    }
+    // Client, Adressbezug (IA_NA).
     if (m.xid !== this.#dhcpXid || !m.address) return;
     if (m.type === 'advertise' && this.#dhcpState === 'soliciting') {
       this.#dhcpState = 'requesting';
@@ -729,6 +821,7 @@ export class Ip6Stack {
       ...(gateway !== undefined && gateway !== null ? { gateway: formatIp6(gateway) } : {}),
       ...(config ? { config } : {}),
       ...(this.#dns6 && config !== 'manual' ? { dns: this.#dns6 } : {}),
+      ...(this.#pdDelegated ? { delegatedPrefix: `${formatIp6(this.#pdDelegated.network)}/${this.#pdDelegated.prefix}` } : {}),
     };
   }
 }

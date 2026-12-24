@@ -102,6 +102,12 @@ export interface Dhcpv6Message {
   /** Gültigkeit in Sekunden. */
   lifetime?: number;
   dns?: string;
+  /** Präfix-Delegation (IA_PD, RFC 9915): Der Client fordert ein Präfix an. */
+  pd?: boolean;
+  /** Präfix-Delegation: das vom Server delegierte Präfix (Netzadresse). */
+  delegated?: string;
+  /** Präfix-Delegation: Länge des delegierten Präfixes (z.B. 56). */
+  delegatedLength?: number;
 }
 
 /**
@@ -390,7 +396,57 @@ export interface RadiusMessage {
 }
 export const RADIUS_PORT = 1812;
 
-export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | WireguardMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage | FlowExportMessage;
+/**
+ * LDAP (RFC 4511), hier über UDP 389 vereinfacht (echtes LDAP läuft über TCP): der Verzeichnisdienst
+ * prüft eine einfache Anmeldung (simple bind) und gibt die Gruppen eines Benutzers zurück. Das Passwort
+ * reist wie bei der SIP-Digest-/EAP-Anmeldung nur zu Lehrzwecken; der Server vergleicht mit SHA-256.
+ */
+export interface LdapMessage {
+  kind: 'ldap';
+  op: 'bindRequest' | 'bindResponse' | 'searchRequest' | 'searchResponse';
+  id: number;
+  /** Benutzername bzw. Distinguished Name (vereinfacht nur der Benutzername). */
+  dn?: string;
+  /** bindRequest: Passwort der einfachen Anmeldung. */
+  password?: string;
+  /** Ergebniscode (RFC 4511, Abschnitt 4.1.9): 0 success, 49 invalidCredentials, 32 noSuchObject. */
+  result?: number;
+  /** searchRequest: gesuchter Benutzer (vereinfachter Filter). */
+  filter?: string;
+  /** searchResponse: Gruppen des gefundenen Benutzers. */
+  groups?: readonly string[];
+}
+export const LDAP_PORT = 389;
+
+/** Kerberos-Austausch (RFC 4120, Abschnitt 3): Anmeldung (AS), Ticket holen (TGS), Dienst nutzen (AP). */
+export type KerberosOp = 'asRequest' | 'asReply' | 'tgsRequest' | 'tgsReply' | 'apRequest' | 'apReply' | 'error';
+
+/**
+ * Kerberos-Meldung (RFC 4120), über UDP 88. Stark vereinfacht für den Unterricht: «Schlüssel» und
+ * «Tickets» sind SHA-256-Werte (kein echtes AES). Kernidee bleibt erhalten: einmal anmelden (AS → TGT),
+ * damit Service-Tickets holen (TGS), und der Dienst prüft das Ticket mit seinem gemeinsamen Schlüssel
+ * ohne erneute Rückfrage beim KDC (Single Sign-on).
+ */
+export interface KerberosMessage {
+  kind: 'kerberos';
+  op: KerberosOp;
+  id: number;
+  /** Principal (Benutzer). */
+  user?: string;
+  /** Realm (Bereich), z.B. «EXAMPLE». */
+  realm?: string;
+  /** Angefragter Dienst (TGS-REQ/AP-REQ), vereinfacht der Gerätename. */
+  service?: string;
+  /** Ticket-Granting Ticket (AS-REP/TGS-REQ) bzw. Service-Ticket (TGS-REP/AP-REQ), als Hash. */
+  ticket?: string;
+  /** AS-REQ: Pre-Authentication – mit dem Passwort-Schlüssel «verschlüsselter» Zeitstempel. */
+  preAuth?: string;
+  /** Fehlercode (RFC 4120, Abschnitt 7.5.9): 6 unknown principal, 24 pre-authentication failed, 7 unknown service. */
+  code?: number;
+}
+export const KERBEROS_PORT = 88;
+
+export type AppMessage = DhcpMessage | DnsMessage | RipMessage | RipngMessage | Dhcpv6Message | IkeMessage | WireguardMessage | VxlanMessage | SipMessage | RtpPacket | DataBlock | SyslogMessage | NtpMessage | SnmpMessage | TftpMessage | CapwapMessage | RadiusMessage | LdapMessage | KerberosMessage | FlowExportMessage;
 
 export interface UdpDatagram {
   kind: 'udp';

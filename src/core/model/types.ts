@@ -30,6 +30,7 @@ export type DeviceType =
   | 'wlc'
   | 'modem'
   | 'cpe'
+  | 'cloud'
   | 'internet';
 
 /**
@@ -274,6 +275,14 @@ export interface NetInterface {
   dhcp6?: boolean;
   /** Nur Router/Internet-Box: IPv6-DNS-Server, den dieses Netz im Router Advertisement (RDNSS) und per DHCPv6 erhält. */
   dns6?: string;
+  /** Präfix-Delegation (RFC 9915): aus diesem Präfix (z.B. "2001:db8:ff00::/40") delegiert dieser Anschluss Teilpräfixe an anfragende Router. */
+  pd6Pool?: string;
+  /** Präfix-Delegation: Länge der delegierten Teilpräfixe (Standard 56). */
+  pd6Len?: number;
+  /** Präfix-Delegation: dieser Anschluss (zum Provider) fordert per DHCPv6 ein Präfix an. */
+  pd6Client?: boolean;
+  /** Präfix-Delegation: dieser Anschluss (ins eigene Netz) erhält ein /64 aus dem delegierten Präfix und kündigt es per Router Advertisement an. */
+  pd6Lan?: boolean;
 }
 
 /**
@@ -406,6 +415,20 @@ export interface PortForward {
   toPort: number;
 }
 
+/** SD-WAN-Richtlinie: lenkt eine Verkehrsart über bevorzugte Uplinks. */
+export interface SdwanPolicy {
+  /** Name der Richtlinie (nur zur Anzeige). */
+  name: string;
+  /** Protokoll, auf das die Richtlinie passt (fehlt = jedes). */
+  proto?: 'tcp' | 'udp' | 'icmp';
+  /** Zielport, auf den die Richtlinie passt (nur TCP/UDP; fehlt = jeder). */
+  dstPort?: number;
+  /** DSCP-Wert, auf den die Richtlinie passt (fehlt = jeder). */
+  dscp?: number;
+  /** Bevorzugte Uplink-Anschlüsse in Reihenfolge. */
+  prefer: number[];
+}
+
 export interface Device {
   /** Form "d<n>"; n bestimmt die MAC-Adressen des Geräts. */
   id: string;
@@ -432,6 +455,8 @@ export interface Device {
   dnsServer?: DnsServerConfig;
   /** Nur Rechner: Webserver mit seinen Seiten. */
   webServer?: WebServerConfig;
+  /** Nur Server: Container-Host (internes Bridge-Netz mit Containern, veröffentlichte Ports). */
+  containerHost?: ContainerHostConfig;
   /** Nur Server: Load Balancer, verteilt Verbindungen auf mehrere Server dahinter. */
   loadBalancer?: LoadBalancerConfig;
   reverseProxy?: ReverseProxyConfig;
@@ -514,6 +539,10 @@ export interface Device {
   radiusServer?: RadiusServerConfig;
   /** Nur Switch: RADIUS-Client (Authenticator) für die 802.1X-Portkontrolle (`Interface.dot1x`). */
   radius?: RadiusClientConfig;
+  /** Nur Rechner: Verzeichnisdienst (LDAP RFC 4511 + Kerberos-KDC RFC 4120) mit Benutzern und Gruppen. */
+  directoryServer?: DirectoryServerConfig;
+  /** Endgeräte und Dienste: Anbindung an einen Verzeichnisdienst (zentrale Anmeldung bzw. Kerberos-Dienst). */
+  directory?: DirectoryClientConfig;
   /** Switch/L3-Switch/Router: LLDP eingeschaltet (IEEE 802.1AB) – stellt sich am Port vor und sammelt Nachbarn. */
   lldp?: boolean;
   /** Nur Switch: Port-Mirroring (SPAN) – kopiert Rahmen von Quellports auf einen Zielport zum Mitschneiden. */
@@ -613,6 +642,8 @@ export interface Device {
   acls?: AccessList[];
   /** Nur Router: IPsec-Tunnel zu anderen Standorten (Site-to-Site-VPN). */
   vpn?: VpnTunnel[];
+  /** Nur Router: SD-WAN-Richtlinien (steuern weitergeleiteten Verkehr über mehrere Uplinks). */
+  sdwan?: SdwanPolicy[];
   /** Nur Router: Remote-Access-VPN-Gateway (einzelne Geräte wählen sich ein, IKEv2/EAP). */
   vpnServer?: RemoteVpnServer;
   /** Endgerät: Remote-Access-VPN-Client (wählt sich bei einem Gateway ein). */
@@ -642,6 +673,8 @@ export interface Device {
   dsLite?: { aftr: string };
   /** Internet (Provider): arbeitet als AFTR für DS-Lite und übersetzt die getunnelten IPv4-Pakete per CGNAT. */
   aftr?: boolean;
+  /** Router: arbeitet als NAT64-Übersetzer (RFC 6146). Pakete an 64:ff9b::v4 werden nach IPv4 übersetzt. */
+  nat64?: boolean;
   /** IPv6: OSPFv3 und RIPng (Router und Layer-3-Switches). */
   ospf6?: Ospf6Config;
   ripng?: RipngConfig;
@@ -765,6 +798,52 @@ export interface RadiusServerConfig {
 export interface RadiusClientConfig {
   server: string;
   secret: string;
+}
+
+/** Ein Benutzer im Verzeichnisdienst (Name, Passwort und Gruppen-Zugehörigkeit; nur für die Simulation im Klartext). */
+export interface DirectoryUser {
+  user: string;
+  pass: string;
+  /** Gruppen des Benutzers (z.B. «admins», «lernende»); für Gruppenregeln und didaktische Anzeige. */
+  groups?: string[];
+}
+
+/**
+ * Verzeichnisdienst auf einem Rechner: hält Benutzer und Gruppen zentral. Bietet eine einfache
+ * LDAP-Anmeldung (RFC 4511, simple bind + Gruppen-Suche) und wirkt als Kerberos-KDC (RFC 4120):
+ * Anmeldung (AS) gibt ein Ticket-Granting Ticket, damit holt der Client Service-Tickets (TGS),
+ * die der Dienst mit seinem gemeinsamen Schlüssel prüft (Single Sign-on). Stark vereinfacht: alle
+ * «Schlüssel» und «Tickets» sind SHA-256-Werte, kein echtes AES – nur für den Unterricht.
+ */
+export interface DirectoryServerConfig {
+  /** Realm/Bereich des KDC (z.B. «EXAMPLE»); auch die LDAP-Basis. */
+  realm: string;
+  /** Hauptgeheimnis des KDC, aus dem die krbtgt- und Dienstschlüssel abgeleitet werden (Simulation: Klartext). */
+  secret: string;
+  /** Benutzerkonten (Name, Passwort, Gruppen). */
+  users: DirectoryUser[];
+  /** LDAP-Dienst (einfache Anmeldung und Gruppen-Suche) eingeschaltet; fehlt = ein. */
+  ldap?: boolean;
+  /** Kerberos-KDC (AS/TGS) eingeschaltet; fehlt = ein. */
+  kerberos?: boolean;
+}
+
+/**
+ * Verzeichnis-Anbindung eines Geräts: Adresse des Verzeichnisdienstes und wie das Gerät ihn nutzt.
+ * «login» = zentrale Anmeldung beim Geräte-Login (LDAP bzw. Kerberos); «service» = das Gerät bietet
+ * einen Kerberos-geschützten Dienst an und teilt mit dem KDC den Dienstschlüssel.
+ */
+export interface DirectoryClientConfig {
+  /** Adresse des Verzeichnisdienstes (KDC/LDAP-Server). */
+  server: string;
+  /** Realm/Bereich, zu dem das Gerät gehört. */
+  realm: string;
+  /** Angemeldeter Benutzer auf diesem Gerät (zentrales Konto). */
+  user: string;
+  /** Passwort des angemeldeten Benutzers (nur für die Simulation im Klartext). */
+  pass: string;
+  /** Anmeldeverfahren: LDAP (simple bind) oder Kerberos (Ticket). Fehlt = ldap. */
+  method?: 'ldap' | 'kerberos';
 }
 
 /** 802.1X-Supplicant auf einem Endgerät: Anmeldedaten für die Portanmeldung (EAP-Identität und Passwort). */
@@ -1077,6 +1156,8 @@ export interface DnsServerConfig {
   doh?: boolean;
   /** Verschlüsseltes DNS zusätzlich anbieten: DNS over TLS (RFC 7858, TCP 853). */
   dot?: boolean;
+  /** DNS64 (RFC 6147): fehlt zu einem Namen ein AAAA, aber ein A, eine AAAA aus dem Präfix 64:ff9b::/96 bilden (für NAT64). */
+  dns64?: boolean;
 }
 
 export interface WebFile {
@@ -1088,6 +1169,37 @@ export interface WebFile {
 
 export interface WebServerConfig {
   files: WebFile[];
+}
+
+/** Ein veröffentlichter Port eines Containers: aussen am Host, innen am Container. */
+export interface ContainerPublish {
+  /** Port am Host (von aussen erreichbar). */
+  hostPort: number;
+  /** Port im Container (dort lauscht der Dienst). */
+  containerPort: number;
+}
+
+/** Ein Container auf einem Container-Host. */
+export interface Container {
+  /** Name des Containers, z.B. "web1". */
+  name: string;
+  /** Abbild (nur zur Anzeige), z.B. "webserver". */
+  image?: string;
+  /** Adresse im Bridge-Netz, z.B. 172.17.0.2. */
+  ip: string;
+  /** Veröffentlichte Ports (Host → Container). */
+  publish?: ContainerPublish[];
+  /** Eigene Webseite des Containers (wird auf Container-Port 80 ausgeliefert). */
+  web?: WebFile[];
+}
+
+/** Container-Host: internes Bridge-Netz mit Containern, nach aussen über den Host (NAT). */
+export interface ContainerHostConfig {
+  /** Bridge-Netz in CIDR-Schreibweise, z.B. 172.17.0.0/16. */
+  subnet: string;
+  /** Adresse der Bridge (Standard-Gateway der Container), z.B. 172.17.0.1. */
+  gateway: string;
+  containers: Container[];
 }
 
 /** Eine Regel des Reverse Proxy: passt sie, geht die Anfrage an diesen Server dahinter. */

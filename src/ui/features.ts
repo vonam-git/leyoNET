@@ -50,6 +50,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('device.clientgroup', 'devices', 3),
   f('device.modem', 'devices', 3),
   f('device.cpe', 'devices', 2),
+  f('device.cloud', 'devices', 4),
   f('device.l3switch', 'devices', 4),
   f('device.wlc', 'devices', 4),
   // Verbindungen
@@ -92,6 +93,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.acl', 'network', 4),
   f('net.l2security', 'network', 4),
   f('net.dot1x', 'network', 4),
+  f('net.directory', 'network', 5),
   f('net.syslog', 'network', 4),
   f('net.ntp', 'network', 3),
   f('net.snmp', 'network', 4),
@@ -101,14 +103,19 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.span', 'network', 4),
   f('net.sla', 'network', 4),
   f('net.telemetry', 'network', 4),
+  f('net.monitoring', 'network', 4),
   f('net.netconf', 'network', 4),
   f('net.loopback', 'network', 3),
   f('net.lag', 'network', 4),
   f('net.vrf', 'network', 5),
   f('net.vxlan', 'network', 5),
+  f('net.containers', 'network', 5),
   f('net.vpn', 'network', 4),
+  f('net.sdwan', 'network', 4),
   f('net.verbund', 'network', 2),
   f('net.ipv6', 'network', 4),
+  f('net.dhcpv6pd', 'network', 4),
+  f('net.nat64', 'network', 4),
   f('net.dsLite', 'network', 4),
   f('net.cli', 'network', 3),
   f('net.ssh', 'network', 4),
@@ -187,6 +194,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.dhcpServer) used.add('service.dhcp');
     if (d.dnsServer) used.add('service.dns');
     if (d.dnsServer?.doh || d.dnsServer?.dot) used.add('service.encdns');
+    if (d.dnsServer?.dns64) (used.add('net.ipv6'), used.add('net.nat64'));
     if (d.webServer) used.add('service.web');
     if (d.scanner) used.add('tool.scanner');
     if (d.attack || d.arpGuard || d.synCookies || d.variant === 'attacker') used.add('tool.security');
@@ -221,6 +229,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.routingMode === 'auto') used.add('routing.auto');
     if (d.ipv6Auto || d.gateway6 || d.routes6?.length) used.add('net.ipv6');
     if (d.dsLite || d.aftr) used.add('net.dsLite');
+    if (d.nat64) (used.add('net.ipv6'), used.add('net.nat64'));
     if (d.firewall && d.type !== 'firewall') used.add('net.firewall');
     if (d.acls?.length) used.add('net.acl');
     if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted)) used.add('net.l2security');
@@ -232,7 +241,9 @@ export function usedFeatures(t: Topology): string[] {
     if (d.loopbacks?.length) used.add('net.loopback');
     if (d.vrfs?.length) used.add('net.vrf');
     if (d.vxlan) used.add('net.vxlan');
+    if (d.containerHost) used.add('net.containers');
     if (d.vpn?.length) used.add('net.vpn');
+    if (d.sdwan?.length) used.add('net.sdwan');
     if (d.vlanNames?.length) used.add('net.vlan');
     if (d.wlan?.mesh) used.add('net.wlanMesh');
     if (d.cli?.ssh) used.add('net.ssh');
@@ -251,6 +262,7 @@ export function usedFeatures(t: Topology): string[] {
       if (i.cgnat) used.add('net.cgnat');
       if (i.sfp) used.add('medium.fiber');
       if (i.ipv6) used.add('net.ipv6');
+      if (i.pd6Pool || i.pd6Client || i.pd6Lan) (used.add('net.ipv6'), used.add('net.dhcpv6pd'));
     }
   }
   for (const c of t.cables) {

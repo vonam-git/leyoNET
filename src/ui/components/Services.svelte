@@ -8,6 +8,7 @@
   import WebServerForm from './WebServerForm.svelte';
   import SyslogConfig from './SyslogConfig.svelte';
   import LoadBalancerConfig from './LoadBalancerConfig.svelte';
+  import ContainerConfig from './ContainerConfig.svelte';
   import NtpServerConfig from './NtpServerConfig.svelte';
   import SnmpManagerConfig from './SnmpManagerConfig.svelte';
   import FlowCollectorConfig from './FlowCollectorConfig.svelte';
@@ -17,6 +18,7 @@
   import TftpServerConfig from './TftpServerConfig.svelte';
   import BackupConfig from './BackupConfig.svelte';
   import RadiusServerForm from './RadiusServerForm.svelte';
+  import DirectoryServerForm from './DirectoryServerForm.svelte';
   import FileShareConfig from './FileShareConfig.svelte';
   import ReverseProxyConfig from './ReverseProxyConfig.svelte';
   import CertAuthorityConfig from './CertAuthorityConfig.svelte';
@@ -29,9 +31,9 @@
   let { device }: { device: Device } = $props();
 
   const STORE = 'netzwerk-simulator.serviceTab';
-  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', reverseproxy: 'reverseproxy', ca: 'certs', trust: 'certs', fileshare: 'fileshare', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x' };
+  const HELP: Record<string, string> = { dhcp: 'dhcp', dns: 'dns', web: 'web', mail: 'mail', syslog: 'syslog', loadbalancer: 'loadbalancer', reverseproxy: 'reverseproxy', ca: 'certs', trust: 'certs', fileshare: 'fileshare', ntp: 'ntp', snmp: 'snmp', tftp: 'tftp', backup: 'backup', radius: 'dot1x', directory: 'directory', containers: 'containers' };
   /** Funktionsschalter je Dienst. */
-  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', telemetryCollector: 'net.telemetry', radius: 'net.dot1x', ca: 'service.certs', trust: 'service.certs' };
+  const FEATURE: Record<string, string> = { syslog: 'net.syslog', ntp: 'net.ntp', snmp: 'net.snmp', flow: 'net.flow', metrics: 'net.metrics', metricsServer: 'net.metrics', telemetryCollector: 'net.telemetry', radius: 'net.dot1x', directory: 'net.directory', ca: 'service.certs', trust: 'service.certs', containers: 'net.containers' };
 
   const services = $derived(
     [
@@ -41,6 +43,7 @@
       { key: 'mail', active: !!device.mailServer },
       { key: 'syslog', active: !!device.syslogServer || !!device.syslog },
       ...(device.type === 'server' ? [{ key: 'loadbalancer', active: !!device.loadBalancer }] : []),
+      ...(device.type === 'server' ? [{ key: 'containers', active: !!device.containerHost }] : []),
       ...(canReverseProxy(device.type) ? [{ key: 'reverseproxy', active: !!device.reverseProxy }] : []),
       ...(canCa(device.type) ? [{ key: 'ca', active: !!device.ca }] : []),
       ...(canInstall(device.type) ? [{ key: 'trust', active: !!device.trustedCas?.length }] : []),
@@ -54,6 +57,7 @@
       { key: 'tftp', active: !!device.tftpServer },
       { key: 'backup', active: !!device.backupServer || !!device.backupJob },
       { key: 'radius', active: !!device.radiusServer },
+      { key: 'directory', active: !!device.directoryServer },
     ].filter((s) => s.active || ui.has(FEATURE[s.key] ?? `service.${s.key}`)),
   );
 
@@ -122,6 +126,8 @@
         <SyslogConfig {device} server />
       {:else if current.key === 'loadbalancer'}
         <LoadBalancerConfig {device} />
+      {:else if current.key === 'containers'}
+        <ContainerConfig {device} />
       {:else if current.key === 'reverseproxy'}
         <ReverseProxyConfig {device} />
       {:else if current.key === 'ca'}
@@ -148,6 +154,8 @@
         <BackupConfig {device} />
       {:else if current.key === 'radius'}
         <RadiusServerForm {device} />
+      {:else if current.key === 'directory'}
+        <DirectoryServerForm {device} />
       {:else}
         <MailServerForm {device} />
       {/if}

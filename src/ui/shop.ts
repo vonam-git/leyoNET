@@ -181,6 +181,7 @@ export const SHOP: readonly ShopItem[] = [
   device('wlc', 'wireless', 'wlc'),
 
   device('internet', 'internet', 'internet'),
+  device('cloud', 'internet', 'cloud'),
   device('cpe', 'internet', 'cpe'),
   ...(['cable', 'fiber', 'vdsl'] as ModemKind[]).map((kind) => device(`cpe-${kind}`, 'internet', 'cpe', { options: { modem: kind }, features: ['medium.access'] })),
   ...(['cable', 'fiber', 'mobile', 'vdsl', 'adsl'] as ModemKind[]).map((kind) => device(`modem-${kind}`, 'internet', 'modem', { options: { modem: kind }, features: ['medium.access'] })),

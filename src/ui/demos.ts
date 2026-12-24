@@ -82,7 +82,10 @@ export type DemoCheck =
   /** Das Gerät hat eine Seite über HTTPS sicher geladen (Zertifikat geprüft, Schloss). */
   | { kind: 'httpsSecure'; device: string }
   /** Am WLAN-Controller sind mindestens `aps` Access Points in Betrieb und Clients in diesen VLANs angemeldet. */
-  | { kind: 'wlc'; device: string; aps: number; vlans: number[] };
+  | { kind: 'wlc'; device: string; aps: number; vlans: number[] }
+  /** Das Endgerät hat sich zentral am Verzeichnisdienst angemeldet (optional mit dieser Gruppe). */
+  | { kind: 'directory'; device: string; group?: string }
+  | { kind: 'prefixDelegation'; device: string; prefix: string };
 
 /**
  * Schritt einer geführten Demo. Den Text spricht der Avatar
@@ -164,6 +167,12 @@ export const DEMOS: readonly Demo[] = [
       { pause: true, action: { at: 0, device: 'Notebook 1', browse: 'http://www.schule.example/stundenplan.html' }, highlight: 'Server' },
       { highlight: 'Webserver' },
       { pause: false, highlight: 'Notebook 1' },
+    ] },
+  { id: 'containers', file: 'container-netze.json', topic: 'services', layers: [3, 7], actions: [{ at: 1500, device: 'PC', browse: 'http://192.168.1.20:8080/' }], check: { kind: 'browser', device: 'PC', contains: 'web1' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'Container-Host', window: { device: 'Container-Host', tab: 'services' } },
+      { highlight: 'PC' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC', browse: 'http://192.168.1.20:8080/' }, highlight: 'Container-Host' },
     ] },
   { id: 'loadBalancer', file: 'loadbalancer.json', topic: 'services', layers: [4, 7], actions: [{ at: 600, device: 'PC 1', browse: 'http://192.168.1.80/' }, { at: 1500, device: 'PC 2', browse: 'http://192.168.1.80/' }, { at: 2500, device: 'PC 1', browse: 'http://192.168.1.80/' }], check: { kind: 'balanced', device: 'Load Balancer', min: 3 }, until: 6000,
     tour: [
@@ -261,6 +270,13 @@ export const DEMOS: readonly Demo[] = [
       { action: { at: 0, device: 'PC 2', command: 'tracert 10.4.0.10' }, highlight: 'PC 2' },
     ],
   },
+  { id: 'sdwan', file: 'sd-wan.json', topic: 'routing', layers: [3, 4], actions: [{ at: 1500, device: 'PC Zweigstelle', browse: 'http://203.0.113.10/' }], check: { kind: 'browser', device: 'PC Zweigstelle', contains: 'SD-WAN' }, until: 11_000,
+    tour: [
+      { sim: false, highlight: 'Zweig-Router', window: { device: 'Zweig-Router', tab: 'routing' } },
+      { highlight: 'Rechenzentrum' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC Zweigstelle', browse: 'http://203.0.113.10/' }, highlight: 'Zweig-Router' },
+      { highlight: 'Webserver', window: { device: 'Webserver', tab: 'state' } },
+    ] },
   { id: 'vrrp', file: 'vrrp.json', topic: 'routing', layers: [3], actions: [{ at: 5000, device: 'PC 1', command: 'ping -t 10.0.0.10' }], check: { kind: 'vrrp', device: 'Router 1', vrid: 1 }, until: 12_000,
     tour: [
       { sim: false, highlight: 'Router 1', window: { device: 'Router 1', tab: 'redundancy' } },
@@ -420,6 +436,28 @@ export const DEMOS: readonly Demo[] = [
       { sim: true, pause: false, action: { at: 0, device: 'PC 1', command: 'ping 192.168.1.5' }, highlight: 'PC 1' },
       { action: { at: 0, device: 'PC 2', command: 'ping 192.168.1.5' }, highlight: 'PC 2' },
       { highlight: 'Switch', window: { device: 'Switch', tab: 'security' } },
+    ] },
+  { id: 'directory', file: 'directory.json', topic: 'security', layers: [7], actions: [], check: { kind: 'directory', device: 'PC 1', group: 'lernende' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'Verzeichnis', window: { device: 'Verzeichnis', tab: 'services' } },
+      { highlight: 'PC 1', window: { device: 'PC 1', tab: 'general' } },
+      { highlight: 'PC 2', window: { device: 'PC 2', tab: 'general' } },
+      { sim: true, pause: false, highlight: 'PC 1' },
+      { highlight: 'PC 2' },
+    ] },
+  { id: 'dhcpv6-pd', file: 'dhcpv6-pd.json', topic: 'routing', layers: [3, 7], actions: [], check: { kind: 'prefixDelegation', device: 'Heimrouter', prefix: '2001:db8:ff00::/56' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'Provider', window: { device: 'Provider', tab: 'addresses' } },
+      { highlight: 'Heimrouter', window: { device: 'Heimrouter', tab: 'addresses' } },
+      { sim: true, pause: false, highlight: 'Heimrouter', window: { device: 'Heimrouter', tab: 'state' } },
+      { highlight: 'PC', window: { device: 'PC', tab: 'state' } },
+    ] },
+  { id: 'nat64', file: 'nat64.json', topic: 'routing', layers: [3, 7], actions: [{ at: 4000, device: 'IPv6-Client', command: 'ping 64:ff9b::192.0.2.10' }], check: { kind: 'ping', device: 'IPv6-Client' }, until: 14_000,
+    tour: [
+      { sim: false, highlight: 'NAT64-Gateway', window: { device: 'NAT64-Gateway', tab: 'nat' } },
+      { highlight: 'IPv6-Client', window: { device: 'IPv6-Client', tab: 'state' } },
+      { highlight: 'IPv4-Server', window: { device: 'IPv4-Server', tab: 'state' } },
+      { sim: true, pause: false, highlight: 'IPv6-Client' },
     ] },
   {
     id: 'vxlan',
@@ -683,6 +721,13 @@ export const DEMOS: readonly Demo[] = [
       { pause: false, highlight: 'Internet' },
       { highlight: 'Router Zürich', window: { device: 'Router Zürich', tab: 'vpn' } },
       { action: { at: 0, device: 'PC Zürich', browse: 'http://192.168.2.20/' }, highlight: 'Server Bern' },
+    ] },
+  { id: 'cloud', file: 'cloud.json', topic: 'security', layers: [3, 4], actions: [{ at: 1500, device: 'PC Firma', command: 'ping 10.0.0.20' }], check: { kind: 'ping', device: 'PC Firma', min: 3 }, until: 11_000,
+    tour: [
+      { sim: false, highlight: 'Cloud', window: { device: 'Cloud', tab: 'vpn' } },
+      { highlight: 'Firmen-Router', window: { device: 'Firmen-Router', tab: 'vpn' } },
+      { highlight: 'Server Cloud', window: { device: 'Server Cloud', tab: 'state' } },
+      { sim: true, pause: false, action: { at: 0, device: 'PC Firma', command: 'ping 10.0.0.20' }, highlight: 'Cloud' },
     ] },
   { id: 'wireguard', file: 'wireguard.json', topic: 'security', layers: [3, 7], actions: [{ at: 3000, device: 'Notebook Homeoffice', command: 'ping 10.0.0.20' }], check: { kind: 'ping', device: 'Notebook Homeoffice', min: 3 }, until: 12_000,
     tour: [

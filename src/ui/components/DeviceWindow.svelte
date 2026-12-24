@@ -11,6 +11,8 @@
   import DeviceBasics from './DeviceBasics.svelte';
   import PhysicalProtection from './PhysicalProtection.svelte';
   import Dot1xSupplicant from './Dot1xSupplicant.svelte';
+  import DirectoryClientForm from './DirectoryClientForm.svelte';
+  import MonitoringDashboard from './MonitoringDashboard.svelte';
   import Dot1xSwitchConfig from './Dot1xSwitchConfig.svelte';
   import DhcpServerForm from './DhcpServerForm.svelte';
   import DhcpPoolConfig from './DhcpPoolConfig.svelte';
@@ -36,6 +38,7 @@
   import VoipConfig from './VoipConfig.svelte';
   import RouterConfig from './RouterConfig.svelte';
   import RoutingEditor from './RoutingEditor.svelte';
+  import SdwanEditor from './SdwanEditor.svelte';
   import Routing6Editor from './Routing6Editor.svelte';
   import RoutingModeForm from './RoutingModeForm.svelte';
   import RoutingProtocols from './RoutingProtocols.svelte';
@@ -84,7 +87,7 @@
   );
   const position = $derived(device ? order.findIndex((d) => d.id === device.id) : -1);
 
-  type TabId = 'general' | 'addresses' | 'ports' | 'routing' | 'nat' | 'relay' | 'dhcp' | 'switching' | 'wlan' | 'bluetooth' | 'ble' | 'mail' | 'services' | 'modem' | 'group' | 'state' | 'firewall' | 'acl' | 'vrf' | 'vpn' | 'poe' | 'qos' | 'voip' | 'security' | 'redundancy' | 'operations' | 'wlans' | 'aps' | 'clients';
+  type TabId = 'general' | 'addresses' | 'ports' | 'routing' | 'nat' | 'relay' | 'dhcp' | 'switching' | 'wlan' | 'bluetooth' | 'ble' | 'mail' | 'services' | 'modem' | 'group' | 'state' | 'firewall' | 'acl' | 'vrf' | 'vpn' | 'poe' | 'qos' | 'voip' | 'security' | 'redundancy' | 'operations' | 'monitoring' | 'wlans' | 'aps' | 'clients';
 
   const tabs = $derived.by((): TabId[] => {
     if (!device) return [];
@@ -115,6 +118,8 @@
     // Endgeräte und Access Points bekommen den Reiter «Betrieb» für LLDP (IEEE 802.1AB).
     const opsLldp = canLldp(d.type) && (ui.has('net.lldp') || d.lldp);
     if (d.type !== 'clientgroup' && (opsManage || opsLldp)) list.push('operations');
+    // Monitoring-Dashboard: aggregierte Übersicht für eine Überwachungsstation (nur in der Simulation).
+    if (editor.acting && canHostServices(d.type) && (ui.has('net.monitoring') || d.snmpManager || d.metricsServer || d.flowCollector || d.telemetryCollector)) list.push('monitoring');
     if (canQos(d.type) && (ui.has('net.qos') || d.qos || d.interfaces.some((i) => i.rate))) list.push('qos');
     if (d.type === 'ipphone' || (canHostServices(d.type) && (ui.has('service.voip') || d.sipServer))) list.push('voip');
     if ((canSupplyPoe(d.type) && (ui.has('net.poe') || d.poe)) || (canBePowered(d.type) && (ui.has('net.poe') || needsPoe(d)))) list.push('poe');
@@ -308,8 +313,11 @@
           </div>
           {#if ui.has('tool.physical') || device.usbLocked || device.surgeProtection || device.diskEncrypted}<PhysicalProtection {device} />{/if}
           {#if canInstall(device.type) && (ui.has('net.dot1x') || device.dot1x)}<Dot1xSupplicant {device} />{/if}
+          {#if canInstall(device.type) && (ui.has('net.directory') || device.directory)}<DirectoryClientForm {device} />{/if}
         {:else if tab === 'state'}
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}<HostPanel {device} />{:else}<NetDevicePanel {device} />{/if}
+        {:else if tab === 'monitoring'}
+          <MonitoringDashboard {device} />
         {:else if tab === 'addresses'}
           {#if DEVICE_SPECS[device.type].role === 'endpoint'}
             {#if editor.ipMode !== 'ipv6'}<HostConfigForm {device} />{/if}
@@ -340,6 +348,7 @@
           {/if}
           {#if editor.ipMode !== 'ipv4'}<Routing6Editor {device} />{/if}
           {#if !canAutoRoute(device.type) || routingModeOf(device) === 'dynamic'}<RoutingProtocols {device} />{/if}
+          {#if isRouterLike(device.type) && ui.has('net.sdwan')}<SdwanEditor {device} />{/if}
         {:else if tab === 'nat'}
           <RouterConfig {device} part="nat" />
         {:else if tab === 'dhcp'}

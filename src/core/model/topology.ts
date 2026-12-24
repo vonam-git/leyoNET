@@ -14,6 +14,8 @@ import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe
 import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, checkReverseProxy, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
+  SdwanPolicy,
+  ContainerHostConfig,
   DhcpExcluded,
   DhcpPool,
   Cable,
@@ -79,6 +81,8 @@ import type {
   WlanProfile,
   WlcConfig,
   RadiusServerConfig,
+  DirectoryServerConfig,
+  DirectoryClientConfig,
   Dot1xSupplicant,
   MonitorSession,
   MonitorDirection,
@@ -120,6 +124,8 @@ export type ErrorCode =
   | 'invalidLoss'
   | 'invalidLength'
   | 'invalidPort'
+  | 'invalidDscp'
+  | 'sdwanNoUplink'
   | 'duplicateForward'
   | 'notASwitch'
   | 'unmanagedSwitch'
@@ -183,6 +189,10 @@ export type ErrorCode =
   | 'invalidDistance'
   | 'dhcpServerNeedsStatic'
   | 'notAServer'
+  | 'directoryNoRealm'
+  | 'directoryNoSecret'
+  | 'directoryNoUsers'
+  | 'directoryNoLogin'
   | 'notApplicable'
   | 'radiusNoSecret'
   | 'notAComputer'
@@ -1206,6 +1216,34 @@ export function setRadiusServer(t: Topology, id: string, config: RadiusServerCon
   if (config && !canHostServices(device.type)) return fail('notAServer');
   if (config && !config.secret.trim()) return fail('radiusNoSecret');
   return ok(updateDevice(t, id, (d) => (config ? { ...d, radiusServer: { secret: config.secret.trim(), users: config.users.map((u) => ({ user: u.user, pass: u.pass, ...(u.vlan ? { vlan: u.vlan } : {}) })) } } : without(d, 'radiusServer'))));
+}
+
+/** Verzeichnisdienst (LDAP + Kerberos-KDC) auf einem Rechner setzen (Realm, Geheimnis, Benutzer); null schaltet ihn aus. */
+export function setDirectoryServer(t: Topology, id: string, config: DirectoryServerConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'directoryServer')));
+  if (!canHostServices(device.type)) return fail('notAServer');
+  const realm = config.realm.trim().toUpperCase();
+  if (!realm) return fail('directoryNoRealm');
+  if (!config.secret.trim()) return fail('directoryNoSecret');
+  if (!config.users.length) return fail('directoryNoUsers');
+  const users = config.users.map((u) => ({ user: u.user.trim(), pass: u.pass, ...(u.groups && u.groups.length ? { groups: u.groups.map((g) => g.trim()).filter(Boolean) } : {}) }));
+  if (users.some((u) => !u.user)) return fail('directoryNoUsers');
+  return ok(updateDevice(t, id, (d) => ({ ...d, directoryServer: { realm, secret: config.secret.trim(), users, ...(config.ldap === false ? { ldap: false } : {}), ...(config.kerberos === false ? { kerberos: false } : {}) } })));
+}
+
+/** Zentrale Anmeldung (Verzeichnis-Client) auf einem Endgerät setzen; null entfernt sie. */
+export function setDirectoryClient(t: Topology, id: string, config: DirectoryClientConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'directory')));
+  const server = config.server.trim();
+  if (parseIp(server) === null) return fail('invalidIp', { value: server });
+  const realm = config.realm.trim().toUpperCase();
+  if (!realm) return fail('directoryNoRealm');
+  if (!config.user.trim() || !config.pass) return fail('directoryNoLogin');
+  return ok(updateDevice(t, id, (d) => ({ ...d, directory: { server, realm, user: config.user.trim(), pass: config.pass, ...(config.method === 'kerberos' ? { method: 'kerberos' as const } : {}) } })));
 }
 
 /** 802.1X-Supplicant (Anmeldedaten) auf einem Endgerät setzen; null entfernt ihn. */
@@ -2244,6 +2282,22 @@ export function setDnsEncrypted(t: Topology, id: string, which: 'doh' | 'dot', o
   );
 }
 
+/** DNS64 (RFC 6147) am DNS-Server ein- oder ausschalten. */
+export function setDnsDns64(t: Topology, id: string, on: boolean): Result<Topology> {
+  const device = serverDevice(t, id);
+  if (!device.ok) return device;
+  const config = device.value.dnsServer;
+  if (!config) return fail('serviceDisabled');
+  return ok(
+    updateDevice(t, id, (d) => {
+      const next = { ...config };
+      if (on) next.dns64 = true;
+      else delete next.dns64;
+      return { ...d, dnsServer: next };
+    }),
+  );
+}
+
 /** Geräte, auf denen sich Programme wie der Netzscanner installieren lassen. */
 export const canInstall = (type: DeviceType): boolean => type === 'pc' || type === 'notebook' || type === 'server';
 
@@ -3144,9 +3198,9 @@ function hasLink6(device: Device, index: number): boolean {
 }
 
 /** Ein IPv6-Feld eines Ports oder SVIs setzen (undefined = entfernen). */
-function updateLink6<K extends 'ipv6' | 'dhcp6' | 'dns6'>(t: Topology, id: string, index: number, key: K, value: (K extends 'dhcp6' ? true : string) | undefined): Topology {
+function updateLink6<K extends 'ipv6' | 'dhcp6' | 'dns6' | 'pd6Pool' | 'pd6Len' | 'pd6Client' | 'pd6Lan'>(t: Topology, id: string, index: number, key: K, value: (K extends 'dhcp6' | 'pd6Client' | 'pd6Lan' ? true : K extends 'pd6Len' ? number : string) | undefined): Topology {
   const ref = decodeIface(index);
-  const apply = <T extends Partial<Record<'ipv6' | 'dhcp6' | 'dns6', unknown>>>(item: T): T => (value === undefined ? (without(item, key) as T) : { ...item, [key]: value });
+  const apply = <T extends Partial<Record<'ipv6' | 'dhcp6' | 'dns6' | 'pd6Pool' | 'pd6Len' | 'pd6Client' | 'pd6Lan', unknown>>>(item: T): T => (value === undefined ? (without(item, key) as T) : { ...item, [key]: value });
   return updateDevice(t, id, (d) =>
     ref.kind === 'svi' ? { ...d, svis: (d.svis ?? []).map((s) => (s.vlan === ref.vlan ? apply(s) : s)) } : { ...d, interfaces: d.interfaces.map((i) => (i.index === index ? apply(i) : i)) },
   );
@@ -3187,6 +3241,46 @@ export function setInterfaceDns6(t: Topology, id: string, index: number, dns: st
   const checked = checkDns6(dns, 'dns6');
   if (!checked.ok) return checked;
   return ok(updateLink6(t, id, index, 'dns6', checked.value ?? undefined));
+}
+
+/** Präfix-Delegation, Server (RFC 9915): aus diesem Präfix delegiert der Anschluss Teilpräfixe. */
+export function setInterfacePd6Pool(t: Topology, id: string, index: number, text: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  if (!text?.trim()) return ok(updateLink6(t, id, index, 'pd6Pool', undefined));
+  const parsed = parseCidr6(text);
+  if (!parsed || isMulticast6(parsed.address) || isLinkLocal6(parsed.address) || parsed.address === 0n) return { ok: false, error: { code: 'invalidIp6', params: { value: text.trim() }, field: 'pd6Pool' } };
+  return ok(updateLink6(t, id, index, 'pd6Pool', formatCidr6(parsed.address, parsed.prefix)));
+}
+
+/** Präfix-Delegation, Server: Länge der delegierten Teilpräfixe (z.B. 56). */
+export function setInterfacePd6Len(t: Topology, id: string, index: number, len: number | undefined): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  const value = len && len >= 1 && len <= 64 ? Math.floor(len) : undefined;
+  return ok(updateLink6(t, id, index, 'pd6Len', value));
+}
+
+/** Präfix-Delegation, Client: dieser Anschluss fordert ein Präfix an. */
+export function setInterfacePd6Client(t: Topology, id: string, index: number, enabled: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  return ok(updateLink6(t, id, index, 'pd6Client', enabled ? true : undefined));
+}
+
+/** Präfix-Delegation, Client: dieser Anschluss erhält ein /64 aus dem delegierten Präfix. */
+export function setInterfacePd6Lan(t: Topology, id: string, index: number, enabled: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  if (!hasLink6(device, index)) return fail('unknownInterface');
+  return ok(updateLink6(t, id, index, 'pd6Lan', enabled ? true : undefined));
 }
 
 /** IPv6 eines Endgeräts: automatisch oder feste Adresse mit Standardgateway. */
@@ -3294,6 +3388,14 @@ export function setAftr(t: Topology, id: string, enabled: boolean): Result<Topol
   if (!device) return fail('unknownDevice');
   if (device.type !== 'internet') return fail('notARouter');
   return ok(updateDevice(t, id, (d) => (enabled ? { ...d, aftr: true } : without(d, 'aftr'))));
+}
+
+/** Router: als NAT64-Übersetzer arbeiten (RFC 6146). */
+export function setNat64(t: Topology, id: string, enabled: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  return ok(updateDevice(t, id, (d) => (enabled ? { ...d, nat64: true } : without(d, 'nat64'))));
 }
 
 // --- Firewall und VPN -------------------------------------------------------------
@@ -3412,6 +3514,61 @@ export function addVpnTunnel(t: Topology, id: string, tunnel: VpnTunnel): Result
 /** Geräte, die sich per Remote-Access-VPN einwählen können: echte Endgeräte (keine Client-Gruppe, kein IP-Telefon/Kamera). */
 export function canVpnClient(type: DeviceType): boolean {
   return DEVICE_SPECS[type].role === 'endpoint' && type !== 'clientgroup' && type !== 'ipphone' && type !== 'camera';
+}
+
+export const MAX_CONTAINERS = 20;
+
+/** Prüft einen Container-Host (ohne Gerätebezug); gibt den Fehlercode zurück oder null. */
+export function checkContainerHost(config: ContainerHostConfig): ErrorCode | null {
+  const subnet = parseIp(config.subnet.split('/')[0] ?? '');
+  const prefix = config.subnet.includes('/') ? Number(config.subnet.split('/')[1]) : NaN;
+  if (subnet === null || !Number.isInteger(prefix) || prefix < 1 || prefix > 30) return 'invalidNetwork';
+  const gw = parseIp(config.gateway);
+  if (gw === null || networkOf(gw, prefix) !== networkOf(subnet, prefix)) return 'invalidIp';
+  if (config.containers.length > MAX_CONTAINERS) return 'tooMany';
+  const names = new Set<string>();
+  const hostPorts = new Set<number>();
+  for (const c of config.containers) {
+    if (!c.name.trim() || c.name.length > 40) return 'nameTooLong';
+    if (names.has(c.name)) return 'duplicateForward';
+    names.add(c.name);
+    const ip = parseIp(c.ip);
+    if (ip === null || networkOf(ip, prefix) !== networkOf(subnet, prefix) || ip === gw) return 'invalidIp';
+    for (const p of c.publish ?? []) {
+      if (!Number.isInteger(p.hostPort) || p.hostPort < 1 || p.hostPort > 65535) return 'invalidPort';
+      if (!Number.isInteger(p.containerPort) || p.containerPort < 1 || p.containerPort > 65535) return 'invalidPort';
+      if (hostPorts.has(p.hostPort)) return 'duplicateForward';
+      hostPorts.add(p.hostPort);
+    }
+  }
+  return null;
+}
+
+/** Container-Host auf einem Server setzen (oder mit null entfernen). */
+export function setContainerHost(t: Topology, id: string, config: ContainerHostConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'server') return fail('notManageable');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'containerHost')));
+  const issue = checkContainerHost(config);
+  if (issue) return fail(issue, issue === 'tooMany' ? { max: MAX_CONTAINERS } : issue === 'nameTooLong' ? { max: 40 } : {});
+  return ok(updateDevice(t, id, (d) => ({ ...d, containerHost: config })));
+}
+
+/** SD-WAN-Richtlinien am Router setzen (oder mit leerer Liste entfernen). */
+export function setSdwan(t: Topology, id: string, policies: SdwanPolicy[]): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  for (const p of policies) {
+    if (p.name.length > 40) return fail('nameTooLong', { max: 40 });
+    if (!p.prefer.length) return fail('sdwanNoUplink');
+    if (p.dstPort !== undefined && (!Number.isInteger(p.dstPort) || p.dstPort < 0 || p.dstPort > 65535)) return fail('invalidPort');
+    if (p.dscp !== undefined && (!Number.isInteger(p.dscp) || p.dscp < 0 || p.dscp > 63)) return fail('invalidDscp');
+    if (p.prefer.some((i) => !device.interfaces.some((f) => f.index === i))) return fail('unknownInterface');
+  }
+  if (!policies.length) return ok(updateDevice(t, id, (d) => without(d, 'sdwan')));
+  return ok(updateDevice(t, id, (d) => ({ ...d, sdwan: policies })));
 }
 
 /** Remote-Access-VPN-Gateway am Router setzen (oder mit null entfernen). */

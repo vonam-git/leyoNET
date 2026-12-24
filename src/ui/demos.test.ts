@@ -188,6 +188,16 @@ describe('Demo-Netze', () => {
       case 'syslog':
         expect((sim.getDeviceState(id(check.device)) as { syslog?: { msgid: string }[] }).syslog?.map((m) => m.msgid)).toContain(check.msgid);
         break;
+      case 'directory': {
+        const login = sim.getDeviceState(id(check.device)).directory;
+        expect(login?.phase).toBe('ok');
+        if (check.group) expect(login?.groups ?? []).toContain(check.group);
+        break;
+      }
+      case 'prefixDelegation': {
+        expect(sim.getDeviceState(id(check.device)).ipv6?.delegatedPrefix).toBe(check.prefix);
+        break;
+      }
     }
   });
 });

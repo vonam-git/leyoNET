@@ -18,6 +18,9 @@ import {
   addDnsRecord,
   setDnsForwarder,
   setDnsEncrypted,
+  setDnsDns64,
+  setNat64,
+  setSdwan,
   addMailbox,
   addStaticRoute,
   removeDnsRecord,
@@ -28,6 +31,7 @@ import {
   removeWebFile,
   saveWebFile,
   setDnsServerEnabled,
+  setContainerHost,
   setWebServerEnabled,
   configureHost,
   connect,
@@ -104,6 +108,8 @@ import {
   setWireguardServer,
   setWireguardClient,
   type FirewallConfig,
+  type ContainerHostConfig,
+  type SdwanPolicy,
   type VpnTunnel,
   type RemoteVpnServer,
   type VpnClient,
@@ -112,6 +118,10 @@ import {
   setInterfaceIpv6,
   setInterfaceDhcp6,
   setInterfaceDns6,
+  setInterfacePd6Pool,
+  setInterfacePd6Len,
+  setInterfacePd6Client,
+  setInterfacePd6Lan,
   configureHost6,
   addStaticRoute6,
   removeStaticRoute6,
@@ -716,6 +726,10 @@ class Editor {
     if (next) this.#commit(next);
   }
 
+  setContainerHost(id: string, config: ContainerHostConfig | null): TopologyError | null {
+    return this.#applyForm(setContainerHost(this.topology, id, config));
+  }
+
   saveWebFile(id: string, file: WebFile, previousPath?: string): TopologyError | null {
     return this.#applyForm(saveWebFile(this.topology, id, file, previousPath));
   }
@@ -1217,6 +1231,10 @@ class Editor {
     return this.#applyForm(setVpnServer(this.topology, id, server));
   }
 
+  setSdwan(id: string, policies: SdwanPolicy[]): TopologyError | null {
+    return this.#applyForm(setSdwan(this.topology, id, policies));
+  }
+
   setVpnClient(id: string, client: VpnClient | null): TopologyError | null {
     return this.#applyForm(setVpnClient(this.topology, id, client));
   }
@@ -1248,6 +1266,22 @@ class Editor {
     return this.#applyForm(setInterfaceDns6(this.topology, id, index, dns));
   }
 
+  setInterfacePd6Pool(id: string, index: number, text: string): TopologyError | null {
+    return this.#applyForm(setInterfacePd6Pool(this.topology, id, index, text));
+  }
+
+  setInterfacePd6Len(id: string, index: number, len: number | undefined) {
+    this.#edit(setInterfacePd6Len(this.topology, id, index, len));
+  }
+
+  setInterfacePd6Client(id: string, index: number, enabled: boolean) {
+    this.#edit(setInterfacePd6Client(this.topology, id, index, enabled));
+  }
+
+  setInterfacePd6Lan(id: string, index: number, enabled: boolean) {
+    this.#edit(setInterfacePd6Lan(this.topology, id, index, enabled));
+  }
+
   configureHost6(id: string, input: Host6Input): TopologyError | null {
     return this.#applyForm(configureHost6(this.topology, id, input));
   }
@@ -1270,6 +1304,14 @@ class Editor {
 
   setAftr(id: string, enabled: boolean) {
     this.#edit(setAftr(this.topology, id, enabled));
+  }
+
+  setNat64(id: string, enabled: boolean) {
+    this.#edit(setNat64(this.topology, id, enabled));
+  }
+
+  setDnsDns64(id: string, on: boolean) {
+    this.#edit(setDnsDns64(this.topology, id, on));
   }
 
   /** Projektname (auch im Entwurf und in der Simulation änderbar, er betrifft das Netz nicht). */

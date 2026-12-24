@@ -159,6 +159,16 @@
     <p class="muted">{t('dnsServer.encryptedHint')}</p>
   </fieldset>
   {/if}
+  {#if ui.has('net.nat64') || device.dnsServer.dns64}
+  <fieldset class="enc" data-help="nat64">
+    <legend>DNS64</legend>
+    <label class="toggle">
+      <input type="checkbox" checked={!!device.dnsServer.dns64} disabled={!editor.editable} onchange={(e) => editor.setDnsDns64(device.id, e.currentTarget.checked)} />
+      {t('dnsServer.dns64')}
+    </label>
+    <p class="muted">{t('dnsServer.dns64Hint')}</p>
+  </fieldset>
+  {/if}
 {/if}
 
 <style>

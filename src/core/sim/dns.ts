@@ -1,5 +1,7 @@
 import type { DnsRecord, DnsType } from '../model/types';
 import { answerFromZone, isValidName, normalizeName } from '../net/dns';
+import { parseIp } from '../net/ipv4';
+import { formatIp6, synthesizeNat64 } from '../net/ipv6';
 import { DNS_PORT, type DnsMessage, type UdpDatagram } from './frames';
 import type { SendError, SendOptions } from './ip';
 import type { NodeContext } from './simulation';
@@ -229,6 +231,15 @@ export class DnsServer {
     if (!config) return deliver([], 'servfail', false);
     const { name, type } = question;
     const zone = answerFromZone(config, name, type);
+    // DNS64 (RFC 6147): Zu einem Namen ohne AAAA, aber mit A, eine AAAA aus 64:ff9b::/96 bilden.
+    if (type === 'AAAA' && config.dns64 && zone.kind !== 'answer') {
+      const a = answerFromZone(config, name, 'A');
+      if (a.kind === 'answer') {
+        const synth = a.records.map((r) => (r.type === 'A' ? { ...r, type: 'AAAA' as DnsType, value: formatIp6(synthesizeNat64(parseIp(r.value) ?? 0)) } : r));
+        this.#ctx.print('dnsServer.dns64', { name, client, value: synth.filter((r) => r.type === 'AAAA').map(show).join(', ') });
+        return deliver(synth, 'ok', true);
+      }
+    }
     if (zone.kind === 'answer' || zone.kind === 'nodata') {
       this.#ctx.print(zone.kind === 'answer' ? 'dnsServer.answer' : 'dnsServer.nodata', { name, type, client, value: zone.records.filter((r) => r.type === type).map(show).join(', ') });
       return deliver(zone.records, 'ok', true);

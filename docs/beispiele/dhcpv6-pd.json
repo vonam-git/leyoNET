@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "router",
+        "name": "Provider",
+        "position": {
+          "x": 160,
+          "y": 200
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ipv6": "2001:db8:0:1::1/64",
+            "pd6Pool": "2001:db8:ff00::/40",
+            "pd6Len": 56
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:01:01"
+          }
+        ]
+      },
+      {
+        "id": "d2",
+        "type": "router",
+        "name": "Heimrouter",
+        "position": {
+          "x": 440,
+          "y": 200
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00",
+            "ipv6": "2001:db8:0:1::2/64",
+            "pd6Client": true
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01",
+            "pd6Lan": true
+          }
+        ]
+      },
+      {
+        "id": "d3",
+        "type": "pc",
+        "name": "PC",
+        "position": {
+          "x": 720,
+          "y": 200
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00"
+          }
+        ],
+        "ipv6Auto": true
+      }
+    ],
+    "cables": [
+      {
+        "id": "c4",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c5",
+        "a": {
+          "device": "d2",
+          "iface": 1
+        },
+        "b": {
+          "device": "d3",
+          "iface": 0
+        }
+      }
+    ],
+    "nextId": 6,
+    "ipMode": "ipv6"
+  },
+  "configuration": {}
+}
+

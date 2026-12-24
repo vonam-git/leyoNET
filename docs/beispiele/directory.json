@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "format": "netzwerk-simulator",
+    "version": 1
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "d1",
+        "type": "server",
+        "name": "Verzeichnis",
+        "position": {
+          "x": 420,
+          "y": 120
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:01:00",
+            "ip": "192.0.2.10",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "directoryServer": {
+          "realm": "EXAMPLE",
+          "secret": "kdc-geheim",
+          "users": [
+            {
+              "user": "anna",
+              "pass": "Passwort-2026",
+              "groups": [
+                "lernende",
+                "klasse-a"
+              ]
+            },
+            {
+              "user": "ben",
+              "pass": "Passwort-2026",
+              "groups": [
+                "lernende"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "d2",
+        "type": "switch",
+        "name": "Switch",
+        "position": {
+          "x": 420,
+          "y": 260
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:02:00"
+          },
+          {
+            "index": 1,
+            "mac": "02:00:00:00:02:01"
+          },
+          {
+            "index": 2,
+            "mac": "02:00:00:00:02:02"
+          },
+          {
+            "index": 3,
+            "mac": "02:00:00:00:02:03"
+          },
+          {
+            "index": 4,
+            "mac": "02:00:00:00:02:04"
+          },
+          {
+            "index": 5,
+            "mac": "02:00:00:00:02:05"
+          },
+          {
+            "index": 6,
+            "mac": "02:00:00:00:02:06"
+          },
+          {
+            "index": 7,
+            "mac": "02:00:00:00:02:07"
+          }
+        ],
+        "vlanDb": []
+      },
+      {
+        "id": "d3",
+        "type": "pc",
+        "name": "PC 1",
+        "position": {
+          "x": 260,
+          "y": 400
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:03:00",
+            "ip": "192.0.2.20",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "directory": {
+          "server": "192.0.2.10",
+          "realm": "EXAMPLE",
+          "user": "anna",
+          "pass": "Passwort-2026"
+        }
+      },
+      {
+        "id": "d4",
+        "type": "pc",
+        "name": "PC 2",
+        "position": {
+          "x": 580,
+          "y": 400
+        },
+        "interfaces": [
+          {
+            "index": 0,
+            "mac": "02:00:00:00:04:00",
+            "ip": "192.0.2.21",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "directory": {
+          "server": "192.0.2.10",
+          "realm": "EXAMPLE",
+          "user": "ben",
+          "pass": "Passwort-2026",
+          "method": "kerberos"
+        }
+      }
+    ],
+    "cables": [
+      {
+        "id": "c5",
+        "a": {
+          "device": "d1",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 0
+        }
+      },
+      {
+        "id": "c6",
+        "a": {
+          "device": "d3",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 1
+        }
+      },
+      {
+        "id": "c7",
+        "a": {
+          "device": "d4",
+          "iface": 0
+        },
+        "b": {
+          "device": "d2",
+          "iface": 2
+        }
+      }
+    ],
+    "nextId": 8,
+    "areas": []
+  },
+  "configuration": {}
+}
+
