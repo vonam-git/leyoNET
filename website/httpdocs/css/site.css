@@ -1516,10 +1516,13 @@ html {
   height: 100%;
   object-fit: cover;
 }
-.dc-play {
+.dc-play,
+.dc-sound {
   position: absolute;
-  right: 16px;
   bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   min-height: 44px;
   border: 2px solid #fff;
@@ -1529,7 +1532,23 @@ html {
   font: 700 0.95rem/1 var(--mono);
   cursor: pointer;
 }
-.dc-play:focus-visible {
+.dc-play {
+  right: 16px;
+}
+.dc-sound {
+  right: 68px;
+}
+.dc-sound .ic-on {
+  display: none;
+}
+.dc-sound.on .ic-off {
+  display: none;
+}
+.dc-sound.on .ic-on {
+  display: inline;
+}
+.dc-play:focus-visible,
+.dc-sound:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
