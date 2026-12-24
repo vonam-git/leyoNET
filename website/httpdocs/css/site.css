@@ -1725,6 +1725,10 @@ kbd {
   border: 2px solid var(--ink);
   border-radius: 10px;
 }
+.dc-teaser .dc-film {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
 /* Spalten dürfen schmaler werden als ihr Inhalt (sonst schiebt die Levels-Tabelle die Seite auf dem Handy breiter) */
 .dc-split > *,
 .dc-end-box > *,

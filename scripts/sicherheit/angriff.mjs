@@ -97,9 +97,8 @@ function headerChecks(target, res, { https, html }) {
   check(target, 'banner', 'Server verrät keine Softwareversion', 'hinweis', !/\d+\.\d+/.test(server) && !h('x-powered-by'), server || 'keine Angabe');
 }
 
-async function tlsCheck(target, url) {
-  const { hostname, port } = new URL(url);
-  const info = await new Promise((resolve) => {
+function tlsConnectOnce(hostname, port) {
+  return new Promise((resolve) => {
     const socket = tlsConnect({ host: hostname, port: Number(port) || 443, servername: hostname, timeout: 15_000 }, () => {
       const cert = socket.getPeerCertificate();
       resolve({ valid: socket.authorized, error: socket.authorizationError, until: cert?.valid_to ? new Date(cert.valid_to) : null, protocol: socket.getProtocol() });
@@ -111,6 +110,21 @@ async function tlsCheck(target, url) {
       resolve({ valid: false, error: 'timeout' });
     });
   });
+}
+
+// Reine Verbindungsfehler (kurzer Netz-Aussetzer, keine Antwort) bis zu dreimal versuchen, damit
+// ein Timeout nicht fälschlich als TLS-Befund gilt. Ein echter Zertifikatsfehler (Verbindung steht,
+// aber nicht vertrauenswürdig oder abgelaufen) wird sofort gemeldet, ohne Wiederholung.
+const TLS_TRANSIENT = new Set(['timeout', 'ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'EPIPE']);
+
+async function tlsCheck(target, url) {
+  const { hostname, port } = new URL(url);
+  let info;
+  for (let versuch = 1; versuch <= 3; versuch++) {
+    info = await tlsConnectOnce(hostname, port);
+    if (info.valid || !TLS_TRANSIENT.has(String(info.error))) break;
+    if (versuch < 3) await new Promise((r) => setTimeout(r, 2_000));
+  }
   check(target, 'tls', 'Gültiges TLS-Zertifikat', 'hoch', info.valid, info.error ? String(info.error) : '');
   if (info.until) {
     const days = Math.floor((info.until.getTime() - Date.now()) / 86_400_000);
