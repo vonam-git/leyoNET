@@ -88,7 +88,7 @@ test('Startseite: Labor auf Klick, Funktionsumfang filtern (englisch)', async ({
   await page.locator('.feat-chip[data-feat-cat="new"]').click();
   const visible = page.locator('[data-feat-grid] .feat:visible');
   expect(await visible.count()).toBeLessThan(all);
-  await expect(visible.first()).toContainText('WLAN controller');
+  await expect(visible.first().locator('.feat-new')).toBeVisible();
   await page.locator('.feat-chip[data-feat-cat=""]').click();
   await page.locator('.feat-search').fill('vxlan');
   await expect(page.locator('[data-feat-grid] .feat:visible')).toHaveCount(1);
