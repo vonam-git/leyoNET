@@ -2,7 +2,7 @@
  * Sicherheits-Szenarien: Ein Angreifer (Gerät aus dem Shop oder der virtuelle Angreifer des
  * Prüfbausteins «resist») stört das Netz; die Lernenden finden die Ursache und wehren ihn ab.
  */
-import { addArea, setDeviceRack, updateArea, addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setDot1x, setDot1xSupplicant, setInterfaceAddress, setPortSecurity, setProtection, setPhysicalProtection, setRadiusClient, setRadiusServer, setSvi, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
+import { addArea, setDeviceRack, updateArea, addPortForward, restoreBackup, removeDevice, cableAt, configureHost, connect, setAttack, setCliConfig, setDhcpServer, setDhcpSnooping, setDhcpTrusted, setDirectoryClient, setDirectoryServer, setDot1x, setDot1xSupplicant, setInterfaceAddress, setPortSecurity, setProtection, setPhysicalProtection, setRadiusClient, setRadiusServer, setSvi, setSyslog, setSyslogServer, setVerbund, applyVerbundAddresses, setWebServerEnabled, type AttackKind, type Topology } from '../core';
 import { t } from '../i18n';
 import { Start, goal, task, unwrap, type CatalogEntry } from './catalogKit';
 
@@ -205,8 +205,35 @@ function solveDot1x(x: Topology): Topology {
   return t;
 }
 
+/**
+ * Verzeichnisdienst-Start: Ein Server «Verzeichnis» und PC 1 stehen im Netz, aber niemand verwaltet
+ * Konten zentral – auf dem Server ist kein Verzeichnisdienst eingerichtet und PC 1 meldet sich nur lokal
+ * an. Die Lernenden richten den Verzeichnisdienst (Bereich + Konto «alice») ein und melden PC 1 zentral an.
+ */
+function verzeichnisStart(): Topology {
+  return new Start()
+    .area('Firma 192.168.20.0/24', 'blue', -520, -220, 760, 440, '192.168.20.0/24')
+    .add('server', 'Verzeichnis', 180, -20)
+    .add('pc', 'PC 1', -420, -100)
+    .add('pc', 'PC 2', -420, 60)
+    .add('switch', 'Switch', -180, -20)
+    .link('Verzeichnis', 'Switch')
+    .link('PC 1', 'Switch')
+    .link('PC 2', 'Switch')
+    .host('Verzeichnis', '192.168.20.5', '24', '192.168.20.1')
+    .host('PC 1', '192.168.20.10', '24', '192.168.20.1')
+    .host('PC 2', '192.168.20.11', '24', '192.168.20.1').topology;
+}
+
+function solveVerzeichnis(x: Topology): Topology {
+  let t = unwrap(setDirectoryServer(x, id(x, 'Verzeichnis'), { realm: 'EXAMPLE', secret: 'kdc-geheim', users: [{ user: 'alice', pass: 'geheim', groups: ['lernende'] }] }));
+  t = unwrap(setDirectoryClient(t, id(t, 'PC 1'), { server: '192.168.20.5', realm: 'EXAMPLE', user: 'alice', pass: 'geheim', method: 'kerberos' }));
+  return t;
+}
+
 export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
   'sec-dot1x': solveDot1x,
+  'sec-verzeichnis': solveVerzeichnis,
   'sec-physical': solvePhysical,
   'sec-backup': (x) => restoreBackup(x, afterFire().backup, BACKUP_VICTIMS),
   'sec-arp-spoof': (x) => protect(x, ['PC 1', 'PC 2'], 'arpGuard'),
@@ -224,6 +251,7 @@ export const SECURITY_SOLUTIONS: Record<string, (x: Topology) => Topology> = {
 };
 export const SECURITY_ANSWERS: Record<string, Record<string, string>> = {
   'sec-dot1x': { 'ziel-3': 'Spoofing' },
+  'sec-verzeichnis': { 'ziel-3': 'Spoofing' },
   'sec-arp-spoof': { 'ziel-4': 'Spoofing' },
   'sec-syn-flood': { 'ziel-3': 'Denial of Service' },
   'sec-ssh': { 'ziel-2': 'Elevation of Privilege' },
@@ -247,6 +275,20 @@ export const SECURITY: CatalogEntry[] = [
         goal('secDot1x', 2, { type: 'noPing', from: 'PC 2', to: '192.168.1.5' }),
         goal('secDot1x', 4, { type: 'dot1x', device: 'PC 1' }),
         goal('secDot1x', 3, stride('Spoofing')),
+      ]),
+    }),
+  },
+  {
+    id: 'sec-verzeichnis',
+    stars: 3,
+    level: 5,
+    features: ['net.directory'],
+    build: () => ({
+      topology: verzeichnisStart(),
+      tasks: task('secVerzeichnis', 3, [
+        goal('secVerzeichnis', 1, { type: 'ping', from: 'PC 1', to: '192.168.20.5' }),
+        goal('secVerzeichnis', 2, { type: 'directoryLogin', device: 'PC 1', user: 'alice' }),
+        goal('secVerzeichnis', 3, stride('Spoofing')),
       ]),
     }),
   },

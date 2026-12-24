@@ -25,6 +25,7 @@ const BY_FEATURE: Record<string, string> = {
   'net.cgnat': 'nat',
   'net.acl': 'acl',
   'net.l2security': 'dhcp',
+  'net.directory': 'verzeichnis',
   'net.syslog': 'syslog',
   'net.firewall': 'firewall',
   'device.firewall': 'firewall',

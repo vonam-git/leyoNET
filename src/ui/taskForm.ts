@@ -138,6 +138,11 @@ export const CHECK_FIELDS: Record<Check['type'], FieldSpec[]> = {
   poePowered: [{ key: 'device', kind: 'device' }],
   apJoined: [{ key: 'device', kind: 'device' }],
   dot1x: [{ key: 'device', kind: 'device' }],
+  directoryLogin: [
+    { key: 'device', kind: 'device' },
+    { key: 'user', kind: 'text', optional: true },
+    { key: 'method', kind: 'choice', options: ['ldap', 'kerberos'], optional: true },
+  ],
   lldpNeighbor: [
     { key: 'device', kind: 'device' },
     { key: 'neighbor', kind: 'device' },

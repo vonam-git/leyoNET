@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../io/project';
 import { Simulation } from '../sim/simulation';
 import { NetBuilder, unwrap } from '../sim/testing';
-import { cablesOf, configureHost, connect, setCableLength, setCableLoss, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi, setWifiClient, setWlan, setWlanProfile } from '../model/topology';
+import { cablesOf, configureHost, connect, setCableLength, setCableLoss, setDirectoryClient, setDirectoryServer, setDot1x, setDot1xSupplicant, setRadiusClient, setRadiusServer, setSvi, setWifiClient, setWlan, setWlanProfile } from '../model/topology';
 import { evaluateGoal, evaluateTasks, type TaskSet } from './tasks';
 
 const load = (name: string) => {
@@ -147,6 +147,30 @@ describe('Prüfbausteine', () => {
     // Richtige Anmeldung: der Port schaltet frei.
     const ok = unwrap(setDot1xSupplicant(base, pc1, { user: 'alice', pass: 'geheim' }));
     expect(evaluateGoal(ok, goal({ type: 'dot1x', device: 'PC 1' })).passed).toBe(true);
+  });
+
+  it('prüft die zentrale Anmeldung am Verzeichnisdienst (LDAP/Kerberos)', () => {
+    const net = new NetBuilder();
+    const pc = net.host('PC 1', '192.168.1.10', '24', '192.168.1.1');
+    const srv = net.add('server', 'Verzeichnis');
+    net.apply((t) => configureHost(t, srv, { ip: '192.168.1.5', mask: '24', gateway: '192.168.1.1' }));
+    const sw = net.add('switch', 'Switch');
+    net.link(pc, sw);
+    net.link(srv, sw);
+    net.apply((t) => setDirectoryServer(t, srv, { realm: 'EXAMPLE', secret: 'kdc-geheim', users: [{ user: 'alice', pass: 'geheim' }] }));
+    const base = net.topology;
+    // Ohne Client-Konfiguration: nicht eingerichtet.
+    expect(evaluateGoal(base, goal({ type: 'directoryLogin', device: 'PC 1' })).reason?.code).toBe('notDirectoryClient');
+    // Falsches Passwort: die Anmeldung schlägt fehl.
+    const wrong = unwrap(setDirectoryClient(base, pc, { server: '192.168.1.5', realm: 'EXAMPLE', user: 'alice', pass: 'falsch', method: 'kerberos' }));
+    expect(evaluateGoal(wrong, goal({ type: 'directoryLogin', device: 'PC 1' })).reason?.code).toBe('directoryNotLoggedIn');
+    // Richtige Anmeldung (Kerberos).
+    const ok = unwrap(setDirectoryClient(base, pc, { server: '192.168.1.5', realm: 'EXAMPLE', user: 'alice', pass: 'geheim', method: 'kerberos' }));
+    expect(evaluateGoal(ok, goal({ type: 'directoryLogin', device: 'PC 1' })).passed).toBe(true);
+    // Falsches Verfahren verlangt.
+    expect(evaluateGoal(ok, goal({ type: 'directoryLogin', device: 'PC 1', method: 'ldap' })).reason?.code).toBe('directoryWrongMethod');
+    // Falscher Benutzer verlangt.
+    expect(evaluateGoal(ok, goal({ type: 'directoryLogin', device: 'PC 1', user: 'bob' })).reason?.code).toBe('directoryWrongUser');
   });
 
   it('prüft WLAN: SSID-VLAN, Sicherheitsverfahren und Beitritt', () => {
