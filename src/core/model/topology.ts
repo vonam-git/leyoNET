@@ -14,6 +14,7 @@ import { MAX_POE_BUDGET, POE_STANDARDS, canBePowered, canSupplyPoe } from './poe
 import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, checkReverseProxy, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, numberedAclKind, type AccessList, type FirewallConfig, type RemoteVpnServer, type VpnClient, type VpnTunnel, type WireguardServer, type WireguardClient } from './security';
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
+  SdwanPolicy,
   DhcpExcluded,
   DhcpPool,
   Cable,
@@ -122,6 +123,8 @@ export type ErrorCode =
   | 'invalidLoss'
   | 'invalidLength'
   | 'invalidPort'
+  | 'invalidDscp'
+  | 'sdwanNoUplink'
   | 'duplicateForward'
   | 'notASwitch'
   | 'unmanagedSwitch'
@@ -3510,6 +3513,22 @@ export function addVpnTunnel(t: Topology, id: string, tunnel: VpnTunnel): Result
 /** Geräte, die sich per Remote-Access-VPN einwählen können: echte Endgeräte (keine Client-Gruppe, kein IP-Telefon/Kamera). */
 export function canVpnClient(type: DeviceType): boolean {
   return DEVICE_SPECS[type].role === 'endpoint' && type !== 'clientgroup' && type !== 'ipphone' && type !== 'camera';
+}
+
+/** SD-WAN-Richtlinien am Router setzen (oder mit leerer Liste entfernen). */
+export function setSdwan(t: Topology, id: string, policies: SdwanPolicy[]): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!isRouterLike(device.type)) return fail('notARouter');
+  for (const p of policies) {
+    if (p.name.length > 40) return fail('nameTooLong', { max: 40 });
+    if (!p.prefer.length) return fail('sdwanNoUplink');
+    if (p.dstPort !== undefined && (!Number.isInteger(p.dstPort) || p.dstPort < 0 || p.dstPort > 65535)) return fail('invalidPort');
+    if (p.dscp !== undefined && (!Number.isInteger(p.dscp) || p.dscp < 0 || p.dscp > 63)) return fail('invalidDscp');
+    if (p.prefer.some((i) => !device.interfaces.some((f) => f.index === i))) return fail('unknownInterface');
+  }
+  if (!policies.length) return ok(updateDevice(t, id, (d) => without(d, 'sdwan')));
+  return ok(updateDevice(t, id, (d) => ({ ...d, sdwan: policies })));
 }
 
 /** Remote-Access-VPN-Gateway am Router setzen (oder mit null entfernen). */

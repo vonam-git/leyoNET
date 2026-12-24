@@ -16,6 +16,7 @@ import { MAX_GROUP_SIZE } from '../model/devices';
 import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, normalizeOspf, normalizeOspf6, normalizeRip, normalizeRipng } from '../net/dynamic';
 import { logicalInterfaces, sviId, vrfOfIface } from '../net/routing';
 import type {
+  SdwanPolicy,
   DhcpPool,
   PoeStandard,
   Cable,
@@ -1241,6 +1242,26 @@ function readDevice(v: unknown, path: string): Device {
       tunnels.push(checked.value);
     });
     if (tunnels.length) device.vpn = tunnels;
+  }
+  if (o.sdwan !== undefined) {
+    if (!isRouterLike(type)) throw new Invalid(`${path}.sdwan`);
+    const policies: SdwanPolicy[] = arr(o.sdwan, `${path}.sdwan`).map((raw, i) => {
+      const p = `${path}.sdwan[${i}]`;
+      const v = obj(raw, p);
+      const proto = v.proto === undefined ? undefined : str(v.proto, `${p}.proto`);
+      if (proto !== undefined && proto !== 'tcp' && proto !== 'udp' && proto !== 'icmp') throw new Invalid(`${p}.proto`);
+      const prefer = arr(v.prefer, `${p}.prefer`).map((n, j) => int(n, `${p}.prefer[${j}]`));
+      if (!prefer.length) throw new Invalid(`${p}.prefer`);
+      if (prefer.some((idx) => !interfaces.some((f) => f.index === idx))) throw new Invalid(`${p}.prefer`);
+      return {
+        name: str(v.name, `${p}.name`).slice(0, 40),
+        ...(proto ? { proto: proto as 'tcp' | 'udp' | 'icmp' } : {}),
+        ...(v.dstPort !== undefined ? { dstPort: int(v.dstPort, `${p}.dstPort`) } : {}),
+        ...(v.dscp !== undefined ? { dscp: int(v.dscp, `${p}.dscp`) } : {}),
+        prefer,
+      };
+    });
+    if (policies.length) device.sdwan = policies;
   }
   if (o.vpnServer !== undefined) {
     if (!isRouterLike(type)) throw new Invalid(`${path}.vpnServer`);

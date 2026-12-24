@@ -562,6 +562,16 @@ Die Präfix-Delegation (IA_PD, RFC 9915) läuft vollständig im Simulationskern 
 | Ungültiges Delegationspräfix | Das Präfix wird beim Speichern geprüft (gültige, nicht link-lokale/Multicast-Unicast-Adresse, Länge 1–64) und beim Laden erneut streng über die Allowlist des Projekt-Parsers geführt. |
 | Falsche Rückroute | Der delegierende Router trägt die Route zum delegierten Präfix nur beim Request ein, und nur über die Link-Local-Quelle des anfragenden Routers am empfangenden Anschluss. |
 
+## SD-WAN (ab 1.25.0)
+
+SD-WAN läuft vollständig im Simulationskern und lenkt nur bereits weitergeleiteten Verkehr.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Lenkung auf einen ungültigen Anschluss | Beim Speichern wird geprüft, dass jeder bevorzugte Anschluss am Gerät existiert; beim Laden erneut streng über die Allowlist des Projekt-Parsers. |
+| SD-WAN an einem Gerät, das keines sein darf | Richtlinien gibt es nur an router-ähnlichen Geräten; der Parser lehnt sie an anderen ab. |
+| Umgehung des Routings | SD-WAN wählt nur unter den bereits gültigen Standardrouten einen Weg; es erzeugt keine neuen Wege und greift nicht bei spezifischeren Routen. |
+
 ## Cloud-Knoten / Site-to-Cloud-VPN (ab 1.25.0)
 
 Der neue Gerätetyp `cloud` ist ein router-ähnliches Gerät (eigenes Netz, Routing, NAT, VPN); er nutzt denselben Simulationskern wie ein Router und bringt keine eigenen Protokolle mit.

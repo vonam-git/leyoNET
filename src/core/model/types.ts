@@ -415,6 +415,20 @@ export interface PortForward {
   toPort: number;
 }
 
+/** SD-WAN-Richtlinie: lenkt eine Verkehrsart über bevorzugte Uplinks. */
+export interface SdwanPolicy {
+  /** Name der Richtlinie (nur zur Anzeige). */
+  name: string;
+  /** Protokoll, auf das die Richtlinie passt (fehlt = jedes). */
+  proto?: 'tcp' | 'udp' | 'icmp';
+  /** Zielport, auf den die Richtlinie passt (nur TCP/UDP; fehlt = jeder). */
+  dstPort?: number;
+  /** DSCP-Wert, auf den die Richtlinie passt (fehlt = jeder). */
+  dscp?: number;
+  /** Bevorzugte Uplink-Anschlüsse in Reihenfolge. */
+  prefer: number[];
+}
+
 export interface Device {
   /** Form "d<n>"; n bestimmt die MAC-Adressen des Geräts. */
   id: string;
@@ -626,6 +640,8 @@ export interface Device {
   acls?: AccessList[];
   /** Nur Router: IPsec-Tunnel zu anderen Standorten (Site-to-Site-VPN). */
   vpn?: VpnTunnel[];
+  /** Nur Router: SD-WAN-Richtlinien (steuern weitergeleiteten Verkehr über mehrere Uplinks). */
+  sdwan?: SdwanPolicy[];
   /** Nur Router: Remote-Access-VPN-Gateway (einzelne Geräte wählen sich ein, IKEv2/EAP). */
   vpnServer?: RemoteVpnServer;
   /** Endgerät: Remote-Access-VPN-Client (wählt sich bei einem Gateway ein). */

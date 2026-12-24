@@ -4,6 +4,7 @@ import { poolScopeFor } from '../net/dhcp';
 import type { Device, StaticNat, Topology } from '../model/types';
 import { routingModeOf } from '../model/devices';
 import { autoRoutes } from '../net/autoroute';
+import { sdwanSteer } from './sdwan';
 import { LIMITED_BROADCAST, broadcastOf, formatIp, isCgnatRange, isPrivate, parseIp } from '../net/ipv4';
 import { buildRoutes, decodeIface, flowHash, interfaceAddresses, lookupRoute, lookupRoutes, macOfIface, pickPath, relayOf, subifId, vrfOfIface, type IfaceAddress, type Route } from '../net/routing';
 import {
@@ -750,8 +751,12 @@ export class IpNode implements SimNode {
     if (this.vpnRoute({ ...packet, ttl: packet.ttl - 1 })) return;
     const dst = parseIp(packet.dst)!;
     // VRF: Das Paket bleibt in der Tabelle des Anschlusses, über den es kam.
-    // Mehrere gleich gute Wege (ECMP): je Datenfluss einer, nach dem Hash der Verbindung (RFC 2992).
-    const route = pickPath(lookupRoutes(this.routesIn(this.vrfOf(inIface.index)), dst), flowHash(flowKey(packet.src, packet.dst, packet.payload)));
+    const matching = lookupRoutes(this.routesIn(this.vrfOf(inIface.index)), dst);
+    // SD-WAN: Richtlinien lenken Standard-gebundenen Verkehr über einen bevorzugten Uplink;
+    // sonst mehrere gleich gute Wege (ECMP) je Datenfluss nach dem Hash der Verbindung (RFC 2992).
+    const sdwan = this.ctx.device()?.sdwan;
+    const route = (sdwan?.length ? sdwanSteer(sdwan, matching, packet, (i) => this.ctx.isConnected(i)) : null)
+      ?? pickPath(matching, flowHash(flowKey(packet.src, packet.dst, packet.payload)));
     const out = route && this.interfaces().find((i) => i.index === route.iface);
     if (!route || !out) {
       this.#icmpError(inIface, packet, 'destUnreachable', 'net');

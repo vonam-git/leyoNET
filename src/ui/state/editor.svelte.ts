@@ -20,6 +20,7 @@ import {
   setDnsEncrypted,
   setDnsDns64,
   setNat64,
+  setSdwan,
   addMailbox,
   addStaticRoute,
   removeDnsRecord,
@@ -106,6 +107,7 @@ import {
   setWireguardServer,
   setWireguardClient,
   type FirewallConfig,
+  type SdwanPolicy,
   type VpnTunnel,
   type RemoteVpnServer,
   type VpnClient,
@@ -1221,6 +1223,10 @@ class Editor {
 
   setVpnServer(id: string, server: RemoteVpnServer | null): TopologyError | null {
     return this.#applyForm(setVpnServer(this.topology, id, server));
+  }
+
+  setSdwan(id: string, policies: SdwanPolicy[]): TopologyError | null {
+    return this.#applyForm(setSdwan(this.topology, id, policies));
   }
 
   setVpnClient(id: string, client: VpnClient | null): TopologyError | null {

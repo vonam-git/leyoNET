@@ -33,7 +33,7 @@ export const HELP_GROUPS: { id: string; topics: string[] }[] = [
   { id: 'links', topics: ['cables', 'poe', 'sfp', 'serial', 'wlan', 'roaming', 'wlc', 'bluetooth', 'ble', 'access'] },
   { id: 'addressing', topics: ['ip', 'duplicates', 'subnetting', 'ipv6', 'dhcpv6pd', 'nat64', 'ipcalc', 'scopes', 'dhcp', 'dns', 'encdns'] },
   { id: 'switching', topics: ['switching', 'vlan', 'trunk', 'stp', 'rstp', 'lag', 'qos', 'vxlan', 'routerOnAStick'] },
-  { id: 'routing', topics: ['routing', 'autoRouting', 'ospf', 'rip', 'bgp', 'ospf6', 'ripng', 'vrf', 'loopback', 'ecmp', 'vrrp'] },
+  { id: 'routing', topics: ['routing', 'autoRouting', 'ospf', 'rip', 'bgp', 'ospf6', 'ripng', 'vrf', 'loopback', 'ecmp', 'sdwan', 'vrrp'] },
   { id: 'nat', topics: ['nat', 'staticNat', 'portForward', 'cgnat', 'dsLite'] },
   { id: 'security', topics: ['firewall', 'acl', 'l2security', 'dot1x', 'directory', 'syslog', 'vpn', 'ravpn', 'wireguard', 'cloud', 'attacks', 'response'] },
   { id: 'operations', topics: ['ntp', 'snmp', 'flow', 'metrics', 'lldp', 'span', 'sla', 'telemetry', 'monitoring', 'netconf', 'tftp', 'backup'] },

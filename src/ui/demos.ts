@@ -264,6 +264,13 @@ export const DEMOS: readonly Demo[] = [
       { action: { at: 0, device: 'PC 2', command: 'tracert 10.4.0.10' }, highlight: 'PC 2' },
     ],
   },
+  { id: 'sdwan', file: 'sd-wan.json', topic: 'routing', layers: [3, 4], actions: [{ at: 1500, device: 'PC Zweigstelle', browse: 'http://203.0.113.10/' }], check: { kind: 'browser', device: 'PC Zweigstelle', contains: 'SD-WAN' }, until: 11_000,
+    tour: [
+      { sim: false, highlight: 'Zweig-Router', window: { device: 'Zweig-Router', tab: 'routing' } },
+      { highlight: 'Rechenzentrum' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC Zweigstelle', browse: 'http://203.0.113.10/' }, highlight: 'Zweig-Router' },
+      { highlight: 'Webserver', window: { device: 'Webserver', tab: 'state' } },
+    ] },
   { id: 'vrrp', file: 'vrrp.json', topic: 'routing', layers: [3], actions: [{ at: 5000, device: 'PC 1', command: 'ping -t 10.0.0.10' }], check: { kind: 'vrrp', device: 'Router 1', vrid: 1 }, until: 12_000,
     tour: [
       { sim: false, highlight: 'Router 1', window: { device: 'Router 1', tab: 'redundancy' } },

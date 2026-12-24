@@ -38,6 +38,7 @@
   import VoipConfig from './VoipConfig.svelte';
   import RouterConfig from './RouterConfig.svelte';
   import RoutingEditor from './RoutingEditor.svelte';
+  import SdwanEditor from './SdwanEditor.svelte';
   import Routing6Editor from './Routing6Editor.svelte';
   import RoutingModeForm from './RoutingModeForm.svelte';
   import RoutingProtocols from './RoutingProtocols.svelte';
@@ -347,6 +348,7 @@
           {/if}
           {#if editor.ipMode !== 'ipv4'}<Routing6Editor {device} />{/if}
           {#if !canAutoRoute(device.type) || routingModeOf(device) === 'dynamic'}<RoutingProtocols {device} />{/if}
+          {#if isRouterLike(device.type) && ui.has('net.sdwan')}<SdwanEditor {device} />{/if}
         {:else if tab === 'nat'}
           <RouterConfig {device} part="nat" />
         {:else if tab === 'dhcp'}

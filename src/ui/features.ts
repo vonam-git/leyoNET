@@ -110,6 +110,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.vrf', 'network', 5),
   f('net.vxlan', 'network', 5),
   f('net.vpn', 'network', 4),
+  f('net.sdwan', 'network', 4),
   f('net.verbund', 'network', 2),
   f('net.ipv6', 'network', 4),
   f('net.dhcpv6pd', 'network', 4),
@@ -240,6 +241,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.vrfs?.length) used.add('net.vrf');
     if (d.vxlan) used.add('net.vxlan');
     if (d.vpn?.length) used.add('net.vpn');
+    if (d.sdwan?.length) used.add('net.sdwan');
     if (d.vlanNames?.length) used.add('net.vlan');
     if (d.wlan?.mesh) used.add('net.wlanMesh');
     if (d.cli?.ssh) used.add('net.ssh');
