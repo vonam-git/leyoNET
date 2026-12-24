@@ -279,6 +279,11 @@ export class HostNode extends IpNode {
     return this.ipv4On() ? this.effectiveDevice()?.dns : undefined;
   }
 
+  /** Aktueller Stand der zentralen Anmeldung am Verzeichnisdienst (für die Befehlszeile «directory»). */
+  directoryState(): DirectoryLoginState | null {
+    return this.#directoryLogin;
+  }
+
   /** DNS-Server über IPv6: fest eingetragen oder aus dem Router Advertisement (RDNSS) bzw. DHCPv6. */
   dnsServer6(): string | undefined {
     const device = this.ctx.device();

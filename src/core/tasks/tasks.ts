@@ -90,6 +90,8 @@ export type Check =
   | { type: 'apJoined'; device: string }
   /** Endgerät hat sich per 802.1X am Switch-Port angemeldet (IEEE 802.1X, EAP über RADIUS); der Port ist freigeschaltet. */
   | { type: 'dot1x'; device: string }
+  /** `device` meldet sich erfolgreich zentral am Verzeichnisdienst an (LDAP/Kerberos); optional als `user` bzw. per `method`. */
+  | { type: 'directoryLogin'; device: string; user?: string; method?: 'ldap' | 'kerberos' }
   /** `device` (mit LLDP) sieht `neighbor` als LLDP-Nachbarn (IEEE 802.1AB). */
   | { type: 'lldpNeighbor'; device: string; neighbor: string }
   /** Die aus LLDP entdeckte Netzkarte deckt sich mit dem gezeichneten Plan (keine Überwachungslücke). */
@@ -227,6 +229,7 @@ export const CHECK_TYPES = [
   'poePowered',
   'apJoined',
   'dot1x',
+  'directoryLogin',
   'lldpNeighbor',
   'topologyMatches',
   'ssidVlan',
@@ -883,6 +886,18 @@ export function evaluateGoal(topology: Topology, goal: Goal, liveLog: readonly P
       sim.runUntil(BOOT_MS + ACTION_MS);
       const session = sim.getDeviceState(sw.id).dot1x?.find((s) => s.port === end.iface && s.authorized);
       return session ? { id, passed: true } : fail(id, 'dot1xUnauthorized', { name: host.name, user: host.dot1x.user });
+    }
+    case 'directoryLogin': {
+      const device = need(check.device);
+      if (!device) return missing(check.device);
+      if (!device.directory) return fail(id, 'notDirectoryClient', { name: device.name });
+      const sim = new Simulation(topology);
+      sim.runUntil(BOOT_MS + ACTION_MS);
+      const login = sim.getDeviceState(device.id).directory;
+      if (!login || login.phase !== 'ok') return fail(id, 'directoryNotLoggedIn', { name: device.name, user: device.directory.user });
+      if (check.method && login.method !== check.method) return fail(id, 'directoryWrongMethod', { name: device.name, method: check.method.toUpperCase() });
+      if (check.user && login.user !== check.user) return fail(id, 'directoryWrongUser', { name: device.name, user: check.user });
+      return { id, passed: true };
     }
     case 'lldpNeighbor': {
       const device = need(check.device);
@@ -1575,6 +1590,13 @@ export function readTasks(value: unknown, invalid: (path: string) => never, read
         case 'dot1x':
           check = { type, device: str(c.device, `${cp}.device`) };
           break;
+        case 'directoryLogin': {
+          const user = optStr(c.user, `${cp}.user`);
+          const method = optStr(c.method, `${cp}.method`);
+          if (method !== undefined && method !== 'ldap' && method !== 'kerberos') invalid(`${cp}.method`);
+          check = { type, device: str(c.device, `${cp}.device`), ...(user ? { user } : {}), ...(method ? { method: method as 'ldap' | 'kerberos' } : {}) };
+          break;
+        }
         case 'lldpNeighbor':
           check = { type, device: str(c.device, `${cp}.device`), neighbor: str(c.neighbor, `${cp}.neighbor`) };
           break;

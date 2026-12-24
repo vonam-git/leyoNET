@@ -12,7 +12,7 @@ import { ocspClient } from './pki';
 import { parsePorts } from './scan';
 
 /** Befehle der simulierten Befehlszeile, angelehnt an Windows ("ipconfig", "tracert"). */
-export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'call', 'hangup', 'iperf', 'bluetooth', 'ble', 'cls', 'help'] as const;
+export const COMMANDS = ['ping', 'tracert', 'nslookup', 'ipconfig', 'ifdown', 'arp', 'netsh', 'netstat', 'nmap', 'ssh', 'netconf', 'restconf', 'smb', 'nfs', 'doh', 'dot', 'ocsp', 'directory', 'call', 'hangup', 'iperf', 'bluetooth', 'ble', 'cls', 'help'] as const;
 
 /**
  * Bluetooth über die Befehlszeile: «bluetooth send <Gerät> <Datei>» schickt eine Datei an ein
@@ -233,6 +233,10 @@ export function runCommand(host: HostNode, line: string) {
       ocspClient(host, { target, serial });
       return;
     }
+    case 'directory':
+    case 'verzeichnis':
+      directory(host, args);
+      return;
     case 'bluetooth':
     case 'bt':
       bluetooth(host, args);
@@ -252,6 +256,26 @@ export function runCommand(host: HostNode, line: string) {
     default:
       ctx.print('cmd.unknown', { cmd: command });
   }
+}
+
+/**
+ * «directory [status]»: zeigt den Stand der zentralen Anmeldung am Verzeichnisdienst
+ * (LDAP/Kerberos). Nur Anzeige – die Anmeldung läuft automatisch beim Start des Geräts.
+ */
+function directory(host: HostNode, args: string[]) {
+  const ctx = host.ctx;
+  const sub = args[0]?.toLowerCase();
+  if (sub && sub !== 'status') return ctx.print('cmd.usage.directory');
+  const config = ctx.device()?.directory;
+  if (!config) return ctx.print('directory.cmd.none');
+  const state = host.directoryState();
+  const method = (state?.method ?? config.method ?? 'ldap').toUpperCase();
+  if (!state || state.phase !== 'ok') {
+    return ctx.print('directory.cmd.failed', { user: config.user, realm: config.realm, method, server: config.server });
+  }
+  ctx.print('directory.cmd.ok', { user: state.user, realm: state.realm, method, server: state.server });
+  if (state.groups?.length) ctx.print('directory.cmd.groups', { groups: state.groups.join(', ') });
+  if (state.ticket) ctx.print('directory.cmd.ticket', { ticket: state.ticket });
 }
 
 /** «nmap [-sn] [-Pn] [-sU] [-6] [-p Ports] <Ziel>»: Netzscanner in der Befehlszeile (muss installiert sein). */

@@ -38,7 +38,7 @@ In the capture: `AS-REQ`/`AS-REP`, then `TGS-REQ`/`TGS-REP` (filter word `kerber
 - **Server** («Services» tab → Directory): the **realm** (e.g. «EXAMPLE»), a master secret and the **users** with password and groups. LDAP and Kerberos can be switched on or off separately.
 - **End device** («General» tab → Central login): the address of the service, realm, user, password and the **method** (LDAP or Kerberos). At start-up the device signs in centrally; the result appears in the console and in the device state.
 
-To try it out there is the demo **«Directory service: LDAP and Kerberos»**: one machine signs in via LDAP and learns its groups, a second via Kerberos with tickets.
+To try it out there is the demo **«Directory service: LDAP and Kerberos»**: one machine signs in via LDAP and learns its groups, a second via Kerberos with tickets. On a device's command line, **`directory`** (or `directory status`) shows whether the central login worked (user, realm, method, groups or the Kerberos ticket). The exercise **«Central login with a directory service»** in the task catalogue has you set this up and checks it automatically.
 
 ## Security
 

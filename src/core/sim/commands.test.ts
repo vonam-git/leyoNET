@@ -1,4 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
+import { configureHost, setDirectoryClient, setDirectoryServer } from '../model/topology';
 import { COMMANDS, parseInterfaceCommand } from './commands';
 import { Simulation } from './simulation';
 import { NetBuilder } from './testing';
@@ -133,5 +134,57 @@ group('Konsole der Endgeräte: Anschluss ab-/einschalten, Linux-Schreibweisen', 
     expect(c).toContain('iface.unknown');
     expect(c.filter((x) => x.startsWith('ipconfig')).length).toBeGreaterThan(0);
     expect(c).not.toContain('cmd.unknown');
+  });
+});
+
+group('directory (zentrale Anmeldung)', () => {
+  function withDirectory(method: 'ldap' | 'kerberos', pass = 'geheim') {
+    const net = new NetBuilder();
+    const pc = net.host('PC', '192.168.20.10', '24', '192.168.20.1');
+    const srv = net.add('server', 'Verzeichnis');
+    const sw = net.add('switch', 'Switch');
+    net.link(pc, sw);
+    net.link(srv, sw);
+    net.apply((t) => configureHost(t, srv, { ip: '192.168.20.5', mask: '24', gateway: '192.168.20.1' }));
+    net.apply((t) => setDirectoryServer(t, srv, { realm: 'EXAMPLE', secret: 'kdc', users: [{ user: 'alice', pass: 'geheim', groups: ['lernende'] }] }));
+    net.apply((t) => setDirectoryClient(t, pc, { server: '192.168.20.5', realm: 'EXAMPLE', user: 'alice', pass, method }));
+    const sim = new Simulation(net.topology);
+    sim.runUntilIdle();
+    return { sim, pc };
+  }
+
+  it('zeigt die erfolgreiche Anmeldung mit Benutzer, Bereich und Gruppen (LDAP)', () => {
+    const { sim, pc } = withDirectory('ldap');
+    sim.runCommand(pc, 'directory');
+    sim.runUntilIdle();
+    const c = codes(sim, pc);
+    expect(c).toContain('directory.cmd.ok');
+    expect(c).toContain('directory.cmd.groups');
+    expect(c).not.toContain('cmd.unknown');
+  });
+
+  it('zeigt bei Kerberos die erfolgreiche Anmeldung mit Ticket', () => {
+    const { sim, pc } = withDirectory('kerberos');
+    sim.runCommand(pc, 'directory');
+    sim.runUntilIdle();
+    const c = codes(sim, pc);
+    expect(c).toContain('directory.cmd.ok');
+    expect(c).toContain('directory.cmd.ticket');
+  });
+
+  it('meldet eine fehlgeschlagene Anmeldung', () => {
+    const { sim, pc } = withDirectory('ldap', 'falsch');
+    sim.runCommand(pc, 'directory status');
+    sim.runUntilIdle();
+    expect(codes(sim, pc)).toContain('directory.cmd.failed');
+  });
+
+  it('zeigt einen Hinweis, wenn keine zentrale Anmeldung eingerichtet ist', () => {
+    const net = new NetBuilder();
+    const pc = net.host('PC', '192.168.20.10', '24', '192.168.20.1');
+    const sim = new Simulation(net.topology);
+    sim.runCommand(pc, 'directory');
+    sim.runUntilIdle();
+    expect(codes(sim, pc)).toContain('directory.cmd.none');
   });
 });

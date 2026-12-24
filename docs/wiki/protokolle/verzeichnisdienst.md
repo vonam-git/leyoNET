@@ -45,7 +45,7 @@ Im Mitschnitt: `AS-REQ`/`AS-REP`, dann `TGS-REQ`/`TGS-REP` (Filterwort `kerberos
 - **Server** (Reiter «Dienste» → Verzeichnis): **Realm** (Bereich, z.B. «EXAMPLE»), Hauptgeheimnis und die **Benutzer** mit Passwort und Gruppen. LDAP und Kerberos lassen sich einzeln ein- oder ausschalten.
 - **Endgerät** (Reiter «Allgemein» → Zentrale Anmeldung): Adresse des Dienstes, Realm, Benutzer, Passwort und das **Verfahren** (LDAP oder Kerberos). Beim Start meldet sich das Gerät zentral an; das Ergebnis steht in der Konsole und im Gerätezustand.
 
-Zum Ausprobieren gibt es die Demo **«Verzeichnisdienst: LDAP und Kerberos»**: Ein Rechner meldet sich per LDAP an und erfährt seine Gruppen, ein zweiter per Kerberos mit Tickets.
+Zum Ausprobieren gibt es die Demo **«Verzeichnisdienst: LDAP und Kerberos»**: Ein Rechner meldet sich per LDAP an und erfährt seine Gruppen, ein zweiter per Kerberos mit Tickets. Auf der Befehlszeile eines Geräts zeigt **`directory`** (oder `directory status`), ob die zentrale Anmeldung geklappt hat (Benutzer, Bereich, Verfahren, Gruppen bzw. Kerberos-Ticket). Die Übung **«Zentrale Anmeldung mit Verzeichnisdienst»** im Aufgabenkatalog lässt das selbst einrichten und prüft es automatisch.
 
 ## Sicherheit
 
