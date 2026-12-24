@@ -168,6 +168,12 @@ export const DEMOS: readonly Demo[] = [
       { highlight: 'Webserver' },
       { pause: false, highlight: 'Notebook 1' },
     ] },
+  { id: 'containers', file: 'container-netze.json', topic: 'services', layers: [3, 7], actions: [{ at: 1500, device: 'PC', browse: 'http://192.168.1.20:8080/' }], check: { kind: 'browser', device: 'PC', contains: 'web1' }, until: 8000,
+    tour: [
+      { sim: false, highlight: 'Container-Host', window: { device: 'Container-Host', tab: 'services' } },
+      { highlight: 'PC' },
+      { sim: true, pause: false, action: { at: 0, device: 'PC', browse: 'http://192.168.1.20:8080/' }, highlight: 'Container-Host' },
+    ] },
   { id: 'loadBalancer', file: 'loadbalancer.json', topic: 'services', layers: [4, 7], actions: [{ at: 600, device: 'PC 1', browse: 'http://192.168.1.80/' }, { at: 1500, device: 'PC 2', browse: 'http://192.168.1.80/' }, { at: 2500, device: 'PC 1', browse: 'http://192.168.1.80/' }], check: { kind: 'balanced', device: 'Load Balancer', min: 3 }, until: 6000,
     tour: [
       { sim: false, highlight: 'Load Balancer', window: { device: 'Load Balancer', tab: 'services' } },

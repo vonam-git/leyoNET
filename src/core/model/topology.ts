@@ -15,6 +15,7 @@ import { ACL_NAME, MAX_ACLS, MAX_VPN_TUNNELS, checkAccessList, checkFileShare, c
 import { formatCidr6, formatIp6, isLinkLocal6, isLoopback6, isMulticast6, isUnspecified6, networkOf6, parseCidr6, parseIp6 } from '../net/ipv6';
 import type {
   SdwanPolicy,
+  ContainerHostConfig,
   DhcpExcluded,
   DhcpPool,
   Cable,
@@ -3513,6 +3514,45 @@ export function addVpnTunnel(t: Topology, id: string, tunnel: VpnTunnel): Result
 /** Geräte, die sich per Remote-Access-VPN einwählen können: echte Endgeräte (keine Client-Gruppe, kein IP-Telefon/Kamera). */
 export function canVpnClient(type: DeviceType): boolean {
   return DEVICE_SPECS[type].role === 'endpoint' && type !== 'clientgroup' && type !== 'ipphone' && type !== 'camera';
+}
+
+export const MAX_CONTAINERS = 20;
+
+/** Prüft einen Container-Host (ohne Gerätebezug); gibt den Fehlercode zurück oder null. */
+export function checkContainerHost(config: ContainerHostConfig): ErrorCode | null {
+  const subnet = parseIp(config.subnet.split('/')[0] ?? '');
+  const prefix = config.subnet.includes('/') ? Number(config.subnet.split('/')[1]) : NaN;
+  if (subnet === null || !Number.isInteger(prefix) || prefix < 1 || prefix > 30) return 'invalidNetwork';
+  const gw = parseIp(config.gateway);
+  if (gw === null || networkOf(gw, prefix) !== networkOf(subnet, prefix)) return 'invalidIp';
+  if (config.containers.length > MAX_CONTAINERS) return 'tooMany';
+  const names = new Set<string>();
+  const hostPorts = new Set<number>();
+  for (const c of config.containers) {
+    if (!c.name.trim() || c.name.length > 40) return 'nameTooLong';
+    if (names.has(c.name)) return 'duplicateForward';
+    names.add(c.name);
+    const ip = parseIp(c.ip);
+    if (ip === null || networkOf(ip, prefix) !== networkOf(subnet, prefix) || ip === gw) return 'invalidIp';
+    for (const p of c.publish ?? []) {
+      if (!Number.isInteger(p.hostPort) || p.hostPort < 1 || p.hostPort > 65535) return 'invalidPort';
+      if (!Number.isInteger(p.containerPort) || p.containerPort < 1 || p.containerPort > 65535) return 'invalidPort';
+      if (hostPorts.has(p.hostPort)) return 'duplicateForward';
+      hostPorts.add(p.hostPort);
+    }
+  }
+  return null;
+}
+
+/** Container-Host auf einem Server setzen (oder mit null entfernen). */
+export function setContainerHost(t: Topology, id: string, config: ContainerHostConfig | null): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (device.type !== 'server') return fail('notManageable');
+  if (!config) return ok(updateDevice(t, id, (d) => without(d, 'containerHost')));
+  const issue = checkContainerHost(config);
+  if (issue) return fail(issue, issue === 'tooMany' ? { max: MAX_CONTAINERS } : issue === 'nameTooLong' ? { max: 40 } : {});
+  return ok(updateDevice(t, id, (d) => ({ ...d, containerHost: config })));
 }
 
 /** SD-WAN-Richtlinien am Router setzen (oder mit leerer Liste entfernen). */

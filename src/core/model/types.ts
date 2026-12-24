@@ -455,6 +455,8 @@ export interface Device {
   dnsServer?: DnsServerConfig;
   /** Nur Rechner: Webserver mit seinen Seiten. */
   webServer?: WebServerConfig;
+  /** Nur Server: Container-Host (internes Bridge-Netz mit Containern, veröffentlichte Ports). */
+  containerHost?: ContainerHostConfig;
   /** Nur Server: Load Balancer, verteilt Verbindungen auf mehrere Server dahinter. */
   loadBalancer?: LoadBalancerConfig;
   reverseProxy?: ReverseProxyConfig;
@@ -1167,6 +1169,37 @@ export interface WebFile {
 
 export interface WebServerConfig {
   files: WebFile[];
+}
+
+/** Ein veröffentlichter Port eines Containers: aussen am Host, innen am Container. */
+export interface ContainerPublish {
+  /** Port am Host (von aussen erreichbar). */
+  hostPort: number;
+  /** Port im Container (dort lauscht der Dienst). */
+  containerPort: number;
+}
+
+/** Ein Container auf einem Container-Host. */
+export interface Container {
+  /** Name des Containers, z.B. "web1". */
+  name: string;
+  /** Abbild (nur zur Anzeige), z.B. "webserver". */
+  image?: string;
+  /** Adresse im Bridge-Netz, z.B. 172.17.0.2. */
+  ip: string;
+  /** Veröffentlichte Ports (Host → Container). */
+  publish?: ContainerPublish[];
+  /** Eigene Webseite des Containers (wird auf Container-Port 80 ausgeliefert). */
+  web?: WebFile[];
+}
+
+/** Container-Host: internes Bridge-Netz mit Containern, nach aussen über den Host (NAT). */
+export interface ContainerHostConfig {
+  /** Bridge-Netz in CIDR-Schreibweise, z.B. 172.17.0.0/16. */
+  subnet: string;
+  /** Adresse der Bridge (Standard-Gateway der Container), z.B. 172.17.0.1. */
+  gateway: string;
+  containers: Container[];
 }
 
 /** Eine Regel des Reverse Proxy: passt sie, geht die Anfrage an diesen Server dahinter. */

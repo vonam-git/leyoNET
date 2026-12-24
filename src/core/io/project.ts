@@ -8,7 +8,7 @@ import { MAX_LOOPBACK, MAX_VRFS, VRF_NAME } from '../net/routing';
 import { maskToText, parseIp, parseMask } from '../net/ipv4';
 import { MAX_DHCP_EXCLUDED, MAX_DHCP_POOLS, canDhcpPool, checkDhcpPool, normalizePool } from '../net/dhcp';
 import { MAC_PATTERN } from '../model/mac';
-import { cleanPbx, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
+import { cleanPbx, checkContainerHost, checkSnmpAgent, checkSnmpManager, checkMetricsServer, checkFlowExport, canFlowExport, checkTelemetry, canTelemetry, canLldp, checkBackupJob, checkStoredFile, canManage, stripManaged, BACKUP_FIELDS, MAX_FILES, MAX_FILES_TOTAL, MAX_CABLE_LENGTH, MAX_MONITOR_SESSIONS, canSla, MAX_SLA_PROBES } from '../model/topology';
 import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_WEB_FILE, PHONE_NUMBER, MAX_STARTUP_CONFIG, MAX_PORT_MACS, canInstall, isAttacker, canQos, canFirewall, canAccessList, checkStaticRoute6, deviceSeq, setVrrpGroup, setLoadBalancer, setApMode, setWlcConfig, validCodecs, validSipPassword, canProtect, setFileShare, setReverseProxy, canCa, MAX_ISSUED_CERTS, MAX_TRUSTED_CAS } from '../model/topology';
 import type { Codec } from '../net/emodel';
 import { ACL_NAME, MAX_ACLS, checkAccessList, checkFirewall, checkRemoteVpnServer, checkVpnClient, checkVpnTunnel, checkWireguardServer, checkWireguardClient, type AccessList, type FirewallConfig, type FirewallRule, type VpnTunnel, type VpnUser } from '../model/security';
@@ -17,6 +17,8 @@ import { checkBgp, checkOspf, checkOspf6, checkRip, checkRipng, normalizeBgp, no
 import { logicalInterfaces, sviId, vrfOfIface } from '../net/routing';
 import type {
   SdwanPolicy,
+  Container,
+  ContainerHostConfig,
   DhcpPool,
   PoeStandard,
   Cable,
@@ -667,6 +669,37 @@ function readDevice(v: unknown, path: string): Device {
       return { path: filePath, content: text(f.content, `${fp}.content`, MAX_WEB_FILE) };
     });
     device.webServer = { files };
+  }
+  if (o.containerHost !== undefined) {
+    if (type !== 'server') throw new Invalid(`${path}.containerHost`);
+    const cp = `${path}.containerHost`;
+    const v = obj(o.containerHost, cp);
+    const containers: Container[] = arr(v.containers, `${cp}.containers`).map((raw, i) => {
+      const p2 = `${cp}.containers[${i}]`;
+      const c = obj(raw, p2);
+      const web = c.web === undefined ? undefined : arr(c.web, `${p2}.web`).map((raw2, j): WebFile => {
+        const fp = `${p2}.web[${j}]`;
+        const f = obj(raw2, fp);
+        const filePath = str(f.path, `${fp}.path`);
+        if (!isValidPath(filePath)) throw new Invalid(`${fp}.path`);
+        return { path: filePath, content: text(f.content, `${fp}.content`, MAX_WEB_FILE) };
+      });
+      const publish = c.publish === undefined ? undefined : arr(c.publish, `${p2}.publish`).map((raw3, k) => {
+        const pp = `${p2}.publish[${k}]`;
+        const e = obj(raw3, pp);
+        return { hostPort: int(e.hostPort, `${pp}.hostPort`), containerPort: int(e.containerPort, `${pp}.containerPort`) };
+      });
+      return {
+        name: str(c.name, `${p2}.name`).slice(0, 40),
+        ...(c.image !== undefined ? { image: str(c.image, `${p2}.image`).slice(0, 40) } : {}),
+        ip: str(c.ip, `${p2}.ip`),
+        ...(publish ? { publish } : {}),
+        ...(web ? { web } : {}),
+      };
+    });
+    const config: ContainerHostConfig = { subnet: str(v.subnet, `${cp}.subnet`), gateway: str(v.gateway, `${cp}.gateway`), containers };
+    if (checkContainerHost(config) !== null) throw new Invalid(cp);
+    device.containerHost = config;
   }
   if (o.stp !== undefined) {
     if (typeof o.stp !== 'boolean') throw new Invalid(`${path}.stp`);

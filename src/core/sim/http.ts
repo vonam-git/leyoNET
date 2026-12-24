@@ -2,7 +2,7 @@ import { parseIp } from '../net/ipv4';
 import { parseIp6 } from '../net/ipv6';
 import { buildRequest, buildResponse, decodeUtf8, formatUrl, imagePaths, parseRequest, parseResponse, parseUrl, serve, type HttpResponse, type Url as ParsedUrl } from '../net/http';
 import { DEFAULT_PKI_DATE, verifyPresented } from '../model/pki';
-import type { Certificate } from '../model/types';
+import type { Certificate, WebFile } from '../model/types';
 import type { DnsResolver } from './dns';
 import { HTTP_PORT } from './frames';
 import { ocspClient } from './pki';
@@ -273,10 +273,24 @@ export class HttpServer {
       if (!device?.webServer || !device.serverCert) return null;
       return this.#serve(true);
     });
+    // Container-Host: veröffentlichte Ports (Host → Container) liefern die Webseite des Containers
+    // (Container-Port 80). Das entspricht der Portveröffentlichung mit DNAT auf den Container.
+    host.tcp.listenAny((conn) => {
+      const container = this.#publishedContainer(conn.local.port);
+      if (!container) return null;
+      return this.#serve(false, () => this.#publishedContainer(conn.local.port)?.web);
+    });
+  }
+
+  /** Container, dessen veröffentlichter Host-Port (auf Container-Port 80 mit Webseite) hier ankommt. */
+  #publishedContainer(hostPort: number) {
+    return this.host.ctx.device()?.containerHost?.containers.find(
+      (c) => c.web?.length && c.publish?.some((p) => p.hostPort === hostPort && p.containerPort === HTTP_PORT),
+    );
   }
 
   /** Behandelt eine Verbindung; bei https schickt der Server zuerst sein Zertifikat (CERT <json>). */
-  #serve(secure: boolean) {
+  #serve(secure: boolean, filesFn?: () => WebFile[] | undefined) {
     let buffer = '';
     let answered = false;
     return {
@@ -289,7 +303,7 @@ export class HttpServer {
       onData: (conn: TcpConnection, data: string) => {
         buffer += data;
         const request = parseRequest(buffer);
-        const files = this.host.ctx.device()?.webServer?.files;
+        const files = filesFn ? filesFn() : this.host.ctx.device()?.webServer?.files;
         if (!request || answered || !files) return;
         answered = true;
         const { status, body, type } = serve(files, request, { serverName: this.host.ctx.device()?.name ?? '', serverAddr: conn.local.ip, remoteAddr: conn.remote.ip });

@@ -562,6 +562,17 @@ Die Präfix-Delegation (IA_PD, RFC 9915) läuft vollständig im Simulationskern 
 | Ungültiges Delegationspräfix | Das Präfix wird beim Speichern geprüft (gültige, nicht link-lokale/Multicast-Unicast-Adresse, Länge 1–64) und beim Laden erneut streng über die Allowlist des Projekt-Parsers geführt. |
 | Falsche Rückroute | Der delegierende Router trägt die Route zum delegierten Präfix nur beim Request ein, und nur über die Link-Local-Quelle des anfragenden Routers am empfangenden Anschluss. |
 
+## Container-Netze (ab 1.25.0)
+
+Der Container-Host läuft vollständig im Simulationskern; Container sind ein interner Dienst eines Servers, keine eigenen Geräte.
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Container-Host an einem Gerät, das keiner ist | Nur ein **Server** darf einen Container-Host haben; Op und Parser lehnen andere Typen ab. |
+| Ungültiges Bridge-Netz / fremde Container-Adresse | Beim Speichern und Laden geprüft: gültiges Subnetz (/1–/30), Gateway und jede Container-Adresse im Subnetz, keine Adresse gleich dem Gateway. |
+| Doppelte veröffentlichte Ports | Jeder Host-Port darf nur einmal vorkommen; Port- und Namensdoppelungen werden abgewiesen. Höchstens 20 Container. |
+| Zu grosse Daten | Container-Webseiten unterliegen derselben Grössenbegrenzung wie Webserver-Dateien (Allowlist des Projekt-Parsers). |
+
 ## SD-WAN (ab 1.25.0)
 
 SD-WAN läuft vollständig im Simulationskern und lenkt nur bereits weitergeleiteten Verkehr.

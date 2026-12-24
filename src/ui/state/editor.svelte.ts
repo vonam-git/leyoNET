@@ -31,6 +31,7 @@ import {
   removeWebFile,
   saveWebFile,
   setDnsServerEnabled,
+  setContainerHost,
   setWebServerEnabled,
   configureHost,
   connect,
@@ -107,6 +108,7 @@ import {
   setWireguardServer,
   setWireguardClient,
   type FirewallConfig,
+  type ContainerHostConfig,
   type SdwanPolicy,
   type VpnTunnel,
   type RemoteVpnServer,
@@ -722,6 +724,10 @@ class Editor {
     if (!this.editable) return;
     const next = this.#check(setWebServerEnabled(this.topology, id, enabled, initial));
     if (next) this.#commit(next);
+  }
+
+  setContainerHost(id: string, config: ContainerHostConfig | null): TopologyError | null {
+    return this.#applyForm(setContainerHost(this.topology, id, config));
   }
 
   saveWebFile(id: string, file: WebFile, previousPath?: string): TopologyError | null {

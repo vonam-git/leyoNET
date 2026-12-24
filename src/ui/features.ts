@@ -109,6 +109,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   f('net.lag', 'network', 4),
   f('net.vrf', 'network', 5),
   f('net.vxlan', 'network', 5),
+  f('net.containers', 'network', 5),
   f('net.vpn', 'network', 4),
   f('net.sdwan', 'network', 4),
   f('net.verbund', 'network', 2),
@@ -240,6 +241,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.loopbacks?.length) used.add('net.loopback');
     if (d.vrfs?.length) used.add('net.vrf');
     if (d.vxlan) used.add('net.vxlan');
+    if (d.containerHost) used.add('net.containers');
     if (d.vpn?.length) used.add('net.vpn');
     if (d.sdwan?.length) used.add('net.sdwan');
     if (d.vlanNames?.length) used.add('net.vlan');
