@@ -310,6 +310,16 @@
             <h3>NAT in every form</h3>
             <p>PAT, static SNAT and DNAT, port forwarding, 1:1 NAT, carrier-grade NAT at the provider, NAT table with the kind of every entry.</p>
           </li>
+          <li class="feat" data-cat="routing" data-new>
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="from profile 4">P4</span><span class="feat-new">new</span></span>
+            <h3>IPv6 transition: PD, NAT64/DNS64</h3>
+            <p>Prefix delegation (DHCPv6-PD) hands whole /64s to the network; NAT64 and DNS64 let IPv6-only devices still reach IPv4 services.</p>
+          </li>
+          <li class="feat" data-cat="routing" data-new>
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="from profile 4">P4</span><span class="feat-new">new</span></span>
+            <h3>SD-WAN</h3>
+            <p>Several uplinks with policy-based path selection: steer traffic by protocol, port or DSCP over the preferred line – with load sharing and failover.</p>
+          </li>
           <li class="feat" data-cat="services">
             <span class="feat-meta"><span class="feat-cat">Services</span><span class="feat-p" title="from profile 1">P1</span></span>
             <h3>DHCP and DNS</h3>
@@ -325,13 +335,18 @@
             <h3>TCP to watch</h3>
             <p>Three-way handshake, sequence numbers, segmentation, retransmission, teardown with FIN. «Follow TCP stream» in the packet list.</p>
           </li>
+          <li class="feat" data-cat="services" data-new>
+            <span class="feat-meta"><span class="feat-cat">Services</span><span class="feat-p" title="from profile 5">P5</span><span class="feat-new">new</span></span>
+            <h3>Container networks</h3>
+            <p>A server runs containers on an internal bridge network; their services are reachable from outside via published ports (DNAT), and outward they share the host address (NAT).</p>
+          </li>
           <li class="feat" data-cat="wireless">
             <span class="feat-meta"><span class="feat-cat">Wireless and voice</span><span class="feat-p" title="from profile 2">P2</span></span>
             <h3>WLAN with mesh and roaming</h3>
             <p>SSID, WPA2, band and channel; signal by distance and floor, mesh over the air, roaming between access points.</p>
           </li>
-          <li class="feat" data-cat="wireless" data-new>
-            <span class="feat-meta"><span class="feat-cat">Wireless and voice</span><span class="feat-p" title="from profile 4">P4</span><span class="feat-new">new</span></span>
+          <li class="feat" data-cat="wireless">
+            <span class="feat-meta"><span class="feat-cat">Wireless and voice</span><span class="feat-p" title="from profile 4">P4</span></span>
             <h3>WLAN controller</h3>
             <p>Profiles, AP groups and management address. Access points join via CAPWAP (DHCP option 43 or static), switch SSIDs locally into VLANs and keep working when the controller fails.</p>
           </li>
@@ -360,20 +375,35 @@
             <h3>Switch protection</h3>
             <p>DHCP snooping, port security and IP source guard against rogue servers, MAC flooding and spoofed addresses.</p>
           </li>
+          <li class="feat" data-cat="security" data-new>
+            <span class="feat-meta"><span class="feat-cat">Security</span><span class="feat-p" title="from profile 5">P5</span><span class="feat-new">new</span></span>
+            <h3>Directory service (LDAP, Kerberos)</h3>
+            <p>Users and groups centrally on a server. Devices sign in via LDAP (simple bind) or Kerberos (single sign-on with tickets) – tied into device login and 802.1X.</p>
+          </li>
+          <li class="feat" data-cat="security" data-new>
+            <span class="feat-meta"><span class="feat-cat">Security</span><span class="feat-p" title="from profile 4">P4</span><span class="feat-new">new</span></span>
+            <h3>Site-to-cloud VPN</h3>
+            <p>A generic cloud site with its own network is securely linked to the company network via a site-to-site VPN (IPsec or WireGuard).</p>
+          </li>
           <li class="feat" data-cat="ops">
             <span class="feat-meta"><span class="feat-cat">Operations</span><span class="feat-p" title="from profile 3">P3</span></span>
             <h3>Command line like in the rack</h3>
             <p>Routers, switches, firewalls, controllers and access points with a command line, Tab and ?; SSH from a PC.</p>
           </li>
-          <li class="feat" data-cat="ops" data-new>
-            <span class="feat-meta"><span class="feat-cat">Operations</span><span class="feat-p" title="from profile 3">P3</span><span class="feat-new">new</span></span>
+          <li class="feat" data-cat="ops">
+            <span class="feat-meta"><span class="feat-cat">Operations</span><span class="feat-p" title="from profile 3">P3</span></span>
             <h3>Syslog, NTP and SNMP</h3>
             <p>Events to a syslog server, clocks set by NTP, devices monitored by SNMP with traps.</p>
           </li>
-          <li class="feat" data-cat="ops" data-new>
-            <span class="feat-meta"><span class="feat-cat">Operations</span><span class="feat-p" title="from profile 3">P3</span><span class="feat-new">new</span></span>
+          <li class="feat" data-cat="ops">
+            <span class="feat-meta"><span class="feat-cat">Operations</span><span class="feat-p" title="from profile 3">P3</span></span>
             <h3>TFTP and backup</h3>
             <p>Back up and restore configurations via TFTP, backup jobs on servers, restore after the fire.</p>
+          </li>
+          <li class="feat" data-cat="ops" data-new>
+            <span class="feat-meta"><span class="feat-cat">Operations</span><span class="feat-p" title="from profile 4">P4</span><span class="feat-new">new</span></span>
+            <h3>Monitoring dashboard</h3>
+            <p>A dashboard brings the existing network management together: metrics, availability and alarms from SNMP, flow data, metrics and telemetry at a glance.</p>
           </li>
           <li class="feat" data-cat="teach">
             <span class="feat-meta"><span class="feat-cat">Teaching</span></span>
@@ -397,7 +427,7 @@
           </li>
           <li class="feat" data-cat="teach">
             <span class="feat-meta"><span class="feat-cat">Teaching</span></span>
-            <h3>51 demo networks</h3>
+            <h3>81 demo networks</h3>
             <p>A ready-made network for every protocol, many with a step-by-step guided tour by an avatar.</p>
           </li>
         </ul>

@@ -310,6 +310,16 @@
             <h3>NAT in allen Formen</h3>
             <p>PAT, statisches SNAT und DNAT, Portweiterleitung, 1:1-NAT, CGNAT beim Provider, NAT-Tabelle mit Art jedes Eintrags.</p>
           </li>
+          <li class="feat" data-cat="routing" data-new>
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 4">P4</span><span class="feat-new">neu</span></span>
+            <h3>IPv6-Übergang: PD, NAT64/DNS64</h3>
+            <p>Präfix-Delegation (DHCPv6-PD) verteilt ganze /64 ans Netz; NAT64 und DNS64 lassen IPv6-only-Geräte noch IPv4-Dienste erreichen.</p>
+          </li>
+          <li class="feat" data-cat="routing" data-new>
+            <span class="feat-meta"><span class="feat-cat">Routing</span><span class="feat-p" title="ab Profil 4">P4</span><span class="feat-new">neu</span></span>
+            <h3>SD-WAN</h3>
+            <p>Mehrere Uplinks mit richtlinienbasierter Pfadwahl: Verkehr nach Protokoll, Port oder DSCP über die bevorzugte Leitung lenken – mit Lastverteilung und Ausfallsicherung.</p>
+          </li>
           <li class="feat" data-cat="services">
             <span class="feat-meta"><span class="feat-cat">Dienste</span><span class="feat-p" title="ab Profil 1">P1</span></span>
             <h3>DHCP und DNS</h3>
@@ -325,13 +335,18 @@
             <h3>TCP zum Zuschauen</h3>
             <p>Drei-Wege-Handshake, Sequenznummern, Segmentierung, Wiederholung, Abbau mit FIN. «Follow TCP Stream» in der Paketliste.</p>
           </li>
+          <li class="feat" data-cat="services" data-new>
+            <span class="feat-meta"><span class="feat-cat">Dienste</span><span class="feat-p" title="ab Profil 5">P5</span><span class="feat-new">neu</span></span>
+            <h3>Container-Netze</h3>
+            <p>Ein Server betreibt Container in einem internen Bridge-Netz; über veröffentlichte Ports (DNAT) sind ihre Dienste von aussen erreichbar, nach aussen teilen sie die Host-Adresse (NAT).</p>
+          </li>
           <li class="feat" data-cat="wireless">
             <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 2">P2</span></span>
             <h3>WLAN mit Mesh und Roaming</h3>
             <p>SSID, WPA2, Band und Kanal; Signal nach Abstand und Stockwerk, Mesh über Funk, Roaming zwischen Access Points.</p>
           </li>
-          <li class="feat" data-cat="wireless" data-new>
-            <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 4">P4</span><span class="feat-new">neu</span></span>
+          <li class="feat" data-cat="wireless">
+            <span class="feat-meta"><span class="feat-cat">WLAN und Telefonie</span><span class="feat-p" title="ab Profil 4">P4</span></span>
             <h3>WLAN-Controller</h3>
             <p>Profile, AP-Gruppen und Verwaltungsadresse. Access Points treten per CAPWAP bei (DHCP Option 43 oder fest), schalten SSIDs lokal in VLANs und arbeiten weiter, wenn der Controller ausfällt.</p>
           </li>
@@ -360,20 +375,35 @@
             <h3>Switch-Schutz</h3>
             <p>DHCP-Snooping, Port-Sicherheit und IP Source Guard gegen falsche Server, MAC-Flooding und gefälschte Adressen.</p>
           </li>
+          <li class="feat" data-cat="security" data-new>
+            <span class="feat-meta"><span class="feat-cat">Sicherheit</span><span class="feat-p" title="ab Profil 5">P5</span><span class="feat-new">neu</span></span>
+            <h3>Verzeichnisdienst (LDAP, Kerberos)</h3>
+            <p>Benutzer und Gruppen zentral auf einem Server. Geräte melden sich per LDAP (einfache Anmeldung) oder Kerberos (Single Sign-on mit Tickets) an – angebunden an Geräte-Login und 802.1X.</p>
+          </li>
+          <li class="feat" data-cat="security" data-new>
+            <span class="feat-meta"><span class="feat-cat">Sicherheit</span><span class="feat-p" title="ab Profil 4">P4</span><span class="feat-new">neu</span></span>
+            <h3>Site-to-Cloud-VPN</h3>
+            <p>Ein generischer Cloud-Standort mit eigenem Netz wird per Site-to-Site-VPN (IPsec oder WireGuard) sicher ans Firmennetz gekoppelt.</p>
+          </li>
           <li class="feat" data-cat="ops">
             <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span></span>
             <h3>Befehlszeile wie im Rack</h3>
             <p>Router, Switches, Firewalls, Controller und Access Points mit Befehlszeile, Tab und ?; SSH vom PC aus.</p>
           </li>
-          <li class="feat" data-cat="ops" data-new>
-            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span><span class="feat-new">neu</span></span>
+          <li class="feat" data-cat="ops">
+            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span></span>
             <h3>Syslog, NTP und SNMP</h3>
             <p>Ereignisse an den Syslog-Server, Uhren per NTP stellen, Geräte per SNMP überwachen und Traps empfangen.</p>
           </li>
-          <li class="feat" data-cat="ops" data-new>
-            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span><span class="feat-new">neu</span></span>
+          <li class="feat" data-cat="ops">
+            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 3">P3</span></span>
             <h3>TFTP und Datensicherung</h3>
             <p>Konfigurationen per TFTP sichern und zurückholen, Sicherungsjobs auf Servern, Wiederherstellen nach dem Brand.</p>
+          </li>
+          <li class="feat" data-cat="ops" data-new>
+            <span class="feat-meta"><span class="feat-cat">Betrieb</span><span class="feat-p" title="ab Profil 4">P4</span><span class="feat-new">neu</span></span>
+            <h3>Monitoring-Dashboard</h3>
+            <p>Ein Dashboard fasst das bestehende Netzmanagement zusammen: Kennzahlen, Verfügbarkeit und Alarme aus SNMP, Flussdaten, Metriken und Telemetrie auf einen Blick.</p>
           </li>
           <li class="feat" data-cat="teach">
             <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
@@ -397,7 +427,7 @@
           </li>
           <li class="feat" data-cat="teach">
             <span class="feat-meta"><span class="feat-cat">Unterricht</span></span>
-            <h3>51 Demo-Netze</h3>
+            <h3>81 Demo-Netze</h3>
             <p>Zu jedem Protokoll ein fertiges Netz, viele mit Führung Schritt für Schritt durch einen Avatar.</p>
           </li>
         </ul>
