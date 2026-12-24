@@ -23,6 +23,15 @@ DENY`), damit niemand das Cockpit in eine fremde Seite spannen und darüber täu
 ></iframe>
 ```
 
+## Wiki-Seiten in deep-check
+
+Die Seiten des Wikis (`https://leyonet.ch/wiki/…`) dürfen **nur in deep-check** eingebettet
+werden (`frame-ancestors 'self' https://deep-check.ch https://*.deep-check.ch`, nur für `/wiki/`
+in `website/httpdocs/.htaccess`; alle anderen Seiten von leyonet.ch bleiben gesperrt). deep-check
+zeigt sie in der Werkstatt mit dem Knopf «Hier lesen» neben jedem Link ins Wiki. Eingebettet
+blendet `js/site.js` Kopf, Seitenleiste, Blättern und Fuss aus, öffnet Links aus dem Wiki hinaus
+(Übungen, App, Normen) in einem neuen Tab und zählt keine Besuche.
+
 ## Alles über die Adresse einstellbar
 
 | Parameter | Werte | Vorgabe | Wirkung |

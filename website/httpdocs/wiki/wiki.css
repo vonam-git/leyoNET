@@ -591,6 +591,19 @@
   }
 }
 
+/* Eingebettet in einer fremden Seite (js/site.js): nur der Inhalt */
+.eingebettet .top,
+.eingebettet .wiki-nav,
+.eingebettet .pager,
+.eingebettet .foot {
+  display: none;
+}
+.eingebettet .wiki-layout {
+  display: block;
+  padding-top: 12px;
+  padding-bottom: 24px;
+}
+
 /* --- Bilder hell/dunkel, Animationen ---------------------------------------------- */
 
 .shot-figure {
