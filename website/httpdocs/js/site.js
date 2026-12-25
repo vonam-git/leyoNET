@@ -3,6 +3,22 @@
 (() => {
   'use strict';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // In einer fremden Seite eingebettet (nur das Wiki darf das, z.B. in deep-check): ohne Kopf,
+  // Seitenleiste und Fuss; Links aus dem Wiki hinaus (Übungen, App, Normen) öffnen einen neuen Tab.
+  let framed = false;
+  try {
+    framed = window.self !== window.top;
+  } catch {
+    framed = true;
+  }
+  if (framed) {
+    document.documentElement.classList.add('eingebettet');
+    for (const a of document.querySelectorAll('a[href]')) {
+      if (a.origin === location.origin && a.pathname.startsWith('/wiki/')) continue;
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+  }
   // Sprache der Seite (de oder en); dieselbe Datei für beide Fassungen.
   const EN = document.documentElement.lang.startsWith('en');
   const L = (de, en) => (EN ? en : de);
@@ -627,10 +643,10 @@
      Besuchs zusätzlich die Herkunftsseite (nur der Rechnername), Sprache, Zeitzone (ergibt das
      Land ungefähr) und ob Handy, Tablet oder Computer. Keine Cookies, nichts im Browser
      gespeichert, keine Kennung; der Server speichert nur Tageszähler und keine IP-Adressen.
-     Bei «Do Not Track» oder «Global Privacy Control» wird nichts gemeldet. */
+     Bei «Do Not Track» oder «Global Privacy Control» und eingebettet wird nichts gemeldet. */
   const STATS_URL = 'https://app.leyonet.ch/api/hit';
   const optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
-  const counting = !optOut && /^(www\.)?leyonet\.ch$/.test(location.hostname) && typeof navigator.sendBeacon === 'function';
+  const counting = !optOut && !framed && /^(www\.)?leyonet\.ch$/.test(location.hostname) && typeof navigator.sendBeacon === 'function';
   const report = (data) => {
     if (!counting) return;
     try {

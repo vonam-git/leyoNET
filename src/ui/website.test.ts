@@ -379,6 +379,19 @@ describe('Website leyonet.ch', () => {
     expect(ht).toMatch(/vorlage[\s\S]*Require all denied/);
   });
 
+  it('nur das Wiki darf eingebettet werden, und nur in deep-check', () => {
+    const ht = readFileSync(join(site, '.htaccess'), 'utf8');
+    const block = /<If "%\{REQUEST_URI\} =~ m#\^\/wiki\/#">([\s\S]*?)<\/If>/.exec(ht);
+    expect(block).not.toBeNull();
+    expect(block![1]).toContain("frame-ancestors 'self' https://deep-check.ch https://*.deep-check.ch");
+    expect(block![1]).toContain('Header always unset X-Frame-Options');
+    // Ausserhalb des Blocks bleibt alles gesperrt
+    expect(ht.replace(block![0], '')).not.toContain('https://deep-check.ch');
+    const js = readFileSync(join(site, 'js', 'site.js'), 'utf8');
+    expect(js).toContain("classList.add('eingebettet')");
+    expect(js).toMatch(/counting = !optOut && !framed/);
+  });
+
   it('jeder Download hat im Workflow einen festen Dateinamen', () => {
     const files = pages.flatMap((p) => [...read(p).matchAll(/releases\/latest\/download\/([^"]+)"/g)].map((m) => m[1]!));
     expect(files.length).toBeGreaterThanOrEqual(9);
