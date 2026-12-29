@@ -543,6 +543,7 @@ function readDevice(v: unknown, path: string): Device {
   }
   if (o.gateway !== undefined) device.gateway = ip(o.gateway, `${path}.gateway`);
   if (o.dns !== undefined) device.dns = ip(o.dns, `${path}.dns`);
+  if (o.dnsForwarder !== undefined) device.dnsForwarder = ip(o.dnsForwarder, `${path}.dnsForwarder`);
   if (o.dhcp !== undefined) {
     if (typeof o.dhcp !== 'boolean') throw new Invalid(`${path}.dhcp`);
     if (o.dhcp) device.dhcp = true;

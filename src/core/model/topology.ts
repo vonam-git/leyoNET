@@ -1802,6 +1802,21 @@ export function removeDhcpScope(t: Topology, id: string, index: number): Result<
 }
 
 /** DHCP-Relay eines Router-Interfaces (auch Subinterface oder SVI) setzen (Server-IP) oder entfernen (""). */
+/** DNS-Weiterleiter (Proxy) an einem Router/Internet-Box setzen (leerer Wert = aus): Anfragen an das Gerät gehen an diesen DNS-Server. */
+export function setDnsProxy(t: Topology, id: string, server: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  const value = server.trim();
+  if (value && parseIp(value) === null) return { ok: false, error: { code: 'invalidIp', params: { value }, field: 'forwarder' } };
+  return ok(
+    updateDevice(t, id, (d) => {
+      const { dnsForwarder: _f, ...base } = d;
+      return value ? { ...base, dnsForwarder: value } : base;
+    }),
+  );
+}
+
 export function setInterfaceRelay(t: Topology, id: string, index: number, server: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');

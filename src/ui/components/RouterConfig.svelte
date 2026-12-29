@@ -34,6 +34,8 @@
   const canDhcpWan = $derived(isRouterLike(device.type) && ui.has('net.nat'));
   /** Bezogene WAN-Leases aus der laufenden Simulation (Anzeige je Anschluss). */
   const dhcpWan = $derived((simStore.tick, editor.acting ? (simStore.sim?.getDeviceState(device.id) as { dhcpWan?: { index: number; ip: string; mask: string; gateway?: string }[] } | undefined)?.dhcpWan : undefined));
+  let dnsFwdError = $state<string | null>(null);
+  const toText = (e: ReturnType<typeof editor.setDnsProxy>) => (e ? t(`error.${e.code}`, e.params) : null);
 
   let drafts = $state<{ ip: string; mask: string }[]>([]);
   let ifaceError = $state<{ index: number; field?: string; text: string } | null>(null);
@@ -266,6 +268,21 @@
     {/if}
   {/if}
 {/each}
+
+{#if canDhcpWan}
+  <label class="dnsfwd">
+    <span>{t('router.dnsForwarder')}</span>
+    <input
+      placeholder={t('router.dnsForwarderPlaceholder')}
+      value={device.dnsForwarder ?? ''}
+      disabled={!editor.editable}
+      aria-invalid={!!dnsFwdError}
+      onchange={(e) => (dnsFwdError = toText(editor.setDnsProxy(device.id, e.currentTarget.value)))}
+    />
+  </label>
+  {#if dnsFwdError}<p class="error small" role="alert">{dnsFwdError}</p>{/if}
+  <p class="muted small">{t('router.dnsForwarderHint')}</p>
+{/if}
 
 {/if}
 
@@ -573,6 +590,17 @@
   .dhcpAddr {
     grid-column: 2 / -1;
     font-size: 0.85rem;
+  }
+  .dnsfwd {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 0.85rem;
+  }
+  .dnsfwd input {
+    flex: 1;
+    min-width: 0;
   }
   .label {
     font-size: 0.8rem;

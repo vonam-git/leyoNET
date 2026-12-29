@@ -1,5 +1,6 @@
 import { frameSyslog, SYSLOG_FACILITY, SYSLOG_PORT, SYSLOG_TLS_PORT, type SyslogMessage } from './syslog';
 import { DhcpClient, DhcpServer, type DhcpHost } from './dhcp';
+import { DnsServer } from './dns';
 import { poolScopeFor } from '../net/dhcp';
 import type { Device, StaticNat, StaticRoute, Topology } from '../model/types';
 import { routingModeOf } from '../model/devices';
@@ -11,6 +12,7 @@ import {
   BROADCAST_MAC,
   DHCP_CLIENT_PORT,
   DHCP_SERVER_PORT,
+  DNS_PORT,
   ZERO_MAC,
   type ArpPacket,
   type EthernetFrame,
@@ -1399,6 +1401,17 @@ export class RouterNode extends ForwardingNode {
   /** DHCP-Clients je Anschluss mit `dhcp` (z.B. der Aussenanschluss am Provider). */
   readonly #dhcpClients = new Map<number, DhcpClient>();
 
+  /** DNS-Weiterleiter (Proxy): beantwortet Anfragen an den Router, indem er sie an `dnsForwarder` weiterreicht. */
+  readonly #dnsProxy: DnsServer = new DnsServer({
+    ctx: this.ctx,
+    dnsServer: () => undefined,
+    sendIp: (dst, payload, options, onError) => this.sendIp(dst, payload, options, onError),
+    dnsConfig: () => {
+      const forwarder = this.ctx.device()?.dnsForwarder;
+      return forwarder ? { records: [], forwarder } : undefined;
+    },
+  });
+
   /** Adapter, über den ein DHCP-Client Rahmen am richtigen Anschluss sendet. */
   #dhcpHost(): DhcpHost {
     const self = this;
@@ -1766,6 +1779,12 @@ export class RouterNode extends ForwardingNode {
    */
   protected override onUdp(packet: Ipv4Packet, datagram: UdpDatagram, index: number, srcMac: string) {
     const msg = datagram.payload;
+    // DNS-Weiterleiter (Proxy): nur wenn eingestellt; sonst normal behandeln (Port nicht erreichbar).
+    if (msg.kind === 'dns' && datagram.dstPort === DNS_PORT && this.ctx.device()?.dnsForwarder) {
+      if (msg.response) this.#dnsProxy.onForwardResponse(msg);
+      else this.#dnsProxy.onQuery(packet, datagram);
+      return;
+    }
     if (msg.kind === 'rip') return super.onUdp(packet, datagram, index, srcMac);
     if (msg.kind === 'ike' && datagram.dstPort === IKE_PORT) {
       // Site-to-Site hat einen konfigurierten Peer; sonst ist es eine Remote-Access-Einwahl.

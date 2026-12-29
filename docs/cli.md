@@ -392,7 +392,12 @@ ip dhcp pool VLAN10
 no ip dhcp pool VLAN10
 show ip dhcp pool
 show ip dhcp binding                                 ! vergebene Adressen (Simulation)
+!
+ip dns forwarder 198.51.100.53                       ! Router als DNS-Weiterleiter (Proxy) zum Upstream-DNS
+no ip dns forwarder
 ```
+
+Ein **DNS-Weiterleiter** (`ip dns forwarder`) beantwortet DNS-Anfragen an die Router-Adresse, indem er sie an den Upstream weiterreicht. Zusammen mit einem Pool, der den Router selbst als `dns-server` verteilt, dient der Router den Clients so als DNS-Server (wie ein Heim-Router).
 
 Der Pool, in dessen Netz das Interface liegt, an dem die Anfrage ankommt, vergibt die Adresse; über ein Relay entscheidet die GIADDR. Steht am Interface ein Relay («ip helper-address»), geht die Anfrage an den Server, nicht an den Pool. Eigene Interface-Adressen vergibt ein Pool nie.
 

@@ -220,6 +220,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.verbund || d.verbundProvider) used.add('net.verbund');
     if (d.subinterfaces?.length) used.add('net.subinterfaces');
     if (d.portForwards?.length) used.add('net.nat');
+    if (d.dnsForwarder || d.interfaces.some((i) => i.dhcp)) used.add('net.nat');
     if (d.staticNat?.length) used.add('net.staticNat');
     if (d.cgnatAddress) used.add('net.cgnat');
     if (d.ospf || d.ospf6) used.add('routing.ospf');

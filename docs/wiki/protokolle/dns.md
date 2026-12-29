@@ -44,6 +44,8 @@ Ein PC fragt seinen DNS-Server **rekursiv**: «Gib mir die fertige Antwort.» De
 
 In leyoNET kann ein DNS-Server Anfragen, die er nicht selbst beantworten kann, an einen anderen Server **weiterleiten** (Forwarder). Das entspricht dem Resolver, der für seine Clients weiterfragt.
 
+Auch ein **Router oder eine Internet-Box** kann ein reiner **DNS-Weiterleiter (Proxy)** sein, ohne eigene Zone: im Reiter «Adressen» das Feld «DNS-Weiterleiter» setzen (oder `ip dns forwarder 203.0.113.53`). Anfragen an die Router-Adresse reicht er an den Upstream weiter und gibt die Antwort zurück. So kann der Router den Clients als der per DHCP verteilte DNS-Server dienen – wie ein Heim-Router, der auf den DNS des Providers zeigt.
+
 ## In leyoNET
 
 Ein Server wird unter Erweitert → Dienste zum DNS-Server und bekommt eine Zone.

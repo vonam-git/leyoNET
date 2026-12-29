@@ -17,6 +17,7 @@ import {
   removeStaticRoute,
   renameDevice,
   setCliConfig,
+  setDnsProxy,
   setInterfaceAddress,
   setInterfaceDhcp,
   setInterfaceDescription,
@@ -794,6 +795,8 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: L3, syntax: 'no ip route <ip> <mask> <word>', help: 'Remove a static route', run: (call) => removeRoute(call, `${call.args[0]}/${call.args[1]}`, call.args[2]) },
   { modes: ['config'], types: L3, syntax: 'no ip route <cidr> <word> <num>', help: 'Remove a static route', run: (call) => removeRoute(call, call.args[0]!, call.args[1]) },
   { modes: ['config'], types: L3, syntax: 'no ip route <cidr>', help: 'Remove a static route', run: (call) => removeRoute(call, call.args[0]!) },
+  { modes: ['config'], types: ROUTERS6, syntax: 'ip dns forwarder <ip>', help: 'Forward DNS queries sent to this device to an upstream DNS server (DNS proxy)', run: ({ device, env, args }) => apply(setDnsProxy(env.topology, device.id, args[0]!)) },
+  { modes: ['config'], types: ROUTERS6, syntax: 'no ip dns forwarder', help: 'Stop forwarding DNS', run: ({ device, env }) => apply(setDnsProxy(env.topology, device.id, '')) },
   { modes: ['config'], types: ['l3switch'], syntax: 'ip routing', help: 'Route between VLANs', run: ({ device, env }) => apply(setIpRouting(env.topology, device.id, true)) },
   { modes: ['config'], types: ['l3switch'], syntax: 'no ip routing', help: 'Stop routing between VLANs', run: ({ device, env }) => apply(setIpRouting(env.topology, device.id, false)) },
   { modes: ['config'], types: SWITCHES, syntax: 'spanning-tree', help: 'Enable spanning tree', run: ({ device, env }) => apply(setStp(env.topology, device.id, true)) },
@@ -2969,6 +2972,7 @@ export function runningConfig(device: Device): string[] {
   if (cli?.enableSecret) lines.push(`enable secret ${cli.enableSecret}`);
   if (cli?.banner) lines.push(`banner motd ${cli.banner}`);
   if (device.type === 'l3switch') lines.push(device.ipRouting === false ? 'no ip routing' : 'ip routing');
+  if (device.dnsForwarder) lines.push(`ip dns forwarder ${device.dnsForwarder}`);
   for (const v of device.vrfs ?? []) lines.push(`vrf definition ${v.name}`);
   if (device.type === 'switch' || device.type === 'l3switch') {
     if (device.stp) {

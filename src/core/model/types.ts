@@ -457,6 +457,8 @@ export interface Device {
   dhcpExcluded?: DhcpExcluded[];
   /** Nur Rechner: DNS-Server-Dienst mit seiner Zone. */
   dnsServer?: DnsServerConfig;
+  /** Nur Router/Internet-Box: DNS-Weiterleiter (Proxy) ohne eigene Zone. Clients fragen den Router (z.B. als per DHCP verteilten DNS-Server), er leitet an diesen Server weiter und gibt die Antwort zurück. */
+  dnsForwarder?: string;
   /** Nur Rechner: Webserver mit seinen Seiten. */
   webServer?: WebServerConfig;
   /** Nur Server: Container-Host (internes Bridge-Netz mit Containern, veröffentlichte Ports). */
