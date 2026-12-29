@@ -829,7 +829,7 @@ export const isManaged = (device: Pick<Device, 'unmanaged'>): boolean => !device
 /** Geräte-Einstellungen, die ein unmanaged Switch nicht hat (werden beim Umstellen entfernt). */
 const MANAGED_DEVICE_FIELDS = ['routes', 'stp', 'stpPriority', 'stpMode', 'dhcpSnooping', 'syslog', 'ntp', 'snmp', 'snmpManager', 'svis', 'vlanDb', 'vlanNames', 'cli', 'startupConfig', 'acls', 'qos'] as const;
 /** Port-Einstellungen, die ein unmanaged Switch nicht hat. */
-const MANAGED_PORT_FIELDS = ['vlan', 'trunk', 'allowedVlans', 'nativeVlan', 'channel', 'channelMode', 'aclIn', 'aclOut', 'dhcpTrusted', 'portSecurity', 'ipSourceGuard', 'shutdown', 'poeOff', 'rate', 'description'] as const;
+const MANAGED_PORT_FIELDS = ['vlan', 'trunk', 'allowedVlans', 'nativeVlan', 'channel', 'channelMode', 'aclIn', 'aclOut', 'dhcpTrusted', 'portSecurity', 'ipSourceGuard', 'bpduGuard', 'shutdown', 'poeOff', 'rate', 'description'] as const;
 
 /** Unmanaged machen: alle Verwaltungs-Einstellungen entfernen (VLANs, STP, Adresse, Schutz, Konsole). */
 export function stripManaged(device: Device): Device {
@@ -1079,6 +1079,14 @@ export function setIpSourceGuard(t: Topology, id: string, iface: number, on: boo
   if (!device.ok) return device;
   if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, ipSourceGuard: true } : without(i, 'ipSourceGuard'))) })));
+}
+
+/** BPDU Guard an einem Switch-Zugangsport ein- oder ausschalten: empfängt der Port ein STP-BPDU, wird er stillgelegt (err-disabled). */
+export function setBpduGuard(t: Topology, id: string, iface: number, on: boolean): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
+  return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, bpduGuard: true } : without(i, 'bpduGuard'))) })));
 }
 
 /** 802.1X-Portkontrolle an einem Switch-Zugangsport ein- oder ausschalten (IEEE 802.1X). */
@@ -1794,6 +1802,21 @@ export function removeDhcpScope(t: Topology, id: string, index: number): Result<
 }
 
 /** DHCP-Relay eines Router-Interfaces (auch Subinterface oder SVI) setzen (Server-IP) oder entfernen (""). */
+/** DNS-Weiterleiter (Proxy) an einem Router/Internet-Box setzen (leerer Wert = aus): Anfragen an das Gerät gehen an diesen DNS-Server. */
+export function setDnsProxy(t: Topology, id: string, server: string): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!hasRoutingTable(device.type)) return fail('notARouter');
+  const value = server.trim();
+  if (value && parseIp(value) === null) return { ok: false, error: { code: 'invalidIp', params: { value }, field: 'forwarder' } };
+  return ok(
+    updateDevice(t, id, (d) => {
+      const { dnsForwarder: _f, ...base } = d;
+      return value ? { ...base, dnsForwarder: value } : base;
+    }),
+  );
+}
+
 export function setInterfaceRelay(t: Topology, id: string, index: number, server: string): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');
@@ -2177,6 +2200,24 @@ export function setInterfaceNat(t: Topology, id: string, index: number, nat: boo
         if (i.index !== index) return i;
         const { nat: _n, ...base } = i;
         return nat ? { ...base, nat: true } : base;
+      }),
+    })),
+  );
+}
+
+/** DHCP-Client an einem Router-Anschluss ein- oder ausschalten: der Anschluss bezieht seine Adresse per DHCP (statische ip/mask entfallen). */
+export function setInterfaceDhcp(t: Topology, id: string, index: number, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!natCapable(device)) return fail('notARouter');
+  if (!device.interfaces[index]) return fail('unknownInterface');
+  return ok(
+    updateDevice(t, id, (d) => ({
+      ...d,
+      interfaces: d.interfaces.map((i) => {
+        if (i.index !== index) return i;
+        const { dhcp: _d, ip: _ip, mask: _m, ...base } = i;
+        return on ? { ...base, dhcp: true } : base;
       }),
     })),
   );
@@ -3412,7 +3453,7 @@ export function setFirewall(t: Topology, id: string, config: FirewallConfig | nu
   if (!device) return fail('unknownDevice');
   if (!canFirewall(device.type)) return fail('notFirewallCapable');
   if (config === null) return ok(updateDevice(t, id, (d) => without(d, 'firewall')));
-  const checked = checkFirewall(config, device.interfaces.length);
+  const checked = checkFirewall(config, logicalInterfaces(device));
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, firewall: checked.value })));
 }

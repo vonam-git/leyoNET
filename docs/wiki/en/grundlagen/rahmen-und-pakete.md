@@ -108,3 +108,7 @@ UDP according to RFC 768 has only **8 bytes** of header: two ports, length, chec
 | FCS (CRC-32) | 2 | the whole frame | every network card, every switch |
 | IPv4 header checksum | 3 | only the IPv4 header | every router |
 | TCP and UDP checksum | 4 | header, data and the IP addresses (pseudo header) | only the destination |
+
+## Dissecting raw bytes yourself
+
+Take the reverse path with **File → Dissect raw bytes**: paste a hex block (spaces, colons and «0x» are allowed) or open a real capture (pcap or pcapng, including from Wireshark). leyoNET interprets the bytes and shows the same layered view as for frames it built itself – from the Ethernet frame through IP to TCP/UDP and the application data. Checksums are recomputed and marked valid or invalid, so a damaged frame stands out at once. This lets you bring a capture from a real network and follow byte for byte what it contains.

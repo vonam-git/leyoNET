@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { DEVICE_SPECS, TUNNEL_IFACE, type Device, type FirewallConfig, type FirewallProtocol, type FirewallRule } from '../../core';
+  import { DEVICE_SPECS, TUNNEL_IFACE, logicalInterfaces, type Device, type FirewallConfig, type FirewallProtocol, type FirewallRule } from '../../core';
   import { t } from '../../i18n';
   import { interfaceLabel } from '../labels';
   import { editor } from '../state/editor.svelte';
@@ -129,7 +129,7 @@
                 <td>
                   <select bind:value={draft.iface} aria-label={t('firewall.col.iface')}>
                     <option value="">{t('firewall.any')}</option>
-                    {#each device.interfaces as iface (iface.index)}<option value={String(iface.index)}>{interfaceLabel(device, iface.index)}</option>{/each}
+                    {#each logicalInterfaces(device) as id (id)}<option value={String(id)}>{interfaceLabel(device, id)}</option>{/each}
                     {#if device.vpn?.length}<option value={String(TUNNEL_IFACE)} title={t('firewall.tunnelHint')}>{t('firewall.tunnel')}</option>{/if}
                   </select>
                 </td>

@@ -138,6 +138,7 @@ Auf der Gegenseite gespiegelt eintragen (local und remote vertauscht, derselbe S
 ```
 interface eth0
  ip address 192.168.1.1/24     ! oder: ip address 192.168.1.1 255.255.255.0
+ ip address dhcp               ! Adresse per DHCP beziehen (z.B. WAN am Provider); statt statischer Adresse
  description Uplink LAN
  ip helper-address 10.0.0.5    ! DHCP-Relay
  ip nat outside                ! NAT auf diesem Interface
@@ -314,9 +315,12 @@ interface fa0/2
  switchport port-security             ! höchstens 1 MAC-Adresse
  switchport port-security maximum 2  ! oder höchstens 2
  no switchport port-security
+interface fa0/3
+ spanning-tree bpduguard enable       ! Zugangsport stilllegen, wenn er ein BPDU empfängt
+ no spanning-tree bpduguard enable
 ```
 
-DHCP-Snooping folgt RFC 7513 (SAVI-DHCP): Offer, Ack und Nak von nicht vertrauenswürdigen Ports verwirft der Switch, Anfragen nur, wenn die Client-MAC im DHCP-Paket die Absender-MAC ist. Die Port-Sicherheit verwirft Rahmen weiterer Absender («restrict»). Verstösse erscheinen in der Konsole und mit `logging host` beim Syslog-Server (Switch mit Verwaltungsadresse).
+DHCP-Snooping folgt RFC 7513 (SAVI-DHCP): Offer, Ack und Nak von nicht vertrauenswürdigen Ports verwirft der Switch, Anfragen nur, wenn die Client-MAC im DHCP-Paket die Absender-MAC ist. Die Port-Sicherheit verwirft Rahmen weiterer Absender («restrict»). BPDU Guard legt einen Zugangsport still (err-disabled), sobald er ein STP-BPDU empfängt (untergeschobener Switch); Erholung: Port aus- und wieder einschalten. Verstösse erscheinen in der Konsole und mit `logging host` beim Syslog-Server (Switch mit Verwaltungsadresse).
 
 ### Zugriffslisten (Switch, Layer-3-Switch und Router)
 
@@ -388,7 +392,12 @@ ip dhcp pool VLAN10
 no ip dhcp pool VLAN10
 show ip dhcp pool
 show ip dhcp binding                                 ! vergebene Adressen (Simulation)
+!
+ip dns forwarder 198.51.100.53                       ! Router als DNS-Weiterleiter (Proxy) zum Upstream-DNS
+no ip dns forwarder
 ```
+
+Ein **DNS-Weiterleiter** (`ip dns forwarder`) beantwortet DNS-Anfragen an die Router-Adresse, indem er sie an den Upstream weiterreicht. Zusammen mit einem Pool, der den Router selbst als `dns-server` verteilt, dient der Router den Clients so als DNS-Server (wie ein Heim-Router).
 
 Der Pool, in dessen Netz das Interface liegt, an dem die Anfrage ankommt, vergibt die Adresse; über ein Relay entscheidet die GIADDR. Steht am Interface ein Relay («ip helper-address»), geht die Anfrage an den Server, nicht an den Pool. Eigene Interface-Adressen vergibt ein Pool nie.
 

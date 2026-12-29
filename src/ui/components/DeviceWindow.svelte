@@ -377,7 +377,7 @@
           <SwitchConfig {device} />
           {#if device.type === 'l3switch' && ui.has('net.vxlan')}<VxlanConfig {device} />{/if}
         {:else if tab === 'security'}
-          {#if isSwitchType(device.type) && device.type !== 'accesspoint' && (ui.has('net.l2security') || device.dhcpSnooping || device.interfaces.some((i) => i.portSecurity))}<L2SecurityConfig {device} />{/if}
+          {#if isSwitchType(device.type) && device.type !== 'accesspoint' && (ui.has('net.l2security') || device.dhcpSnooping || device.interfaces.some((i) => i.portSecurity || i.bpduGuard))}<L2SecurityConfig {device} />{/if}
           {#if isSwitchType(device.type) && device.type !== 'accesspoint' && (ui.has('net.dot1x') || device.radius || device.interfaces.some((i) => i.dot1x))}<Dot1xSwitchConfig {device} />{/if}
           {#if canLog(device.type) && (ui.has('net.syslog') || device.syslog)}<SyslogConfig {device} />{/if}
         {:else if tab === 'operations'}

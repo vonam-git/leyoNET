@@ -6,7 +6,7 @@ schicht: 7 (Anwendung)
 hilfe: [certs]
 demos: [certificates, https]
 uebungen: [certificate, https]
-normen: [RFC 5280, RFC 6960, RFC 8446]
+normen: [RFC 5280, RFC 6960, RFC 9846]
 protokolle: [Zertifikate und CA (PKI)]
 verwandt: [http, reverse-proxy, verschluesseltes-dns, dns, rahmen-und-pakete]
 stichworte: [Zertifikat, CA, Zertifizierungsstelle, X.509, PKI, OCSP, Trust Store, TLS, HTTPS, Widerruf, Vertrauenskette]
@@ -23,7 +23,7 @@ Zwei Dinge sollen beim Zugriff auf einen Dienst stimmen: Niemand soll **mitlesen
 | Asymmetrisch | Schlüsselpaar: öffentlich (verschlüsseln/prüfen) und privat (entschlüsseln/signieren), z.B. RSA, ECC | Schlüsselaustausch, Signaturen |
 | Hash | Fingerabdruck fester Länge (z.B. SHA-256), nicht umkehrbar | Unverändertheit, Signaturen |
 
-**TLS** (Transport Layer Security, RFC 8446) kombiniert alles: Mit asymmetrischer Kryptografie handeln beide Seiten einen gemeinsamen **Sitzungsschlüssel** aus und reden danach schnell symmetrisch weiter. Damit die asymmetrische Seite dem richtigen Partner gehört, braucht es ein **Zertifikat**.
+**TLS** (Transport Layer Security, RFC 9846) kombiniert alles: Mit asymmetrischer Kryptografie handeln beide Seiten einen gemeinsamen **Sitzungsschlüssel** aus und reden danach schnell symmetrisch weiter. Damit die asymmetrische Seite dem richtigen Partner gehört, braucht es ein **Zertifikat**.
 
 ## Zertifikat (X.509, RFC 5280)
 
@@ -40,7 +40,7 @@ Ein Zertifikat ist ein beglaubigter Ausweis. Es enthält:
 Eine **CA** hat ein **selbstsigniertes Wurzelzertifikat** (sie beglaubigt sich selbst). Ein Server erstellt einen **CSR** (Certificate Signing Request, Antrag mit seinem Namen) und schickt ihn der CA; diese stellt ein signiertes Zertifikat aus. Der Browser traut dem Server, wenn
 
 1. das Zertifikat von einer CA stammt, deren Wurzel in seinem **Trust Store** liegt,
-2. der **Name** zum aufgerufenen Host passt (auch `*.schule.example` für eine Ebene, RFC 6125),
+2. der **Name** zum aufgerufenen Host passt (auch `*.schule.example` für eine Ebene, RFC 9525),
 3. das **Datum** gültig ist (nicht abgelaufen, nicht in der Zukunft),
 4. das Zertifikat nicht **widerrufen** wurde.
 

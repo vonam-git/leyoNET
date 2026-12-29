@@ -29,6 +29,7 @@
   import { taskView } from '../state/taskView.svelte';
   import VlanDialog from './VlanDialog.svelte';
   import VerbundMapDialog from './VerbundMapDialog.svelte';
+  import DissectDialog from './DissectDialog.svelte';
 
   /** Zeigt den gerade geöffneten Dialog (gesteuert über Menüs, Kürzel und Schaltflächen). */
   const close = () => dialogs.close();
@@ -50,6 +51,8 @@
   <SnapshotDialog onclose={close} />
 {:else if dialogs.open === 'verbundMap'}
   <VerbundMapDialog onclose={close} />
+{:else if dialogs.open === 'dissect'}
+  <DissectDialog onclose={close} />
 {:else if dialogs.open === 'rack'}
   <RackDialog onclose={close} />
 {:else if dialogs.open === 'privacy'}

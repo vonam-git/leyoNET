@@ -36,6 +36,8 @@ A PC asks its DNS server **recursively**: “Give me the finished answer.” The
 
 In leyoNET a DNS server can **forward** queries it cannot answer itself to another server (forwarder). That corresponds to the resolver that keeps asking on behalf of its clients.
 
+A **router or internet box** can also be a pure **DNS forwarder (proxy)** without its own zone: in the “Addresses” tab set the “DNS forwarder” field (or `ip dns forwarder 203.0.113.53`). It passes queries sent to the router’s address on to the upstream and returns the answer. This lets the router serve as the DNS server handed out to clients by DHCP – like a home router pointing at the provider’s DNS.
+
 ## In leyoNET
 
 A server becomes a DNS server under Advanced → Services and gets a zone.

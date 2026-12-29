@@ -220,6 +220,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.verbund || d.verbundProvider) used.add('net.verbund');
     if (d.subinterfaces?.length) used.add('net.subinterfaces');
     if (d.portForwards?.length) used.add('net.nat');
+    if (d.dnsForwarder || d.interfaces.some((i) => i.dhcp)) used.add('net.nat');
     if (d.staticNat?.length) used.add('net.staticNat');
     if (d.cgnatAddress) used.add('net.cgnat');
     if (d.ospf || d.ospf6) used.add('routing.ospf');
@@ -232,7 +233,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.nat64) (used.add('net.ipv6'), used.add('net.nat64'));
     if (d.firewall && d.type !== 'firewall') used.add('net.firewall');
     if (d.acls?.length) used.add('net.acl');
-    if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted)) used.add('net.l2security');
+    if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted || i.bpduGuard)) used.add('net.l2security');
     if (d.syslog || d.syslogServer) used.add('net.syslog');
     if (d.ntp || d.ntpServer) used.add('net.ntp');
     if (d.snmp || d.snmpManager) used.add('net.snmp');

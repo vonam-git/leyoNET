@@ -13,7 +13,7 @@ Every rule checks properties of a packet and decides:
 | Protocol | TCP, UDP, ICMP or all |
 | Destination port | 80 for web, 53 for DNS |
 | Source, destination | `any`, an address, a network such as `192.168.1.0/24` |
-| Input | interface or zone the packet comes in on |
+| Input | interface, VLAN subinterface (eth0.10) or zone the packet comes in on |
 
 Rules apply **from top to bottom**; the first match decides. If none matches, the **default rule** applies. Safe is “deny everything that is not allowed”.
 

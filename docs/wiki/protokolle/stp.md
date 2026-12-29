@@ -9,7 +9,7 @@ uebungen: [stp-loop, m145-ue11]
 normen: [IEEE 802.1D, IEEE 802.3, IEEE 802.2]
 protokolle: [STP]
 verwandt: [switch, vlan, lacp, rstp]
-stichworte: [STP, Spanning Tree, Root Bridge, Bridge ID, BPDU, Schleife, Broadcast-Sturm, Blocking, Root Port, Designated Port]
+stichworte: [STP, Spanning Tree, Root Bridge, Bridge ID, BPDU, Schleife, Broadcast-Sturm, Blocking, Root Port, Designated Port, BPDU Guard, err-disabled]
 ---
 ## Das Problem: Schleifen
 
@@ -40,6 +40,12 @@ Mit `spanning-tree priority 4096` macht man einen bestimmten Switch (meist im Co
 BPDUs laufen nicht in Ethernet II, sondern in einem IEEE-802.3-Rahmen mit Länge und LLC-Kopf (DSAP und SSAP 0x42) an die Multicast-Adresse 01:80:c2:00:00:00.
 
 {{format ieee8023}}
+
+## BPDU Guard: Zugangsports schützen
+
+An einem **Zugangsport** hängt ein Endgerät, nie ein Switch – dort darf also nie ein BPDU ankommen. **BPDU Guard** nutzt das als Alarm: Empfängt ein geschützter Zugangsport doch ein BPDU (jemand hat heimlich einen eigenen Switch angesteckt), legt der Switch den Port sofort **still** (err-disabled). Der Port leitet nichts mehr weiter und sendet keine BPDUs. So kann ein untergeschobener Switch keine Schleife auslösen und nicht die Root-Rolle an sich reissen.
+
+Zum Freigeben schaltet man den Port aus und wieder ein (oder zieht das Kabel). In leyoNET steht BPDU Guard je Port im Gerätefenster unter **Schutz**, auf der Befehlszeile als `spanning-tree bpduguard enable`.
 
 ## In leyoNET
 

@@ -197,6 +197,8 @@ export interface NetInterface {
   ip?: string;
   /** Subnetzmaske in Punktschreibweise, z.B. "255.255.255.0". */
   mask?: string;
+  /** Nur Router: Interface bezieht seine Adresse per DHCP-Client (z.B. der Aussenanschluss am Provider, meist mit `nat`). Statische `ip`/`mask` entfallen dann; Adresse, Maske, Gateway und DNS kommen aus der Lease. */
+  dhcp?: boolean;
   /** Nur Router: DHCP-Anfragen aus diesem Netz an diesen Server weiterleiten (DHCP-Relay). */
   dhcpRelay?: string;
   /** Nur Router: Interface zeigt ins Internet; ausgehende Pakete erhalten dessen Adresse (NAT). */
@@ -225,6 +227,8 @@ export interface NetInterface {
   dhcpTrusted?: boolean;
   /** Nur Switch: Port-Sicherheit, höchstens so viele MAC-Adressen an diesem Port («switchport port-security maximum»); weitere werden verworfen. */
   portSecurity?: number;
+  /** Nur Switch (Zugangsport): BPDU Guard («spanning-tree bpduguard enable»). Empfängt der Port ein STP-BPDU, wird er sofort stillgelegt (err-disabled), damit ein untergeschobener Switch keine Schleife oder Root-Übernahme auslösen kann. Erholung: Port aus- und wieder einschalten. */
+  bpduGuard?: boolean;
   /**
    * Nur Switch (Zugangsport): 802.1X-Portkontrolle (IEEE 802.1X-2020). Der Port bleibt gesperrt,
    * bis sich das Gerät per EAP über einen RADIUS-Server (`Device.radius`) angemeldet hat. EAPOL
@@ -453,6 +457,8 @@ export interface Device {
   dhcpExcluded?: DhcpExcluded[];
   /** Nur Rechner: DNS-Server-Dienst mit seiner Zone. */
   dnsServer?: DnsServerConfig;
+  /** Nur Router/Internet-Box: DNS-Weiterleiter (Proxy) ohne eigene Zone. Clients fragen den Router (z.B. als per DHCP verteilten DNS-Server), er leitet an diesen Server weiter und gibt die Antwort zurück. */
+  dnsForwarder?: string;
   /** Nur Rechner: Webserver mit seinen Seiten. */
   webServer?: WebServerConfig;
   /** Nur Server: Container-Host (internes Bridge-Netz mit Containern, veröffentlichte Ports). */

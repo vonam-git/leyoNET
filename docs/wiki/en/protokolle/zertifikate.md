@@ -15,7 +15,7 @@ Two things should hold when you access a service: nobody should be able to **rea
 | Asymmetric | key pair: public (encrypt/verify) and private (decrypt/sign), e.g. RSA, ECC | key exchange, signatures |
 | Hash | fixed-length fingerprint (e.g. SHA-256), not reversible | integrity, signatures |
 
-**TLS** (Transport Layer Security, RFC 8446) combines all of it: using asymmetric cryptography both sides negotiate a shared **session key** and then continue quickly with symmetric encryption. For the asymmetric side to belong to the right partner, you need a **certificate**.
+**TLS** (Transport Layer Security, RFC 9846) combines all of it: using asymmetric cryptography both sides negotiate a shared **session key** and then continue quickly with symmetric encryption. For the asymmetric side to belong to the right partner, you need a **certificate**.
 
 ## Certificate (X.509, RFC 5280)
 
@@ -32,7 +32,7 @@ A certificate is a certified ID card. It contains:
 A **CA** has a **self-signed root certificate** (it certifies itself). A server creates a **CSR** (certificate signing request with its name) and sends it to the CA, which issues a signed certificate. The browser trusts the server when
 
 1. the certificate comes from a CA whose root is in its **trust store**,
-2. the **name** matches the host called (also `*.schule.example` for one level, RFC 6125),
+2. the **name** matches the host called (also `*.schule.example` for one level, RFC 9525),
 3. the **date** is valid (not expired, not in the future),
 4. the certificate has not been **revoked**.
 

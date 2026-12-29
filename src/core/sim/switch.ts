@@ -176,6 +176,8 @@ export class SwitchNode implements SimNode {
   #agreed = new Set<number>();
   /** RSTP: Ports, an denen ein Switch mit klassischem STP hängt (BPDU Version 0). */
   #legacy = new Set<number>();
+  /** BPDU Guard: Ports, die wegen eines empfangenen BPDUs stillgelegt (err-disabled) wurden. Erholung: Port aus- und wieder einschalten (oder Kabel ziehen). */
+  #errDisabled = new Set<number>();
   /** RSTP: Root-Port, für den die Synchronisation schon gelaufen ist. */
   #syncedRoot: number | null = null;
   /** RSTP: bis dann gilt eine gemeldete Topologieänderung als in Arbeit (nicht nochmals weitergeben). */
@@ -323,6 +325,7 @@ export class SwitchNode implements SimNode {
         this.#helloRunning = false;
         return;
       }
+      this.#recoverErrDisabled();
       // RSTP sendet bei einer Änderung schon selbst; sonst das regelmässige Hello.
       if (!this.#recompute() || !this.#rstp) this.#sendBpdus();
       this.ctx.schedule(STP_HELLO, hello);
@@ -339,10 +342,20 @@ export class SwitchNode implements SimNode {
     }
   }
 
+  /** BPDU Guard: einen stillgelegten Port wieder freigeben, sobald er aus- und wieder eingeschaltet (oder das Kabel gezogen) wurde oder BPDU Guard aus ist. */
+  #recoverErrDisabled() {
+    if (this.#errDisabled.size === 0) return;
+    const device = this.#device;
+    for (const port of [...this.#errDisabled]) {
+      const iface = device?.interfaces[port];
+      if (!iface || iface.shutdown || !iface.bpduGuard || !this.ctx.isConnected(port)) this.#errDisabled.delete(port);
+    }
+  }
+
   /** Ein BPDU an einem Port; RSTP mit Flags (Rolle, Zustand, Vorschlag), an STP-Nachbarn als Version 0. */
   #sendBpdu(port: number, extra: RstpFlags = {}) {
     const mac = this.#device?.interfaces[port]?.mac;
-    if (mac === undefined) return;
+    if (mac === undefined || this.#errDisabled.has(port)) return;
     const bpdu: StpBpdu = { kind: 'stp', rootId: this.#rootId, cost: this.#rootCost, bridgeId: this.#bridgeId(), portId: port };
     if (this.#rstp && !this.#legacy.has(port)) {
       const role = this.#roles.get(port);
@@ -430,6 +443,8 @@ export class SwitchNode implements SimNode {
   #state(member: number): PortState {
     if (this.#suspendedPort(member)) return 'blocking';
     const port = this.#rep(member);
+    // BPDU Guard: stillgelegter Port leitet nicht weiter und nimmt nichts an.
+    if (this.#errDisabled.has(port)) return 'blocking';
     if (!this.#stp) return 'forwarding';
     const role = this.#roles.get(port) ?? (this.#isEdge(port) ? 'edge' : undefined);
     if (role === 'edge') return 'forwarding';
@@ -449,6 +464,20 @@ export class SwitchNode implements SimNode {
   #onBpdu(member: number, bpdu: StpBpdu) {
     if (this.#suspendedPort(member)) return;
     const port = this.#rep(member);
+    // BPDU Guard: Ein Zugangsport soll nie ein BPDU empfangen. Passiert es doch (untergeschobener Switch),
+    // wird der Port sofort stillgelegt (err-disabled). Erholung: Port aus- und wieder einschalten.
+    if (this.#device?.interfaces[port]?.bpduGuard) {
+      if (!this.#errDisabled.has(port)) {
+        this.#errDisabled.add(port);
+        this.#received.delete(port);
+        this.#roles.delete(port);
+        this.#table.clear();
+        this.ctx.print('switch.bpduGuard', { port: port + 1 });
+        this.syslog(SYSLOG_SEVERITY.error, 'BPDUGUARD', `bpduguard: port ${port + 1} err-disabled after bpdu`, { port: String(port + 1) });
+        this.#recompute();
+      }
+      return;
+    }
     this.#received.set(port, { rootId: bpdu.rootId, cost: bpdu.cost, bridgeId: bpdu.bridgeId, portId: bpdu.portId, expires: this.ctx.now + STP_MAX_AGE });
     if (!this.#rstp) {
       this.#recompute();
@@ -1042,6 +1071,7 @@ export class SwitchNode implements SimNode {
   }
 
   state(): object {
+    this.#recoverErrDisabled();
     const now = this.ctx.now;
     const macTable = [...this.#table.values()]
       .filter((e) => e.expires > now && (e.port === OVERLAY_PORT || this.ctx.isConnected(e.port)))
@@ -1053,7 +1083,8 @@ export class SwitchNode implements SimNode {
     const bindings = [...this.#bindings.values()].filter((b) => b.expires > now).map(({ mac, ip, port, vlan }) => ({ mac, ip, port, vlan }));
     const dot1x = this.#dot1x.sessions();
     const lldp = this.#device?.lldp ? this.#lldp.neighbors(now) : [];
-    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}), ...(dot1x.length ? { dot1x } : {}), ...(lldp.length ? { lldp } : {}) };
+    const errDisabled = [...this.#errDisabled].sort((a, b) => a - b).map((p) => p + 1);
+    const extra = { ...(storm ? { storm } : {}), ...(acls.length ? { acls } : {}), ...(channels.length ? { channels } : {}), ...(violations.length ? { violations } : {}), ...(bindings.length ? { bindings } : {}), ...(dot1x.length ? { dot1x } : {}), ...(lldp.length ? { lldp } : {}), ...(errDisabled.length ? { errDisabled } : {}) };
     if (!this.#stp) return { macTable, ...extra };
     const device = this.#device;
     const ports = (device?.interfaces ?? [])

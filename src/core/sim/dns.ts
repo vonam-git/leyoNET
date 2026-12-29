@@ -1,4 +1,4 @@
-import type { DnsRecord, DnsType } from '../model/types';
+import type { DnsRecord, DnsServerConfig, DnsType } from '../model/types';
 import { answerFromZone, isValidName, normalizeName } from '../net/dns';
 import { parseIp } from '../net/ipv4';
 import { formatIp6, synthesizeNat64 } from '../net/ipv6';
@@ -35,6 +35,8 @@ export interface DnsHost {
   sendIp(dst: string, payload: UdpDatagram, options?: SendOptions, onError?: (e: SendError) => void): void;
   /** Welche Adresstypen ein Name in welcher Reihenfolge erhält (Standard: nur A). */
   addressTypes?(): DnsType[];
+  /** Überschreibt die DNS-Server-Konfiguration (z.B. ein Router als reiner Weiterleiter ohne eigene Zone). */
+  dnsConfig?(): DnsServerConfig | undefined;
 }
 
 export type AddressResult =
@@ -227,7 +229,7 @@ export class DnsServer {
    * Zonen- und Weiterleitungslogik. `client` dient nur der Meldung auf der Konsole.
    */
   query(question: DnsMessage['question'], client: string, deliver: DnsDeliver) {
-    const config = this.#ctx.device()?.dnsServer;
+    const config = this.host.dnsConfig?.() ?? this.#ctx.device()?.dnsServer;
     if (!config) return deliver([], 'servfail', false);
     const { name, type } = question;
     const zone = answerFromZone(config, name, type);

@@ -6,6 +6,8 @@ import {
   setStpMode,
   addPortForward,
   removePortForward,
+  setDnsProxy,
+  setInterfaceDhcp,
   setInterfaceNat,
   addDhcpScope,
   removeDhcpScope,
@@ -678,6 +680,16 @@ class Editor {
     if (!this.editable) return;
     const next = this.#check(setInterfaceNat(this.topology, id, index, nat));
     if (next) this.#commit(next);
+  }
+
+  setInterfaceDhcp(id: string, index: number, on: boolean) {
+    if (!this.editable) return;
+    const next = this.#check(setInterfaceDhcp(this.topology, id, index, on));
+    if (next) this.#commit(next);
+  }
+
+  setDnsProxy(id: string, server: string): TopologyError | null {
+    return this.#applyForm(setDnsProxy(this.topology, id, server));
   }
 
   addPortForward(id: string, forward: PortForward): TopologyError | null {

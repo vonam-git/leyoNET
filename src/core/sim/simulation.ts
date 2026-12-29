@@ -125,6 +125,10 @@ export interface DeviceState {
   cdr?: CdrEntry[];
   nat?: NatEntry[];
   stp?: StpState;
+  /** Switch: Portnummern (1-basiert), die BPDU Guard stillgelegt hat (err-disabled). */
+  errDisabled?: number[];
+  /** Router: Anschlüsse mit DHCP-Client und ihre bezogene Lease (Adresse per DHCP am WAN). */
+  dhcpWan?: { index: number; ip: string; mask: string; gateway?: string; dns?: string }[];
   /** Switch im Broadcast-Sturm (Schleife ohne Spanning Tree). */
   storm?: StormState;
   /** Switch: Treffer der Zugriffslisten (ACL). */

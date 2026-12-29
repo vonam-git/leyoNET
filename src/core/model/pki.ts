@@ -41,7 +41,7 @@ export function dateStatus(cert: Certificate, today: string): 'valid' | 'notYet'
   return 'valid';
 }
 
-/** Passt der Name des Zertifikats zum verlangten Host? Platzhalter «*.domain» deckt eine Ebene ab (RFC 6125). */
+/** Passt der Name des Zertifikats zum verlangten Host? Platzhalter «*.domain» deckt eine Ebene ab (RFC 9525). */
 export function nameMatches(subject: string, host: string): boolean {
   const s = subject.toLowerCase();
   const h = host.toLowerCase();

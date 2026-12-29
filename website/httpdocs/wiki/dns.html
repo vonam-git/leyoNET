@@ -100,6 +100,7 @@
 <h2 id="rekursiv-und-iterativ">Rekursiv und iterativ</h2>
 <p>Ein PC fragt seinen DNS-Server <strong>rekursiv</strong>: «Gib mir die fertige Antwort.» Der Server (Resolver) fragt dann selbst <strong>iterativ</strong> weiter: zuerst einen Root-Server, der auf die Server der Top-Level-Domain verweist, diese verweisen auf den zuständigen Server der Domain, und erst der antwortet mit der Adresse (<a class="norm-ref" href="https://www.rfc-editor.org/rfc/rfc1034#section-4.3.1">RFC 1034, Abschnitt 4.3.1</a>). Jede Antwort hat eine <strong>TTL</strong>; so lange darf sie zwischengespeichert werden, und die nächste Frage geht schneller.</p>
 <p>In leyoNET kann ein DNS-Server Anfragen, die er nicht selbst beantworten kann, an einen anderen Server <strong>weiterleiten</strong> (Forwarder). Das entspricht dem Resolver, der für seine Clients weiterfragt.</p>
+<p>Auch ein <strong>Router oder eine Internet-Box</strong> kann ein reiner <strong>DNS-Weiterleiter (Proxy)</strong> sein, ohne eigene Zone: im Reiter «Adressen» das Feld «DNS-Weiterleiter» setzen (oder <code>ip dns forwarder 203.0.113.53</code>). Anfragen an die Router-Adresse reicht er an den Upstream weiter und gibt die Antwort zurück. So kann der Router den Clients als der per DHCP verteilte DNS-Server dienen – wie ein Heim-Router, der auf den DNS des Providers zeigt.</p>
 <h2 id="in-leyonet">In leyoNET</h2>
 <p>Ein Server wird unter Erweitert → Dienste zum DNS-Server und bekommt eine Zone.</p>
 <pre class="code"><code>C:\&gt; nslookup www.schule.example

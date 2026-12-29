@@ -424,6 +424,7 @@ function readDevice(v: unknown, path: string): Device {
       iface.mask = maskToText(prefix);
     }
     if (io.dhcpRelay !== undefined) iface.dhcpRelay = ip(io.dhcpRelay, `${p}.dhcpRelay`);
+    if (io.dhcp !== undefined && bool(io.dhcp, `${p}.dhcp`)) iface.dhcp = true;
     if (io.nat !== undefined) {
       if (typeof io.nat !== 'boolean') throw new Invalid(`${p}.nat`);
       if (io.nat) iface.nat = true;
@@ -466,6 +467,7 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (io.dhcpTrusted !== undefined && bool(io.dhcpTrusted, `${p}.dhcpTrusted`)) iface.dhcpTrusted = true;
     if (io.ipSourceGuard !== undefined && bool(io.ipSourceGuard, `${p}.ipSourceGuard`)) iface.ipSourceGuard = true;
+    if (io.bpduGuard !== undefined && bool(io.bpduGuard, `${p}.bpduGuard`)) iface.bpduGuard = true;
     if (io.portSecurity !== undefined) {
       const max = int(io.portSecurity, `${p}.portSecurity`);
       if (max < 1 || max > MAX_PORT_MACS) throw new Invalid(`${p}.portSecurity`);
@@ -541,6 +543,7 @@ function readDevice(v: unknown, path: string): Device {
   }
   if (o.gateway !== undefined) device.gateway = ip(o.gateway, `${path}.gateway`);
   if (o.dns !== undefined) device.dns = ip(o.dns, `${path}.dns`);
+  if (o.dnsForwarder !== undefined) device.dnsForwarder = ip(o.dnsForwarder, `${path}.dnsForwarder`);
   if (o.dhcp !== undefined) {
     if (typeof o.dhcp !== 'boolean') throw new Invalid(`${path}.dhcp`);
     if (o.dhcp) device.dhcp = true;
@@ -1232,7 +1235,7 @@ function readDevice(v: unknown, path: string): Device {
       ...(f.stateful === false ? { stateful: false } : {}),
     };
     if (!canFirewall(type)) throw new Invalid(p);
-    const checked = checkFirewall(config, interfaces.length);
+    const checked = checkFirewall(config, logicalInterfaces(device));
     if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? 'rules'}`);
     device.firewall = checked.value;
   }

@@ -17,7 +17,9 @@ import {
   removeStaticRoute,
   renameDevice,
   setCliConfig,
+  setDnsProxy,
   setInterfaceAddress,
+  setInterfaceDhcp,
   setInterfaceDescription,
   setInterfaceNat,
   setInterfaceRelay,
@@ -34,6 +36,7 @@ import {
   setDhcpTrusted,
   setIpSourceGuard,
   setPortSecurity,
+  setBpduGuard,
   setDot1x,
   setLldp,
   setMonitorSource,
@@ -792,6 +795,8 @@ const COMMANDS: Command[] = [
   { modes: ['config'], types: L3, syntax: 'no ip route <ip> <mask> <word>', help: 'Remove a static route', run: (call) => removeRoute(call, `${call.args[0]}/${call.args[1]}`, call.args[2]) },
   { modes: ['config'], types: L3, syntax: 'no ip route <cidr> <word> <num>', help: 'Remove a static route', run: (call) => removeRoute(call, call.args[0]!, call.args[1]) },
   { modes: ['config'], types: L3, syntax: 'no ip route <cidr>', help: 'Remove a static route', run: (call) => removeRoute(call, call.args[0]!) },
+  { modes: ['config'], types: ROUTERS6, syntax: 'ip dns forwarder <ip>', help: 'Forward DNS queries sent to this device to an upstream DNS server (DNS proxy)', run: ({ device, env, args }) => apply(setDnsProxy(env.topology, device.id, args[0]!)) },
+  { modes: ['config'], types: ROUTERS6, syntax: 'no ip dns forwarder', help: 'Stop forwarding DNS', run: ({ device, env }) => apply(setDnsProxy(env.topology, device.id, '')) },
   { modes: ['config'], types: ['l3switch'], syntax: 'ip routing', help: 'Route between VLANs', run: ({ device, env }) => apply(setIpRouting(env.topology, device.id, true)) },
   { modes: ['config'], types: ['l3switch'], syntax: 'no ip routing', help: 'Stop routing between VLANs', run: ({ device, env }) => apply(setIpRouting(env.topology, device.id, false)) },
   { modes: ['config'], types: SWITCHES, syntax: 'spanning-tree', help: 'Enable spanning tree', run: ({ device, env }) => apply(setStp(env.topology, device.id, true)) },
@@ -1041,6 +1046,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: L3_AND_SWITCH, syntax: 'ip address <cidr>', help: 'Address with prefix length, e.g. 192.168.1.1/24', run: (call) => addressOn(call, ...splitCidr(call.args[0]!)) },
   { modes: ['if'], types: L3_AND_SWITCH, syntax: 'ip address <ip> <mask>', help: 'Address and netmask', run: (call) => addressOn(call, call.args[0]!, call.args[1]!) },
   { modes: ['if'], types: L3_AND_SWITCH, syntax: 'no ip address', help: 'Remove the IP address', run: (call) => addressOn(call, '', '') },
+  { modes: ['if'], types: ROUTERS6, syntax: 'ip address dhcp', help: 'Obtain the address via DHCP (e.g. the WAN port at the provider)', run: (call) => forPorts(call, (t, p) => setInterfaceDhcp(t, call.device.id, p, true)) },
+  { modes: ['if'], types: ROUTERS6, syntax: 'no ip address dhcp', help: 'Stop obtaining the address via DHCP', run: (call) => forPorts(call, (t, p) => setInterfaceDhcp(t, call.device.id, p, false)) },
   {
     modes: ['if'],
     types: L3,
@@ -1139,6 +1146,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport voice vlan', help: 'No voice VLAN', run: (call) => forPorts(call, (t, p) => setVoiceVlan(t, call.device.id, p, null)) },
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport access vlan', help: 'Back to VLAN 1', run: (call) => forPorts(call, (t, p) => setPortVlan(t, call.device.id, p, 1)) },
   { modes: ['if'], types: SWITCHES, syntax: 'spanning-tree portfast', help: 'Ports with end devices forward at once (always on here)', run: () => ok() },
+  { modes: ['if'], types: SWITCHES, syntax: 'spanning-tree bpduguard enable', help: 'BPDU Guard: shut the port if it ever receives a BPDU', run: (call) => forPorts(call, (t, p) => setBpduGuard(t, call.device.id, p, true)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'no spanning-tree bpduguard enable', help: 'Disable BPDU Guard', run: (call) => forPorts(call, (t, p) => setBpduGuard(t, call.device.id, p, false)) },
   // --- DHCP-Snooping und Port-Sicherheit (Switches) ----------------------------
   { modes: ['config'], types: SWITCHES, syntax: 'ip dhcp snooping', help: 'Only trusted ports may answer as DHCP server', run: ({ device, env }) => apply(setDhcpSnooping(env.topology, device.id, true)) },
   { modes: ['config'], types: SWITCHES, syntax: 'no ip dhcp snooping', help: 'Disable DHCP snooping', run: ({ device, env }) => apply(setDhcpSnooping(env.topology, device.id, false)) },
@@ -1642,7 +1651,8 @@ function ruleIface(device: Device) {
       if (zone) return zone.index;
     }
     const ref = parseIfaceName(device, name);
-    return ref?.kind === 'port' ? ref.port : null;
+    // Physischer Port, VLAN-Subinterface (eth0.10) oder SVI als Eingang.
+    return ref ? ifaceIdOf(ref) : null;
   };
 }
 
@@ -2963,6 +2973,7 @@ export function runningConfig(device: Device): string[] {
   if (cli?.enableSecret) lines.push(`enable secret ${cli.enableSecret}`);
   if (cli?.banner) lines.push(`banner motd ${cli.banner}`);
   if (device.type === 'l3switch') lines.push(device.ipRouting === false ? 'no ip routing' : 'ip routing');
+  if (device.dnsForwarder) lines.push(`ip dns forwarder ${device.dnsForwarder}`);
   for (const v of device.vrfs ?? []) lines.push(`vrf definition ${v.name}`);
   if (device.type === 'switch' || device.type === 'l3switch') {
     if (device.stp) {
@@ -3030,10 +3041,12 @@ export function runningConfig(device: Device): string[] {
       if (p.aclIn) lines.push(` ip access-group ${p.aclIn} in`);
       if (p.dhcpTrusted) lines.push(' ip dhcp snooping trust');
       if (p.ipSourceGuard) lines.push(' ip verify source');
+      if (p.bpduGuard) lines.push(' spanning-tree bpduguard enable');
       if (p.portSecurity) lines.push(' switchport port-security', ...(p.portSecurity > 1 ? [` switchport port-security maximum ${p.portSecurity}`] : []));
       if (p.dot1x) lines.push(' dot1x port-control auto');
     } else {
-      if (p.ip && p.mask) lines.push(` ip address ${p.ip}/${parseMask(p.mask)}`);
+      if (p.dhcp) lines.push(' ip address dhcp');
+      else if (p.ip && p.mask) lines.push(` ip address ${p.ip}/${parseMask(p.mask)}`);
       if (p.dhcpRelay) lines.push(` ip helper-address ${p.dhcpRelay}`);
       if (p.serial) lines.push(` encapsulation ${p.encapsulation ?? 'hdlc'}`);
       if (p.nat) lines.push(' ip nat outside');

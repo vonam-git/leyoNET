@@ -31,7 +31,8 @@ export type DialogName =
   | 'examExport'
   | 'examAi'
   | 'examJoin'
-  | 'verbundMap';
+  | 'verbundMap'
+  | 'dissect';
 
 /** Werte, die der IP-Rechner übernehmen kann (z.B. in das Formular eines Rechners). */
 export interface IpCalcTarget {
