@@ -31,6 +31,26 @@ export function pickFile(accept: string): Promise<{ name: string; text: string }
   });
 }
 
+/** Datei wählen lassen und als Bytes lesen (für Mitschnitte: pcap/pcapng, binär). */
+export function pickBinaryFile(accept: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return resolve(null);
+      try {
+        resolve({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+      } catch {
+        editor.notify(t('error.readFailed'), 'error');
+        resolve(null);
+      }
+    };
+    input.click();
+  });
+}
+
 /** Mehrere Dateien wählen lassen und als Text lesen (für das Einlesen mehrerer Notfall-Abgaben). */
 export function pickFiles(accept: string): Promise<{ name: string; text: string }[]> {
   return new Promise((resolve) => {

@@ -615,3 +615,13 @@ Der Reiter «Monitoring» ist eine reine **Live-Ansicht**: Er aggregiert die Zus
 | --- | --- |
 | Keine neue Angriffsfläche | Das Dashboard liest nur bereits berechnete Zustände (`getDeviceState`) und ändert nichts an der Konfiguration; es gibt keine neuen Operationen, Endpunkte oder Netznachrichten. |
 | Unbegrenztes Wachstum | Die zugrunde liegenden Collectoren begrenzen schon Zahl der Ziele, Proben und Verlaufswerte; das Dashboard schneidet die Zeitleiste zusätzlich auf die letzten Punkte zu. |
+
+## Rohe Bytes zerlegen (ab 1.25.1)
+
+Der Dekoder (`decodeFrame`) und der Mitschnitt-Leser (`readCapture`, `parseHex`) verarbeiten **fremde, nicht vertrauenswürdige** Eingaben (ein eingefügter Hex-Block oder eine mitgebrachte pcap/pcapng-Datei). Alles läuft im Browser; nichts wird an den Server oder nach aussen gesendet (CSP `connect-src 'none'`).
+
+| Angriff / Fehler | Schutz |
+| --- | --- |
+| Abgeschnittene oder absichtlich defekte Bytes | `decodeFrame` liest nur innerhalb der Länge (jeder Zugriff prüft die Grenze) und fängt jeden Fehler ab; es bleibt immer eine gültige Zerlegung, nie ein Absturz. Ein Test wirft gezielt Müll und abgeschnittene Rahmen hinein. |
+| Riesige Datei legt die Seite lahm | Der Leser begrenzt die Rahmenzahl (100 000) und die Länge je Rahmen (256 KiB); defekte Blocklängen brechen die Schleife ab. Die Zerlegung ist je Rahmen linear (kein verschachteltes Durchlaufen). |
+| Eingeschleuster Code über Feldwerte | Alle Werte sind reine Zeichenketten und werden als Text gerendert (Svelte setzt `textContent`, kein `innerHTML`); lesbare Nutzlast ersetzt nicht darstellbare Zeichen durch «·». |

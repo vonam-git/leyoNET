@@ -94,6 +94,7 @@ const COMMANDS: Command[] = [
   { id: 'file.netdoc', label: () => t('menu.file.netdoc'), run: exportNetDoc, enabled: () => editor.topology.devices.length > 0 },
   { id: 'file.configText', label: () => t('menu.file.configText'), run: exportConfigText, visible: () => ui.has('net.cli'), enabled: () => editor.topology.devices.some((d) => hasCli(d)) },
   { id: 'file.pcap', label: () => t('menu.file.pcap'), run: exportPcap, visible: () => ui.has('tool.pcap'), enabled: () => (simStore.sim?.getPacketLog().length ?? 0) > 0 },
+  { id: 'file.dissect', label: () => t('menu.file.dissect'), run: () => dialogs.show('dissect'), visible: () => ui.has('tool.pcap') },
   { id: 'file.snapshots', label: () => t('menu.file.snapshots'), keys: ['Shift+Mod+S'], run: () => dialogs.show('snapshots'), visible: () => ui.has('tool.snapshots'), icon: 'snapshot' },
   { id: 'file.examJoin', label: () => t('menu.file.examJoin'), run: () => dialogs.show('examJoin'), visible: () => ui.online },
   { id: 'file.session', label: () => t('menu.file.session'), run: () => dialogs.show('session'), visible: () => ui.online },
@@ -230,7 +231,7 @@ for (const c of COMMANDS) {
  * (Strg+O/N/S, Strg+K usw.). Nur die Gastgeber-Seite lädt Netze (Nachricht «laden»).
  */
 export const LEAN_BLOCKED_COMMANDS = new Set([
-  'file.new', 'file.open', 'file.save', 'file.netdoc', 'file.configText', 'file.pcap', 'file.snapshots', 'file.examJoin', 'file.session', 'file.demos',
+  'file.new', 'file.open', 'file.save', 'file.netdoc', 'file.configText', 'file.pcap', 'file.dissect', 'file.snapshots', 'file.examJoin', 'file.session', 'file.demos',
   'help.avatar', 'help.palette', 'help.feedback', 'help.support',
   'tool.ipcalc', 'tool.catalog', 'tool.vlans', 'tool.taskEditor', 'tool.exam', 'tool.examAi', 'tool.examExport', 'tool.drill', 'tool.incidentDrill', 'tool.review', 'tool.features', 'tool.loadFeatures', 'tool.admin',
   'view.rack', 'view.costs', 'view.prices', 'view.tour',
@@ -292,6 +293,7 @@ export const MENUS: Menu[] = [
       { separator: true },
       { command: 'file.snapshots' },
       { command: 'file.pcap' },
+      { command: 'file.dissect' },
       { command: 'file.netdoc' },
       { command: 'file.configText' },
       { command: 'file.session' },

@@ -4,6 +4,7 @@ kurz: Wie Ethernet-Rahmen, IPv4- und IPv6-Pakete, TCP-Segmente und UDP-Datagramm
 reihenfolge: 2
 schicht: 1 bis 7
 demos: [web, routerOnAStick]
+hilfe: [dissect]
 normen: [IEEE 802.3, IEEE 802.1Q, IEEE 802.2, IEEE 802.11, RFC 791, RFC 8200, RFC 9293, RFC 768, RFC 826, RFC 1042, RFC 1662, RFC 2474, RFC 3168]
 protokolle: [Ethernet II, 802.1Q; IPv4; IPv6; TCP; UDP]
 verwandt: [osi-modell, ethernet-mac, vlan, ipv4, ipv6, tcp, udp]
@@ -114,3 +115,7 @@ UDP nach RFC 768 hat nur **8 Byte** Kopf: zwei Ports, Länge, Prüfsumme. Keine 
 | FCS (CRC-32) | 2 | den ganzen Rahmen | jede Netzwerkkarte, jeder Switch |
 | IPv4-Kopfprüfsumme | 3 | nur den IPv4-Kopf | jeder Router |
 | TCP- und UDP-Prüfsumme | 4 | Kopf, Daten und die IP-Adressen (Pseudokopf) | nur das Ziel |
+
+## Rohe Bytes selbst zerlegen
+
+Den umgekehrten Weg gehst du mit **Datei → Rohe Bytes zerlegen**: Du fügst einen Hex-Block ein (Leerzeichen, Doppelpunkte und «0x» sind erlaubt) oder öffnest einen echten Mitschnitt (pcap oder pcapng, auch aus Wireshark). leyoNET deutet die Bytes und zeigt dieselbe Schichtenansicht wie für selbst erzeugte Pakete – vom Ethernet-Rahmen über IP bis zu TCP/UDP und den Anwendungsdaten. Die Prüfsummen werden nachgerechnet und als gültig oder ungültig ausgewiesen, sodass du einen beschädigten Rahmen sofort erkennst. So kannst du einen Mitschnitt aus einem echten Netz mitbringen und Byte für Byte nachvollziehen, was darin steht.
