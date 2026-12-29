@@ -25,6 +25,7 @@ After half the lease time the client renews. With `ipconfig /release` it returns
 - **Reservation:** a device with a certain MAC address always gets the same address, e.g. a printer.
 - **DHCP relay:** DHCP requests are broadcasts and do not cross routers. A router or layer 3 switch with `ip helper-address` forwards them to a central server and enters the network of the request (GIADDR). The server then chooses the matching range.
 - **Pools on the router:** routers and layer 3 switches can also be DHCP servers themselves (`ip dhcp pool`).
+- **Router interface as a DHCP client:** the other way round, a router interface can obtain its own address via DHCP – typically the outside port at the provider, usually with NAT. In the “Addresses” tab tick the “DHCP” box (or `ip address dhcp`); static address and mask are dropped. Address, mask, the **gateway as a default route** and DNS come from the lease.
 
 ## Typical mistakes
 

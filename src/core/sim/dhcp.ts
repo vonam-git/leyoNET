@@ -67,6 +67,10 @@ export class DhcpClient {
   constructor(
     private readonly host: DhcpHost,
     private readonly seq: number,
+    /** Anschluss, über den der Client arbeitet (Host: 0; Router: der WAN-Anschluss mit `dhcp`). */
+    private readonly index = 0,
+    /** Wird gerufen, wenn sich die Adresse ändert (bezogen oder verloren); der Router verwirft dann seinen Routen-Cache. */
+    private readonly onChange?: () => void,
   ) {}
 
   get state() {
@@ -78,7 +82,7 @@ export class DhcpClient {
   }
 
   get #mac(): string {
-    return this.#ctx.device()?.interfaces[0]?.mac ?? '';
+    return this.#ctx.device()?.interfaces[this.index]?.mac ?? '';
   }
 
   /** Transaktionsnummern sind deterministisch, damit Abläufe wiederholbar bleiben. */
@@ -88,9 +92,11 @@ export class DhcpClient {
   }
 
   start() {
+    const had = this.lease;
     this.lease = null;
     this.#round++;
     this.#attempt = 0;
+    if (had) this.onChange?.();
     this.#ctx.print('dhcp.discover');
     this.#discover();
   }
@@ -101,7 +107,7 @@ export class DhcpClient {
     this.#attempt++;
     const xid = this.#nextXid();
     this.host.sendUnconfiguredBroadcast(
-      0,
+      this.index,
       datagram(DHCP_CLIENT_PORT, DHCP_SERVER_PORT, { kind: 'dhcp', op: 'discover', xid, clientMac: this.#mac }),
     );
     this.#ctx.schedule(DISCOVER_TIMEOUT * 2 ** (this.#attempt - 1), () => {
@@ -132,7 +138,7 @@ export class DhcpClient {
     this.#state = 'requesting';
     const xid = this.#xid;
     this.host.sendUnconfiguredBroadcast(
-      0,
+      this.index,
       datagram(DHCP_CLIENT_PORT, DHCP_SERVER_PORT, {
         kind: 'dhcp',
         op: 'request',
@@ -162,6 +168,7 @@ export class DhcpClient {
     this.#state = 'bound';
     this.#round++;
     const round = this.#round;
+    this.onChange?.();
     this.#ctx.print(renewing ? 'dhcp.renewed' : 'dhcp.bound', { ip: this.lease.ip, server: this.lease.server, lease: leaseTime });
     // Erneuern nach der halben Lease-Dauer (T1), spätestens bei Ablauf neu beginnen.
     this.#ctx.schedule((leaseTime * 1000) / 2, () => {

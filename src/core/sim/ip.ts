@@ -1,7 +1,7 @@
 import { frameSyslog, SYSLOG_FACILITY, SYSLOG_PORT, SYSLOG_TLS_PORT, type SyslogMessage } from './syslog';
-import { DhcpServer, type DhcpHost } from './dhcp';
+import { DhcpClient, DhcpServer, type DhcpHost } from './dhcp';
 import { poolScopeFor } from '../net/dhcp';
-import type { Device, StaticNat, Topology } from '../model/types';
+import type { Device, StaticNat, StaticRoute, Topology } from '../model/types';
 import { routingModeOf } from '../model/devices';
 import { autoRoutes } from '../net/autoroute';
 import { sdwanSteer } from './sdwan';
@@ -1173,6 +1173,11 @@ export class ForwardingNode extends IpNode {
   #version = 0;
   #cache: { device: Device | undefined; topology: Topology; version: number; routes: Route[] } | null = null;
 
+  /** Routen-Cache verwerfen, wenn sich etwas ausserhalb von Topologie und Gerät ändert (z.B. eine DHCP-Lease am WAN). */
+  protected invalidateRoutes() {
+    this.#version++;
+  }
+
   constructor(ctx: NodeContext) {
     super(ctx);
     this.tcp = new TcpStack(this, deviceSeq(ctx.device()?.id ?? 'd0'));
@@ -1389,6 +1394,25 @@ export class RouterNode extends ForwardingNode {
   /** DHCP-Server aus den Pools («ip dhcp pool»). */
   readonly pools: DhcpServer;
 
+  /** Zufallsstrom-Startwert für die DHCP-Clients (deterministisch je Gerät). */
+  #seq = 0;
+  /** DHCP-Clients je Anschluss mit `dhcp` (z.B. der Aussenanschluss am Provider). */
+  readonly #dhcpClients = new Map<number, DhcpClient>();
+
+  /** Adapter, über den ein DHCP-Client Rahmen am richtigen Anschluss sendet. */
+  #dhcpHost(): DhcpHost {
+    const self = this;
+    return {
+      get ctx() {
+        return self.ctx;
+      },
+      interfaces: () => self.interfaces(),
+      sendIp: (dst, payload, options) => self.sendIp(dst, payload, options),
+      sendUnconfiguredBroadcast: (index, payload) => self.sendUnconfiguredBroadcast(index, payload),
+      broadcastOn: (index, payload, src) => self.sendUnconfiguredBroadcast(index, payload, src),
+    };
+  }
+
   /**
    * Pools: Anfragen direkt am Interface bedient der Pool im Netz dieses Interfaces,
    * weitergeleitete (giaddr) der Pool im Netz des Relays. Absender ist die Interface-Adresse.
@@ -1426,6 +1450,7 @@ export class RouterNode extends ForwardingNode {
   constructor(ctx: NodeContext) {
     super(ctx);
     const seq = deviceSeq(ctx.device()?.id ?? 'd0');
+    this.#seq = seq;
     this.nat = new PatTable(ctx, 'pat');
     this.nat64 = new Nat64Table(ctx);
     this.vpn = new Vpn(
@@ -1458,13 +1483,52 @@ export class RouterNode extends ForwardingNode {
     super.boot();
   }
 
-  /** Beim Start und nach Änderungen: PPP-Leitungen aushandeln bzw. zurücksetzen. */
+  /** Beim Start und nach Änderungen: PPP-Leitungen aushandeln bzw. zurücksetzen, DHCP-Clients starten. */
   start() {
     for (const port of this.ctx.device()?.interfaces ?? []) {
       if (!port.serial || port.encapsulation !== 'ppp') continue;
       if (this.ctx.isConnected(port.index)) this.ppp.start(port.index);
       else this.ppp.reset(port.index);
     }
+    this.#startDhcpClients();
+  }
+
+  /** Anschlüsse mit `dhcp` beziehen ihre Adresse per DHCP-Client; an anderen Anschlüssen fällt der Client weg. */
+  #startDhcpClients() {
+    const device = this.ctx.device();
+    const host = this.#dhcpHost();
+    for (const port of device?.interfaces ?? []) {
+      const wants = !!port.dhcp && this.ctx.isConnected(port.index);
+      if (wants && !this.#dhcpClients.has(port.index)) {
+        const client = new DhcpClient(host, this.#seq + port.index + 1, port.index, () => this.invalidateRoutes());
+        this.#dhcpClients.set(port.index, client);
+        client.start();
+      } else if (!wants && this.#dhcpClients.has(port.index)) {
+        this.#dhcpClients.delete(port.index);
+      }
+    }
+  }
+
+  /** Anschlüsse mit `dhcp` bekommen Adresse, Maske, Gateway und DNS aus ihrer Lease (oder gar keine Adresse, solange keine Lease da ist). Das Gateway wird zur Default-Route (0.0.0.0/0). */
+  protected override effectiveDevice(): Device | undefined {
+    const device = this.ctx.device();
+    if (!device || this.#dhcpClients.size === 0) return device;
+    let dns = device.dns;
+    const extraRoutes: StaticRoute[] = [];
+    const interfaces = device.interfaces.map((i) => {
+      if (!i.dhcp) return i;
+      const lease = this.#dhcpClients.get(i.index)?.lease;
+      if (!lease) {
+        const { ip: _ip, mask: _m, ...rest } = i;
+        return rest;
+      }
+      if (lease.dns) dns = lease.dns;
+      // Der Router nutzt statische Routen; das Gateway aus der Lease wird eine Default-Route über diesen Anschluss.
+      if (lease.gateway) extraRoutes.push({ network: '0.0.0.0', mask: '0.0.0.0', gateway: lease.gateway, iface: i.index });
+      return { ...i, ip: lease.ip, mask: lease.mask };
+    });
+    const routes = extraRoutes.length ? [...(device.routes ?? []), ...extraRoutes] : device.routes;
+    return { ...device, interfaces, ...(routes ? { routes } : {}), ...(dns ? { dns } : {}) };
   }
 
   protected override serialOpen(index: number): boolean {
@@ -1689,7 +1753,10 @@ export class RouterNode extends ForwardingNode {
     const raServer = this.raServer.state();
     const wgServer = this.wgServer.state();
     const leases = this.pools.leases();
-    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}), ...(raServer ? { raServer } : {}), ...(wgServer ? { wgServer } : {}) };
+    const dhcpWan = [...this.#dhcpClients.entries()]
+      .filter(([, c]) => c.lease)
+      .map(([index, c]) => ({ index, ip: c.lease!.ip, mask: c.lease!.mask, ...(c.lease!.gateway ? { gateway: c.lease!.gateway } : {}), ...(c.lease!.dns ? { dns: c.lease!.dns } : {}) }));
+    return { ...super.state(), ...(leases.length ? { dhcpLeases: leases } : {}), ...(dhcpWan.length ? { dhcpWan } : {}), nat: this.natEntries(), ...(this.ppp.status().length ? { ppp: this.ppp.status() } : {}), ...(vpn.length ? { vpn } : {}), ...(raServer ? { raServer } : {}), ...(wgServer ? { wgServer } : {}) };
   }
 
   /**
@@ -1707,6 +1774,8 @@ export class RouterNode extends ForwardingNode {
       return this.vpn.onIke(packet, msg);
     }
     if (msg.kind === 'wg' && datagram.dstPort === WG_PORT) return this.wgServer.onWg(packet, msg);
+    // Antwort an den eigenen DHCP-Client (Anschluss mit `dhcp`): Offer, Ack oder Nak.
+    if (msg.kind === 'dhcp' && datagram.dstPort === DHCP_CLIENT_PORT) return void this.#dhcpClients.get(index)?.onMessage(msg);
     if (msg.kind !== 'dhcp' || datagram.dstPort !== DHCP_SERVER_PORT) return;
     const fromClient = msg.op === 'discover' || msg.op === 'request' || msg.op === 'release';
     if (fromClient) {

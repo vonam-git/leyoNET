@@ -138,6 +138,7 @@ Auf der Gegenseite gespiegelt eintragen (local und remote vertauscht, derselbe S
 ```
 interface eth0
  ip address 192.168.1.1/24     ! oder: ip address 192.168.1.1 255.255.255.0
+ ip address dhcp               ! Adresse per DHCP beziehen (z.B. WAN am Provider); statt statischer Adresse
  description Uplink LAN
  ip helper-address 10.0.0.5    ! DHCP-Relay
  ip nat outside                ! NAT auf diesem Interface

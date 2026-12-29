@@ -6,6 +6,7 @@ import {
   setStpMode,
   addPortForward,
   removePortForward,
+  setInterfaceDhcp,
   setInterfaceNat,
   addDhcpScope,
   removeDhcpScope,
@@ -677,6 +678,12 @@ class Editor {
   setInterfaceNat(id: string, index: number, nat: boolean) {
     if (!this.editable) return;
     const next = this.#check(setInterfaceNat(this.topology, id, index, nat));
+    if (next) this.#commit(next);
+  }
+
+  setInterfaceDhcp(id: string, index: number, on: boolean) {
+    if (!this.editable) return;
+    const next = this.#check(setInterfaceDhcp(this.topology, id, index, on));
     if (next) this.#commit(next);
   }
 

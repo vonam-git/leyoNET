@@ -197,6 +197,8 @@ export interface NetInterface {
   ip?: string;
   /** Subnetzmaske in Punktschreibweise, z.B. "255.255.255.0". */
   mask?: string;
+  /** Nur Router: Interface bezieht seine Adresse per DHCP-Client (z.B. der Aussenanschluss am Provider, meist mit `nat`). Statische `ip`/`mask` entfallen dann; Adresse, Maske, Gateway und DNS kommen aus der Lease. */
+  dhcp?: boolean;
   /** Nur Router: DHCP-Anfragen aus diesem Netz an diesen Server weiterleiten (DHCP-Relay). */
   dhcpRelay?: string;
   /** Nur Router: Interface zeigt ins Internet; ausgehende Pakete erhalten dessen Adresse (NAT). */

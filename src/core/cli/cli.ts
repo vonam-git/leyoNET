@@ -18,6 +18,7 @@ import {
   renameDevice,
   setCliConfig,
   setInterfaceAddress,
+  setInterfaceDhcp,
   setInterfaceDescription,
   setInterfaceNat,
   setInterfaceRelay,
@@ -1042,6 +1043,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: L3_AND_SWITCH, syntax: 'ip address <cidr>', help: 'Address with prefix length, e.g. 192.168.1.1/24', run: (call) => addressOn(call, ...splitCidr(call.args[0]!)) },
   { modes: ['if'], types: L3_AND_SWITCH, syntax: 'ip address <ip> <mask>', help: 'Address and netmask', run: (call) => addressOn(call, call.args[0]!, call.args[1]!) },
   { modes: ['if'], types: L3_AND_SWITCH, syntax: 'no ip address', help: 'Remove the IP address', run: (call) => addressOn(call, '', '') },
+  { modes: ['if'], types: ROUTERS6, syntax: 'ip address dhcp', help: 'Obtain the address via DHCP (e.g. the WAN port at the provider)', run: (call) => forPorts(call, (t, p) => setInterfaceDhcp(t, call.device.id, p, true)) },
+  { modes: ['if'], types: ROUTERS6, syntax: 'no ip address dhcp', help: 'Stop obtaining the address via DHCP', run: (call) => forPorts(call, (t, p) => setInterfaceDhcp(t, call.device.id, p, false)) },
   {
     modes: ['if'],
     types: L3,
@@ -3037,7 +3040,8 @@ export function runningConfig(device: Device): string[] {
       if (p.portSecurity) lines.push(' switchport port-security', ...(p.portSecurity > 1 ? [` switchport port-security maximum ${p.portSecurity}`] : []));
       if (p.dot1x) lines.push(' dot1x port-control auto');
     } else {
-      if (p.ip && p.mask) lines.push(` ip address ${p.ip}/${parseMask(p.mask)}`);
+      if (p.dhcp) lines.push(' ip address dhcp');
+      else if (p.ip && p.mask) lines.push(` ip address ${p.ip}/${parseMask(p.mask)}`);
       if (p.dhcpRelay) lines.push(` ip helper-address ${p.dhcpRelay}`);
       if (p.serial) lines.push(` encapsulation ${p.encapsulation ?? 'hdlc'}`);
       if (p.nat) lines.push(' ip nat outside');

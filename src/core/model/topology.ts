@@ -2190,6 +2190,24 @@ export function setInterfaceNat(t: Topology, id: string, index: number, nat: boo
   );
 }
 
+/** DHCP-Client an einem Router-Anschluss ein- oder ausschalten: der Anschluss bezieht seine Adresse per DHCP (statische ip/mask entfallen). */
+export function setInterfaceDhcp(t: Topology, id: string, index: number, on: boolean): Result<Topology> {
+  const device = getDevice(t, id);
+  if (!device) return fail('unknownDevice');
+  if (!natCapable(device)) return fail('notARouter');
+  if (!device.interfaces[index]) return fail('unknownInterface');
+  return ok(
+    updateDevice(t, id, (d) => ({
+      ...d,
+      interfaces: d.interfaces.map((i) => {
+        if (i.index !== index) return i;
+        const { dhcp: _d, ip: _ip, mask: _m, ...base } = i;
+        return on ? { ...base, dhcp: true } : base;
+      }),
+    })),
+  );
+}
+
 export function addPortForward(t: Topology, id: string, forward: PortForward): Result<Topology> {
   const device = getDevice(t, id);
   if (!device) return fail('unknownDevice');

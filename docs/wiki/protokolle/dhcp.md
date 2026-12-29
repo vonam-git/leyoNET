@@ -33,6 +33,7 @@ Nach der halben Lease-Dauer erneuert der Client. Mit `ipconfig /release` gibt er
 - **Reservierung:** Ein Gerät mit einer bestimmten MAC-Adresse bekommt immer dieselbe Adresse, z.B. ein Drucker.
 - **DHCP-Relay:** DHCP-Anfragen sind Broadcasts und kommen nicht über Router. Ein Router oder Layer-3-Switch mit `ip helper-address` leitet sie an einen zentralen Server weiter und trägt das Netz der Anfrage ein (GIADDR). Der Server wählt danach den passenden Bereich.
 - **Pools auf dem Router:** Router und Layer-3-Switches können auch selbst DHCP-Server sein (`ip dhcp pool`).
+- **Router-Anschluss als DHCP-Client:** Umgekehrt kann ein Router-Anschluss seine Adresse selbst per DHCP beziehen – typisch der Aussenanschluss am Provider, meist mit NAT. Im Reiter «Adressen» den Haken «DHCP» setzen (oder `ip address dhcp`); statische Adresse und Maske entfallen. Adresse, Maske, das **Gateway als Default-Route** und DNS kommen aus der Lease.
 
 ## Typische Fehler
 

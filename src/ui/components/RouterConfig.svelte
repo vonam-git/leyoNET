@@ -8,6 +8,7 @@
   import { dialogs } from '../state/dialogs.svelte';
   import { duplicates } from '../state/duplicates.svelte';
   import { editor } from '../state/editor.svelte';
+  import { simStore } from '../state/sim.svelte';
   import { subnetSummary } from '../subnet';
   import { ui } from '../state/ui.svelte';
   import Icon from './Icon.svelte';
@@ -28,6 +29,11 @@
   const head = $derived(part ? 'h3' : 'summary');
 
   // --- Interfaces ------------------------------------------------------------
+
+  /** DHCP-Client am WAN nur bei Routern/Firewalls/L3-Switches und wenn das NAT-/Internet-Profil aktiv ist. */
+  const canDhcpWan = $derived(isRouterLike(device.type) && ui.has('net.nat'));
+  /** Bezogene WAN-Leases aus der laufenden Simulation (Anzeige je Anschluss). */
+  const dhcpWan = $derived((simStore.tick, editor.acting ? (simStore.sim?.getDeviceState(device.id) as { dhcpWan?: { index: number; ip: string; mask: string; gateway?: string }[] } | undefined)?.dhcpWan : undefined));
 
   let drafts = $state<{ ip: string; mask: string }[]>([]);
   let ifaceError = $state<{ index: number; field?: string; text: string } | null>(null);
@@ -218,29 +224,42 @@
       onpointerleave={(e) => blurPort(e, index)}
     >
       <span class="label">{interfaceLabel(device, index)}</span>
-      <input
-        aria-label={t('router.ifaceIp', { iface: interfaceLabel(device, index) })}
-        placeholder={t('config.ip')}
-        autocomplete="off"
-        spellcheck="false"
-        bind:value={draft.ip}
-        aria-invalid={ifaceError?.index === index && ifaceError.field === 'ip'}
-      />
-      <input
-        class="mask"
-        aria-label={t('router.ifaceMask', { iface: interfaceLabel(device, index) })}
-        placeholder="/24"
-        autocomplete="off"
-        spellcheck="false"
-        bind:value={draft.mask}
-        aria-invalid={ifaceError?.index === index && ifaceError.field === 'mask'}
-      />
-      {#if ui.has('tool.ipCalculator')}
-        <button type="button" class="calc" onclick={() => calc(index)} aria-label={t('menu.tool.ipcalc')} title={t('ipcalc.openHint')}><Icon name="calc" size={15} /></button>
+      {#if iface.dhcp}
+        <span class="dhcpAddr muted">{t('router.dhcpOn')}</span>
+      {:else}
+        <input
+          aria-label={t('router.ifaceIp', { iface: interfaceLabel(device, index) })}
+          placeholder={t('config.ip')}
+          autocomplete="off"
+          spellcheck="false"
+          bind:value={draft.ip}
+          aria-invalid={ifaceError?.index === index && ifaceError.field === 'ip'}
+        />
+        <input
+          class="mask"
+          aria-label={t('router.ifaceMask', { iface: interfaceLabel(device, index) })}
+          placeholder="/24"
+          autocomplete="off"
+          spellcheck="false"
+          bind:value={draft.mask}
+          aria-invalid={ifaceError?.index === index && ifaceError.field === 'mask'}
+        />
+        {#if ui.has('tool.ipCalculator')}
+          <button type="button" class="calc" onclick={() => calc(index)} aria-label={t('menu.tool.ipcalc')} title={t('ipcalc.openHint')}><Icon name="calc" size={15} /></button>
+        {/if}
+      {/if}
+      {#if canDhcpWan && !iface.serial}
+        <label class="dhcp" title={t('router.dhcpHint')}>
+          <input type="checkbox" checked={!!iface.dhcp} disabled={!editor.editable} onchange={(e) => editor.setInterfaceDhcp(device.id, index, e.currentTarget.checked)} />
+          {t('router.dhcp')}
+        </label>
       {/if}
     </form>
     {#if ifaceError?.index === index}
       <p class="error" role="alert">{ifaceError.text}</p>
+    {:else if iface.dhcp}
+      {@const lease = dhcpWan?.find((w) => w.index === iface.index)}
+      <p class="muted small">{lease ? t('router.dhcpLease', { ip: lease.ip, mask: `/${parseMask(lease.mask)}`, gateway: lease.gateway ?? '–' }) : t('router.dhcpWaiting')}</p>
     {:else if iface.ip}
       <p class="muted small">{#if ui.has('tool.addressBadges')}<ScopeBadge ip={iface.ip} /> {/if}{subnetSummary(iface.ip, iface.mask)}</p>
       {#if duplicates.has(device.id, iface.ip)}<p class="error small" role="alert"><Icon name="alert" size="1.1em" inline /> {t('canvas.duplicateIp', { ip: iface.ip })}</p>{/if}
@@ -542,6 +561,18 @@
   .iface.focused .label {
     color: var(--routing);
     font-weight: 700;
+  }
+  .dhcp {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .dhcpAddr {
+    grid-column: 2 / -1;
+    font-size: 0.85rem;
   }
   .label {
     font-size: 0.8rem;

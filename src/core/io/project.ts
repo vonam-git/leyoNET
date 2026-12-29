@@ -424,6 +424,7 @@ function readDevice(v: unknown, path: string): Device {
       iface.mask = maskToText(prefix);
     }
     if (io.dhcpRelay !== undefined) iface.dhcpRelay = ip(io.dhcpRelay, `${p}.dhcpRelay`);
+    if (io.dhcp !== undefined && bool(io.dhcp, `${p}.dhcp`)) iface.dhcp = true;
     if (io.nat !== undefined) {
       if (typeof io.nat !== 'boolean') throw new Invalid(`${p}.nat`);
       if (io.nat) iface.nat = true;
