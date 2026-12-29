@@ -1,7 +1,7 @@
 ---
 titel: Spanning tree (STP)
 kurz: Redundant cables without a broadcast storm: root bridge, port roles, blocked ports and what happens without STP.
-stichworte: [STP, spanning tree, root bridge, bridge ID, BPDU, loop, broadcast storm, blocking, root port, designated port]
+stichworte: [STP, spanning tree, root bridge, bridge ID, BPDU, loop, broadcast storm, blocking, root port, designated port, BPDU guard, err-disabled]
 ---
 ## The problem: loops
 
@@ -32,6 +32,12 @@ With `spanning-tree priority 4096` you make a particular switch (usually in the 
 BPDUs do not travel in Ethernet II but in an IEEE 802.3 frame with length and LLC header (DSAP and SSAP 0x42) to the multicast address 01:80:c2:00:00:00.
 
 {{format ieee8023}}
+
+## BPDU guard: protecting access ports
+
+An **access port** has an end device behind it, never a switch – so a BPDU should never arrive there. **BPDU guard** uses that as an alarm: if a protected access port does receive a BPDU (someone has quietly plugged in their own switch), the switch **shuts** the port down at once (err-disabled). The port no longer forwards anything and sends no BPDUs. This stops a rogue switch from causing a loop or seizing the root role.
+
+To release it you turn the port off and on again (or pull the cable). In leyoNET BPDU guard is set per port in the device window under **Protection**, on the command line as `spanning-tree bpduguard enable`.
 
 ## In leyoNET
 

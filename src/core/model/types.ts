@@ -225,6 +225,8 @@ export interface NetInterface {
   dhcpTrusted?: boolean;
   /** Nur Switch: Port-Sicherheit, höchstens so viele MAC-Adressen an diesem Port («switchport port-security maximum»); weitere werden verworfen. */
   portSecurity?: number;
+  /** Nur Switch (Zugangsport): BPDU Guard («spanning-tree bpduguard enable»). Empfängt der Port ein STP-BPDU, wird er sofort stillgelegt (err-disabled), damit ein untergeschobener Switch keine Schleife oder Root-Übernahme auslösen kann. Erholung: Port aus- und wieder einschalten. */
+  bpduGuard?: boolean;
   /**
    * Nur Switch (Zugangsport): 802.1X-Portkontrolle (IEEE 802.1X-2020). Der Port bleibt gesperrt,
    * bis sich das Gerät per EAP über einen RADIUS-Server (`Device.radius`) angemeldet hat. EAPOL

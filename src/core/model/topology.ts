@@ -829,7 +829,7 @@ export const isManaged = (device: Pick<Device, 'unmanaged'>): boolean => !device
 /** Geräte-Einstellungen, die ein unmanaged Switch nicht hat (werden beim Umstellen entfernt). */
 const MANAGED_DEVICE_FIELDS = ['routes', 'stp', 'stpPriority', 'stpMode', 'dhcpSnooping', 'syslog', 'ntp', 'snmp', 'snmpManager', 'svis', 'vlanDb', 'vlanNames', 'cli', 'startupConfig', 'acls', 'qos'] as const;
 /** Port-Einstellungen, die ein unmanaged Switch nicht hat. */
-const MANAGED_PORT_FIELDS = ['vlan', 'trunk', 'allowedVlans', 'nativeVlan', 'channel', 'channelMode', 'aclIn', 'aclOut', 'dhcpTrusted', 'portSecurity', 'ipSourceGuard', 'shutdown', 'poeOff', 'rate', 'description'] as const;
+const MANAGED_PORT_FIELDS = ['vlan', 'trunk', 'allowedVlans', 'nativeVlan', 'channel', 'channelMode', 'aclIn', 'aclOut', 'dhcpTrusted', 'portSecurity', 'ipSourceGuard', 'bpduGuard', 'shutdown', 'poeOff', 'rate', 'description'] as const;
 
 /** Unmanaged machen: alle Verwaltungs-Einstellungen entfernen (VLANs, STP, Adresse, Schutz, Konsole). */
 export function stripManaged(device: Device): Device {
@@ -1079,6 +1079,14 @@ export function setIpSourceGuard(t: Topology, id: string, iface: number, on: boo
   if (!device.ok) return device;
   if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
   return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, ipSourceGuard: true } : without(i, 'ipSourceGuard'))) })));
+}
+
+/** BPDU Guard an einem Switch-Zugangsport ein- oder ausschalten: empfängt der Port ein STP-BPDU, wird er stillgelegt (err-disabled). */
+export function setBpduGuard(t: Topology, id: string, iface: number, on: boolean): Result<Topology> {
+  const device = switchDevice(t, id);
+  if (!device.ok) return device;
+  if (!device.value.interfaces.some((i) => i.index === iface)) return fail('unknownInterface');
+  return ok(updateDevice(t, id, (d) => ({ ...d, interfaces: d.interfaces.map((i) => (i.index !== iface ? i : on ? { ...i, bpduGuard: true } : without(i, 'bpduGuard'))) })));
 }
 
 /** 802.1X-Portkontrolle an einem Switch-Zugangsport ein- oder ausschalten (IEEE 802.1X). */

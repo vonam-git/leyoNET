@@ -34,6 +34,7 @@ import {
   setDhcpTrusted,
   setIpSourceGuard,
   setPortSecurity,
+  setBpduGuard,
   setDot1x,
   setLldp,
   setMonitorSource,
@@ -1139,6 +1140,8 @@ const COMMANDS: Command[] = [
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport voice vlan', help: 'No voice VLAN', run: (call) => forPorts(call, (t, p) => setVoiceVlan(t, call.device.id, p, null)) },
   { modes: ['if'], types: SWITCHES, syntax: 'no switchport access vlan', help: 'Back to VLAN 1', run: (call) => forPorts(call, (t, p) => setPortVlan(t, call.device.id, p, 1)) },
   { modes: ['if'], types: SWITCHES, syntax: 'spanning-tree portfast', help: 'Ports with end devices forward at once (always on here)', run: () => ok() },
+  { modes: ['if'], types: SWITCHES, syntax: 'spanning-tree bpduguard enable', help: 'BPDU Guard: shut the port if it ever receives a BPDU', run: (call) => forPorts(call, (t, p) => setBpduGuard(t, call.device.id, p, true)) },
+  { modes: ['if'], types: SWITCHES, syntax: 'no spanning-tree bpduguard enable', help: 'Disable BPDU Guard', run: (call) => forPorts(call, (t, p) => setBpduGuard(t, call.device.id, p, false)) },
   // --- DHCP-Snooping und Port-Sicherheit (Switches) ----------------------------
   { modes: ['config'], types: SWITCHES, syntax: 'ip dhcp snooping', help: 'Only trusted ports may answer as DHCP server', run: ({ device, env }) => apply(setDhcpSnooping(env.topology, device.id, true)) },
   { modes: ['config'], types: SWITCHES, syntax: 'no ip dhcp snooping', help: 'Disable DHCP snooping', run: ({ device, env }) => apply(setDhcpSnooping(env.topology, device.id, false)) },
@@ -3030,6 +3033,7 @@ export function runningConfig(device: Device): string[] {
       if (p.aclIn) lines.push(` ip access-group ${p.aclIn} in`);
       if (p.dhcpTrusted) lines.push(' ip dhcp snooping trust');
       if (p.ipSourceGuard) lines.push(' ip verify source');
+      if (p.bpduGuard) lines.push(' spanning-tree bpduguard enable');
       if (p.portSecurity) lines.push(' switchport port-security', ...(p.portSecurity > 1 ? [` switchport port-security maximum ${p.portSecurity}`] : []));
       if (p.dot1x) lines.push(' dot1x port-control auto');
     } else {

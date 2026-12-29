@@ -466,6 +466,7 @@ function readDevice(v: unknown, path: string): Device {
     }
     if (io.dhcpTrusted !== undefined && bool(io.dhcpTrusted, `${p}.dhcpTrusted`)) iface.dhcpTrusted = true;
     if (io.ipSourceGuard !== undefined && bool(io.ipSourceGuard, `${p}.ipSourceGuard`)) iface.ipSourceGuard = true;
+    if (io.bpduGuard !== undefined && bool(io.bpduGuard, `${p}.bpduGuard`)) iface.bpduGuard = true;
     if (io.portSecurity !== undefined) {
       const max = int(io.portSecurity, `${p}.portSecurity`);
       if (max < 1 || max > MAX_PORT_MACS) throw new Invalid(`${p}.portSecurity`);

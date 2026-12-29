@@ -232,7 +232,7 @@ export function usedFeatures(t: Topology): string[] {
     if (d.nat64) (used.add('net.ipv6'), used.add('net.nat64'));
     if (d.firewall && d.type !== 'firewall') used.add('net.firewall');
     if (d.acls?.length) used.add('net.acl');
-    if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted)) used.add('net.l2security');
+    if (d.dhcpSnooping || d.interfaces.some((i) => i.portSecurity || i.dhcpTrusted || i.bpduGuard)) used.add('net.l2security');
     if (d.syslog || d.syslogServer) used.add('net.syslog');
     if (d.ntp || d.ntpServer) used.add('net.ntp');
     if (d.snmp || d.snmpManager) used.add('net.snmp');

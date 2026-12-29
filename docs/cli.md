@@ -314,9 +314,12 @@ interface fa0/2
  switchport port-security             ! höchstens 1 MAC-Adresse
  switchport port-security maximum 2  ! oder höchstens 2
  no switchport port-security
+interface fa0/3
+ spanning-tree bpduguard enable       ! Zugangsport stilllegen, wenn er ein BPDU empfängt
+ no spanning-tree bpduguard enable
 ```
 
-DHCP-Snooping folgt RFC 7513 (SAVI-DHCP): Offer, Ack und Nak von nicht vertrauenswürdigen Ports verwirft der Switch, Anfragen nur, wenn die Client-MAC im DHCP-Paket die Absender-MAC ist. Die Port-Sicherheit verwirft Rahmen weiterer Absender («restrict»). Verstösse erscheinen in der Konsole und mit `logging host` beim Syslog-Server (Switch mit Verwaltungsadresse).
+DHCP-Snooping folgt RFC 7513 (SAVI-DHCP): Offer, Ack und Nak von nicht vertrauenswürdigen Ports verwirft der Switch, Anfragen nur, wenn die Client-MAC im DHCP-Paket die Absender-MAC ist. Die Port-Sicherheit verwirft Rahmen weiterer Absender («restrict»). BPDU Guard legt einen Zugangsport still (err-disabled), sobald er ein STP-BPDU empfängt (untergeschobener Switch); Erholung: Port aus- und wieder einschalten. Verstösse erscheinen in der Konsole und mit `logging host` beim Syslog-Server (Switch mit Verwaltungsadresse).
 
 ### Zugriffslisten (Switch, Layer-3-Switch und Router)
 
