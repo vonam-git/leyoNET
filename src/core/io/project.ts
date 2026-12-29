@@ -1235,7 +1235,7 @@ function readDevice(v: unknown, path: string): Device {
       ...(f.stateful === false ? { stateful: false } : {}),
     };
     if (!canFirewall(type)) throw new Invalid(p);
-    const checked = checkFirewall(config, interfaces.length);
+    const checked = checkFirewall(config, logicalInterfaces(device));
     if (!checked.ok) throw new Invalid(`${p}.${checked.error.field ?? 'rules'}`);
     device.firewall = checked.value;
   }

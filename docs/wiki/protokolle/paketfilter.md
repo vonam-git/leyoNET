@@ -20,7 +20,7 @@ Jede Regel prüft Merkmale eines Pakets und entscheidet:
 | Protokoll | TCP, UDP, ICMP oder alle |
 | Zielport | 80 für Web, 53 für DNS |
 | Quelle, Ziel | `any`, eine Adresse, ein Netz wie `192.168.1.0/24` |
-| Eingang | Anschluss oder Zone, über den das Paket kommt |
+| Eingang | Anschluss, VLAN-Subinterface (eth0.10) oder Zone, über den das Paket kommt |
 
 Die Regeln gelten **von oben nach unten**; die erste passende entscheidet. Passt keine, gilt die **Standardregel**. Sicher ist «alles verbieten, was nicht erlaubt ist».
 

@@ -3453,7 +3453,7 @@ export function setFirewall(t: Topology, id: string, config: FirewallConfig | nu
   if (!device) return fail('unknownDevice');
   if (!canFirewall(device.type)) return fail('notFirewallCapable');
   if (config === null) return ok(updateDevice(t, id, (d) => without(d, 'firewall')));
-  const checked = checkFirewall(config, device.interfaces.length);
+  const checked = checkFirewall(config, logicalInterfaces(device));
   if (!checked.ok) return { ok: false, error: checked.error };
   return ok(updateDevice(t, id, (d) => ({ ...d, firewall: checked.value })));
 }

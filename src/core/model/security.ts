@@ -158,7 +158,7 @@ export interface AccessList {
   rules: FirewallRule[];
 }
 
-export const MAX_FIREWALL_RULES = 50;
+export const MAX_FIREWALL_RULES = 64;
 export const MAX_ACLS = 16;
 export const ACL_NAME = /^[A-Za-z0-9_-]{1,32}$/;
 export const MAX_VPN_TUNNELS = 8;
@@ -202,7 +202,11 @@ export function matchesAddress(range: string, ip: string): boolean {
   return n !== null && networkOf(value, prefix) === networkOf(n, prefix);
 }
 
-export function checkFirewallRule(rule: FirewallRule, ports: number): Check<FirewallRule> {
+/**
+ * `ifaces`: gültige Eingangs-Anschlüsse als logische IDs (physische Ports,
+ * VLAN-Subinterfaces und SVIs); `TUNNEL_IFACE` ist immer erlaubt.
+ */
+export function checkFirewallRule(rule: FirewallRule, ifaces: readonly number[]): Check<FirewallRule> {
   if (rule.action !== 'allow' && rule.action !== 'deny') return bad('invalidFirewallRule', 'action');
   if (!FIREWALL_PROTOCOLS.includes(rule.protocol)) return bad('invalidFirewallRule', 'protocol');
   const src = normalizeMatch(rule.src);
@@ -213,19 +217,19 @@ export function checkFirewallRule(rule: FirewallRule, ports: number): Check<Fire
     if (rule.protocol !== 'tcp' && rule.protocol !== 'udp') return bad('firewallPortNeedsProtocol', 'port');
     if (!Number.isInteger(rule.port) || rule.port < 1 || rule.port > 65535) return bad('invalidPort', 'port');
   }
-  if (rule.iface !== undefined && rule.iface !== TUNNEL_IFACE && (!Number.isInteger(rule.iface) || rule.iface < 0 || rule.iface >= ports)) return bad('unknownInterface', 'iface');
+  if (rule.iface !== undefined && rule.iface !== TUNNEL_IFACE && !ifaces.includes(rule.iface)) return bad('unknownInterface', 'iface');
   return {
     ok: true,
     value: { action: rule.action, protocol: rule.protocol, src, dst, ...(rule.port !== undefined ? { port: rule.port } : {}), ...(rule.iface !== undefined ? { iface: rule.iface } : {}) },
   };
 }
 
-export function checkFirewall(config: FirewallConfig, ports: number): Check<FirewallConfig> {
+export function checkFirewall(config: FirewallConfig, ifaces: readonly number[]): Check<FirewallConfig> {
   if (config.defaultAction !== 'allow' && config.defaultAction !== 'deny') return bad('invalidFirewallRule', 'defaultAction');
   if (config.rules.length > MAX_FIREWALL_RULES) return bad('tooMany', 'rules', { max: MAX_FIREWALL_RULES });
   const rules: FirewallRule[] = [];
   for (const rule of config.rules) {
-    const checked = checkFirewallRule(rule, ports);
+    const checked = checkFirewallRule(rule, ifaces);
     if (!checked.ok) return checked;
     rules.push(checked.value);
   }
@@ -238,7 +242,7 @@ export function checkAccessList(acl: AccessList): Check<AccessList> {
   const rules: FirewallRule[] = [];
   for (const rule of acl.rules) {
     const { iface: _ignored, ...rest } = rule;
-    const checked = checkFirewallRule(rest, 0);
+    const checked = checkFirewallRule(rest, []);
     if (!checked.ok) return checked;
     // Standard-ACL: nur die Quelle zählt.
     if (acl.standard && (checked.value.protocol !== 'any' || checked.value.dst !== 'any' || checked.value.port !== undefined)) return bad('aclStandardSourceOnly', 'rules');

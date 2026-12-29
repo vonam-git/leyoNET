@@ -1651,7 +1651,8 @@ function ruleIface(device: Device) {
       if (zone) return zone.index;
     }
     const ref = parseIfaceName(device, name);
-    return ref?.kind === 'port' ? ref.port : null;
+    // Physischer Port, VLAN-Subinterface (eth0.10) oder SVI als Eingang.
+    return ref ? ifaceIdOf(ref) : null;
   };
 }
 
