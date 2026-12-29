@@ -6,7 +6,7 @@ schicht: 7 (Anwendung)
 hilfe: [reverseproxy]
 demos: [reverseProxy, https-proxy]
 uebungen: [reverse-proxy, https-proxy]
-normen: [RFC 9110, RFC 9112, RFC 8446]
+normen: [RFC 9110, RFC 9112, RFC 9846]
 protokolle: [Reverse Proxy]
 verwandt: [load-balancer, http, dns, server, zertifikate]
 stichworte: [Reverse Proxy, Virtualhost, Host-Kopf, Pfad, X-Forwarded-For, Schicht 7, Webserver, HTTPS, TLS-Terminierung, TLS-Offloading]
