@@ -62,6 +62,7 @@ export { NAT_TIMEOUT, type NatEntry } from './sim/ip';
 export * from './model/costs';
 export * from './net/dynamic';
 export * from './wire/encode';
+export { decodeFrame } from './wire/decode';
 export { toPcapng } from './wire/pcap';
 export * from './wire/formats';
 export * from './wire/signal';
